@@ -64,7 +64,10 @@ func (*fakeSource) ListAttentionTasks(
 
 func adminUser() *shareddomain.User {
 	return &shareddomain.User{
-		ID: "u", Email: "", Role: shareddomain.RoleAdmin, AppAccess: nil,
+		ID: "u", Email: "", Role: shareddomain.RoleAdmin,
+		AppAccess: []string{
+			"books", "feeds", "food", "movies", "learningpaths", "factory",
+		},
 		WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
 	}
 }

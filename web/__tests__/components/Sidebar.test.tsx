@@ -75,7 +75,7 @@ describe('Sidebar', () => {
   })
 
   it('shows admin apps last for an admin', () => {
-    user('admin', [])
+    user('admin', ['factory'])
     renderSidebar()
     const headings = screen.getAllByRole('heading').map((h) => h.textContent)
     expect(headings[headings.length - 1]).toBe('Admin')

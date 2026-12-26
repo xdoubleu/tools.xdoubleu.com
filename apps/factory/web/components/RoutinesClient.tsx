@@ -46,7 +46,7 @@ export default function RoutinesClient() {
       const code = ConnectError.from(err).code
       setFailure(
         code === Code.PermissionDenied
-          ? 'Only you, in the browser, can change or run a routine.'
+          ? 'Only a factory admin can change or run a routine.'
           : code === Code.AlreadyExists
             ? 'That routine has nothing to stop, or already has a job queued or running.'
             : "Couldn't do that. Try again."

@@ -20,9 +20,14 @@ type fakeResync struct {
 func (f *fakeResync) Start(force bool) { f.started = append(f.started, force) }
 func (f *fakeResync) Cancel()          { f.cancelled++ }
 
+// user is a person who opens books; as an admin they also manage the catalogue.
 func user(role string) *shareddomain.User {
+	apps := []string{"books"}
+	if role == string(shareddomain.RoleAdmin) {
+		apps = append(apps, "books_admin")
+	}
 	//nolint:exhaustruct // only fields under test
-	return &shareddomain.User{ID: "u1", Role: shareddomain.Role(role)}
+	return &shareddomain.User{ID: "u1", Role: shareddomain.Role(role), AppAccess: apps}
 }
 
 func TestRequireAdmin(t *testing.T) {
@@ -30,7 +35,11 @@ func TestRequireAdmin(t *testing.T) {
 	require.ErrorIs(
 		t, RequireAdmin(user(string(shareddomain.RoleUser))), ErrAdminRequired,
 	)
-	require.NoError(t, RequireAdmin(user(string(shareddomain.RoleAdmin))))
+	//nolint:exhaustruct // only what decides on access
+	admin := &shareddomain.User{Role: shareddomain.RoleAdmin}
+	require.ErrorIs(t, RequireAdmin(admin), ErrAdminRequired)
+	admin.AppAccess = []string{"books_admin"}
+	require.NoError(t, RequireAdmin(admin))
 }
 
 func TestNormalizeISBN13(t *testing.T) {

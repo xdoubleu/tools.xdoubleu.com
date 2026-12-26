@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"slices"
 
 	"github.com/getsentry/sentry-go"
 
@@ -221,10 +220,14 @@ func (service *LocalService) contextSetUser(
 	return context.WithValue(ctx, constants.UserContextKey, user)
 }
 
-func (service *LocalService) AdminAccess(next http.HandlerFunc) http.HandlerFunc {
+// ManageAccess admits only a person who may manage the app.
+func (service *LocalService) ManageAccess(
+	appName string,
+	next http.HandlerFunc,
+) http.HandlerFunc {
 	return service.TemplateAccess(func(w http.ResponseWriter, r *http.Request) {
 		user, ok := r.Context().Value(constants.UserContextKey).(domain.User)
-		if !ok || user.Role != domain.RoleAdmin {
+		if !ok || !user.CanManage(appName) {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return
 		}
@@ -249,7 +252,7 @@ func (service *LocalService) AppAccess(
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
-		if user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, appName) {
+		if user.CanOpen(appName) {
 			next(w, r)
 			return
 		}

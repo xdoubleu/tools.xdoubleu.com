@@ -2,7 +2,6 @@ package account
 
 import (
 	"context"
-	"slices"
 
 	"connectrpc.com/connect/v2"
 
@@ -339,9 +338,9 @@ func (h *authConnectHandler) accessOf(
 	return enriched, nil
 }
 
-// requireApp refuses an app the user can't open; admins can open any.
+// requireApp refuses an app the user can't open.
 func requireApp(user *domain.User, app string) error {
-	if user.Role != domain.RoleAdmin && !slices.Contains(user.AppAccess, app) {
+	if !user.CanOpen(app) {
 		return connect.NewError(connect.CodePermissionDenied, "no access to "+app)
 	}
 	return nil

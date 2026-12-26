@@ -28,8 +28,8 @@ func (f fakeAuthService) TemplateAccess(
 	return next
 }
 
-func (f fakeAuthService) AdminAccess(
-	next http.HandlerFunc,
+func (f fakeAuthService) ManageAccess(
+	_ string, next http.HandlerFunc,
 ) http.HandlerFunc {
 	return next
 }

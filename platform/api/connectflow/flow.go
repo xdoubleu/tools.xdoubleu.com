@@ -37,7 +37,7 @@ type Connections interface {
 
 // Browser-facing OAuth connect flow for GitHub/Sentry. Plain HTTP, not
 // Connect: the start leg 302s to the provider and the callback is the
-// provider's redirect. Both legs are AdminAccess-gated; CSRF state binds the
+// provider's redirect. Both legs are ManageAccess-gated; CSRF state binds the
 // admin's user ID so connected_by survives the external redirect.
 
 // ConnectProvider is one provider the connect flow can authorize against.
@@ -46,9 +46,12 @@ type ConnectProvider struct {
 	Conf     func(cfg config.Config) *oauth2.Config
 }
 
-// AdminGate wraps a handler so only admins reach it.
+// factoryApp uses the connections, so who manages it manages them.
+const factoryApp = "factory"
+
+// AdminGate wraps a handler so only people who manage the app reach it.
 type AdminGate interface {
-	AdminAccess(next http.HandlerFunc) http.HandlerFunc
+	ManageAccess(appName string, next http.HandlerFunc) http.HandlerFunc
 }
 
 // ConnectFlow serves the start and callback legs of the provider connect flow.
@@ -102,7 +105,7 @@ func NewConnectFlow(
 
 // StartRoute redirects an admin to the provider's consent page.
 func (f *ConnectFlow) StartRoute() http.HandlerFunc {
-	return f.Admin.AdminAccess(func(w http.ResponseWriter, r *http.Request) {
+	return f.Admin.ManageAccess(factoryApp, func(w http.ResponseWriter, r *http.Request) {
 		def, ok := f.Providers[r.PathValue("provider")]
 		if !ok {
 			http.NotFound(w, r)
@@ -121,7 +124,7 @@ func (f *ConnectFlow) StartRoute() http.HandlerFunc {
 
 // CallbackRoute exchanges the provider's code and stores the connection.
 func (f *ConnectFlow) CallbackRoute() http.HandlerFunc {
-	return f.Admin.AdminAccess(func(w http.ResponseWriter, r *http.Request) {
+	return f.Admin.ManageAccess(factoryApp, func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("provider")
 		def, ok := f.Providers[name]
 		if !ok {

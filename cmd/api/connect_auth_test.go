@@ -288,7 +288,7 @@ func TestGetCurrentUser_ReturnsAppAccess_WithGrant(t *testing.T) {
 	ctx := context.Background()
 	require.NoError(t, testApp.appUsersRepo.Upsert(ctx, testUserID, "user@example.com"))
 	grantAppAccess(t, testUserID, "backlog")
-	defer revokeAppAccess(t, testUserID, "backlog")
+	defer revokeAppAccess(t, "backlog")
 
 	client := authClient(t)
 	req := &authv1.GetCurrentUserRequest{}
@@ -427,10 +427,14 @@ func TestSetTabPins_Rejects(t *testing.T) {
 	}
 }
 
-func TestSetTabPins_AdminMayPinAnyApp(t *testing.T) {
+func TestSetTabPins_AdminPinsOnlyAppsTheyCanOpen(t *testing.T) {
 	promoteToAdmin(t)
 	defer demoteToUser(t)
 
+	require.Error(t, setTabPins(t, []string{"trains"}))
+
+	grantAppAccess(t, testUserID, "trains")
+	defer revokeAppAccess(t, "trains")
 	require.NoError(t, setTabPins(t, []string{"trains"}))
 	assert.Equal(t, []string{"trains"}, currentUserPins(t).TabPins)
 }

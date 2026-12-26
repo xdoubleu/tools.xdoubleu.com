@@ -252,7 +252,7 @@ func TestTemplateAccess_NoAuthInvokesSignInRenderer(t *testing.T) {
 	assert.Equal(t, http.StatusTeapot, rec.Code)
 }
 
-func callAdminAccess(
+func callManageAccess(
 	service *auth.LocalService,
 	cookies ...*http.Cookie,
 ) *httptest.ResponseRecorder {
@@ -261,17 +261,16 @@ func callAdminAccess(
 		req.AddCookie(c)
 	}
 	rec := httptest.NewRecorder()
-	handler := service.AdminAccess(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
+	ok := func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }
+	handler := service.ManageAccess("factory", ok)
 	handler(rec, req)
 	return rec
 }
 
-// Fixtures here always enrich to RoleUser, so only the denial branch is covered.
-func TestAdminAccess_NonAdminRedirects(t *testing.T) {
+// Fixtures here hold no grants, so only the denial branch is covered.
+func TestManageAccess_WithoutTheGrantRedirects(t *testing.T) {
 	service, token := newTestAccessService(t)
-	rec := callAdminAccess(service, &http.Cookie{Name: "accessToken", Value: token})
+	rec := callManageAccess(service, &http.Cookie{Name: "accessToken", Value: token})
 	assert.Equal(t, http.StatusSeeOther, rec.Code)
 	assert.Equal(t, "/", rec.Header().Get("Location"))
 }

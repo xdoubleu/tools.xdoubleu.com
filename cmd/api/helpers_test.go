@@ -80,6 +80,22 @@ func demoteToUser(t *testing.T) {
 		testApp.appUsersRepo.SetRole(context.Background(), testUserID, domain.RoleUser))
 }
 
+// promoteWithApps makes the test user an admin who also holds these grants: being
+// an admin opens no app.
+func promoteWithApps(t *testing.T, apps ...string) {
+	t.Helper()
+	promoteToAdmin(t)
+	for _, app := range apps {
+		grantAppAccess(t, testUserID, app)
+		t.Cleanup(func() { revokeAppAccess(t, app) })
+	}
+}
+
+func promoteToFactoryAdmin(t *testing.T) {
+	t.Helper()
+	promoteWithApps(t, "factory", "factory_admin")
+}
+
 func grantAppAccess(t *testing.T, userID, appName string) {
 	t.Helper()
 	require.NoError(t, testApp.appUsersRepo.SetAppAccess(
@@ -87,9 +103,9 @@ func grantAppAccess(t *testing.T, userID, appName string) {
 	))
 }
 
-func revokeAppAccess(t *testing.T, userID, appName string) {
+func revokeAppAccess(t *testing.T, appName string) {
 	t.Helper()
 	require.NoError(t, testApp.appUsersRepo.SetAppAccess(
-		context.Background(), userID, appName, false,
+		context.Background(), testUserID, appName, false,
 	))
 }

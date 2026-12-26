@@ -59,8 +59,10 @@ func callFeedsTool(
 
 // mcpAdmin passes the tools' app-access gate.
 func mcpAdmin() *shareddomain.User {
-	//nolint:exhaustruct // ID and role are all the gate and tools read
-	return &shareddomain.User{ID: feedstest.UserID, Role: shareddomain.RoleAdmin}
+	//nolint:exhaustruct // all the gate and tools read
+	return &shareddomain.User{
+		ID: feedstest.UserID, Role: shareddomain.RoleAdmin, AppAccess: []string{"feeds"},
+	}
 }
 
 // TestMCPTools_ReadTools exercises every feeds tool against a real app.

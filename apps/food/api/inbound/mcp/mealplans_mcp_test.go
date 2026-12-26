@@ -43,10 +43,11 @@ func newMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSession {
 }
 
 func TestMCPListPlans_CreatesDefaultPlanForNewUser(t *testing.T) {
-	//nolint:exhaustruct // only ID and role matter
+	//nolint:exhaustruct // only ID and access matter
 	user := shareddomain.User{
-		ID:   "mcp-user-" + uuid.NewString(),
-		Role: shareddomain.RoleAdmin,
+		ID:        "mcp-user-" + uuid.NewString(),
+		Role:      shareddomain.RoleUser,
+		AppAccess: []string{"food"},
 	}
 	session := newMCPSession(t, user)
 
@@ -64,10 +65,11 @@ func TestMCPListPlans_CreatesDefaultPlanForNewUser(t *testing.T) {
 }
 
 func TestMCPPlanTools(t *testing.T) {
-	//nolint:exhaustruct // only ID and role matter
+	//nolint:exhaustruct // only ID and access matter
 	user := shareddomain.User{
-		ID:   "mcp-user-" + uuid.NewString(),
-		Role: shareddomain.RoleAdmin,
+		ID:        "mcp-user-" + uuid.NewString(),
+		Role:      shareddomain.RoleUser,
+		AppAccess: []string{"food"},
 	}
 	session := newMCPSession(t, user)
 	call := func(name string, args map[string]any) *mcp.CallToolResult {

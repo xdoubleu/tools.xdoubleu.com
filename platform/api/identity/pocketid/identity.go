@@ -10,6 +10,8 @@ type Identity struct {
 	Subject string
 	// Username only tells people which account they linked.
 	Username string
+	// Groups are the names of the groups the account is in.
+	Groups []string
 }
 
 var (

@@ -10,7 +10,7 @@ import (
 type Service interface {
 	Access(next http.HandlerFunc) http.HandlerFunc
 	TemplateAccess(next http.HandlerFunc) http.HandlerFunc
-	AdminAccess(next http.HandlerFunc) http.HandlerFunc
+	ManageAccess(appName string, next http.HandlerFunc) http.HandlerFunc
 	AppAccess(appName string, next http.HandlerFunc) http.HandlerFunc
 	GetAllUsers(ctx context.Context) ([]domain.User, error)
 	SignOut(

@@ -23,6 +23,19 @@ func RequireAdmin(ctx context.Context) error {
 	return nil
 }
 
+// RequireFactoryAdmin gates the connections to GitHub and Sentry, which the
+// factory works with.
+func RequireFactoryAdmin(ctx context.Context) error {
+	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
+	if user == nil || !user.CanManage("factory") {
+		return connect.NewError(
+			connect.CodePermissionDenied,
+			"factory admin access required",
+		)
+	}
+	return nil
+}
+
 // RequireObservability gates the observability MCP tools: admins, the service
 // role (no access to user data) and agents granted the tool.
 func RequireObservability(ctx context.Context, tool string) error {

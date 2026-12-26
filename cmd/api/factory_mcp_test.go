@@ -112,7 +112,7 @@ func TestFactoryMCP_AgentWorksTheBoardAndMarksReady(t *testing.T) {
 	assert.Equal(t, "agent:"+created.Account.UserId, author)
 }
 
-// TestFactoryMCP_AdminSeesBoardTools: a session signed in as an admin lists the
+// TestFactoryMCP_AdminSeesBoardTools: a session of an admin with the factory lists the
 // tools and can call them.
 func TestFactoryMCP_AdminSeesBoardTools(t *testing.T) {
 	adminToken := freshTestUser(t)
@@ -126,6 +126,7 @@ func TestFactoryMCP_AdminSeesBoardTools(t *testing.T) {
 		t,
 		testApp.appUsersRepo.SetRole(context.Background(), user.ID, domain.RoleAdmin),
 	)
+	grantAppAccess(t, user.ID, "factory")
 	testApp.auth.InvalidateUserCache()
 	session := appsMCPSession(t, adminToken)
 

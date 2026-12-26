@@ -70,8 +70,8 @@ func TestMCPReadTools(t *testing.T) {
 	t.Cleanup(func() { deletePlan(t, planID) })
 
 	user := &domain.User{
-		ID: shoppinglistUserID, Email: "u@example.com", Role: domain.RoleAdmin,
-		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
+		ID: shoppinglistUserID, Email: "u@example.com", Role: domain.RoleUser,
+		AppAccess: []string{"food"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
 	}
 	session := shoppinglistNewMCPSession(t, user)
@@ -104,8 +104,8 @@ func TestMCPReadTools(t *testing.T) {
 
 func TestMCPReadToolsRejectBadInput(t *testing.T) {
 	user := &domain.User{
-		ID: shoppinglistUserID, Email: "u@example.com", Role: domain.RoleAdmin,
-		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
+		ID: shoppinglistUserID, Email: "u@example.com", Role: domain.RoleUser,
+		AppAccess: []string{"food"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
 	}
 	session := shoppinglistNewMCPSession(t, user)

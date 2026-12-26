@@ -42,7 +42,7 @@ describe('MoveSelect', () => {
     fireEvent.change(screen.getByLabelText('Move Fix login'), {
       target: { value: String(TaskStatus.READY) }
     })
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Only you, in the browser/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Only a factory admin/)
   })
 
   it('shows no message before any move', () => {

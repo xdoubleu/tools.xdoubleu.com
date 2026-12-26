@@ -29,6 +29,9 @@ func (s staticSource) Issues(context.Context) ([]services.Issue, error) {
 func userWithRole(role shareddomain.Role) shareddomain.User {
 	var u shareddomain.User
 	u.Role = role
+	if role == shareddomain.RoleAdmin {
+		u.AppAccess = []string{"factory", "factory_admin"}
+	}
 	return u
 }
 

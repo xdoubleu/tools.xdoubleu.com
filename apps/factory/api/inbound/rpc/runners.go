@@ -76,7 +76,7 @@ func (h *runnerAdminHandler) ListRunners(
 	ctx context.Context,
 	_ *factoryv1.ListRunnersRequest,
 ) (*factoryv1.ListRunnersResponse, error) {
-	actor, err := actorFrom(ctx)
+	actor, err := adminFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func (h *runnerAdminHandler) CreateRunner(
 	ctx context.Context,
 	req *factoryv1.CreateRunnerRequest,
 ) (*factoryv1.CreateRunnerResponse, error) {
-	actor, err := actorFrom(ctx)
+	actor, err := adminFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +137,7 @@ func (h *runnerAdminHandler) RevokeRunner(
 	ctx context.Context,
 	req *factoryv1.RevokeRunnerRequest,
 ) (*factoryv1.RevokeRunnerResponse, error) {
-	actor, err := actorFrom(ctx)
+	actor, err := adminFrom(ctx)
 	if err != nil {
 		return nil, err
 	}

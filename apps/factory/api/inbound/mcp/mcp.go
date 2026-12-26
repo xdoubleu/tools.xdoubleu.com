@@ -52,7 +52,7 @@ func (auth) Actor(ctx context.Context, write bool) (domain.Actor, error) {
 			Kind:    domain.ActorHuman,
 			ID:      user.ID,
 			Browser: false,
-			Admin:   user.Role == shareddomain.RoleAdmin,
+			Admin:   user.CanManage(mcpAppName),
 			Via:     "",
 		}, nil
 	}

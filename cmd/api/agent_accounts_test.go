@@ -45,6 +45,10 @@ func newAgentAdmin(t *testing.T, role domain.Role) *agentAdmin {
 	require.NoError(t, err)
 	require.NoError(t, testApp.appUsersRepo.Upsert(ctx, user.ID, user.Email))
 	require.NoError(t, testApp.appUsersRepo.SetRole(ctx, user.ID, role))
+	if role == domain.RoleAdmin {
+		grantAppAccess(t, user.ID, "factory")
+		grantAppAccess(t, user.ID, "factory_admin")
+	}
 	testApp.auth.InvalidateUserCache()
 
 	client := mfaClient(t)

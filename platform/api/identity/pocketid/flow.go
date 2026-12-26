@@ -45,6 +45,8 @@ type Links interface {
 type Sessions interface {
 	OpenSession(ctx context.Context, userID string) ([]*http.Cookie, error)
 	SessionUserID(ctx context.Context, accessToken string) (string, error)
+	// InvalidateUserCache makes a changed access count at once.
+	InvalidateUserCache()
 }
 
 // Flow takes a browser to Pocket ID and back.
@@ -52,22 +54,28 @@ type Flow struct {
 	provider IdentityProvider
 	links    Links
 	sessions Sessions
+	access   Access
+	apps     func() []string
 	webURL   string
 	secure   bool
 	logger   *slog.Logger
 }
 
-// NewFlow sends browsers back to webURL; secure cookies need HTTPS.
+// NewFlow sends browsers back to webURL; secure cookies need HTTPS. apps is
+// called per sign-in, because the apps start after the flow.
 func NewFlow(
 	provider IdentityProvider,
 	links Links,
 	sessions Sessions,
+	access Access,
+	apps func() []string,
 	webURL string,
 	secure bool,
 	logger *slog.Logger,
 ) *Flow {
 	return &Flow{
 		provider: provider, links: links, sessions: sessions,
+		access: access, apps: apps,
 		webURL: webURL, secure: secure, logger: logger,
 	}
 }
@@ -172,6 +180,10 @@ func (f *Flow) signIn(
 		return
 	}
 	var cookies []*http.Cookie
+	if err == nil {
+		// Before the session, so nobody gets in with the access they had before.
+		err = f.applyGroups(r.Context(), userID, who.Groups)
+	}
 	if err == nil {
 		cookies, err = f.sessions.OpenSession(r.Context(), userID)
 	}

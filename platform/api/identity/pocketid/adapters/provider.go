@@ -88,7 +88,8 @@ func (p *Provider) Identify(
 		return none, errors.New("pocketid: nonce mismatch")
 	}
 	var claims struct {
-		Username string `json:"preferred_username"`
+		Username string   `json:"preferred_username"`
+		Groups   []string `json:"groups"`
 	}
 	if err = idToken.Claims(&claims); err != nil {
 		return none, err
@@ -97,7 +98,7 @@ func (p *Provider) Identify(
 		return none, errors.New("pocketid: no subject")
 	}
 	return pocketid.Identity{
-		Subject: idToken.Subject, Username: claims.Username,
+		Subject: idToken.Subject, Username: claims.Username, Groups: claims.Groups,
 	}, nil
 }
 
@@ -106,7 +107,7 @@ func (p *Provider) config(provider *oidc.Provider) *oauth2.Config {
 		ClientID:    p.clientID,
 		Endpoint:    provider.Endpoint(),
 		RedirectURL: p.redirectURL,
-		Scopes:      []string{oidc.ScopeOpenID, "profile"},
+		Scopes:      []string{oidc.ScopeOpenID, "profile", "groups"},
 	}
 }
 

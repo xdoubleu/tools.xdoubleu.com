@@ -11,7 +11,7 @@ import (
 )
 
 func TestAppsMCPBooksGetReadingState_ExposesPosition(t *testing.T) {
-	promoteToAdmin(t)
+	promoteWithApps(t, "books")
 	t.Cleanup(func() { demoteToUser(t) })
 	ctx := context.Background()
 	var bookID string

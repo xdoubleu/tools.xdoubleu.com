@@ -21,6 +21,7 @@ import (
 	"golang.org/x/oauth2"
 
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
+	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
 )
@@ -152,7 +153,7 @@ func linkPocketID(t *testing.T, userID, subject string) {
 	t.Helper()
 	require.NoError(t, pocketidadapters.NewLinks(testApp.db).Link(
 		context.Background(), userID,
-		pocketid.Identity{Subject: subject, Username: "someone"},
+		pocketid.Identity{Subject: subject, Username: "someone", Groups: nil},
 	))
 }
 
@@ -169,6 +170,90 @@ func TestPocketID_SignsInALinkedAccount(t *testing.T) {
 	assert.Equal(t, userID, subjectOf(t, set["accessToken"]))
 	_, _, _, err := testApp.auth.RefreshSession(context.Background(), set["refreshToken"])
 	assert.NoError(t, err)
+}
+
+// signInWithGroups signs a linked user in through Pocket ID with these groups.
+func signInWithGroups(t *testing.T, f *fakePocketID, subject string, groups []string) {
+	t.Helper()
+	location, cookies := startPocketID(t, "/")
+	require.Contains(t, location, "groups")
+	callback := f.answer(t, location, subject)
+	if groups != nil {
+		f.claims["groups"] = groups
+	}
+	page, set := finishPocketID(t, callback, cookies...)
+	require.Equal(t, "/", page)
+	require.Contains(t, set, "accessToken")
+}
+
+func TestPocketID_GroupsDecideAccess(t *testing.T) {
+	tests := map[string]struct {
+		role   domain.Role
+		groups []string
+		want   []string
+		admin  bool
+	}{
+		"apps are added and removed": {
+			domain.RoleUser, []string{"food", "movies"}, []string{"food", "movies"}, false,
+		},
+		"no groups means no apps": {domain.RoleUser, nil, []string{}, false},
+		"another service's group gives nothing": {
+			domain.RoleUser, []string{"cloudflare_one"}, []string{}, false,
+		},
+		"a group for managing an app is a grant of its own": {
+			domain.RoleUser,
+			[]string{"factory", "factory_admin", "books_admin"},
+			[]string{"factory", "factory_admin", "books_admin"},
+			false,
+		},
+		"the admin group makes an admin, with no app": {
+			domain.RoleUser, []string{pocketid.AdminGroup}, []string{}, true,
+		},
+		"an admin outside the group loses it": {
+			domain.RoleAdmin, []string{"food"}, []string{"food"}, false,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			f := usePocketID(t)
+			ctx := context.Background()
+			repo := testApp.appUsersRepo
+			userID := subjectOf(t, freshTestUser(t))
+			require.NoError(t, repo.Upsert(ctx, userID, userID+"@example.com"))
+			require.NoError(t, repo.SetRole(ctx, userID, tt.role))
+			for _, app := range []string{"food", "books", "gone"} {
+				require.NoError(t, repo.SetAppAccess(ctx, userID, app, true))
+			}
+			subject := uuid.NewString()
+			linkPocketID(t, userID, subject)
+
+			signInWithGroups(t, f, subject, tt.groups)
+
+			user, err := repo.GetByID(ctx, userID)
+			require.NoError(t, err)
+			// "gone" is not one of the apps, so it is left alone.
+			assert.ElementsMatch(t, append([]string{"gone"}, tt.want...), user.AppAccess)
+			assert.ElementsMatch(t, user.AppAccess, user.WriteAccess)
+			assert.Equal(t, tt.admin, user.Role == domain.RoleAdmin)
+		})
+	}
+}
+
+func TestPocketID_GroupsNeverChangeAnAgent(t *testing.T) {
+	ctx := context.Background()
+	repo := testApp.appUsersRepo
+	userID := subjectOf(t, freshTestUser(t))
+	require.NoError(t, repo.Upsert(ctx, userID, userID+"@example.com"))
+	require.NoError(t, repo.SetRole(ctx, userID, domain.RoleAgent))
+
+	require.NoError(t, repo.SetPersonAccess(
+		ctx, userID, true, []string{"food"}, []string{"food"},
+	))
+
+	user, err := repo.GetByID(ctx, userID)
+	require.NoError(t, err)
+	assert.Equal(t, domain.RoleAgent, user.Role)
+	assert.Empty(t, user.AppAccess)
 }
 
 func TestPocketID_RefusesAnythingElse(t *testing.T) {

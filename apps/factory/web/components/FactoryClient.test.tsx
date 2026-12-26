@@ -741,7 +741,7 @@ describe('FactoryClient', () => {
     fireEvent.drop(screen.getByRole('region', { name: 'Done' }), {
       dataTransfer: dt
     })
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Only you, in the browser/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Only a factory admin/)
   })
 })
 

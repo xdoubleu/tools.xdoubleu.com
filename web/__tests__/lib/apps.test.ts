@@ -14,8 +14,21 @@ type IdsApp = { id: string }
 const ids = (apps: IdsApp[]) => apps.map((a) => a.id)
 
 describe('visibleApps', () => {
-  it('shows every app to an admin', () => {
-    expect(visibleApps({ role: 'admin' })).toEqual(APPS)
+  it('shows every app to an admin who is in every group', () => {
+    const appAccess = APPS.map((a) => a.grant ?? a.id)
+    expect(visibleApps({ role: 'admin', appAccess })).toEqual(APPS)
+  })
+
+  it('opens no app for being an admin', () => {
+    const result = ids(visibleApps({ role: 'admin' }))
+    expect(result).toEqual(['settings', 'family', 'user-management'])
+  })
+
+  it('shows the connections only to who manages the factory', () => {
+    const factory = ids(visibleApps({ role: 'user', appAccess: ['factory'] }))
+    expect(factory).toEqual(['settings', 'family', 'factory'])
+    const admin = ids(visibleApps({ role: 'user', appAccess: ['factory', 'factory_admin'] }))
+    expect(admin).toEqual(['settings', 'family', 'factory', 'monitoring'])
   })
 
   it('shows a regular user only granted and always-visible apps', () => {
@@ -146,8 +159,8 @@ describe('defaultPins', () => {
     expect(ids(defaultPins({ role: 'user', appAccess: [] }))).toEqual([])
   })
 
-  it('gives an admin the same fixed favourites', () => {
-    expect(ids(defaultPins({ role: 'admin' }))).toEqual(['books', 'feeds', 'mealplans'])
+  it('gives an admin only the favourites they can open', () => {
+    expect(ids(defaultPins({ role: 'admin', appAccess: ['feeds'] }))).toEqual(['feeds'])
   })
 })
 
@@ -196,8 +209,12 @@ describe('resolvePins', () => {
   })
 
   it('lets an admin pin an admin app', () => {
-    const user = { role: 'admin', tabPins: ['factory'], tabPinsCustomised: true }
-    expect(ids(resolvePins(user))).toEqual(['factory'])
+    const user = {
+      role: 'admin',
+      tabPins: ['user-management'],
+      tabPinsCustomised: true
+    }
+    expect(ids(resolvePins(user))).toEqual(['user-management'])
   })
 })
 

@@ -102,7 +102,7 @@ func (h *repoConnectHandler) CreateRepo(
 	ctx context.Context,
 	req *factoryv1.CreateRepoRequest,
 ) (*factoryv1.CreateRepoResponse, error) {
-	actor, err := actorFrom(ctx)
+	actor, err := adminFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +117,7 @@ func (h *repoConnectHandler) UpdateRepo(
 	ctx context.Context,
 	req *factoryv1.UpdateRepoRequest,
 ) (*factoryv1.UpdateRepoResponse, error) {
-	actor, err := actorFrom(ctx)
+	actor, err := adminFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +136,7 @@ func (h *repoConnectHandler) ArchiveRepo(
 	ctx context.Context,
 	req *factoryv1.ArchiveRepoRequest,
 ) (*factoryv1.ArchiveRepoResponse, error) {
-	actor, err := actorFrom(ctx)
+	actor, err := adminFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +154,7 @@ func (h *repoConnectHandler) RegenerateAlertSecret(
 	ctx context.Context,
 	req *factoryv1.RegenerateAlertSecretRequest,
 ) (*factoryv1.RegenerateAlertSecretResponse, error) {
-	actor, err := actorFrom(ctx)
+	actor, err := adminFrom(ctx)
 	if err != nil {
 		return nil, err
 	}

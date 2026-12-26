@@ -95,7 +95,7 @@ export default function BooksSettingsClient() {
 
         <OfflineBooksSettings />
 
-        {currentUser?.role === 'admin' && (
+        {currentUser?.appAccess.includes('books_admin') && (
           <SettingsSection
             title="Admin tools"
             description="Library-wide maintenance for administrators."

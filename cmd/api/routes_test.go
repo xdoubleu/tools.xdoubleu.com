@@ -20,27 +20,34 @@ import (
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
 )
 
-// TestAppAccess_AdminGrantedPath: admins pass without an explicit grant.
-func TestAppAccess_AdminGrantedPath(t *testing.T) {
+// TestAppAccess_AdminNeedsTheGrant: being an admin opens no app.
+func TestAppAccess_AdminNeedsTheGrant(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
-	rr := doInProcess(
-		t,
-		http.MethodPost,
-		"/recipes.v1.RecipesService/ListRecipes",
-		"{}",
-		"application/json",
-		&accessToken,
-	)
-	require.Equal(t, http.StatusOK, rr.Code, rr.Body.String())
+	list := func() int {
+		return doInProcess(
+			t,
+			http.MethodPost,
+			"/recipes.v1.RecipesService/ListRecipes",
+			"{}",
+			"application/json",
+			&accessToken,
+		).Code
+	}
+	revokeAppAccess(t, "food")
+	require.Equal(t, http.StatusForbidden, list())
+
+	grantAppAccess(t, testUserID, "food")
+	t.Cleanup(func() { revokeAppAccess(t, "food") })
+	require.Equal(t, http.StatusOK, list())
 }
 
 // TestAppAccess_DeniedReturns403: AppAccess guards RPCs, so a denial is a
 // plain 403, not a redirect a fetch() client would silently follow.
 func TestAppAccess_DeniedReturns403(t *testing.T) {
 	demoteToUser(t)
-	revokeAppAccess(t, testUserID, "recipes")
+	revokeAppAccess(t, "recipes")
 
 	rr := doInProcess(
 		t,

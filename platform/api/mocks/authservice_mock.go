@@ -19,6 +19,7 @@ func NewMockedAuthService(userID string) auth.Service {
 	}
 }
 
+// NewMockedAdminAuthService acts as an admin who also holds every grant.
 func NewMockedAdminAuthService(userID string) auth.Service {
 	return &MockedAuthService{
 		userID:  userID,
@@ -56,15 +57,20 @@ func (m *MockedAuthService) withUser(r *http.Request) context.Context {
 
 func (m *MockedAuthService) mockUser() domain.User {
 	role := domain.RoleUser
+	apps := []string{"backlog", "watchparty", "recipes"}
 	if m.isAdmin {
 		role = domain.RoleAdmin
+		apps = append(apps,
+			"books", "feeds", "food", "games", "learningpaths", "movies", "polls",
+			"taste", "todos", "trains", "factory", "books_admin", "factory_admin",
+		)
 	}
 	return domain.User{
 		ID:          m.userID,
 		Email:       mockUserEmail,
 		Role:        role,
-		AppAccess:   []string{"backlog", "watchparty", "recipes"},
-		WriteAccess: []string{"backlog", "watchparty", "recipes"},
+		AppAccess:   apps,
+		WriteAccess: apps,
 		PrincipalID: "",
 		HasMFA:      false,
 		DisplayName: "",
@@ -85,7 +91,9 @@ func (m *MockedAuthService) TemplateAccess(next http.HandlerFunc) http.HandlerFu
 	}
 }
 
-func (m *MockedAuthService) AdminAccess(next http.HandlerFunc) http.HandlerFunc {
+func (m *MockedAuthService) ManageAccess(
+	_ string, next http.HandlerFunc,
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !m.isAdmin {
 			http.Redirect(w, r, "/", http.StatusSeeOther)

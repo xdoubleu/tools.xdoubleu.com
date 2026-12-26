@@ -188,7 +188,7 @@ describe('RoutinesClient', () => {
     mockRun.mockRejectedValueOnce(new ConnectError('no', Code.PermissionDenied))
     render(<RoutinesClient />)
     fireEvent.click(screen.getByRole('button', { name: 'Run noop' }))
-    expect(await screen.findByText(/Only you, in the browser/)).toBeInTheDocument()
+    expect(await screen.findByText(/Only a factory admin/)).toBeInTheDocument()
 
     mockRun.mockRejectedValueOnce(new ConnectError('busy', Code.AlreadyExists))
     fireEvent.click(screen.getByRole('button', { name: 'Run noop' }))

@@ -25,6 +25,9 @@ func asUser(role domain.Role) *domain.User {
 	if role == domain.RoleAgent {
 		grants = []string{"factory"}
 	}
+	if role == domain.RoleAdmin {
+		grants = []string{"factory", "factory_admin"}
+	}
 	return &domain.User{
 		ID: agentUserID, Email: "agent@agent.invalid", Role: role,
 		AppAccess: grants, WriteAccess: grants, PrincipalID: "",
@@ -606,7 +609,7 @@ func TestPeopleWithTheGrantUseTheBoardTools(t *testing.T) {
 		map[string]any{"id": id, "status": "in_review"})
 	require.NoError(t, err)
 
-	// Ready and routines need the admin role or an agent account.
+	// Ready and routines need the factory_admin grant or an agent account.
 	_, err = callTool(t, session, "factory_move_task",
 		map[string]any{"id": id, "status": "ready"})
 	assert.Error(t, err)

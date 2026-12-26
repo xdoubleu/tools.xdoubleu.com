@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 type Scope int
 
 const (
@@ -10,6 +12,8 @@ const (
 type Role string
 
 const (
+	// RoleAdmin manages people and agent accounts and sees logs and monitoring. It
+	// opens no app.
 	RoleAdmin Role = "admin"
 	RoleUser  Role = "user"
 	// RoleService is a headless machine identity: observability tools only, no
@@ -33,4 +37,28 @@ type User struct {
 	PrincipalID string `json:"principal_id"`
 	HasMFA      bool   `json:"has_mfa"`
 	DisplayName string `json:"display_name"`
+}
+
+// adminSuffix makes the grant that manages an app out of the app's name.
+const adminSuffix = "_admin"
+
+// ManagedApps are the apps with a separate grant for managing them.
+func ManagedApps() []string {
+	return []string{"books", "factory"}
+}
+
+// AdminGrant is the grant that manages app, such as "books_admin".
+func AdminGrant(app string) string {
+	return app + adminSuffix
+}
+
+// CanOpen reports whether u may use app. No role opens an app by itself.
+func (u User) CanOpen(app string) bool {
+	return slices.Contains(u.AppAccess, app)
+}
+
+// CanManage reports whether u may manage app. Only a person can.
+func (u User) CanManage(app string) bool {
+	return (u.Role == RoleUser || u.Role == RoleAdmin) &&
+		slices.Contains(u.AppAccess, AdminGrant(app))
 }

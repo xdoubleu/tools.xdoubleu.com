@@ -22,7 +22,9 @@ func (m *noUsersAuthService) TemplateAccess(next http.HandlerFunc) http.HandlerF
 	return next
 }
 
-func (m *noUsersAuthService) AdminAccess(next http.HandlerFunc) http.HandlerFunc {
+func (m *noUsersAuthService) ManageAccess(
+	_ string, next http.HandlerFunc,
+) http.HandlerFunc {
 	return next
 }
 

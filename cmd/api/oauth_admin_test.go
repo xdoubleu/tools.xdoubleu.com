@@ -27,7 +27,7 @@ func withStubProvider(t *testing.T, conf *oauth2.Config) {
 }
 
 func TestOAuthStartRoute_UnknownProvider(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	rr := doInProcess(
@@ -39,6 +39,18 @@ func TestOAuthStartRoute_UnknownProvider(t *testing.T) {
 		&accessToken,
 	)
 	assert.Equal(t, http.StatusNotFound, rr.Code)
+}
+
+// Managing people is not managing the connections.
+func TestOAuthStartRoute_AdminWithoutTheFactoryGrant(t *testing.T) {
+	promoteToAdmin(t)
+	t.Cleanup(func() { demoteToUser(t) })
+
+	rr := doInProcess(
+		t, http.MethodGet, "/admin/oauth/github/start", "", "", &accessToken,
+	)
+	assert.Equal(t, http.StatusSeeOther, rr.Code)
+	assert.Equal(t, "/", rr.Header().Get("Location"))
 }
 
 func TestOAuthStartRoute_NonAdmin(t *testing.T) {
@@ -57,7 +69,7 @@ func TestOAuthStartRoute_NonAdmin(t *testing.T) {
 }
 
 func TestOAuthStartRoute_AsAdmin(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	rr := doInProcess(
@@ -83,7 +95,7 @@ func TestOAuthStartRoute_AsAdmin(t *testing.T) {
 }
 
 func TestOAuthCallbackRoute_UnknownProvider(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	rr := doInProcess(
@@ -98,7 +110,7 @@ func TestOAuthCallbackRoute_UnknownProvider(t *testing.T) {
 }
 
 func TestOAuthCallbackRoute_InvalidState(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	rr := doInProcess(
@@ -110,7 +122,7 @@ func TestOAuthCallbackRoute_InvalidState(t *testing.T) {
 }
 
 func TestOAuthCallbackRoute_ProviderMismatch(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	state := testApp.oauthState.New(domain.OAuthProviderGithub, testUserID)
@@ -123,7 +135,7 @@ func TestOAuthCallbackRoute_ProviderMismatch(t *testing.T) {
 }
 
 func TestOAuthCallbackRoute_ExchangeFailure(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -161,7 +173,7 @@ func TestOAuthCallbackRoute_ExchangeFailure(t *testing.T) {
 }
 
 func TestOAuthCallbackRoute_Success(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 

@@ -22,13 +22,13 @@ import (
 // requires.
 type NoArgs struct{}
 
-// RequireAppAccess mirrors auth.AppAccess: admin, or the app in the user's
+// RequireAppAccess mirrors auth.AppAccess: the app is in the user's
 // app access (an agent's at either level). Read handlers scope queries to the
 // user, so a tool grants exactly the caller's HTTP access.
 func RequireAppAccess(ctx context.Context, appName string) error {
 	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if user != nil &&
-		(user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, appName)) {
+		user.CanOpen(appName) {
 		return nil
 	}
 	return connect.NewError(
@@ -47,7 +47,7 @@ func RequireAppWrite(ctx context.Context, appName string) error {
 		if user.Role == domain.RoleAgent {
 			granted = user.WriteAccess
 		}
-		if user.Role == domain.RoleAdmin || slices.Contains(granted, appName) {
+		if slices.Contains(granted, appName) {
 			return nil
 		}
 	}

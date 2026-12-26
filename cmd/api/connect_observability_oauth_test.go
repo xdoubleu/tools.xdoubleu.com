@@ -49,7 +49,7 @@ func clearOAuthConnections(t *testing.T) {
 }
 
 func TestListOAuthConnections_AsAdmin_NoneConnected(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -67,7 +67,7 @@ func TestListOAuthConnections_AsAdmin_NoneConnected(t *testing.T) {
 }
 
 func TestListOAuthConnections_AsAdmin_OneConnected(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -98,7 +98,7 @@ func TestListOAuthConnections_AsAdmin_OneConnected(t *testing.T) {
 }
 
 func TestListOAuthConnections_AsAdmin_StaleScope(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -129,7 +129,7 @@ func TestListOAuthConnections_AsAdmin_StaleScope(t *testing.T) {
 // GitHub echoes a normalized scope (`repo` subsumes `security_events`); that
 // must still count as connected.
 func TestListOAuthConnections_NormalizedGrantedScope_ShowsConnected(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -164,7 +164,7 @@ func TestListOAuthConnections_NormalizedGrantedScope_ShowsConnected(t *testing.T
 // TestListOAuthConnections_StaleScope_ReportsScopes: stale connections report
 // their scopes.
 func TestListOAuthConnections_StaleScope_ReportsScopes(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -205,7 +205,7 @@ func TestListOAuthConnections_NonAdmin(t *testing.T) {
 }
 
 func TestDisconnectOAuthConnection_AsAdmin(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -252,7 +252,7 @@ func TestProtoProviderConfig_TodoistReturnsNil(t *testing.T) {
 // TestGetProviderOptions_TodoistIsUnknown: Todoist is rejected like any
 // unknown provider.
 func TestGetProviderOptions_TodoistIsUnknown(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	req := &observabilityv1.GetProviderOptionsRequest{
@@ -266,7 +266,7 @@ func TestGetProviderOptions_TodoistIsUnknown(t *testing.T) {
 
 // TestSetProviderConfig_TodoistIsUnknown: same, via SetProviderConfig.
 func TestSetProviderConfig_TodoistIsUnknown(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	req := &observabilityv1.SetProviderConfigRequest{

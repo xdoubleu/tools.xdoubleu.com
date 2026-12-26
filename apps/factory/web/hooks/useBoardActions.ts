@@ -48,7 +48,7 @@ export function useBoardActions(tasks: Task[] | undefined, paused: boolean) {
     } catch (err) {
       setMoveError(
         ConnectError.from(err).code === Code.PermissionDenied
-          ? 'Only you, in the browser, can mark a task Ready.'
+          ? 'Only a factory admin can mark a task Ready.'
           : 'Couldn\u2019t move the task. Try again.'
       )
     }

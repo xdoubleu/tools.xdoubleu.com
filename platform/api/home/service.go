@@ -6,7 +6,6 @@ package home
 import (
 	"context"
 	"log/slog"
-	"slices"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -52,8 +51,7 @@ func NewService(logger *slog.Logger, sources Sources) *Service {
 
 // CanUse reports whether user may use the named app.
 func CanUse(user *shareddomain.User, appName string) bool {
-	return user.Role == shareddomain.RoleAdmin ||
-		slices.Contains(user.AppAccess, appName)
+	return user.CanOpen(appName)
 }
 
 type block struct {

@@ -54,9 +54,7 @@ function Shell({ children }: ShellProps) {
   const [collapsed, setCollapsed] = useLocalStorage('shell:sidebar-collapsed', false)
   useSidebarShortcut(() => setCollapsed(!collapsed))
 
-  const booksAccess =
-    currentUser !== undefined &&
-    (currentUser.role === 'admin' || currentUser.appAccess.includes('books'))
+  const booksAccess = currentUser !== undefined && currentUser.appAccess.includes('books')
 
   const signedIn = currentUser !== undefined && !isSharedPage(pathname)
 

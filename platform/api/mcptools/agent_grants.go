@@ -124,14 +124,14 @@ func held(apps []string, name, sep string) bool {
 }
 
 // hideAgentTools leaves the factory_ tools out of a non-agent's tool list unless
-// they are an admin or hold the factory app. A service identity never sees them.
+// they hold the factory app. A service identity never sees them.
 func hideAgentTools(
 	ctx context.Context, method string, req mcp.Request, next mcp.MethodHandler,
 ) (mcp.Result, error) {
 	res, err := next(ctx, method, req)
 	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if user != nil && user.Role != domain.RoleService &&
-		(user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, factoryApp)) {
+		user.CanOpen(factoryApp) {
 		return res, err
 	}
 	if list, ok := res.(*mcp.ListToolsResult); ok && err == nil && method == "tools/list" {

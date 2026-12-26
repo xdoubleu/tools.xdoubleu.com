@@ -16,7 +16,7 @@ import (
 func (a *Books) booksRoutes(prefix string, mux *http.ServeMux) {
 	mux.HandleFunc(
 		"GET /"+prefix+"/api/progress",
-		a.services.Auth.Access(a.services.WebSocket.Handler()),
+		a.services.Auth.AppAccess(prefix, a.services.WebSocket.Handler()),
 	)
 
 	iapp.MountConnect(

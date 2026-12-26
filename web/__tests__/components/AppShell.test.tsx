@@ -217,7 +217,7 @@ describe('AppShell', () => {
 
   it.each([
     ['a user with books access', { role: 'user', appAccess: ['books'] }, true],
-    ['an admin', { role: 'admin', appAccess: [] }, true],
+    ['an admin without books access', { role: 'admin', appAccess: [] }, false],
     ['a user without books access', { role: 'user', appAccess: ['games'] }, false]
   ])('keeps books downloaded for offline only for %s', (_, user, synced) => {
     signedInAs(user)

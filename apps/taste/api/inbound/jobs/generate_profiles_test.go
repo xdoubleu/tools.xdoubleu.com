@@ -103,9 +103,10 @@ func user(id string, role shareddomain.Role, access ...string) shareddomain.User
 func TestGenerateProfilesJob(t *testing.T) {
 	users := fakeUsers{users: []shareddomain.User{
 		user("c", shareddomain.RoleUser, "taste", "books"),
-		user("a", shareddomain.RoleAdmin),
+		user("a", shareddomain.RoleAdmin, "taste", "books"),
 		user("b", shareddomain.RoleUser, "taste"),
 		user("x", shareddomain.RoleUser, "books"),
+		user("y", shareddomain.RoleAdmin),
 	}, err: nil}
 	profiles := profilesFake(true, "", nil)
 	picks := newPicks(nil)
@@ -128,7 +129,8 @@ func TestGenerateProfilesJob(t *testing.T) {
 
 func TestGenerateProfilesJob_Failures(t *testing.T) {
 	users := fakeUsers{users: []shareddomain.User{
-		user("a", shareddomain.RoleAdmin), user("b", shareddomain.RoleAdmin),
+		user("a", shareddomain.RoleAdmin, "taste", "books"),
+		user("b", shareddomain.RoleAdmin, "taste", "books"),
 	}, err: nil}
 
 	profiles := profilesFake(true, "a", nil)
@@ -163,7 +165,8 @@ func TestGenerateProfilesJob_Failures(t *testing.T) {
 
 func TestGenerateProfilesJob_RetriesPicks(t *testing.T) {
 	users := fakeUsers{users: []shareddomain.User{
-		user("a", shareddomain.RoleAdmin), user("b", shareddomain.RoleUser, "taste"),
+		user("a", shareddomain.RoleAdmin, "taste", "books"),
+		user("b", shareddomain.RoleUser, "taste"),
 	}, err: nil}
 	profiles := &fakeProfiles{
 		configured: true, dueErr: nil, failFor: "", asked: nil,
@@ -214,7 +217,7 @@ func TestGenerateProfilesJob_IdleWithoutKey(t *testing.T) {
 
 func TestGenerateProfilesJob_SharedSubjects(t *testing.T) {
 	users := fakeUsers{users: []shareddomain.User{
-		user("a", shareddomain.RoleAdmin),
+		user("a", shareddomain.RoleAdmin, "taste", "books"),
 	}, err: nil}
 	profiles := profilesFake(true, "", nil)
 	picks := newPicks(nil)

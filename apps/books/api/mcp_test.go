@@ -16,9 +16,13 @@ import (
 
 func newBooksMCPSession(t *testing.T, role domain.Role) *mcp.ClientSession {
 	t.Helper()
+	apps := []string{"books"}
+	if role == domain.RoleAdmin {
+		apps = append(apps, "books_admin")
+	}
 	user := domain.User{
 		ID: userID, Email: "u@example.com", Role: role,
-		AppAccess: []string{"books"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
+		AppAccess: apps, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
 	}
 	return newBooksMCPSessionAs(t, &user)
@@ -253,8 +257,9 @@ func TestMCPLibraryTools_OwnFileAndDevice(t *testing.T) {
 
 func TestMCPTools_ServiceErrorsSurface(t *testing.T) {
 	user := domain.User{
-		ID: userID, Email: "u@example.com", Role: domain.RoleAdmin,
-		AppAccess: []string{"books"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
+		ID: userID, Email: "u@example.com", Role: domain.RoleUser,
+		AppAccess:   []string{"books", "books_admin"},
+		WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
 	}
 	session := newBooksMCPSessionCtx(t, &user, true)

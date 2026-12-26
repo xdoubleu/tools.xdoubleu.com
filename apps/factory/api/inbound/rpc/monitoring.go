@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 
-	"connectrpc.com/connect/v2"
-
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
@@ -21,12 +19,8 @@ func (h *monitoringHandler) GetMonitoring(
 	ctx context.Context,
 	_ *factoryv1.GetMonitoringRequest,
 ) (*factoryv1.GetMonitoringResponse, error) {
-	actor, err := actorFrom(ctx)
-	if err != nil {
+	if _, err := adminFrom(ctx); err != nil {
 		return nil, err
-	}
-	if !actor.Admin {
-		return nil, connect.NewError(connect.CodePermissionDenied, "admins only")
 	}
 	return protoMonitoring(h.app.Monitor.Report(ctx)), nil
 }

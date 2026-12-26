@@ -93,12 +93,12 @@ func NewCatalogService(
 }
 
 // RequireAdmin returns ErrUnauthenticated for no caller and ErrAdminRequired
-// for a non-admin one.
+// for one who may not manage the catalogue.
 func RequireAdmin(caller *shareddomain.User) error {
 	if caller == nil {
 		return ErrUnauthenticated
 	}
-	if caller.Role != shareddomain.RoleAdmin {
+	if !caller.CanManage("books") {
 		return ErrAdminRequired
 	}
 	return nil

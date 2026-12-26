@@ -43,7 +43,7 @@ func TestProtoProviderConfig(t *testing.T) {
 }
 
 func TestGetProviderOptions_Github(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	srv := jsonServer(t, http.StatusOK, `[{"full_name":"o/a"},{"full_name":"o/b"}]`)
@@ -66,7 +66,7 @@ func TestGetProviderOptions_Github(t *testing.T) {
 }
 
 func TestGetProviderOptions_SentryOrgsThenProjects(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	srv := jsonServer(t, http.StatusOK, `[{"slug":"proj-a"}]`)
@@ -89,7 +89,7 @@ func TestGetProviderOptions_SentryOrgsThenProjects(t *testing.T) {
 }
 
 func TestGetProviderOptions_SentryOrgs(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	srv := jsonServer(t, http.StatusOK, `[{"slug":"org-a"}]`)
@@ -110,7 +110,7 @@ func TestGetProviderOptions_SentryOrgs(t *testing.T) {
 }
 
 func TestGetProviderOptions_SentryOrgsError(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	testApp.sentryClient = sentryapi.New(
 		logging.NewNopLogger(), stubTok(""), configNotConnected(),
@@ -127,7 +127,7 @@ func TestGetProviderOptions_SentryOrgsError(t *testing.T) {
 }
 
 func TestGetProviderOptions_SentryProjectsError(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	testApp.sentryClient = sentryapi.New(
 		logging.NewNopLogger(), stubTok(""), configNotConnected(),
@@ -145,7 +145,7 @@ func TestGetProviderOptions_SentryProjectsError(t *testing.T) {
 }
 
 func TestGetProviderOptions_NotConnected(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	testApp.githubClient = github.New(
 		logging.NewNopLogger(),
@@ -164,7 +164,7 @@ func TestGetProviderOptions_NotConnected(t *testing.T) {
 }
 
 func TestGetProviderOptions_UnknownProvider(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	req := &observabilityv1.GetProviderOptionsRequest{
@@ -190,7 +190,7 @@ func TestGetProviderOptions_NonAdmin(t *testing.T) {
 }
 
 func TestSetProviderConfig_Github(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -235,7 +235,7 @@ func TestSetProviderConfig_Github(t *testing.T) {
 }
 
 func TestSetProviderConfig_Sentry(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -270,7 +270,7 @@ func TestSetProviderConfig_Sentry(t *testing.T) {
 }
 
 func TestSetProviderConfig_MissingFields(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 
@@ -286,7 +286,7 @@ func TestSetProviderConfig_MissingFields(t *testing.T) {
 }
 
 func TestSetProviderConfig_UnknownProvider(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	req := &observabilityv1.SetProviderConfigRequest{
@@ -301,7 +301,7 @@ func TestSetProviderConfig_UnknownProvider(t *testing.T) {
 }
 
 func TestSetProviderConfig_NotConnected(t *testing.T) {
-	promoteToAdmin(t)
+	promoteToFactoryAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	clearOAuthConnections(t)
 

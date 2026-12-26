@@ -21,7 +21,7 @@ export function MoveSelect({ task }: MoveSelectProps) {
     } catch (err) {
       setFailure(
         ConnectError.from(err).code === Code.PermissionDenied
-          ? 'Only you, in the browser, can mark a task Ready.'
+          ? 'Only a factory admin can mark a task Ready.'
           : "Couldn't move the task. Try again."
       )
     }

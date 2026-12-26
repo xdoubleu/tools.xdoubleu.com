@@ -245,7 +245,7 @@ func TestAppsMCPHandlerAllowsNonLoopbackHost(t *testing.T) {
 }
 
 func TestAppsMCPListToolsAsAdmin(t *testing.T) {
-	promoteToAdmin(t)
+	promoteWithApps(t, append(testApp.appNames(), "books_admin", "factory_admin")...)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	session := appsMCPSession(t, accessToken.Value)
@@ -263,7 +263,7 @@ func TestAppsMCPListToolsAsAdmin(t *testing.T) {
 }
 
 func TestAppsMCPProjectIssuesToolRequiresProjectNumber(t *testing.T) {
-	promoteToAdmin(t)
+	promoteWithApps(t, append(testApp.appNames(), "books_admin", "factory_admin")...)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	session := appsMCPSession(t, accessToken.Value)
@@ -289,7 +289,7 @@ func TestAppsMCPProjectIssuesToolRequiresProjectNumber(t *testing.T) {
 }
 
 func TestAppsMCPProjectIssuesToolRejectsMissingProjectNumber(t *testing.T) {
-	promoteToAdmin(t)
+	promoteWithApps(t, append(testApp.appNames(), "books_admin", "factory_admin")...)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	session := appsMCPSession(t, accessToken.Value)
@@ -304,7 +304,7 @@ func TestAppsMCPProjectIssuesToolRejectsMissingProjectNumber(t *testing.T) {
 
 // TestAppsMCPReadToolsReturnData: a hermetic subset of tools returns content.
 func TestAppsMCPReadToolsReturnData(t *testing.T) {
-	promoteToAdmin(t)
+	promoteWithApps(t, append(testApp.appNames(), "books_admin", "factory_admin")...)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	// Unconfigured external clients degrade; DB-backed tools hit the test schema.
@@ -346,10 +346,11 @@ func TestAppsMCPReadToolsReturnData(t *testing.T) {
 	}
 }
 
-// TestAppsMCPCallAllToolsAsAdmin: the access gate never denies an admin.
+// TestAppsMCPCallAllToolsAsAdmin: the access gate never denies an admin with every
+// grant.
 // Error results for dummy ids are fine.
 func TestAppsMCPCallAllToolsAsAdmin(t *testing.T) {
-	promoteToAdmin(t)
+	promoteWithApps(t, append(testApp.appNames(), "books_admin", "factory_admin")...)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	uid := uuid.NewString()
@@ -420,7 +421,7 @@ func TestAppsMCPAccessGate(t *testing.T) {
 		testApp.appUsersRepo.Upsert(ctx, testUserID, "user@example.com"))
 	demoteToUser(t)
 	grantAppAccess(t, testUserID, "games")
-	t.Cleanup(func() { revokeAppAccess(t, testUserID, "games") })
+	t.Cleanup(func() { revokeAppAccess(t, "games") })
 
 	session := appsMCPSession(t, accessToken.Value)
 

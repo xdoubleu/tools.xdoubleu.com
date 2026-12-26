@@ -38,6 +38,7 @@ export interface AppEntry {
   icon: LucideIcon
   /** Shown to every signed-in user, whatever their grants. */
   alwaysVisible?: boolean
+  /** Shown to who manages people; that role opens no app. */
   adminOnly?: boolean
   /** The access grant that opens it; defaults to `id`. */
   grant?: string
@@ -226,8 +227,7 @@ export const APPS: AppEntry[] = [
       }
     ],
     group: 'Admin',
-    icon: Factory,
-    adminOnly: true
+    icon: Factory
   },
   {
     id: 'monitoring',
@@ -238,7 +238,7 @@ export const APPS: AppEntry[] = [
     sections: [{ label: 'Connections', href: '/monitoring/connections' }],
     group: 'Admin',
     icon: Activity,
-    adminOnly: true
+    grant: 'factory_admin'
   }
 ]
 
@@ -260,7 +260,7 @@ export function visibleApps(user: AppViewer): AppEntry[] {
   return APPS.filter((app) => {
     if (app.alwaysVisible) return true
     if (app.adminOnly) return isAdmin
-    return isAdmin || access.has(app.grant ?? app.id)
+    return access.has(app.grant ?? app.id)
   })
 }
 

@@ -40,7 +40,9 @@ describe('BooksSettingsClient', () => {
   })
 
   it('links admins to the admin tools', () => {
-    mockUseCurrentUser.mockReturnValue({ data: { role: 'admin' } })
+    mockUseCurrentUser.mockReturnValue({
+      data: { role: 'user', appAccess: ['books_admin'] }
+    })
     render(<BooksSettingsClient />)
     expect(screen.getByRole('link', { name: 'Open admin tools' })).toHaveAttribute(
       'href',
@@ -52,7 +54,7 @@ describe('BooksSettingsClient', () => {
     const { unmount } = render(<BooksSettingsClient />)
     expect(screen.queryByRole('link', { name: 'Open admin tools' })).not.toBeInTheDocument()
     unmount()
-    mockUseCurrentUser.mockReturnValue({ data: { role: 'user' } })
+    mockUseCurrentUser.mockReturnValue({ data: { role: 'user', appAccess: [] } })
     render(<BooksSettingsClient />)
     expect(screen.queryByRole('link', { name: 'Open admin tools' })).not.toBeInTheDocument()
   })

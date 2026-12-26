@@ -210,8 +210,11 @@ beforeEach(() => {
   })
   // @ts-expect-error -- partial mock
   vi.mocked(useBookSeries).mockReturnValue({ data: undefined })
-  // @ts-expect-error -- partial mock
-  vi.mocked(useCurrentUser).mockReturnValue({ data: { role: 'user' }, isLoading: false })
+  vi.mocked(useCurrentUser).mockReturnValue({
+    // @ts-expect-error -- partial mock
+    data: { role: 'user', appAccess: [] },
+    isLoading: false
+  })
 })
 
 describe('BookDetailClient', () => {
@@ -687,16 +690,22 @@ describe('BookDetailClient', () => {
   })
 
   it('shows the metadata source sync control for an admin', () => {
-    // @ts-expect-error -- partial mock
-    vi.mocked(useCurrentUser).mockReturnValue({ data: { role: 'admin' }, isLoading: false })
+    vi.mocked(useCurrentUser).mockReturnValue({
+      // @ts-expect-error -- partial mock
+      data: { role: 'user', appAccess: ['books_admin'] },
+      isLoading: false
+    })
     render(<BookDetailClient id="ub-1" />)
     expect(screen.getByRole('heading', { name: 'Metadata source' })).toBeInTheDocument()
     expect(screen.getByTestId('book-source-sync')).toBeInTheDocument()
   })
 
   it('opens the edit dialog when Edit book is clicked for an admin', () => {
-    // @ts-expect-error -- partial mock
-    vi.mocked(useCurrentUser).mockReturnValue({ data: { role: 'admin' }, isLoading: false })
+    vi.mocked(useCurrentUser).mockReturnValue({
+      // @ts-expect-error -- partial mock
+      data: { role: 'user', appAccess: ['books_admin'] },
+      isLoading: false
+    })
     render(<BookDetailClient id="ub-1" />)
     expect(screen.queryByTestId('book-edit-dialog')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Edit book' }))

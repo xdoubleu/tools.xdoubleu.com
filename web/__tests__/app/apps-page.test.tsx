@@ -58,7 +58,7 @@ describe('AppsPage', () => {
   })
 
   it('matches descriptions case-insensitively', () => {
-    user('admin', [])
+    user('user', ['games'])
     renderPage()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search apps' }), {
       target: { value: 'steam' }

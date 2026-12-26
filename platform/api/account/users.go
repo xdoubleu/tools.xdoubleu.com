@@ -251,3 +251,44 @@ func (r *AppUsersRepository) SetAppAccess(
 	}
 	return err
 }
+
+// SetPersonAccess makes a person's role and apps what Pocket ID's groups say.
+// Apps outside known keep their grant; agent and service accounts are untouched.
+func (r *AppUsersRepository) SetPersonAccess(
+	ctx context.Context,
+	userID string,
+	admin bool,
+	granted, known []string,
+) error {
+	role := domain.RoleUser
+	if admin {
+		role = domain.RoleAdmin
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `
+		UPDATE global.app_users SET role = $2
+		WHERE id = $1 AND role IN ('admin', 'user')`, userID, role)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		DELETE FROM global.app_access
+		WHERE user_id = $1 AND app_name = ANY($3) AND app_name <> ALL($2)`,
+		userID, granted, known)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+		INSERT INTO global.app_access (user_id, app_name)
+		SELECT $1, unnest($2::text [])
+		ON CONFLICT DO NOTHING`, userID, granted)
+	if err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}

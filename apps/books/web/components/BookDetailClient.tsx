@@ -42,7 +42,7 @@ type BookDetailClientProps = { id: string }
 export default function BookDetailClient({ id }: BookDetailClientProps) {
   const { data, error, isLoading } = useLibrary()
   const { data: currentUser } = useCurrentUser()
-  const isAdmin = currentUser?.role === 'admin'
+  const isAdmin = currentUser?.appAccess.includes('books_admin') === true
   const [removeOpen, setRemoveOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [readerOpen, setReaderOpen] = useState(false)

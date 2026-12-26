@@ -43,8 +43,21 @@ type taskConnectHandler struct {
 
 var _ factoryv1connect.TaskServiceHandler = (*taskConnectHandler)(nil)
 
-// actorFrom derives the actor from the request: the factory is admin-only, so
-// anyone else is denied, and the auth channel decides whether the actor is a
+const appName = "factory"
+
+// adminFrom is actorFrom for a call that changes the factory's setup.
+func adminFrom(ctx context.Context) (domain.Actor, error) {
+	actor, err := actorFrom(ctx)
+	if err == nil && !actor.Admin {
+		err = connect.NewError(
+			connect.CodePermissionDenied, "factory admin access required",
+		)
+	}
+	return actor, err
+}
+
+// actorFrom derives the actor from the request: anyone without the factory app
+// is denied, and the auth channel decides whether the actor is a
 // browser session. A request with no recorded channel is not a browser.
 func actorFrom(ctx context.Context) (domain.Actor, error) {
 	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
@@ -53,9 +66,9 @@ func actorFrom(ctx context.Context) (domain.Actor, error) {
 			connect.CodeUnauthenticated, "user not authenticated",
 		)
 	}
-	if user.Role != shareddomain.RoleAdmin {
+	if user.Role == shareddomain.RoleAgent || !user.CanOpen(appName) {
 		return domain.Actor{}, connect.NewError(
-			connect.CodePermissionDenied, "admin access required",
+			connect.CodePermissionDenied, "factory access required",
 		)
 	}
 	channel := contexttools.GetValue[string](ctx, constants.AuthChannelContextKey)
@@ -63,7 +76,7 @@ func actorFrom(ctx context.Context) (domain.Actor, error) {
 		Kind:    domain.ActorHuman,
 		ID:      user.ID,
 		Browser: channel != nil && *channel == constants.ChannelBrowser,
-		Admin:   user.Role == shareddomain.RoleAdmin,
+		Admin:   user.CanManage(appName),
 		Via:     "",
 	}, nil
 }

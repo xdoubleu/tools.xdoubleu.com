@@ -124,10 +124,21 @@ func (app *Application) pocketIDFlow() *pocketid.Flow {
 		),
 		pocketidadapters.NewLinks(app.db),
 		app.auth,
+		app.appUsersRepo,
+		app.appNames,
 		app.config.WebURL,
 		app.config.Env == config.ProdEnv,
 		app.logger,
 	)
+}
+
+func (app *Application) appNames() []string {
+	services := app.services()
+	names := make([]string, 0, len(services))
+	for _, a := range services {
+		names = append(names, a.GetName())
+	}
+	return names
 }
 
 func (app *Application) accountPocketID() *account.PocketID {
@@ -144,12 +155,6 @@ func (app *Application) accountPocketID() *account.PocketID {
 // already holds. booksApp is set after construction, so this is a method, not
 // a struct field.
 func (app *Application) obsDeps() *obs.Deps {
-	services := app.services()
-	appNames := make([]string, 0, len(services))
-	for _, a := range services {
-		appNames = append(appNames, a.GetName())
-	}
-
 	return &obs.Deps{
 		Logger:                   app.logger,
 		Config:                   app.config,
@@ -167,7 +172,7 @@ func (app *Application) obsDeps() *obs.Deps {
 		SentryClient:             app.sentryClient,
 		Repos:                    app.repoSignals,
 		StorageScan:              app.booksApp,
-		AppNames:                 appNames,
+		AppNames:                 app.appNames(),
 	}
 }
 

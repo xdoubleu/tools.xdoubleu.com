@@ -207,15 +207,12 @@ func TestCallersWithoutTheGrantDoNotSeeTheBoardTools(t *testing.T) {
 	}
 }
 
-func TestAdminsAndGrantedPeopleSeeTheBoardTools(t *testing.T) {
+func TestOnlyGrantedPeopleSeeTheBoardTools(t *testing.T) {
 	granted := user(domain.RoleUser)
 	granted.AppAccess = []string{"factory"}
-	for name, u := range map[string]*domain.User{
-		"admin":   user(domain.RoleAdmin),
-		"granted": granted,
-	} {
-		assert.Contains(t, toolNames(t, connectAs(t, u)), "factory_list_tasks", name)
-	}
+	assert.Contains(t, toolNames(t, connectAs(t, granted)), "factory_list_tasks")
+	assert.NotContains(t,
+		toolNames(t, connectAs(t, user(domain.RoleAdmin))), "factory_list_tasks")
 }
 
 func ctxWith(u *domain.User) context.Context {
@@ -250,7 +247,7 @@ func TestWriteNeedsTheWriteLevelForAnAgentAndAnyAccessForAPerson(t *testing.T) {
 		user      *domain.User
 		read, wrt bool
 	}{
-		"admin":        {user(domain.RoleAdmin), true, true},
+		"admin":        {user(domain.RoleAdmin), false, false},
 		"person":       {granted(domain.RoleUser, []string{"books"}, nil), true, true},
 		"person other": {granted(domain.RoleUser, []string{"feeds"}, nil), false, false},
 		"agent read":   {granted(domain.RoleAgent, []string{"books"}, nil), true, false},
