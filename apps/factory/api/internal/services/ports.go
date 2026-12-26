@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
 )
 
 // The storage each service uses, declared here and implemented by
@@ -272,30 +273,6 @@ type JobStore interface {
 	) (map[uuid.UUID]bool, error)
 }
 
-// JobEventStore is the storage of job events.
-type JobEventStore interface {
-	After(
-		ctx context.Context,
-		jobID uuid.UUID,
-		afterSeq, limit int,
-	) ([]domain.JobEvent, error)
-	Append(
-		ctx context.Context,
-		jobID uuid.UUID,
-		seqs []int32,
-		kinds, payloads []string,
-	) error
-	DeleteBefore(
-		ctx context.Context,
-		cutoff time.Time,
-	) (int64, error)
-	Last(
-		ctx context.Context,
-		jobID uuid.UUID,
-		limit int,
-	) ([]domain.JobEvent, error)
-}
-
 // SettingsStore is the storage of factory settings.
 type SettingsStore interface {
 	ImageDigest(ctx context.Context) (string, error)
@@ -383,7 +360,7 @@ type Stores struct {
 	Repos     RepoStore
 	Runners   RunnerStore
 	Jobs      JobStore
-	Events    JobEventStore
+	Events    joblog.Store
 	Settings  SettingsStore
 	Linked    LinkedPullRequestStore
 	Lingering LingeringPullRequestStore

@@ -17,7 +17,7 @@ type fakePruner struct {
 	err error
 }
 
-func (f fakePruner) PruneEvents(context.Context) (int64, error) { return 3, f.err }
+func (f fakePruner) Prune(context.Context) (int64, error) { return 3, f.err }
 
 func TestThePruneJobRunsDailyAndReportsFailure(t *testing.T) {
 	job := jobs.NewPruneJobEventsJob(fakePruner{err: nil})

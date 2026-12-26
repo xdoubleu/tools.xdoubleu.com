@@ -84,7 +84,7 @@ func (h *taskConnectHandler) ListJobEvents(
 	if err != nil {
 		return nil, err
 	}
-	events, err := h.app.Services.Jobs.ListEvents(ctx, actor, id, int(req.GetAfterSeq()))
+	events, err := h.app.Services.Log.Read(ctx, actor, id, int(req.GetAfterSeq()))
 	if err != nil {
 		return nil, present.MapError(err)
 	}
@@ -174,7 +174,7 @@ func (h *runnerHandler) AppendJobEvents(
 	for i, l := range req.GetLines() {
 		lines[i] = domain.JobLine{Seq: int(l.GetSeq()), Line: l.GetLine()}
 	}
-	if err = h.app.Services.Jobs.AppendEvents(ctx, id, lines); err != nil {
+	if err = h.app.Services.Log.Append(ctx, id, lines); err != nil {
 		return nil, present.MapError(err)
 	}
 	return &factoryv1.AppendJobEventsResponse{}, nil

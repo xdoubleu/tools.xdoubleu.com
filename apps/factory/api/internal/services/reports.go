@@ -95,8 +95,8 @@ func (s *ReportService) Report(
 		return nil, err
 	}
 	if !s.allow(actor.ID) {
-		return nil, &domainError{
-			kind: ErrRateLimited, msg: "too many reports, try again later",
+		return nil, &domain.Error{
+			Kind: domain.ErrRateLimited, Msg: "too many reports, try again later",
 		}
 	}
 	label := "enhancement"
@@ -129,7 +129,7 @@ func (s *ReportService) repoID(ctx context.Context) (uuid.UUID, error) {
 			return r.ID, nil
 		}
 	}
-	return uuid.Nil, &domainError{kind: ErrInvalid, msg: "reports are not set up"}
+	return uuid.Nil, &domain.Error{Kind: domain.ErrInvalid, Msg: "reports are not set up"}
 }
 
 // allow records a report by the user and reports whether it is within the limit.

@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 )
 
@@ -227,7 +228,7 @@ func queueAlerts(
 	counts := map[string]int{}
 	for _, alert := range alerts {
 		result, err := jobs.TriggerAlert(r.Context(), alert)
-		if errors.Is(err, services.ErrInvalid) {
+		if errors.Is(err, domain.ErrInvalid) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}

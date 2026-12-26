@@ -231,7 +231,7 @@ func (s *JobService) EnqueueDueRoutines(ctx context.Context) error {
 }
 
 func isConflict(err error) bool {
-	return errors.Is(err, ErrConflict)
+	return errors.Is(err, domain.ErrConflict)
 }
 
 // StopRoutine cancels the repo's routine's queued or running job. A running job's

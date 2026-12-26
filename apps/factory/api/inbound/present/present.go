@@ -30,10 +30,10 @@ type Presenter struct {
 // MapError turns a service error into a Connect error.
 func MapError(err error) error {
 	return connecttools.MapError(err,
-		connecttools.Code(services.ErrInvalid, connect.CodeInvalidArgument),
-		connecttools.Code(services.ErrForbidden, connect.CodePermissionDenied),
-		connecttools.Code(services.ErrConflict, connect.CodeAlreadyExists),
-		connecttools.Code(services.ErrRateLimited, connect.CodeResourceExhausted),
+		connecttools.Code(domain.ErrInvalid, connect.CodeInvalidArgument),
+		connecttools.Code(domain.ErrForbidden, connect.CodePermissionDenied),
+		connecttools.Code(domain.ErrConflict, connect.CodeAlreadyExists),
+		connecttools.Code(domain.ErrRateLimited, connect.CodeResourceExhausted),
 	)
 }
 

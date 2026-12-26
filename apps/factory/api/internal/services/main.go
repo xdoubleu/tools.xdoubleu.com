@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
 )
 
 type Services struct {
@@ -13,6 +15,7 @@ type Services struct {
 	Repos   *RepoService
 	Runners *RunnerService
 	Jobs    *JobService
+	Log     *joblog.Log
 	Board   *BoardService
 	Reports *ReportService
 	// GitHub is the App client the services use; the local app sets it when the
@@ -34,7 +37,7 @@ func New(
 	tasks := &TaskService{repo: stores.Tasks, repos: stores.Repos}
 	jobs := &JobService{
 		jobs: stores.Jobs, tasks: stores.Tasks, repos: stores.Repos,
-		events: stores.Events, accounts: accounts, github: ref, release: release,
+		accounts: accounts, github: ref, release: release,
 		deploys: newDeployCache(), now: time.Now,
 		say: say, runners: stores.Runners, settings: stores.Settings,
 		linked:       stores.Linked,
@@ -47,13 +50,15 @@ func New(
 		wake:         wake,
 		offlineMu:    sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
 	}
+	log := joblog.New(stores.Jobs, stores.Events)
 	return &Services{
 		GitHub:  ref,
 		Tasks:   tasks,
 		Repos:   &RepoService{repo: stores.Repos, github: ref},
 		Runners: &RunnerService{repo: stores.Runners, now: time.Now, say: say},
 		Jobs:    jobs,
-		Board:   &BoardService{tasks: tasks, jobs: jobs},
+		Log:     log,
+		Board:   &BoardService{tasks: tasks, jobs: jobs, log: log},
 		Reports: newReportService(tasks, stores.Repos),
 	}
 }
