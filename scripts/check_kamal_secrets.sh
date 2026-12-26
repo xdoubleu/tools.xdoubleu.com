@@ -2,10 +2,10 @@
 # Fails if the Kamal deploy-secret list disagrees across the three places it
 # is declared:
 #
-#   1. config/deploy.api.yml -> env.secret:             (what Kamal injects)
+#   1. config/deploy.<svc>.yml -> env.secret:           (what Kamal injects)
 #   2. .kamal/secrets                                    (shell script Kamal resolves each name from)
-#   3. .github/workflows/main.yml     -> deploy-kamal job -> the
-#      "Deploy api via Kamal" step's env: block          (maps a repo Secret into that script's env)
+#   3. .github/workflows/main.yml     -> the
+#      "Deploy <svc> via Kamal" step's env: block        (maps a repo Secret into that script's env)
 #
 # Otherwise a name added to (1) only passes every PR check and fails at
 # `kamal deploy` post-merge on main.
@@ -24,18 +24,18 @@ status=0
 defined="$(grep -oE '^[A-Z0-9_]+=' "$secrets_file" | sed 's/=$//' | sort -u)"
 
 # env.secret: list from a deploy config. The block is `  secret:` nested
-# under `env:`, followed by `    - NAME` items until the indentation drops.
+# under `env:`, followed by `    - NAME` or `    - ENV_NAME:NAME` items until the
+# indentation drops.
 extract_config_secrets() {
 	awk '
 		/^  secret:[[:space:]]*$/ { inblock = 1; next }
-		inblock && /^    - [A-Z0-9_]+[[:space:]]*$/ { gsub(/[ \t-]/, ""); print; next }
+		inblock && /^    - ([A-Z0-9_]+:)?[A-Z0-9_]+[[:space:]]*$/ { gsub(/[ \t-]/, ""); sub(/.*:/, ""); print; next }
 		inblock && /^  [^ ]/ { inblock = 0 }
 		inblock && /^[^ ]/   { inblock = 0 }
 	' "$1" | sort -u
 }
 
-# env: keys of one `- name: Deploy <svc> via Kamal` step in the deploy-kamal
-# job. Keys are indented 10 spaces; the block ends at the step's `run:`.
+# env: keys of one `- name: Deploy <svc> via Kamal` step. Keys are indented 10 spaces; the block ends at the step's `run:`.
 extract_workflow_env_keys() {
 	awk -v svc="$1" '
 		$0 ~ "- name: Deploy " svc " via Kamal" { instep = 1; inenv = 0; next }
@@ -74,12 +74,15 @@ check_service() {
 	done <<<"$cfg_secrets"
 }
 
-check_service api "$root/config/deploy.api.yml"
+for config in "$root"/config/deploy.*.yml; do
+	svc="$(basename "$config" .yml)"
+	check_service "${svc#deploy.}" "$config"
+done
 
 # Informational only: names sitting in .kamal/secrets that no deploy config
 # references. KAMAL_* are consumed by Kamal's own config schema (registry:
 # auth), not via env.secret, so they are expected orphans.
-all_cfg_secrets="$(extract_config_secrets "$root/config/deploy.api.yml")"
+all_cfg_secrets="$(for config in "$root"/config/deploy.*.yml; do extract_config_secrets "$config"; done)"
 while IFS= read -r name; do
 	[ -n "$name" ] || continue
 	case "$name" in KAMAL_*) continue ;; esac
