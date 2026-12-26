@@ -5,7 +5,20 @@ import (
 	"errors"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/slacktext"
 )
+
+// endReply is the last reply of a job's thread.
+func endReply(job *domain.Job, succeeded bool, outcome string) string {
+	switch {
+	case succeeded:
+		return ":white_check_mark: Resolved: " + slacktext.Escape(firstLine(outcome))
+	case job.Limited:
+		return ":hourglass_flowing_sand: Stopped by the usage limit."
+	default:
+		return ":x: The routine failed: " + slacktext.Escape(firstLine(outcome))
+	}
+}
 
 // endRoutine tells Slack only of a routine that failed or hit a runner fault; a
 // run, or a usage limit that lifts on its own, stays quiet.
@@ -15,16 +28,17 @@ func (s *JobService) endRoutine(
 	succeeded bool,
 	outcome string,
 ) {
-	s.threadReply(ctx, job, endReply(job, succeeded, outcome))
+	s.alerting.Reply(ctx, job, endReply(job, succeeded, outcome))
 	switch {
 	case isEnvFault(outcome):
-		s.say.say(ctx, ":wrench: Routine "+job.Routine+": "+escape(firstLine(outcome)))
+		s.say.say(ctx, ":wrench: Routine "+job.Routine+": "+
+			slacktext.Escape(firstLine(outcome)))
 	case job.Limited:
 		s.requeueLimitedRoutine(ctx, job)
 	case succeeded:
 	default:
 		s.say.say(ctx, ":x: Routine "+job.Routine+" failed: "+
-			escape(firstLine(outcome)))
+			slacktext.Escape(firstLine(outcome)))
 	}
 }
 
@@ -38,6 +52,7 @@ func (s *JobService) requeueLimitedRoutine(ctx context.Context, job *domain.Job)
 	}
 	if err != nil && !errors.Is(err, domain.ErrConflict) {
 		s.say.say(ctx, ":x: Routine "+job.Routine+
-			" stopped at the usage limit and couldn't be queued again: "+escape(err.Error()))
+			" stopped at the usage limit and couldn't be queued again: "+
+			slacktext.Escape(err.Error()))
 	}
 }

@@ -101,7 +101,7 @@ func (t *tools) jobAlert(
 	if err != nil {
 		return nil, err
 	}
-	alert, err := t.svc.Jobs.AlertOf(ctx, userID)
+	alert, err := t.svc.Alerting.AlertOf(ctx, userID)
 	if err != nil {
 		return nil, t.present.Error(err)
 	}
@@ -115,7 +115,7 @@ func (t *tools) jobProgress(
 	if err != nil {
 		return nil, err
 	}
-	posted, err := t.svc.Jobs.PostProgress(ctx, userID, args.Text)
+	posted, err := t.svc.Alerting.PostProgress(ctx, userID, args.Text)
 	if err != nil {
 		return nil, t.present.Error(err)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/alerting"
 	"tools.xdoubleu.com/apps/factory/api/internal/ciagreement"
 	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
 	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
@@ -19,6 +20,7 @@ type Services struct {
 	Runners  *RunnerService
 	Jobs     *JobService
 	Routines *routines.Routines
+	Alerting *alerting.Alerting
 	Log      *joblog.Log
 	Accounts *jobaccounts.Accounts
 	CI       *ciagreement.Tally
@@ -45,6 +47,7 @@ func New(
 	routineSet := routines.New(
 		stores.Routines, stores.Jobs, stores.Repos, stores.Settings, accountsOf,
 	)
+	alerts := alerting.New(routineSet, stores.Repos, stores.Jobs, accountsOf)
 	jobs := &JobService{
 		jobs: stores.Jobs, tasks: stores.Tasks, repos: stores.Repos,
 		accounts: accountsOf, github: ref, release: release,
@@ -54,7 +57,7 @@ func New(
 		lingering:   stores.Lingering,
 		routines:    routineSet,
 		imageDigest: nil,
-		threads:     nil,
+		alerting:    alerts,
 		setup:       nil,
 		wake:        wake,
 		offlineMu:   sync.Mutex{}, alertedOffline: uuid.Nil, alertedStalled: uuid.Nil,
@@ -67,6 +70,7 @@ func New(
 		Runners:  &RunnerService{repo: stores.Runners, now: time.Now, say: say},
 		Jobs:     jobs,
 		Routines: routineSet,
+		Alerting: alerts,
 		Log:      log,
 		Accounts: accountsOf,
 		CI:       ciagreement.New(stores.CI),

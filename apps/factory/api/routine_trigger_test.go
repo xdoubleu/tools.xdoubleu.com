@@ -335,3 +335,7 @@ func TestAJobWithoutAThreadHasNoProgressToPost(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, false, out["posted"])
 }
+
+func TestASlackBotIsWiredForAlertThreads(t *testing.T) {
+	assert.NotNil(t, newAppWith(true, "", factory.WithSlackBot("xoxb-test", "C1")))
+}

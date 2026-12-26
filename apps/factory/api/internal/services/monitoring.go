@@ -20,7 +20,7 @@ const (
 	FactorySource = "Factory"
 )
 
-// SeverityWarning marks an Issue that is not an outage; SeverityCritical (alerts.go)
+// SeverityWarning marks an Issue that is not an outage; domain.SeverityCritical
 // the others.
 const SeverityWarning = "warning"
 
@@ -103,7 +103,7 @@ func (h FactoryHealth) Issues(ctx context.Context) ([]Issue, error) {
 		if r.LastJob != nil && failedJob(r.LastJob) {
 			out = append(out, Issue{
 				Title:    fmt.Sprintf("Routine %s: last run %s", r.Name, r.LastJob.Status),
-				Severity: SeverityCritical, Link: "/factory/routines",
+				Severity: domain.SeverityCritical, Link: "/factory/routines",
 				Since: jobFinishedAt(r.LastJob),
 			})
 		}
@@ -116,7 +116,7 @@ func (h FactoryHealth) Issues(ctx context.Context) ([]Issue, error) {
 		j := &failed[i]
 		out = append(out, Issue{
 			Title:    fmt.Sprintf("Task job %s %s", jobLabel(j), j.Status),
-			Severity: SeverityCritical, Link: failedJobLink(j), Since: jobFinishedAt(j),
+			Severity: domain.SeverityCritical, Link: failedJobLink(j), Since: jobFinishedAt(j),
 		})
 	}
 	slices.SortStableFunc(out, func(a, b Issue) int { return b.Since.Compare(a.Since) })

@@ -55,6 +55,9 @@ type Repo struct {
 // Archived reports whether the repo was removed from the board.
 func (r *Repo) Archived() bool { return r.ArchivedAt != nil }
 
+// SeverityCritical marks an alert or issue that is an outage.
+const SeverityCritical = "critical"
+
 // CheckActive is nil for an active repo and a conflict for an archived one.
 func (r *Repo) CheckActive() error {
 	if r.Archived() {
