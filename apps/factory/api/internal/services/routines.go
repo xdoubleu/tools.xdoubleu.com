@@ -118,7 +118,7 @@ func (s *JobService) DeleteRoutine(
 		return err
 	}
 	if job != nil {
-		s.revokeAccount(ctx, job.ID)
+		s.accounts.Revoke(ctx, job.ID)
 	}
 	if _, err = s.routines.Delete(ctx, repoID, name); err != nil {
 		return err
@@ -252,7 +252,7 @@ func (s *JobService) StopRoutine(
 	if err != nil {
 		return nil, err
 	}
-	s.revokeAccount(ctx, job.ID)
+	s.accounts.Revoke(ctx, job.ID)
 	return job, nil
 }
 

@@ -8,18 +8,20 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/ciagreement"
+	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
 	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
 )
 
 type Services struct {
-	Tasks   *TaskService
-	Repos   *RepoService
-	Runners *RunnerService
-	Jobs    *JobService
-	Log     *joblog.Log
-	CI      *ciagreement.Tally
-	Board   *BoardService
-	Reports *ReportService
+	Tasks    *TaskService
+	Repos    *RepoService
+	Runners  *RunnerService
+	Jobs     *JobService
+	Log      *joblog.Log
+	Accounts *jobaccounts.Accounts
+	CI       *ciagreement.Tally
+	Board    *BoardService
+	Reports  *ReportService
 	// GitHub is the App client the services use; the local app sets it when the
 	// App is entered in Settings.
 	GitHub *GitHubRef
@@ -27,7 +29,7 @@ type Services struct {
 
 func New(
 	stores Stores,
-	accounts JobAccounts,
+	accounts jobaccounts.Store,
 	github GitHub,
 	notifier Notifier,
 	webURL, release string,
@@ -37,9 +39,10 @@ func New(
 	stores.Jobs = wakingJobs{JobStore: stores.Jobs, w: wake}
 	ref := NewGitHubRef(github)
 	tasks := &TaskService{repo: stores.Tasks, repos: stores.Repos}
+	accountsOf := jobaccounts.New(accounts, stores.Jobs, systemAuthor)
 	jobs := &JobService{
 		jobs: stores.Jobs, tasks: stores.Tasks, repos: stores.Repos,
-		accounts: accounts, github: ref, release: release,
+		accounts: accountsOf, github: ref, release: release,
 		deploys: newDeployCache(), now: time.Now,
 		say: say, runners: stores.Runners, settings: stores.Settings,
 		linked:      stores.Linked,
@@ -53,14 +56,17 @@ func New(
 	}
 	log := joblog.New(stores.Jobs, stores.Events)
 	return &Services{
-		GitHub:  ref,
-		Tasks:   tasks,
-		Repos:   &RepoService{repo: stores.Repos, github: ref},
-		Runners: &RunnerService{repo: stores.Runners, now: time.Now, say: say},
-		Jobs:    jobs,
-		Log:     log,
-		CI:      ciagreement.New(stores.CI),
-		Board:   &BoardService{tasks: tasks, jobs: jobs, log: log},
+		GitHub:   ref,
+		Tasks:    tasks,
+		Repos:    &RepoService{repo: stores.Repos, github: ref},
+		Runners:  &RunnerService{repo: stores.Runners, now: time.Now, say: say},
+		Jobs:     jobs,
+		Log:      log,
+		Accounts: accountsOf,
+		CI:       ciagreement.New(stores.CI),
+		Board: &BoardService{
+			tasks: tasks, jobs: jobs, log: log, accounts: accountsOf,
+		},
 		Reports: newReportService(tasks, stores.Repos),
 	}
 }

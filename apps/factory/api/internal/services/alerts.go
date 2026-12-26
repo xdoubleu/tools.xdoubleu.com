@@ -236,7 +236,7 @@ func (s *JobService) AlertOf(
 	ctx context.Context,
 	userID uuid.UUID,
 ) (string, error) {
-	job, err := s.JobOf(ctx, userID)
+	job, err := s.accounts.JobOf(ctx, userID)
 	if err != nil || job == nil {
 		return "", err
 	}
@@ -254,7 +254,7 @@ func (s *JobService) PostProgress(
 	if text == "" {
 		return false, badRequest("the progress text is empty")
 	}
-	job, err := s.JobOf(ctx, userID)
+	job, err := s.accounts.JobOf(ctx, userID)
 	if err != nil {
 		return false, err
 	}
