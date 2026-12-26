@@ -205,6 +205,7 @@ describe('serviceWorker', () => {
     ['an api route', navigate('/api/version')],
     ['an OAuth discovery document', navigate('/.well-known/openid-configuration')],
     ['a download', navigate('/downloads/kobo-gateway.zip')],
+    ['a page of the page server', navigate('/polls/vote/abc')],
     ['a cross-origin request', { request: new Request('https://elsewhere.test/x') }],
     ['a POST', { request: new Request(`${ORIGIN}/api/x`, { method: 'POST' }) }],
     ['an uncached same-origin subresource', { request: new Request(`${ORIGIN}/other.png`) }]

@@ -59,8 +59,10 @@ export function serviceWorker(sw: SwScope, enabled: boolean, precache: string[])
   const APP = 'tools-app'
   const SHELL = '/'
   const ENV = '/env.js'
-  // Paths the api serves itself; a navigation to them is never the SPA shell.
+  // Paths the api or the page server (config/deploy.pages.yml) serves itself; a
+  // navigation to them is never the SPA shell.
   const SERVER_ONLY = [
+    '/polls/vote/',
     '/api/',
     '/.well-known/',
     '/downloads/',

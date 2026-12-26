@@ -1,0 +1,56 @@
+# Kamal config for the server that renders pages without JavaScript
+# (platform/web). Same shape as deploy.api.yml, which explains the shared
+# settings. Ships with the api, in the same version.
+
+service: tools-xdoubleu-com-pages
+image: xdoubleu/tools.xdoubleu.com/pages
+retain_containers: 2
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("KAMAL_SERVER_IP") %>
+    options:
+      memory: 256m
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("KAMAL_REGISTRY_USERNAME") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+# Required by Kamal's schema; unused since deploys pass --skip-push.
+builder:
+  arch:
+    - amd64
+
+proxy:
+  # No `ssl`: the api, on the root path, holds the certificate for this host.
+  host: tools.xdoubleu.com
+  # The pages this server renders; every other path stays with the api. Keep in
+  # step with platform/web/app/routes.ts and the service worker's SERVER_ONLY.
+  path_prefixes:
+    - /polls/vote
+    - /page-assets
+  strip_path_prefix: false
+  # As for the api: the address the proxy sees, not one the visitor can make up.
+  forward_headers: false
+  app_port: 3000
+  healthcheck:
+    path: /healthz
+    interval: 10
+    timeout: 5
+
+logging:
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+env:
+  clear:
+    # Straight to the api's container, which then sees the visitor's address.
+    API_URL: http://tools-api:8000
