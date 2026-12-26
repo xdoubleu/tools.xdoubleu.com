@@ -35,7 +35,7 @@
     "@sentry/react": "11.29.0",
     "clsx": "2.1.1",
     "dompurify": "3.5.2",
-    "lucide-react": "1.95.0",
+    "lucide-react": "1.96.0",
     "posthog-js": "1.467.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
