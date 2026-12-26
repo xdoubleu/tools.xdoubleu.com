@@ -79,6 +79,15 @@ env:
     # Nothing runs code on this host.
     ENABLE_CODE_EXECUTION: false
     ENABLE_CODE_INTERPRETER: false
+    # Everyone's chats are their own, also for admins.
+    ENABLE_ADMIN_CHAT_ACCESS: false
+    ENABLE_ADMIN_EXPORT: false
+    # Unused features. Open WebUI saves these at its first start and then keeps
+    # the saved value: on a running server also switch them in its admin settings.
+    ENABLE_COMMUNITY_SHARING: false
+    ENABLE_CALENDAR: false
+    ENABLE_TAGS_GENERATION: false
+    ENABLE_FOLLOW_UP_GENERATION: false
     # No local embedding: attachments go to the model as text.
     BYPASS_EMBEDDING_AND_RETRIEVAL: true
     ENABLE_OLLAMA_API: false
