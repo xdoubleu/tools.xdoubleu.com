@@ -394,9 +394,11 @@ jobs:
       github.ref == 'refs/heads/main' && github.event_name == 'push' &&
       needs.services-test.result == 'success' &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
+    # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
     concurrency:
-      group: services-deploy
+      group: hetzner-vps-deploy
       cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -476,6 +478,7 @@ jobs:
     concurrency:
       group: hetzner-vps-deploy
       cancel-in-progress: false
+      queue: max
     name: Deploy to Hetzner via Kamal
     runs-on: ubuntu-latest
     environment: production
@@ -517,8 +520,8 @@ jobs:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
         run: mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
 
-      # The group queues one pending job and replaces it in build-finish order,
-      # so this run may not be main's newest. Ships the newest built commit
+      # The group runs jobs in build-finish order, so this run may not be main's
+      # newest. Ships the newest built commit
       # instead, or skips when it is already live with the current deploy config
       # (scripts/resolve_deploy_version.sh); force_deploy redeploys the live versions.
       # Its checkout is this run's, so it refuses a tip that changed deploy config.
@@ -661,6 +664,7 @@ jobs:
     concurrency:
       group: hetzner-vps-deploy
       cancel-in-progress: false
+      queue: max
     name: Apply Infra via OpenTofu
     runs-on: ubuntu-latest
     # Bounds a stuck snapshot poll holding the concurrency group.

@@ -67,8 +67,8 @@ env:
     OAUTH_SCOPES: openid email profile groups
     ENABLE_OAUTH_ROLE_MANAGEMENT: true
     OAUTH_ROLES_CLAIM: groups
-    OAUTH_ALLOWED_ROLES: open-webui-users,open-webui-admins
-    OAUTH_ADMIN_ROLES: open-webui-admins
+    OAUTH_ALLOWED_ROLES: open_webui_users,open_webui_admins
+    OAUTH_ADMIN_ROLES: open_webui_admins
     # Default is four weeks; a lost phone should not stay signed in that long.
     BROWSER_SESSION_MAX_AGE: 3d
     # Nothing runs code on this host.
