@@ -37,10 +37,17 @@ type logTail interface {
 	) (*domain.Job, []domain.JobEvent, error)
 }
 
+// accountScopes is what a job's agent account may act on.
+type accountScopes interface {
+	TaskScope(ctx context.Context, userID uuid.UUID) (*uuid.UUID, error)
+	JobOf(ctx context.Context, userID uuid.UUID) (*domain.Job, error)
+}
+
 type BoardService struct {
-	tasks *TaskService
-	jobs  *JobService
-	log   logTail
+	tasks    *TaskService
+	jobs     *JobService
+	log      logTail
+	accounts accountScopes
 }
 
 // Board is the task list with the hints the board shows beside it.
@@ -113,7 +120,7 @@ func (b *BoardService) scopeOf(ctx context.Context, actor domain.Actor) (scope, 
 	if err != nil {
 		return unscoped(), forbidden("this tool is for agent accounts only")
 	}
-	id, err := b.jobs.TaskScope(ctx, userID)
+	id, err := b.accounts.TaskScope(ctx, userID)
 	if err != nil || id == nil {
 		return unscoped(), err
 	}
@@ -326,7 +333,7 @@ func (b *BoardService) tagRoutineFound(
 		if err != nil {
 			return in.Labels, nil //nolint:nilerr // not a job's account; Create judges it
 		}
-		job, err := b.jobs.JobOf(ctx, userID)
+		job, err := b.accounts.JobOf(ctx, userID)
 		if err != nil {
 			return nil, err
 		}
@@ -644,7 +651,7 @@ func (b *BoardService) routineActor(
 	if err != nil {
 		return actor, forbidden("this tool is for agent accounts only")
 	}
-	job, err := b.jobs.JobOf(ctx, userID)
+	job, err := b.accounts.JobOf(ctx, userID)
 	if err != nil {
 		return actor, err
 	}

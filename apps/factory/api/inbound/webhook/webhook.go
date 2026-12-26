@@ -1,6 +1,7 @@
 package webhook
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -17,10 +18,17 @@ import (
 // body.
 const webhookMaxBody = 1 << 20
 
+// ciTally compares the two CI verdicts of a commit.
+type ciTally interface {
+	RecordLocalCI(ctx context.Context, owner, repo, sha string, passed bool) error
+	RecordCIPass(ctx context.Context, owner, repo, sha string, passed bool) error
+}
+
 // Receiver serves POST /factory/github-webhook, which the factory GitHub App
 // calls when a pull request changes.
 type Receiver struct {
 	Jobs   *services.JobService
+	CI     ciTally
 	Logger *slog.Logger
 	// Secret signs the deliveries; empty answers 503.
 	Secret string
@@ -123,7 +131,7 @@ func (a *Receiver) statusWebhook(
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	err := a.Jobs.RecordLocalCI(r.Context(), event.Repository.Owner.Login,
+	err := a.CI.RecordLocalCI(r.Context(), event.Repository.Owner.Login,
 		event.Repository.Name, event.SHA, event.State == stateSuccess)
 	if err != nil {
 		a.Logger.ErrorContext(r.Context(), "github webhook: recording local-ci failed",
@@ -169,7 +177,7 @@ func (a *Receiver) workflowRunWebhook(
 	if event.Action == "completed" && run.Name == ciWorkflow &&
 		run.Event == "pull_request" && run.HeadSHA != "" &&
 		(run.Conclusion == stateSuccess || run.Conclusion == stateFailure) {
-		err := a.Jobs.RecordCIPass(r.Context(), event.Repository.Owner.Login,
+		err := a.CI.RecordCIPass(r.Context(), event.Repository.Owner.Login,
 			event.Repository.Name, run.HeadSHA, run.Conclusion == stateSuccess)
 		if err != nil {
 			a.Logger.ErrorContext(r.Context(), "github webhook: recording ci-pass failed",

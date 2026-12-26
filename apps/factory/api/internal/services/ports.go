@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/ciagreement"
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
 )
@@ -365,14 +366,5 @@ type Stores struct {
 	Linked    LinkedPullRequestStore
 	Lingering LingeringPullRequestStore
 	Routines  RoutineStore
-	CI        CIAgreementStore
-}
-
-// CIAgreementStore keeps the local-ci and ci-pass verdicts per commit.
-type CIAgreementStore interface {
-	Record(
-		ctx context.Context,
-		owner, repo, sha string,
-		local, passed bool,
-	) (domain.CIVerdicts, bool, error)
+	CI        ciagreement.Store
 }

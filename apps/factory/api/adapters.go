@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/factory/api/internal/services"
+	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 )
 
@@ -26,10 +26,10 @@ type JobAccounts interface {
 // accountsPort adapts the agent accounts store to the services' port.
 type accountsPort struct{ accounts JobAccounts }
 
-var _ services.JobAccounts = accountsPort{nil}
+var _ jobaccounts.Store = accountsPort{nil}
 
 // adaptAccounts is nil for no store, which gives jobs no MCP identity.
-func adaptAccounts(accounts JobAccounts) services.JobAccounts {
+func adaptAccounts(accounts JobAccounts) jobaccounts.Store {
 	if accounts == nil {
 		return nil
 	}
@@ -39,7 +39,7 @@ func adaptAccounts(accounts JobAccounts) services.JobAccounts {
 func (p accountsPort) CreateForJob(
 	ctx context.Context,
 	createdBy, name string,
-	scope services.JobScope,
+	scope jobaccounts.Scope,
 ) (string, string, error) {
 	account, secret, err := p.accounts.CreateForJob(ctx, createdBy, name,
 		agentaccounts.Scope(scope))
@@ -67,12 +67,12 @@ func (p accountsPort) UserForJob(
 func (p accountsPort) ScopeOf(
 	ctx context.Context,
 	userID uuid.UUID,
-) (*services.JobScope, error) {
+) (*jobaccounts.Scope, error) {
 	scope, err := p.accounts.ScopeOf(ctx, userID)
 	if err != nil || scope == nil {
 		return nil, err
 	}
-	return &services.JobScope{JobID: scope.JobID, TaskID: scope.TaskID}, nil
+	return &jobaccounts.Scope{JobID: scope.JobID, TaskID: scope.TaskID}, nil
 }
 
 func (p accountsPort) OwnerNames(

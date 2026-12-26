@@ -13,6 +13,9 @@ import (
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 )
 
+// shortJobIDLen is how much of a job id a person needs to tell jobs apart.
+const shortJobIDLen = 8
+
 // SandboxLabel marks a task about a problem with the job sandbox.
 const SandboxLabel = "factory-sandbox"
 

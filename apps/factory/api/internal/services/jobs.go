@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -26,11 +27,10 @@ const (
 )
 
 type JobService struct {
-	jobs  JobStore
-	tasks TaskStore
-	repos RepoStore
-	// accounts is nil when jobs get no agent account of their own.
-	accounts JobAccounts
+	jobs     JobStore
+	tasks    TaskStore
+	repos    RepoStore
+	accounts *jobaccounts.Accounts
 	// github holds nothing while no GitHub App is set up.
 	github *GitHubRef
 	// release is the commit the running deployment was built from.
@@ -43,8 +43,6 @@ type JobService struct {
 	linked    LinkedPullRequestStore
 	lingering LingeringPullRequestStore
 	routines  RoutineStore
-	// ciAgreements compares local-ci with ci-pass.
-	ciAgreements CIAgreementStore
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
 	// threads is nil when alerts post nothing to Slack.
@@ -213,7 +211,7 @@ func (s *JobService) Stop(
 	if err != nil {
 		return nil, err
 	}
-	s.revokeAccount(ctx, job.ID)
+	s.accounts.Revoke(ctx, job.ID)
 	body := "Job stopped by " + actor.String() + "."
 	if job.StartedAt != nil {
 		body += " Its branch `" + job.Branch + "` may hold partial work on the Mac."
@@ -236,7 +234,7 @@ func (s *JobService) CancelForTask(ctx context.Context, taskID uuid.UUID) error 
 	if err != nil {
 		return err
 	}
-	s.revokeAccount(ctx, job.ID)
+	s.accounts.Revoke(ctx, job.ID)
 	return nil
 }
 
@@ -313,7 +311,7 @@ func (s *JobService) ClaimQueued(
 	}
 	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPClientID: "", MCPClientSecret: "",
 		ResumeSessionID: resume}
-	if s.accounts != nil {
+	if s.accounts.Enabled() {
 		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {
 			return nil, err
 		}
@@ -386,7 +384,7 @@ func (s *JobService) Complete(
 	if err != nil {
 		return nil, err
 	}
-	s.revokeAccount(ctx, job.ID)
+	s.accounts.Revoke(ctx, job.ID)
 	if outcome == "" {
 		outcome = "(the agent wrote no outcome)"
 	}
@@ -774,7 +772,7 @@ func noteDropped(why string) string {
 // tasks: by their pull request, else queued again, else Needs you.
 func (s *JobService) ExpireLost(ctx context.Context) error {
 	// Whatever else fails, no ended job keeps a working secret.
-	defer s.sweepAccounts(ctx)
+	defer s.accounts.Sweep(ctx)
 	lost, err := s.jobs.ExpireLost(ctx, s.now().Add(-LostAfter))
 	if err != nil {
 		return err
@@ -1100,3 +1098,28 @@ func (s *JobService) TaskJobs(
 }
 
 func conflict(msg string) error { return domain.Conflict(msg) }
+
+// issueAccount puts a claimed job's own agent account on the claim. A job that
+// can't have one is failed, not run without.
+func (s *JobService) issueAccount(
+	ctx context.Context,
+	claimed *ClaimedJob,
+	runnerID uuid.UUID,
+) error {
+	job := &claimed.Job
+	clientID, secret, err := s.accounts.Issue(ctx, job)
+	if err != nil {
+		// The reason names no internals: it is posted on the task.
+		reason := "Could not create the job's agent account."
+		if _, failErr := s.jobs.Complete(
+			ctx, job.ID, domain.JobFailed, reason, "", "", runnerID, false, nil,
+		); failErr == nil && !job.IsRoutine() {
+			_ = s.finishTask(
+				ctx, job.TaskID, systemAuthor, "Job failed: "+reason, domain.StatusNeedsYou,
+			)
+		}
+		return err
+	}
+	claimed.MCPClientID, claimed.MCPClientSecret = clientID, secret
+	return nil
+}

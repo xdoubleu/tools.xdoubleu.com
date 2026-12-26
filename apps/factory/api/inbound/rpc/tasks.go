@@ -34,7 +34,7 @@ type Deps struct {
 
 // Present converts task data for the proto DTOs.
 func (f *Deps) Present() present.Presenter {
-	return present.Presenter{Labels: f.Services.Jobs}
+	return present.Presenter{Labels: f.Services.Accounts}
 }
 
 type taskConnectHandler struct {

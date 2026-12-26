@@ -23,7 +23,7 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 		WebDir:        a.Config.WebDir,
 	}
 	receiver := &webhook.Receiver{
-		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.webhookSecret,
+		Jobs: a.services.Jobs, CI: a.services.CI, Logger: a.Logger, Secret: a.webhookSecret,
 	}
 	trigger := &fhttp.RoutineTrigger{
 		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.alertSecret,
