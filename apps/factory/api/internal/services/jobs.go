@@ -12,8 +12,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/alerting"
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
+	"tools.xdoubleu.com/apps/factory/api/internal/slacktext"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -42,11 +45,11 @@ type JobService struct {
 	settings  SettingsStore
 	linked    LinkedPullRequestStore
 	lingering LingeringPullRequestStore
-	routines  RoutineStore
+	routines  *routines.Routines
 	// imageDigest is nil when parked tasks are never resumed.
 	imageDigest DigestSource
 	// threads is nil when alerts post nothing to Slack.
-	threads Threads
+	alerting *alerting.Alerting
 	// setup is nil when setup failures are reported nowhere.
 	setup SetupReporter
 	// alertedOffline is the queued job the offline-runner notice was last sent for,
@@ -123,7 +126,7 @@ func (s *JobService) Run(
 	if err != nil {
 		return nil, err
 	}
-	if err = activeRepo(repo); err != nil {
+	if err = repo.CheckActive(); err != nil {
 		return nil, err
 	}
 	existing, err := s.jobs.ByTask(ctx, taskID)
@@ -316,7 +319,7 @@ func (s *JobService) ClaimQueued(
 			return nil, err
 		}
 	}
-	s.threadReply(ctx, job, ":hourglass_flowing_sand: The routine started.")
+	s.alerting.Reply(ctx, job, ":hourglass_flowing_sand: The routine started.")
 	return claimed, nil
 }
 
@@ -718,15 +721,16 @@ func (s *JobService) announceEnd(
 	case review && succeeded && prURL != "":
 		s.announceReview(ctx, job.TaskID, prURL)
 	case isEnvFault(outcome):
-		s.say.say(ctx, ":wrench: "+escape(firstLine(outcome))+
+		s.say.say(ctx, ":wrench: "+slacktext.Escape(firstLine(outcome))+
 			" ("+s.taskLink(ctx, job.TaskID)+")")
 	case job.Limited, succeeded && prURL != "", succeeded && alreadyFixed(outcome):
 	case succeeded:
 		s.say.say(ctx, ":warning: A job finished with no pull request for "+
-			s.taskLink(ctx, job.TaskID)+", which needs you: "+escape(firstLine(outcome)))
+			s.taskLink(ctx, job.TaskID)+", which needs you: "+
+			slacktext.Escape(firstLine(outcome)))
 	default:
 		s.say.say(ctx, ":x: A job failed on "+s.taskLink(ctx, job.TaskID)+": "+
-			escape(firstLine(outcome)))
+			slacktext.Escape(firstLine(outcome)))
 	}
 }
 

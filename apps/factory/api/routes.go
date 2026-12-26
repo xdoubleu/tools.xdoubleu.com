@@ -23,14 +23,15 @@ func (a *Factory) Routes(prefix string, mux *http.ServeMux) {
 		WebDir:        a.Config.WebDir,
 	}
 	receiver := &webhook.Receiver{
-		Jobs: a.services.Jobs, CI: a.services.CI, Logger: a.Logger, Secret: a.webhookSecret,
+		Jobs: a.services.Jobs, CI: a.services.CI, Routines: a.services.Routines,
+		Logger: a.Logger, Secret: a.webhookSecret,
 	}
 	trigger := &fhttp.RoutineTrigger{
-		Jobs: a.services.Jobs, Logger: a.Logger, Secret: a.alertSecret,
+		Alerts: a.services.Alerting, Logger: a.Logger, Secret: a.alertSecret,
 		SentrySecret: a.sentrySecret,
 	}
 	repoAlerts := &fhttp.RepoAlerts{
-		Jobs: a.services.Jobs, Repos: a.services.Repos, Logger: a.Logger,
+		Alerts: a.services.Alerting, Repos: a.services.Repos, Logger: a.Logger,
 	}
 	// A repo's webhook authenticates with its own bearer secret (RepoAlerts).
 	mux.HandleFunc("POST /"+prefix+"/alerts/{repo}", repoAlerts.Handle)

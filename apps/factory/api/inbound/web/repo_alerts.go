@@ -16,7 +16,7 @@ import (
 // and its alerts only queue routines of that repo. The body is Alertmanager's,
 // Grafana's or the flat one of RoutineTrigger.
 type RepoAlerts struct {
-	Jobs   *services.JobService
+	Alerts alertTrigger
 	Repos  *services.RepoService
 	Logger *slog.Logger
 }
@@ -44,5 +44,5 @@ func (t *RepoAlerts) Handle(w http.ResponseWriter, r *http.Request) {
 	for i := range alerts {
 		alerts[i].Repo = id
 	}
-	queueAlerts(w, r, t.Jobs, t.Logger, alerts)
+	queueAlerts(w, r, t.Alerts, t.Logger, alerts)
 }

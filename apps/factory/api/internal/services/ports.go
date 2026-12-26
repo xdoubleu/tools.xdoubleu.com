@@ -9,6 +9,7 @@ import (
 	"tools.xdoubleu.com/apps/factory/api/internal/ciagreement"
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
 	"tools.xdoubleu.com/apps/factory/api/internal/joblog"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 )
 
 // The storage each service uses, declared here and implemented by
@@ -335,26 +336,6 @@ type LingeringPullRequestStore interface {
 	Gating(ctx context.Context) ([]domain.LingeringPullRequest, error)
 }
 
-// RoutineStore is the storage of scheduled routines, each keyed by repo and name.
-type RoutineStore interface {
-	Delete(
-		ctx context.Context,
-		repoID uuid.UUID,
-		name string,
-	) (*domain.Routine, error)
-	Due(ctx context.Context) ([]domain.Routine, error)
-	Get(
-		ctx context.Context,
-		repoID uuid.UUID,
-		name string,
-	) (*domain.Routine, error)
-	List(ctx context.Context) ([]domain.Routine, error)
-	Save(
-		ctx context.Context,
-		routine domain.Routine,
-	) (*domain.Routine, error)
-}
-
 // Stores is the storage the services are built on.
 type Stores struct {
 	Tasks     TaskStore
@@ -365,6 +346,6 @@ type Stores struct {
 	Settings  SettingsStore
 	Linked    LinkedPullRequestStore
 	Lingering LingeringPullRequestStore
-	Routines  RoutineStore
+	Routines  routines.Store
 	CI        ciagreement.Store
 }

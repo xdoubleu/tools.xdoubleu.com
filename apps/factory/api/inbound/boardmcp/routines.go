@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
-	"tools.xdoubleu.com/apps/factory/api/internal/services"
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 )
 
 func (t *tools) listRoutines(
@@ -36,7 +36,7 @@ func (t *tools) setRoutine(
 	if err != nil {
 		return nil, err
 	}
-	routine, err := t.svc.Board.SaveRoutine(ctx, actor, services.RoutineInput{
+	routine, err := t.svc.Board.SaveRoutine(ctx, actor, routines.Input{
 		Name: args.Name, RepoID: repoID, Enabled: args.Enabled,
 		IntervalMinutes: args.IntervalMinutes,
 	})
@@ -101,7 +101,7 @@ func (t *tools) jobAlert(
 	if err != nil {
 		return nil, err
 	}
-	alert, err := t.svc.Jobs.AlertOf(ctx, userID)
+	alert, err := t.svc.Alerting.AlertOf(ctx, userID)
 	if err != nil {
 		return nil, t.present.Error(err)
 	}
@@ -115,7 +115,7 @@ func (t *tools) jobProgress(
 	if err != nil {
 		return nil, err
 	}
-	posted, err := t.svc.Jobs.PostProgress(ctx, userID, args.Text)
+	posted, err := t.svc.Alerting.PostProgress(ctx, userID, args.Text)
 	if err != nil {
 		return nil, t.present.Error(err)
 	}

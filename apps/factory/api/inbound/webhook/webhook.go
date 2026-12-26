@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 
+	"tools.xdoubleu.com/apps/factory/api/internal/routines"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 )
 
@@ -24,12 +25,19 @@ type ciTally interface {
 	RecordCIPass(ctx context.Context, owner, repo, sha string, passed bool) error
 }
 
+// redRunQueue queues the routine a red CI run calls for.
+type redRunQueue interface {
+	QueueRedPRRepair(ctx context.Context, run routines.FailedRun) (bool, error)
+}
+
 // Receiver serves POST /factory/github-webhook, which the factory GitHub App
 // calls when a pull request changes.
 type Receiver struct {
-	Jobs   *services.JobService
-	CI     ciTally
-	Logger *slog.Logger
+	Jobs *services.JobService
+	CI   ciTally
+	// Routines queues the repair of a red pull request.
+	Routines redRunQueue
+	Logger   *slog.Logger
 	// Secret signs the deliveries; empty answers 503.
 	Secret string
 }
@@ -190,7 +198,7 @@ func (a *Receiver) workflowRunWebhook(
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	_, err := a.Jobs.QueueRedPRRepair(r.Context(), services.FailedRun{
+	_, err := a.Routines.QueueRedPRRepair(r.Context(), routines.FailedRun{
 		Owner: event.Repository.Owner.Login, Name: event.Repository.Name,
 		Branch: run.HeadBranch, ByBot: run.Actor.Type == "Bot",
 	})

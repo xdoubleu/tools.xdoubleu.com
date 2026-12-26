@@ -12,6 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/factory/api/inbound/jobs"
 	fconnect "tools.xdoubleu.com/apps/factory/api/inbound/rpc"
+	"tools.xdoubleu.com/apps/factory/api/internal/alerting"
 	factorydb "tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/factory/api/internal/services"
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
@@ -55,7 +56,7 @@ type Factory struct {
 	// botToken and botChannel are the Slack app that posts critical alerts and
 	// their progress; either empty leaves alerts to queue their job only.
 	botToken, botChannel string
-	threads              services.Threads
+	threads              alerting.Threads
 	digests              services.DigestSource
 	reporterMail         services.ReporterMail
 }
@@ -142,7 +143,7 @@ func WithSlackBot(token, channel string) Option {
 
 // WithThreads sets where critical alerts post and reply, in place of the Slack
 // bot; tests only.
-func WithThreads(threads services.Threads) Option {
+func WithThreads(threads alerting.Threads) Option {
 	return func(a *Factory) { a.threads = threads }
 }
 
@@ -212,9 +213,9 @@ func New(
 	a.services.Jobs.SetSetupReporter(reportSetupFailure)
 	switch {
 	case a.threads != nil:
-		a.services.Jobs.SetThreads(a.threads)
+		a.services.Alerting.SetThreads(a.threads)
 	case bot != nil:
-		a.services.Jobs.SetThreads(bot)
+		a.services.Alerting.SetThreads(bot)
 	}
 	return a
 }
@@ -288,7 +289,7 @@ func (a *Factory) checkRunnerJob() threading.Job {
 }
 
 func (a *Factory) routinesJob() threading.Job {
-	enqueue := jobs.NewEnqueueRoutinesJob(a.services.Jobs)
+	enqueue := jobs.NewEnqueueRoutinesJob(a.services.Routines)
 	return observability.NewTrackedJob(enqueue, a.db)
 }
 
