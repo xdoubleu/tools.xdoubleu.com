@@ -93,8 +93,8 @@ env:
   secret:
     # Deploy-time SHA (Kamal doesn't inject one); CI passes github.sha.
     - RELEASE
-    # Tofu generates the password (random_password.postgres); it was copied into
-    # the KAMAL_DB_DSN secret once, so rotating means updating both.
+    # Signs in as `tools`, the owner of the api's database and nothing else.
+    # Each deploy sets its password from TOOLS_DB_PASSWORD.
     - DB_DSN
     # Signs session JWTs; rotating it signs everyone out.
     - JWT_SECRET
