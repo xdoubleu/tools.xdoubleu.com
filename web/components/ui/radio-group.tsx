@@ -9,8 +9,9 @@ import { cn } from '@/lib/cn'
 
 interface RadioGroupContextValue {
   name: string
-  value: string
-  onChange: (value: string) => void
+  value?: string
+  defaultValue?: string
+  onChange?: (value: string) => void
 }
 
 const RadioGroupContext = createContext<RadioGroupContextValue | null>(null)
@@ -24,15 +25,28 @@ function useRadioGroup() {
   return ctx
 }
 
-interface RadioGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+type DivProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>
+
+interface RadioGroupProps extends DivProps {
   name: string
-  value: string
-  onChange: (value: string) => void
+  /** The selected value, together with `onChange`. */
+  value?: string
+  /** The value selected at first, for a form the browser posts itself. */
+  defaultValue?: string
+  onChange?: (value: string) => void
 }
 
-function RadioGroup({ name, value, onChange, className, children, ...props }: RadioGroupProps) {
+function RadioGroup({
+  name,
+  value,
+  defaultValue,
+  onChange,
+  className,
+  children,
+  ...props
+}: RadioGroupProps) {
   return (
-    <RadioGroupContext.Provider value={{ name, value, onChange }}>
+    <RadioGroupContext.Provider value={{ name, value, defaultValue, onChange }}>
       <div role="radiogroup" className={cn('flex flex-col gap-2', className)} {...props}>
         {children}
       </div>
@@ -64,8 +78,9 @@ const RadioGroupItem = forwardRef<HTMLInputElement, RadioGroupItemProps>(
           type="radio"
           name={ctx.name}
           value={value}
-          checked={ctx.value === value}
-          onChange={() => ctx.onChange(value)}
+          {...(ctx.onChange
+            ? { checked: ctx.value === value, onChange: () => ctx.onChange?.(value) }
+            : { defaultChecked: ctx.defaultValue === value })}
           className={cn(radioClass, className)}
           {...props}
         />

@@ -28,6 +28,8 @@ export default [
     ignores: [
       '**/node_modules',
       '**/dist',
+      'platform/web/build',
+      'platform/web/.react-router',
       '**/public',
       '**/coverage',
       '**/lib/gen/**',
@@ -66,7 +68,9 @@ export default [
       'src/**/*.tsx',
       // apps/<app>/web, seen from the repo root.
       'apps/*/web/components/**/*.tsx',
-      'apps/*/web/pages/**/*.tsx'
+      'apps/*/web/pages/**/*.tsx',
+      'apps/*/web/routes/**/*.tsx',
+      'platform/web/app/**/*.tsx'
     ],
     // Tests sit beside an app's code; they are not call sites.
     ignores: ['apps/*/web/**/*.test.tsx'],

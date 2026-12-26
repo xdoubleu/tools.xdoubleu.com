@@ -20,10 +20,11 @@
     "incremental": true,
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@platform/*": ["../platform/web/*"]
     },
     "target": "ES2022"
   },
-  "include": ["**/*.ts", "**/*.tsx", "../apps/*/web/**/*.ts", "../apps/*/web/**/*.tsx"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["**/*.ts", "**/*.tsx", "../apps/*/web/**/*.ts", "../apps/*/web/**/*.tsx", "../platform/web/**/*.ts", "../platform/web/**/*.tsx"],
+  "exclude": ["node_modules", "dist", "../platform/web/build", "../platform/web/.react-router"]
 }

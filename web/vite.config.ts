@@ -82,7 +82,12 @@ export default defineConfig(({ mode }) => {
         silent: !process.env.CI
       })
     ],
-    resolve: { alias: { '@': path.resolve(import.meta.dirname) } },
+    resolve: {
+      alias: {
+        '@platform': path.resolve(import.meta.dirname, '../platform/web'),
+        '@': path.resolve(import.meta.dirname)
+      }
+    },
     server: { port: 3000, strictPort: false },
     build: {
       outDir: 'dist',
@@ -98,6 +103,8 @@ export default defineConfig(({ mode }) => {
       // Stale Stryker sandboxes hold outdated copies of the tests.
       exclude: ['node_modules', '.stryker-tmp', 'dist'],
       include: ['__tests__/**/*.test.{ts,tsx}', '../apps/*/web/**/*.test.{ts,tsx}'],
+      // Pages rendered on the server are tested through that server, in Node.
+      projects: [{ extends: true, test: { name: 'browser' } }, '../platform/web/vitest.config.ts'],
       coverage: {
         provider: 'v8',
         // The reports directory can be a mount (VM-local build dirs), which
@@ -107,13 +114,20 @@ export default defineConfig(({ mode }) => {
         allowExternal: true,
         include: [
           '../apps/*/web/**/*.{ts,tsx}',
+          '../platform/web/{app,lib}/**/*.{ts,tsx}',
           'components/**/*.{ts,tsx}',
           'lib/**/*.{ts,tsx}',
           'hooks/**/*.{ts,tsx}',
           'app/**/*.{ts,tsx}',
           'src/**/*.{ts,tsx}'
         ],
-        exclude: ['lib/gen/**', '**/*.d.ts', 'src/main.tsx', '../apps/*/web/**/*.test.{ts,tsx}'],
+        exclude: [
+          'lib/gen/**',
+          '**/*.d.ts',
+          'src/main.tsx',
+          '../platform/web/app/routes.ts',
+          '../apps/*/web/**/*.test.{ts,tsx}'
+        ],
         // lcov paths from the repo root: the diff gate runs there, over web/ and apps/.
         reporter: ['text', ['lcov', { projectRoot: '..' }]],
         // Ratchet: just below current coverage; raise as it improves.

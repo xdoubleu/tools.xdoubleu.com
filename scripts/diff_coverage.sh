@@ -25,7 +25,8 @@ lcov)
   # Run from the repo root: the report's paths are relative to it.
   set -- --include 'web/components/**' --include 'web/lib/**' --include 'web/hooks/**' \
     --include 'web/app/**' --include 'web/src/**' --include 'apps/*/web/**' \
-    --exclude 'web/lib/gen/**' --exclude '**/*.json' --exclude '**/*.md' --exclude '**/*.sql' --exclude '**/*.css' --exclude '**/*.d.ts' --exclude 'web/src/main.tsx' \
+    --include 'platform/web/app/**' --include 'platform/web/lib/**' \
+    --exclude 'web/lib/gen/**' --exclude '**/*.json' --exclude '**/*.md' --exclude '**/*.sql' --exclude '**/*.css' --exclude '**/*.d.ts' --exclude 'web/src/main.tsx' --exclude 'platform/web/app/routes.ts' \
     --exclude '**/*.test.ts' --exclude '**/*.test.tsx' "$@"
   ;;
 esac

@@ -25,3 +25,7 @@ coverage.html
 coverage.out*
 package-graph.mmd
 apps/books/api/internal/services/testdata/pdf.local/
+
+# The page server's build (platform/web).
+platform/web/build/
+platform/web/.react-router/
