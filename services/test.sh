@@ -86,6 +86,7 @@ S3_BUCKET=services
 S3_BUCKET_NAME=services
 S3_FORCE_PATH_STYLE=true
 S3_ADDRESSING_STYLE=path
+SMTP_ENABLED=false
 EOF
 webui=$(image open-webui HEAD)
 
@@ -110,7 +111,7 @@ def api(method, path, body):
     req = urllib.request.Request(f"{os.environ['ID']}/api/admin/{path}", json.dumps(body).encode(), method=method,
         headers={"X-API-Key": os.environ["KEY"], "Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(req))
-group = api("POST", "user-groups", {"name": "open-webui-admins", "friendlyName": "Open WebUI admins"})["id"]
+group = api("POST", "user-groups", {"name": "open_webui_admins", "friendlyName": "Open WebUI admins"})["id"]
 api("POST", "users", {"username": "owner", "firstName": "Owner", "displayName": "Owner", "email": "owner@example.com",
     "emailVerified": True, "isAdmin": True, "userGroupIds": [group]})
 api("POST", "clients", {"id": "open-webui", "name": "Open WebUI", "isPublic": True, "pkceEnabled": True,
