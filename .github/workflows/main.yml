@@ -29,6 +29,7 @@ jobs:
       kobo_gateway: ${{ steps.filter.outputs.kobo_gateway }}
       factory_runner: ${{ steps.filter.outputs.factory_runner }}
       infra: ${{ steps.filter.outputs.infra }}
+      cloudflare: ${{ steps.filter.outputs.cloudflare }}
       services: ${{ steps.filter.outputs.services }}
       config_api: ${{ steps.filter.outputs.config_api }}
       flake: ${{ steps.filter.outputs.flake }}
@@ -235,6 +236,26 @@ jobs:
         env:
           CI_ONLY: infra-lint
 
+  cloudflare-lint:
+    needs: changes
+    if: |
+      github.event_name != 'push' &&
+      (github.event_name == 'workflow_dispatch' ||
+      needs.changes.outputs.cloudflare == 'true')
+    name: Cloudflare Lint Workflow
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: cloudflare-lint
+
   # The flake is the toolchain CI and the job image will share. The image builds it
   # for arm64; this builds the x86_64-linux shell, so a broken lock fails here first.
   flake:
@@ -311,6 +332,7 @@ jobs:
         kobo-gateway,
         factory-runner,
         infra-lint,
+        cloudflare-lint,
         services-test,
         repo-checks,
         flake,
@@ -457,6 +479,13 @@ jobs:
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" open_webui
           bundle exec kamal deploy -c config/deploy.open-webui.yml --version="$GITHUB_SHA"
+      - name: Deploy cloudflared via Kamal
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+          KAMAL_REGISTRY_USERNAME: ${{ github.actor }}
+          KAMAL_REGISTRY_PASSWORD: ${{ github.token }}
+          CLOUDFLARED_TUNNEL_TOKEN: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN }}
+        run: bundle exec kamal deploy -c config/deploy.cloudflared.yml --version="$GITHUB_SHA"
       - name: Warn about leftover containers
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
@@ -650,6 +679,47 @@ jobs:
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           VERSION: ${{ steps.version.outputs.api }}
         run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
+
+  # Applies cloudflare/. Never touches the server, so it needs no snapshot, and
+  # nothing waits for it. Runs only when its own files change.
+  cloudflare-apply:
+    needs: changes
+    if: |
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.cloudflare == 'true'
+    concurrency:
+      group: cloudflare-apply
+      cancel-in-progress: false
+    name: Apply Cloudflare via OpenTofu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: cloudflare
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
+      TF_VAR_api_token: ${{ secrets.CLOUDFLARE_ZERO_TRUST_TOKEN }}
+      TF_VAR_account_id: ${{ secrets.R2_ACCOUNT_ID }}
+      TF_VAR_identity_provider_id: ${{ secrets.CLOUDFLARE_IDENTITY_PROVIDER_ID }}
+      TF_VAR_enrollment_app_id: ${{ secrets.CLOUDFLARE_ENROLLMENT_APP_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+      - name: tofu init
+        env:
+          TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
+        run: |
+          echo "endpoints = { s3 = \"$TF_STATE_R2_ENDPOINT\" }" > backend.hcl
+          tofu init -input=false -backend-config=backend.hcl
+      - run: tofu apply -auto-approve -input=false
 
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and

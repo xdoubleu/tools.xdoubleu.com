@@ -41,7 +41,13 @@ for f in platform/api/a.go kit/api/a.go platform/proto/x/v1/x.proto; do
 	rm -r "${f%%/*}"
 done
 
+# A Cloudflare change must not run infra-apply, which can rebuild the server.
+mkdir cloudflare && echo x >cloudflare/main.tf
+flag cloudflare=true; flag infra=false; flag workflows=false
+rm -r cloudflare
+
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
+flag cloudflare=false
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go

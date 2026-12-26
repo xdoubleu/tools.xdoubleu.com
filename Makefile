@@ -6,6 +6,11 @@ lint/prometheus-rules:
 lint/infra:
 	./scripts/lint_infra.sh
 
+lint/cloudflare:
+	tofu -chdir=cloudflare fmt -check -diff
+	tofu -chdir=cloudflare init -backend=false -input=false >/dev/null
+	tofu -chdir=cloudflare validate
+
 # Fail on leftover merge-conflict markers in any tracked file.
 lint/conflict-markers:
 	./scripts/lint_conflict_markers.sh

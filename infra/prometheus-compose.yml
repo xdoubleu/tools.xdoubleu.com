@@ -31,7 +31,9 @@ services:
       # the VPS is single-tenant. Otherwise add a socket proxy.
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - kamal
+      kamal:
+        # Its name on the VPN (cloudflare/main.tf).
+        aliases: [prometheus.vpn.xdoubleu.com]
 
   alertmanager:
     # Delivers firing rules (alerts.yml) to the factory's routine trigger

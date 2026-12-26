@@ -1,0 +1,40 @@
+# Kamal config for the server's Cloudflare tunnel: it connects outwards, so the
+# VPN needs no open port. Same shape as deploy.api.yml, which explains the
+# shared settings. What it makes reachable is listed in cloudflare/main.tf.
+
+service: cloudflared
+image: xdoubleu/tools.xdoubleu.com/cloudflared
+retain_containers: 2
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("KAMAL_SERVER_IP") %>
+    # Nothing connects to it.
+    proxy: false
+    options:
+      memory: 128m
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("KAMAL_REGISTRY_USERNAME") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  context: services/cloudflared
+  dockerfile: services/cloudflared/Dockerfile
+
+logging:
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+env:
+  secret:
+    - TUNNEL_TOKEN:CLOUDFLARED_TUNNEL_TOKEN
