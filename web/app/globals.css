@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @plugin "@tailwindcss/typography";
-@source '../../apps/*/web';
+/* A pattern that ends in a folder matches nothing: name the files. */
+@source '../../apps/*/web/**/*.{ts,tsx}';
 
 /* RGB triples swap per theme and reach Tailwind via `@theme inline`, so
  * utilities and opacity modifiers track the active scheme. */
