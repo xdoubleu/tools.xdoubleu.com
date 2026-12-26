@@ -30,6 +30,14 @@ mkdir -p apps/x/web && echo x >apps/x/web/a.ts
 flag web=true; flag api=false; flag deployable=true
 rm -r apps/x
 
+# The shared Go code and contracts count like an app's own.
+for f in platform/api/a.go kit/api/a.go platform/proto/x/v1/x.proto; do
+	mkdir -p "$(dirname "$f")" && echo x >"$f"
+	flag api=true; flag deployable=true
+	case $f in *.proto) flag proto=true; flag web=true ;; *) flag proto=false; flag web=false ;; esac
+	rm -r "${f%%/*}"
+done
+
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 
