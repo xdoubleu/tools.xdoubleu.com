@@ -70,6 +70,7 @@ func newHandler(t *testing.T, mutate func(*spa.Config)) (http.Handler, *logsReco
 		PostHogKey:         "phc_key",
 		PostHogHost:        "https://eu.i.posthog.com",
 		OfflineDisabled:    false,
+		PocketID:           true,
 		APIHosts:           []string{"watchparty.example"},
 		Logs:               logs,
 	}

@@ -22,6 +22,8 @@ type Deps struct {
 	Config   config.Config
 	AppUsers *AppUsersRepository
 	Family   family.Service
+	// PocketID is nil when signing in with Pocket ID is off.
+	PocketID *PocketID
 }
 
 // Register mounts the account Connect handlers: AuthService is public

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -48,6 +49,8 @@ type Config struct {
 	PostHogHost        string
 	// OfflineDisabled serves a service worker that unregisters itself.
 	OfflineDisabled bool
+	// PocketID offers signing in with Pocket ID.
+	PocketID bool
 	// APIHosts are custom domains the api serves itself (set by an app's GetDomain).
 	APIHosts []string
 	// Logs receives POST /logs after the same-origin, size and rate checks.
@@ -144,6 +147,7 @@ func runtimeEnv(cfg Config) ([]byte, error) {
 		"KOBO_GATEWAY_RELEASE": cfg.KoboGatewayRelease,
 		"POSTHOG_KEY":          cfg.PostHogKey,
 		"POSTHOG_HOST":         cfg.PostHogHost,
+		"POCKET_ID":            strconv.FormatBool(cfg.PocketID),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("marshal runtime env: %w", err)

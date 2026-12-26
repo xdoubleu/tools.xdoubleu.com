@@ -2704,6 +2704,248 @@ func (*RemovePasswordResponse) Descriptor() ([]byte, []int) {
 	return file_auth_v1_auth_proto_rawDescGZIP(), []int{60}
 }
 
+type GetPocketIDLinkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPocketIDLinkRequest) Reset() {
+	*x = GetPocketIDLinkRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPocketIDLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPocketIDLinkRequest) ProtoMessage() {}
+
+func (x *GetPocketIDLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPocketIDLinkRequest.ProtoReflect.Descriptor instead.
+func (*GetPocketIDLinkRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{61}
+}
+
+type GetPocketIDLinkResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Linked bool                   `protobuf:"varint,1,opt,name=linked,proto3" json:"linked,omitempty"`
+	// The linked account's username in Pocket ID.
+	Username      string `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPocketIDLinkResponse) Reset() {
+	*x = GetPocketIDLinkResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPocketIDLinkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPocketIDLinkResponse) ProtoMessage() {}
+
+func (x *GetPocketIDLinkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPocketIDLinkResponse.ProtoReflect.Descriptor instead.
+func (*GetPocketIDLinkResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *GetPocketIDLinkResponse) GetLinked() bool {
+	if x != nil {
+		return x.Linked
+	}
+	return false
+}
+
+func (x *GetPocketIDLinkResponse) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+type BeginPocketIDLinkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BeginPocketIDLinkRequest) Reset() {
+	*x = BeginPocketIDLinkRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BeginPocketIDLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BeginPocketIDLinkRequest) ProtoMessage() {}
+
+func (x *BeginPocketIDLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BeginPocketIDLinkRequest.ProtoReflect.Descriptor instead.
+func (*BeginPocketIDLinkRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{63}
+}
+
+type BeginPocketIDLinkResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Where to send the browser; it comes back to /settings?pocket_id=<result>.
+	Url           string `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BeginPocketIDLinkResponse) Reset() {
+	*x = BeginPocketIDLinkResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BeginPocketIDLinkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BeginPocketIDLinkResponse) ProtoMessage() {}
+
+func (x *BeginPocketIDLinkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BeginPocketIDLinkResponse.ProtoReflect.Descriptor instead.
+func (*BeginPocketIDLinkResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *BeginPocketIDLinkResponse) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+type UnlinkPocketIDRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlinkPocketIDRequest) Reset() {
+	*x = UnlinkPocketIDRequest{}
+	mi := &file_auth_v1_auth_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlinkPocketIDRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlinkPocketIDRequest) ProtoMessage() {}
+
+func (x *UnlinkPocketIDRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlinkPocketIDRequest.ProtoReflect.Descriptor instead.
+func (*UnlinkPocketIDRequest) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{65}
+}
+
+type UnlinkPocketIDResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlinkPocketIDResponse) Reset() {
+	*x = UnlinkPocketIDResponse{}
+	mi := &file_auth_v1_auth_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlinkPocketIDResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlinkPocketIDResponse) ProtoMessage() {}
+
+func (x *UnlinkPocketIDResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_v1_auth_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlinkPocketIDResponse.ProtoReflect.Descriptor instead.
+func (*UnlinkPocketIDResponse) Descriptor() ([]byte, []int) {
+	return file_auth_v1_auth_proto_rawDescGZIP(), []int{66}
+}
+
 var File_auth_v1_auth_proto protoreflect.FileDescriptor
 
 const file_auth_v1_auth_proto_rawDesc = "" +
@@ -2833,7 +3075,16 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\x14SignUpFinishResponse\x12*\n" +
 	"\apasskey\x18\x01 \x01(\v2\x10.auth.v1.PasskeyR\apasskey\"\x17\n" +
 	"\x15RemovePasswordRequest\"\x18\n" +
-	"\x16RemovePasswordResponse2\xe2\x13\n" +
+	"\x16RemovePasswordResponse\"\x18\n" +
+	"\x16GetPocketIDLinkRequest\"M\n" +
+	"\x17GetPocketIDLinkResponse\x12\x16\n" +
+	"\x06linked\x18\x01 \x01(\bR\x06linked\x12\x1a\n" +
+	"\busername\x18\x02 \x01(\tR\busername\"\x1a\n" +
+	"\x18BeginPocketIDLinkRequest\"-\n" +
+	"\x19BeginPocketIDLinkResponse\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\"\x17\n" +
+	"\x15UnlinkPocketIDRequest\"\x18\n" +
+	"\x16UnlinkPocketIDResponse2\xe7\x15\n" +
 	"\vAuthService\x129\n" +
 	"\x06SignIn\x12\x16.auth.v1.SignInRequest\x1a\x17.auth.v1.SignInResponse\x12B\n" +
 	"\tMFAEnroll\x12\x19.auth.v1.MFAEnrollRequest\x1a\x1a.auth.v1.MFAEnrollResponse\x12T\n" +
@@ -2865,7 +3116,10 @@ const file_auth_v1_auth_proto_rawDesc = "" +
 	"\rRequestSignUp\x12\x1d.auth.v1.RequestSignUpRequest\x1a\x1e.auth.v1.RequestSignUpResponse\x12K\n" +
 	"\fRedeemSignUp\x12\x1c.auth.v1.RedeemSignUpRequest\x1a\x1d.auth.v1.RedeemSignUpResponse\x12H\n" +
 	"\vSignUpBegin\x12\x1b.auth.v1.SignUpBeginRequest\x1a\x1c.auth.v1.SignUpBeginResponse\x12K\n" +
-	"\fSignUpFinish\x12\x1c.auth.v1.SignUpFinishRequest\x1a\x1d.auth.v1.SignUpFinishResponseB'Z%tools.xdoubleu.com/gen/auth/v1;authv1b\x06proto3"
+	"\fSignUpFinish\x12\x1c.auth.v1.SignUpFinishRequest\x1a\x1d.auth.v1.SignUpFinishResponse\x12T\n" +
+	"\x0fGetPocketIDLink\x12\x1f.auth.v1.GetPocketIDLinkRequest\x1a .auth.v1.GetPocketIDLinkResponse\x12Z\n" +
+	"\x11BeginPocketIDLink\x12!.auth.v1.BeginPocketIDLinkRequest\x1a\".auth.v1.BeginPocketIDLinkResponse\x12Q\n" +
+	"\x0eUnlinkPocketID\x12\x1e.auth.v1.UnlinkPocketIDRequest\x1a\x1f.auth.v1.UnlinkPocketIDResponseB'Z%tools.xdoubleu.com/gen/auth/v1;authv1b\x06proto3"
 
 var (
 	file_auth_v1_auth_proto_rawDescOnce sync.Once
@@ -2879,7 +3133,7 @@ func file_auth_v1_auth_proto_rawDescGZIP() []byte {
 	return file_auth_v1_auth_proto_rawDescData
 }
 
-var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
+var file_auth_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 67)
 var file_auth_v1_auth_proto_goTypes = []any{
 	(*SignInRequest)(nil),                   // 0: auth.v1.SignInRequest
 	(*SignInResponse)(nil),                  // 1: auth.v1.SignInResponse
@@ -2942,6 +3196,12 @@ var file_auth_v1_auth_proto_goTypes = []any{
 	(*SignUpFinishResponse)(nil),            // 58: auth.v1.SignUpFinishResponse
 	(*RemovePasswordRequest)(nil),           // 59: auth.v1.RemovePasswordRequest
 	(*RemovePasswordResponse)(nil),          // 60: auth.v1.RemovePasswordResponse
+	(*GetPocketIDLinkRequest)(nil),          // 61: auth.v1.GetPocketIDLinkRequest
+	(*GetPocketIDLinkResponse)(nil),         // 62: auth.v1.GetPocketIDLinkResponse
+	(*BeginPocketIDLinkRequest)(nil),        // 63: auth.v1.BeginPocketIDLinkRequest
+	(*BeginPocketIDLinkResponse)(nil),       // 64: auth.v1.BeginPocketIDLinkResponse
+	(*UnlinkPocketIDRequest)(nil),           // 65: auth.v1.UnlinkPocketIDRequest
+	(*UnlinkPocketIDResponse)(nil),          // 66: auth.v1.UnlinkPocketIDResponse
 }
 var file_auth_v1_auth_proto_depIdxs = []int32{
 	32, // 0: auth.v1.PasskeyRegisterFinishResponse.passkey:type_name -> auth.v1.Passkey
@@ -2977,38 +3237,44 @@ var file_auth_v1_auth_proto_depIdxs = []int32{
 	53, // 30: auth.v1.AuthService.RedeemSignUp:input_type -> auth.v1.RedeemSignUpRequest
 	55, // 31: auth.v1.AuthService.SignUpBegin:input_type -> auth.v1.SignUpBeginRequest
 	57, // 32: auth.v1.AuthService.SignUpFinish:input_type -> auth.v1.SignUpFinishRequest
-	1,  // 33: auth.v1.AuthService.SignIn:output_type -> auth.v1.SignInResponse
-	3,  // 34: auth.v1.AuthService.MFAEnroll:output_type -> auth.v1.MFAEnrollResponse
-	5,  // 35: auth.v1.AuthService.MFAEnrollVerify:output_type -> auth.v1.MFAEnrollVerifyResponse
-	7,  // 36: auth.v1.AuthService.MFAEnrollSkip:output_type -> auth.v1.MFAEnrollSkipResponse
-	11, // 37: auth.v1.AuthService.MFAChallenge:output_type -> auth.v1.MFAChallengeResponse
-	9,  // 38: auth.v1.AuthService.MFAUnenroll:output_type -> auth.v1.MFAUnenrollResponse
-	13, // 39: auth.v1.AuthService.ForgotPassword:output_type -> auth.v1.ForgotPasswordResponse
-	15, // 40: auth.v1.AuthService.ExchangeToken:output_type -> auth.v1.ExchangeTokenResponse
-	17, // 41: auth.v1.AuthService.UpdatePassword:output_type -> auth.v1.UpdatePasswordResponse
-	19, // 42: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
-	21, // 43: auth.v1.AuthService.GetCurrentUser:output_type -> auth.v1.GetCurrentUserResponse
-	25, // 44: auth.v1.AuthService.ResetPassword:output_type -> auth.v1.ResetPasswordResponse
-	27, // 45: auth.v1.AuthService.RegenerateRecoveryCodes:output_type -> auth.v1.RegenerateRecoveryCodesResponse
-	23, // 46: auth.v1.AuthService.SetTabPins:output_type -> auth.v1.SetTabPinsResponse
-	29, // 47: auth.v1.AuthService.PasskeyRegisterBegin:output_type -> auth.v1.PasskeyRegisterBeginResponse
-	31, // 48: auth.v1.AuthService.PasskeyRegisterFinish:output_type -> auth.v1.PasskeyRegisterFinishResponse
-	34, // 49: auth.v1.AuthService.ListPasskeys:output_type -> auth.v1.ListPasskeysResponse
-	40, // 50: auth.v1.AuthService.RenamePasskey:output_type -> auth.v1.RenamePasskeyResponse
-	42, // 51: auth.v1.AuthService.RemovePasskey:output_type -> auth.v1.RemovePasskeyResponse
-	60, // 52: auth.v1.AuthService.RemovePassword:output_type -> auth.v1.RemovePasswordResponse
-	36, // 53: auth.v1.AuthService.GetPasskeyOffer:output_type -> auth.v1.GetPasskeyOfferResponse
-	38, // 54: auth.v1.AuthService.DismissPasskeyOffer:output_type -> auth.v1.DismissPasskeyOfferResponse
-	44, // 55: auth.v1.AuthService.PasskeySignInBegin:output_type -> auth.v1.PasskeySignInBeginResponse
-	46, // 56: auth.v1.AuthService.PasskeySignInFinish:output_type -> auth.v1.PasskeySignInFinishResponse
-	48, // 57: auth.v1.AuthService.RequestPasskeyRecovery:output_type -> auth.v1.RequestPasskeyRecoveryResponse
-	50, // 58: auth.v1.AuthService.RedeemPasskeyRecovery:output_type -> auth.v1.RedeemPasskeyRecoveryResponse
-	52, // 59: auth.v1.AuthService.RequestSignUp:output_type -> auth.v1.RequestSignUpResponse
-	54, // 60: auth.v1.AuthService.RedeemSignUp:output_type -> auth.v1.RedeemSignUpResponse
-	56, // 61: auth.v1.AuthService.SignUpBegin:output_type -> auth.v1.SignUpBeginResponse
-	58, // 62: auth.v1.AuthService.SignUpFinish:output_type -> auth.v1.SignUpFinishResponse
-	33, // [33:63] is the sub-list for method output_type
-	3,  // [3:33] is the sub-list for method input_type
+	61, // 33: auth.v1.AuthService.GetPocketIDLink:input_type -> auth.v1.GetPocketIDLinkRequest
+	63, // 34: auth.v1.AuthService.BeginPocketIDLink:input_type -> auth.v1.BeginPocketIDLinkRequest
+	65, // 35: auth.v1.AuthService.UnlinkPocketID:input_type -> auth.v1.UnlinkPocketIDRequest
+	1,  // 36: auth.v1.AuthService.SignIn:output_type -> auth.v1.SignInResponse
+	3,  // 37: auth.v1.AuthService.MFAEnroll:output_type -> auth.v1.MFAEnrollResponse
+	5,  // 38: auth.v1.AuthService.MFAEnrollVerify:output_type -> auth.v1.MFAEnrollVerifyResponse
+	7,  // 39: auth.v1.AuthService.MFAEnrollSkip:output_type -> auth.v1.MFAEnrollSkipResponse
+	11, // 40: auth.v1.AuthService.MFAChallenge:output_type -> auth.v1.MFAChallengeResponse
+	9,  // 41: auth.v1.AuthService.MFAUnenroll:output_type -> auth.v1.MFAUnenrollResponse
+	13, // 42: auth.v1.AuthService.ForgotPassword:output_type -> auth.v1.ForgotPasswordResponse
+	15, // 43: auth.v1.AuthService.ExchangeToken:output_type -> auth.v1.ExchangeTokenResponse
+	17, // 44: auth.v1.AuthService.UpdatePassword:output_type -> auth.v1.UpdatePasswordResponse
+	19, // 45: auth.v1.AuthService.SignOut:output_type -> auth.v1.SignOutResponse
+	21, // 46: auth.v1.AuthService.GetCurrentUser:output_type -> auth.v1.GetCurrentUserResponse
+	25, // 47: auth.v1.AuthService.ResetPassword:output_type -> auth.v1.ResetPasswordResponse
+	27, // 48: auth.v1.AuthService.RegenerateRecoveryCodes:output_type -> auth.v1.RegenerateRecoveryCodesResponse
+	23, // 49: auth.v1.AuthService.SetTabPins:output_type -> auth.v1.SetTabPinsResponse
+	29, // 50: auth.v1.AuthService.PasskeyRegisterBegin:output_type -> auth.v1.PasskeyRegisterBeginResponse
+	31, // 51: auth.v1.AuthService.PasskeyRegisterFinish:output_type -> auth.v1.PasskeyRegisterFinishResponse
+	34, // 52: auth.v1.AuthService.ListPasskeys:output_type -> auth.v1.ListPasskeysResponse
+	40, // 53: auth.v1.AuthService.RenamePasskey:output_type -> auth.v1.RenamePasskeyResponse
+	42, // 54: auth.v1.AuthService.RemovePasskey:output_type -> auth.v1.RemovePasskeyResponse
+	60, // 55: auth.v1.AuthService.RemovePassword:output_type -> auth.v1.RemovePasswordResponse
+	36, // 56: auth.v1.AuthService.GetPasskeyOffer:output_type -> auth.v1.GetPasskeyOfferResponse
+	38, // 57: auth.v1.AuthService.DismissPasskeyOffer:output_type -> auth.v1.DismissPasskeyOfferResponse
+	44, // 58: auth.v1.AuthService.PasskeySignInBegin:output_type -> auth.v1.PasskeySignInBeginResponse
+	46, // 59: auth.v1.AuthService.PasskeySignInFinish:output_type -> auth.v1.PasskeySignInFinishResponse
+	48, // 60: auth.v1.AuthService.RequestPasskeyRecovery:output_type -> auth.v1.RequestPasskeyRecoveryResponse
+	50, // 61: auth.v1.AuthService.RedeemPasskeyRecovery:output_type -> auth.v1.RedeemPasskeyRecoveryResponse
+	52, // 62: auth.v1.AuthService.RequestSignUp:output_type -> auth.v1.RequestSignUpResponse
+	54, // 63: auth.v1.AuthService.RedeemSignUp:output_type -> auth.v1.RedeemSignUpResponse
+	56, // 64: auth.v1.AuthService.SignUpBegin:output_type -> auth.v1.SignUpBeginResponse
+	58, // 65: auth.v1.AuthService.SignUpFinish:output_type -> auth.v1.SignUpFinishResponse
+	62, // 66: auth.v1.AuthService.GetPocketIDLink:output_type -> auth.v1.GetPocketIDLinkResponse
+	64, // 67: auth.v1.AuthService.BeginPocketIDLink:output_type -> auth.v1.BeginPocketIDLinkResponse
+	66, // 68: auth.v1.AuthService.UnlinkPocketID:output_type -> auth.v1.UnlinkPocketIDResponse
+	36, // [36:69] is the sub-list for method output_type
+	3,  // [3:36] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name
@@ -3025,7 +3291,7 @@ func file_auth_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_v1_auth_proto_rawDesc), len(file_auth_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   61,
+			NumMessages:   67,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

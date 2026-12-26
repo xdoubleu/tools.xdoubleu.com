@@ -31,6 +31,8 @@ import (
 	"tools.xdoubleu.com/platform/api/github"
 	"tools.xdoubleu.com/platform/api/home"
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
+	"tools.xdoubleu.com/platform/api/identity/pocketid"
+	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/mailer"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -66,6 +68,7 @@ type Application struct {
 	authSealer                    *crypto.Sealer
 	oauth2as                      *oauth2as.Wiring
 	oauthConnect                  *connectflow.ConnectFlow
+	pocketID                      *pocketid.Flow
 	family                        family.Service
 	platform                      *Platform
 	apps                          *Apps
@@ -104,6 +107,36 @@ func (app *Application) accountDeps() *account.Deps {
 		Config:   app.config,
 		AppUsers: app.appUsersRepo,
 		Family:   app.family,
+		PocketID: app.accountPocketID(),
+	}
+}
+
+// pocketIDFlow is nil when no Pocket ID is configured.
+func (app *Application) pocketIDFlow() *pocketid.Flow {
+	if app.config.PocketIDIssuer == "" {
+		return nil
+	}
+	return pocketid.NewFlow(
+		pocketidadapters.NewProvider(
+			app.config.PocketIDIssuer,
+			app.config.PocketIDClientID,
+			app.config.APIURL+pocketid.CallbackPath,
+		),
+		pocketidadapters.NewLinks(app.db),
+		app.auth,
+		app.config.WebURL,
+		app.config.Env == config.ProdEnv,
+		app.logger,
+	)
+}
+
+func (app *Application) accountPocketID() *account.PocketID {
+	if app.pocketID == nil {
+		return nil
+	}
+	return &account.PocketID{
+		Flow:  app.pocketID,
+		Links: pocketidadapters.NewLinks(app.db),
 	}
 }
 
@@ -587,6 +620,8 @@ func NewApplication(
 			ctx, logger, globalJobQueueWorkers, globalJobQueueSize, db,
 		),
 	}
+
+	app.pocketID = app.pocketIDFlow()
 
 	// One tracing wrapper for every app's queries; migrations keep the raw pool.
 	spanDB := postgres.NewSpanDB(db)

@@ -106,6 +106,26 @@ describe('HomeClient', () => {
     })
   })
 
+  it('offers Pocket ID only where it is on', () => {
+    // @ts-expect-error -- mock returns partial hook response for test purposes
+    mockUseSettings.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('401')
+    })
+    const { unmount } = render(<HomeClient />)
+    expect(screen.queryByRole('link', { name: 'Continue with Pocket ID' })).not.toBeInTheDocument()
+    unmount()
+
+    vi.stubGlobal('__ENV__', { API_URL: '/api', POCKET_ID: 'true' })
+    render(<HomeClient />)
+    expect(screen.getByRole('link', { name: 'Continue with Pocket ID' })).toHaveAttribute(
+      'href',
+      '/api/auth/pocket-id/start?next=%2F'
+    )
+    vi.unstubAllGlobals()
+  })
+
   it('calls signIn with correct args on successful submission', async () => {
     // @ts-expect-error -- mock returns partial hook response for test purposes
     mockUseSettings.mockReturnValue({

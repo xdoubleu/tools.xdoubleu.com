@@ -14,6 +14,7 @@ export const isGamesLibraryKey = (key: unknown): boolean =>
 export const swrKeys = {
   currentUser: '/auth/current-user',
   passkeys: '/auth/passkeys',
+  pocketIdLink: '/auth/pocket-id',
   userManagementUsers: '/user-management/users',
   userManagementAgents: '/user-management/agents',
   monitoringOAuthConnections: '/monitoring/oauth-connections',

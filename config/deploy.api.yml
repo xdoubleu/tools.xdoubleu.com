@@ -87,6 +87,9 @@ env:
     WEB_URL: https://tools.xdoubleu.com
     # Also the base URL the browser calls (web's /env.js).
     API_URL: https://tools.xdoubleu.com/api
+    # A public client with PKCE, so no secret.
+    POCKET_ID_ISSUER: https://id.xdoubleu.com
+    POCKET_ID_CLIENT_ID: tools
     # PostHog Cloud EU ingestion host.
     POSTHOG_HOST: https://eu.i.posthog.com
     GOMEMLIMIT: 380MiB

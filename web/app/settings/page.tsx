@@ -1,5 +1,5 @@
 import { useCurrentUser, usePasskeys } from '@/hooks/useAuth'
-import { getRelease } from '@/lib/env'
+import { getRelease, pocketIdEnabled } from '@/lib/env'
 import { PageHeader } from '@/components/ui/page-header'
 import { SettingsSection, SettingsSections } from '@/components/ui/settings-section'
 import { ErrorState, LoadingState } from '@/components/ui/states'
@@ -7,6 +7,7 @@ import { PageContainer } from '@/components/ui/page-container'
 import { McpSetupSection } from '@/components/settings/McpSetupSection'
 import { PasskeyBanner } from '@/components/settings/PasskeyBanner'
 import { PasskeysSection } from '@/components/settings/PasskeysSection'
+import { PocketIdSection } from '@/components/settings/PocketIdSection'
 import { PasswordSection } from '@/components/settings/PasswordSection'
 import { TabBarSection } from '@/components/settings/TabBarSection'
 import { AppearanceSection } from '@/components/settings/AppearanceSection'
@@ -38,6 +39,8 @@ export default function SettingsPage() {
       <SettingsSections>
         {!passwordless && <ChangePasswordSection />}
         {!passwordless && <TwoFactorSection hasMFA={data.hasMfa} />}
+
+        {pocketIdEnabled() && <PocketIdSection />}
 
         <PasskeysSection />
 
