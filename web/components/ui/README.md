@@ -491,10 +491,11 @@ A bare styled radio for call sites that supply their own label and layout.
 | Prop | Type | Required | Notes |
 |---|---|---|---|
 | `name` | `string` | yes |  |
-| `value` | `string` | yes |  |
-| `onChange` | `(value: string) => void` | yes |  |
+| `value` | `string` |  | The selected value, together with `onChange`. |
+| `defaultValue` | `string` |  | The value selected at first, for a form the browser posts itself. |
+| `onChange` | `(value: string) => void` |  |  |
 
-Also accepts: `Omit<HTMLAttributes<HTMLDivElement>, 'onChange'>`
+Also accepts: `DivProps`
 
 #### `RadioGroupItem`
 

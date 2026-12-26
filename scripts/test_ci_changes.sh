@@ -29,6 +29,9 @@ flag api=false; flag deployable=false
 mkdir -p apps/x/web && echo x >apps/x/web/a.ts
 flag web=true; flag api=false; flag deployable=true
 rm -r apps/x
+mkdir -p platform/web && echo x >platform/web/a.ts
+flag web=true; flag api=false
+rm -r platform
 
 # The shared Go code and contracts count like an app's own.
 for f in platform/api/a.go kit/api/a.go platform/proto/x/v1/x.proto; do

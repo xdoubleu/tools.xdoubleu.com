@@ -22,9 +22,14 @@ const config: KnipConfig = {
       ]
     },
     'apps/*/web': {
-      entry: ['pages/**/page.tsx', '**/*.test.{ts,tsx}'],
+      entry: ['pages/**/page.tsx', 'routes/**/*.tsx', '**/*.test.{ts,tsx}'],
       project: ['**/*.{ts,tsx}'],
-      paths: { '@/*': ['../../../web/*'] }
+      paths: { '@/*': ['../../../web/*'], '@platform/*': ['../../../platform/web/*'] }
+    },
+    'platform/web': {
+      entry: ['tests/**/*.test.ts'],
+      project: ['**/*.{ts,tsx}'],
+      paths: { '@/*': ['../../web/*'], '@platform/*': ['./*'] }
     }
   },
   ignoreBinaries: ['buf', 'psql', 'go']

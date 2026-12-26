@@ -13,7 +13,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY web/package.json ./web/
 # Every moved app's web is a workspace; --parents keeps its path.
-COPY --parents apps/*/web/package.json ./
+COPY --parents apps/*/web/package.json platform/web/package.json ./
 RUN npm ci
 
 # build-api.yml stages the kobo-gateway and factory-runner downloads into
