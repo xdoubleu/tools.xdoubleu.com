@@ -228,7 +228,7 @@ jobs:
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.12
+          tofu_version: 1.13.13
           tofu_wrapper: false
       - run: scripts/ci.sh
         env:
@@ -581,7 +581,7 @@ jobs:
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.12
+          tofu_version: 1.13.13
 
       # Same key as deploy-kamal; already authorized for Tofu's provisioners.
       - name: Load the deploy SSH key
