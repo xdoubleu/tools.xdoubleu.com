@@ -69,6 +69,9 @@ env:
     OAUTH_ROLES_CLAIM: groups
     OAUTH_ALLOWED_ROLES: open_webui_users,open_webui_admins
     OAUTH_ADMIN_ROLES: open_webui_admins
+    # Groups come from Pocket ID at every sign-in; changes made here are undone.
+    ENABLE_OAUTH_GROUP_MANAGEMENT: true
+    ENABLE_OAUTH_GROUP_CREATION: true
     # Default is four weeks; a lost phone should not stay signed in that long.
     BROWSER_SESSION_MAX_AGE: 3d
     # Nothing runs code on this host.
