@@ -51,7 +51,7 @@ describe('shared poll page', () => {
     expect(html).toContain('Dinner')
     expect(html).toContain('5 Jan 2030, 19:00')
     expect(html).toContain('Europe/Brussels')
-    expect(html.match(/<script[^>]*>/g)).toEqual(['<script src="/theme-init.js">'])
+    expect(html.match(/<script[^>]*>/gi)).toEqual(['<script src="/theme-init.js">'])
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'")
   })
 
