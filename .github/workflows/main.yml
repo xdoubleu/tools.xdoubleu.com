@@ -436,7 +436,7 @@ jobs:
           SERVICES_R2_SECRET_ACCESS_KEY: ${{ secrets.SERVICES_R2_SECRET_ACCESS_KEY }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" pocket_id
-          bundle exec kamal deploy -c config/deploy.pocket-id.yml
+          bundle exec kamal deploy -c config/deploy.pocket-id.yml --version="$GITHUB_SHA"
       - name: Deploy open-webui via Kamal
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
@@ -452,7 +452,7 @@ jobs:
           SERVICES_R2_SECRET_ACCESS_KEY: ${{ secrets.SERVICES_R2_SECRET_ACCESS_KEY }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" open_webui
-          bundle exec kamal deploy -c config/deploy.open-webui.yml
+          bundle exec kamal deploy -c config/deploy.open-webui.yml --version="$GITHUB_SHA"
       - name: Warn about leftover containers
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}

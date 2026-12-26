@@ -80,7 +80,7 @@ env:
     OPENAI_API_BASE_URL: https://openrouter.ai/api/v1
     ENABLE_VERSION_UPDATE_CHECK: false
     STORAGE_PROVIDER: s3
-    S3_BUCKET_NAME: services
+    S3_BUCKET_NAME: toolsxdoubleucom-services-prod
     S3_REGION_NAME: auto
     # Its "delete all files" empties everything under this prefix.
     S3_KEY_PREFIX: open-webui
