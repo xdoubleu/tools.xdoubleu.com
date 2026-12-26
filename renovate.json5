@@ -273,6 +273,15 @@
       addLabels: ['owner-review'],
       prBodyNotes: ['> Held for owner review: merging restarts production Postgres.'],
     },
+    // Every app signs in through it, so the owner picks the moment.
+    {
+      matchPackageNames: [
+        'pocketid/pocket-id',
+      ],
+      automerge: false,
+      addLabels: ['owner-review'],
+      prBodyNotes: ['> Held for owner review: merging updates the sign-in of every app.'],
+    },
     // Only deploy-kamal, on main, runs setup-ruby, so no PR check catches a
     // ruby-version it doesn't know yet. By the time a Ruby is a week old, a
     // setup-ruby that knows it is past the 3-day minimum; both land together.

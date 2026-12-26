@@ -1,0 +1,92 @@
+# Kamal config for Open WebUI. Same shape as deploy.api.yml, which explains the
+# shared settings.
+
+service: open-webui
+image: xdoubleu/tools.xdoubleu.com/open-webui
+retain_containers: 2
+# Its database migrations run at startup; Kamal's default gives up after 30s.
+deploy_timeout: 180
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("KAMAL_SERVER_IP") %>
+    options:
+      memory: 768m
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("KAMAL_REGISTRY_USERNAME") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+# Only re-tags the upstream image: Kamal needs its own label on it.
+builder:
+  arch: amd64
+  context: services/open-webui
+  dockerfile: services/open-webui/Dockerfile
+
+proxy:
+  host: ai.xdoubleu.com
+  ssl:
+    certificate_pem: ORIGIN_CERT_PEM
+    private_key_pem: ORIGIN_KEY_PEM
+  # Cloudflare is the only client, so its headers can be trusted.
+  forward_headers: true
+  app_port: 8080
+  # Answers stream for longer than the default 30s.
+  response_timeout: 300
+  healthcheck:
+    path: /health
+
+logging:
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+# No volume: data is in Postgres and files in R2. What it writes to disk is a
+# working copy that goes with the container, so it can't fill the host.
+
+env:
+  clear:
+    WEBUI_URL: https://ai.xdoubleu.com
+    CORS_ALLOW_ORIGIN: https://ai.xdoubleu.com
+    # Pocket ID is the only way in. A public client with PKCE, so no secret.
+    ENABLE_PASSWORD_AUTH: false
+    ENABLE_LOGIN_FORM: false
+    ENABLE_SIGNUP: false
+    ENABLE_OAUTH_SIGNUP: true
+    OAUTH_PROVIDER_NAME: Pocket ID
+    OPENID_PROVIDER_URL: https://id.xdoubleu.com/.well-known/openid-configuration
+    OAUTH_CLIENT_ID: open-webui
+    OAUTH_CODE_CHALLENGE_METHOD: S256
+    OAUTH_SCOPES: openid email profile groups
+    ENABLE_OAUTH_ROLE_MANAGEMENT: true
+    OAUTH_ROLES_CLAIM: groups
+    OAUTH_ALLOWED_ROLES: open-webui-users,open-webui-admins
+    OAUTH_ADMIN_ROLES: open-webui-admins
+    # Default is four weeks; a lost phone should not stay signed in that long.
+    BROWSER_SESSION_MAX_AGE: 3d
+    # Nothing runs code on this host.
+    ENABLE_CODE_EXECUTION: false
+    ENABLE_CODE_INTERPRETER: false
+    # No local embedding: attachments go to the model as text.
+    BYPASS_EMBEDDING_AND_RETRIEVAL: true
+    ENABLE_OLLAMA_API: false
+    OPENAI_API_BASE_URL: https://openrouter.ai/api/v1
+    ENABLE_VERSION_UPDATE_CHECK: false
+    STORAGE_PROVIDER: s3
+    S3_BUCKET_NAME: services
+    S3_REGION_NAME: auto
+    # Its "delete all files" empties everything under this prefix.
+    S3_KEY_PREFIX: open-webui
+  secret:
+    - WEBUI_SECRET_KEY
+    - DATABASE_URL:OPEN_WEBUI_DB_DSN
+    - S3_ENDPOINT_URL:SERVICES_R2_ENDPOINT
+    - S3_ACCESS_KEY_ID:SERVICES_R2_ACCESS_KEY_ID
+    - S3_SECRET_ACCESS_KEY:SERVICES_R2_SECRET_ACCESS_KEY
