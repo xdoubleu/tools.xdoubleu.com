@@ -52,7 +52,7 @@ env:
     HA_ENABLED: true
     # Images go to R2, in a bucket the off-the-shelf services share.
     FILE_BACKEND: s3
-    S3_BUCKET: services
+    S3_BUCKET: toolsxdoubleucom-services-prod
     S3_REGION: auto
     UPLOAD_PATH: pocket-id
     S3_DISABLE_DEFAULT_INTEGRITY_CHECKS: true
