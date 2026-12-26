@@ -154,8 +154,8 @@ type ReceivedMail interface {
 type emailPreferencesStore interface {
 	DailyEmailEnabled(ctx context.Context, userID string) (bool, error)
 	SetDailyEmail(ctx context.Context, userID string, enabled bool) error
-	UnsubscribeByToken(ctx context.Context, token string) (bool, error)
-	ListDailyDue(ctx context.Context, day time.Time) ([]domain.DailyRecipient, error)
+	// ListDailyDue returns the ids of the users due the email on day.
+	ListDailyDue(ctx context.Context, day time.Time) ([]string, error)
 	MarkDailySent(ctx context.Context, userID string, day time.Time) error
 }
 

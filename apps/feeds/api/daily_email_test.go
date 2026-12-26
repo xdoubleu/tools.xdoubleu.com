@@ -3,9 +3,6 @@ package feeds_test
 import (
 	"context"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +27,6 @@ type dailyEmailEnv struct {
 	app     *feeds.Feeds
 	mailSrv *capturingMailServer
 	notif   *notifications.Service
-	server  *httptest.Server
 }
 
 func newDailyEmailEnv(t *testing.T) *dailyEmailEnv {
@@ -56,9 +52,7 @@ func newDailyEmailEnv(t *testing.T) *dailyEmailEnv {
 		notif,
 		feedstest.AppUsersRepo,
 	)
-	ts := httptest.NewServer(gatetest.BuildMux(app))
-	t.Cleanup(ts.Close)
-	return &dailyEmailEnv{app: app, mailSrv: mailSrv, notif: notif, server: ts}
+	return &dailyEmailEnv{app: app, mailSrv: mailSrv, notif: notif}
 }
 
 // mailsTo returns the captured sends addressed to email.
@@ -119,18 +113,9 @@ func morning() time.Time {
 	return time.Now().UTC().Truncate(24 * time.Hour).Add(8 * time.Hour)
 }
 
-func unsubscribeToken(t *testing.T, uid string) string {
-	t.Helper()
-	var token string
-	require.NoError(t, feedstest.DB.QueryRow(context.Background(),
-		`SELECT unsubscribe_token FROM feeds.email_preferences WHERE user_id = $1`,
-		uid).Scan(&token))
-	return token
-}
-
 func TestDailyEmail_SendsTopUnreadOncePerDay(t *testing.T) {
 	env := newDailyEmailEnv(t)
-	uid, email := seedDailyUser(t, 8)
+	_, email := seedDailyUser(t, 8)
 	ctx := context.Background()
 
 	sent, err := env.app.Services.Email.SendDue(ctx, morning().Add(-2*time.Hour))
@@ -147,8 +132,8 @@ func TestDailyEmail_SendsTopUnreadOncePerDay(t *testing.T) {
 	body, _ := mails[0]["text"].(string)
 	assert.Equal(t, 5, strings.Count(body, "- Item"))
 	assert.NotContains(t, body, "Item0", "read items aren't listed")
-	assert.Contains(t, body,
-		"/api/feeds/email/unsubscribe?token="+unsubscribeToken(t, uid))
+	assert.Contains(t, body, "turn this email off in the settings")
+	assert.NotContains(t, body, "token=")
 
 	_, err = env.app.Services.Email.SendDue(ctx, morning().Add(time.Hour))
 	require.NoError(t, err)
@@ -172,48 +157,17 @@ func TestDailyEmail_SkipsUserWithoutUnreadItems(t *testing.T) {
 	assert.Empty(t, env.mailsTo(email))
 }
 
-func TestDailyEmail_UnsubscribeLink(t *testing.T) {
+func TestDailyEmail_StopsWhenTurnedOff(t *testing.T) {
 	env := newDailyEmailEnv(t)
 	uid, email := seedDailyUser(t, 3)
 	ctx := context.Background()
 
+	require.NoError(t, env.app.Services.Email.SetDailyEmail(ctx, uid, false))
 	_, err := env.app.Services.Email.SendDue(ctx, morning())
 	require.NoError(t, err)
 	env.notif.WaitUntilDone()
-	token := unsubscribeToken(t, uid)
-	link := env.server.URL + "/feeds/email/unsubscribe"
 
-	// GET only confirms, so link prefetchers don't unsubscribe anyone.
-	resp, err := http.Get(link + "?token=" + token)
-	require.NoError(t, err)
-	_ = resp.Body.Close()
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	enabled, err := env.app.Services.Email.DailyEmailEnabled(ctx, uid)
-	require.NoError(t, err)
-	assert.True(t, enabled)
-
-	resp, err = http.Get(link)
-	require.NoError(t, err)
-	_ = resp.Body.Close()
-	assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
-
-	resp, err = http.PostForm(link, url.Values{"token": {"nope"}})
-	require.NoError(t, err)
-	_ = resp.Body.Close()
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-
-	resp, err = http.PostForm(link, url.Values{"token": {token}})
-	require.NoError(t, err)
-	_ = resp.Body.Close()
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	enabled, err = env.app.Services.Email.DailyEmailEnabled(ctx, uid)
-	require.NoError(t, err)
-	assert.False(t, enabled)
-
-	_, err = env.app.Services.Email.SendDue(ctx, morning().Add(24*time.Hour))
-	require.NoError(t, err)
-	env.notif.WaitUntilDone()
-	assert.Len(t, env.mailsTo(email), 1, "no email after unsubscribing")
+	assert.Empty(t, env.mailsTo(email))
 }
 
 func TestEmailPreferences_RPC(t *testing.T) {

@@ -7,7 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -40,28 +39,11 @@ func (repo *EmailPreferencesRepository) SetDailyEmail(
 	enabled bool,
 ) error {
 	_, err := repo.db.Exec(ctx, `
-		INSERT INTO feeds.email_preferences (user_id, daily_email, unsubscribe_token)
-		VALUES ($1, $2, replace(gen_random_uuid()::text, '-', ''))
+		INSERT INTO feeds.email_preferences (user_id, daily_email)
+		VALUES ($1, $2)
 		ON CONFLICT (user_id) DO UPDATE SET daily_email = EXCLUDED.daily_email
 	`, userID, enabled)
 	return err
-}
-
-// UnsubscribeByToken opts out the user owning token; it reports whether the
-// token matched.
-func (repo *EmailPreferencesRepository) UnsubscribeByToken(
-	ctx context.Context,
-	token string,
-) (bool, error) {
-	tag, err := repo.db.Exec(ctx,
-		`UPDATE feeds.email_preferences SET daily_email = FALSE
-		 WHERE unsubscribe_token = $1`,
-		token,
-	)
-	if err != nil {
-		return false, err
-	}
-	return tag.RowsAffected() > 0, nil
 }
 
 // ListDailyDue returns the opted-in users with feeds who haven't been sent
@@ -69,10 +51,10 @@ func (repo *EmailPreferencesRepository) UnsubscribeByToken(
 func (repo *EmailPreferencesRepository) ListDailyDue(
 	ctx context.Context,
 	day time.Time,
-) ([]domain.DailyRecipient, error) {
+) ([]string, error) {
 	if _, err := repo.db.Exec(ctx, `
-		INSERT INTO feeds.email_preferences (user_id, unsubscribe_token)
-		SELECT DISTINCT user_id, replace(gen_random_uuid()::text, '-', '')
+		INSERT INTO feeds.email_preferences (user_id)
+		SELECT DISTINCT user_id
 		FROM feeds.feeds
 		ON CONFLICT (user_id) DO NOTHING
 	`); err != nil {
@@ -80,7 +62,7 @@ func (repo *EmailPreferencesRepository) ListDailyDue(
 	}
 
 	rows, err := repo.db.Query(ctx, `
-		SELECT p.user_id, p.unsubscribe_token
+		SELECT p.user_id
 		FROM feeds.email_preferences p
 		WHERE p.daily_email
 		  AND (p.last_sent_on IS NULL OR p.last_sent_on < $1::date)
@@ -90,17 +72,7 @@ func (repo *EmailPreferencesRepository) ListDailyDue(
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var out []domain.DailyRecipient
-	for rows.Next() {
-		var r domain.DailyRecipient
-		if err = rows.Scan(&r.UserID, &r.UnsubscribeToken); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, rows.Err()
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // MarkDailySent records that userID was handled for day.

@@ -70,18 +70,6 @@ func (s *DailyEmailService) SetDailyEmail(
 	return s.prefs.SetDailyEmail(ctx, userID, enabled)
 }
 
-// Unsubscribe opts out the user owning an email's unsubscribe token; it
-// reports whether the token matched.
-func (s *DailyEmailService) Unsubscribe(
-	ctx context.Context,
-	token string,
-) (bool, error) {
-	if token == "" {
-		return false, nil
-	}
-	return s.prefs.UnsubscribeByToken(ctx, token)
-}
-
 // SendDue queues today's email for every opted-in user not yet handled
 // today, from dailyEmailHour UTC on; it returns the number queued. A user
 // whose list has no unread item is skipped for the day. A failed user is
@@ -99,16 +87,16 @@ func (s *DailyEmailService) SendDue(ctx context.Context, now time.Time) (int, er
 	}
 
 	sent := 0
-	for _, r := range due {
-		queued, sendErr := s.sendOne(ctx, r)
+	for _, userID := range due {
+		queued, sendErr := s.sendOne(ctx, userID)
 		if sendErr != nil {
 			s.logger.WarnContext(ctx, "daily email: user failed",
-				"userID", r.UserID, "error", sendErr)
+				"userID", userID, "error", sendErr)
 			continue
 		}
-		if markErr := s.prefs.MarkDailySent(ctx, r.UserID, day); markErr != nil {
+		if markErr := s.prefs.MarkDailySent(ctx, userID, day); markErr != nil {
 			s.logger.WarnContext(ctx, "daily email: mark-sent failed",
-				"userID", r.UserID, "error", markErr)
+				"userID", userID, "error", markErr)
 			continue
 		}
 		if queued {
@@ -121,9 +109,9 @@ func (s *DailyEmailService) SendDue(ctx context.Context, now time.Time) (int, er
 // sendOne queues one user's email; false means there was nothing to send.
 func (s *DailyEmailService) sendOne(
 	ctx context.Context,
-	r domain.DailyRecipient,
+	userID string,
 ) (bool, error) {
-	unread, err := s.top.ListStrongItems(ctx, r.UserID)
+	unread, err := s.top.ListStrongItems(ctx, userID)
 	if err != nil {
 		return false, err
 	}
@@ -131,11 +119,11 @@ func (s *DailyEmailService) sendOne(
 		return false, nil
 	}
 
-	user, err := s.users.GetByID(ctx, r.UserID)
+	user, err := s.users.GetByID(ctx, userID)
 	if err != nil {
 		return false, err
 	}
-	feeds, err := s.feeds.List(ctx, r.UserID)
+	feeds, err := s.feeds.List(ctx, userID)
 	if err != nil {
 		return false, err
 	}
@@ -147,11 +135,11 @@ func (s *DailyEmailService) sendOne(
 	s.notifications.EnqueueTo(
 		user.Email,
 		fmt.Sprintf("Your top %d feed items today", len(unread)),
-		s.dailyBody(unread, titles, r.UnsubscribeToken),
+		s.dailyBody(unread, titles),
 		func(ctx context.Context, sendErr error) error {
 			if sendErr != nil && !errors.Is(sendErr, mailer.ErrNotConfigured) {
 				s.logger.WarnContext(ctx, "daily email: send failed",
-					"userID", r.UserID, "error", sendErr)
+					"userID", userID, "error", sendErr)
 			}
 			return nil
 		},
@@ -162,7 +150,6 @@ func (s *DailyEmailService) sendOne(
 func (s *DailyEmailService) dailyBody(
 	items []domain.Item,
 	titles map[uuid.UUID]string,
-	token string,
 ) string {
 	var b strings.Builder
 	b.WriteString("Today's top picks:\n\n")
@@ -170,7 +157,6 @@ func (s *DailyEmailService) dailyBody(
 		fmt.Fprintf(&b, "- %s (%s)\n  %s\n", it.Title, titles[it.FeedID], it.SourceURL)
 	}
 	fmt.Fprintf(&b, "\nOpen them all: %s/feeds\n", s.webURL)
-	fmt.Fprintf(&b, "Stop this email: %s/api/feeds/email/unsubscribe?token=%s\n",
-		s.webURL, token)
+	b.WriteString("You can turn this email off in the settings there.\n")
 	return b.String()
 }

@@ -13,7 +13,7 @@ export default function FeedDailyEmailCard() {
   return (
     <SettingsSection
       title="Daily email"
-      description="A morning email with your top 5 unread items. Every email also has an unsubscribe link."
+      description="A morning email with your top 5 unread items."
     >
       {error && (
         <Alert tone="danger" className="mb-3">

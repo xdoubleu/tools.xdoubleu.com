@@ -20,7 +20,7 @@ import (
 )
 
 type fakePrefs struct {
-	due []domain.DailyRecipient
+	due []string
 	err error
 }
 
@@ -30,12 +30,9 @@ func (fakePrefs) DailyEmailEnabled(context.Context, string) (bool, error) {
 func (fakePrefs) SetDailyEmail(context.Context, string, bool) error {
 	return nil
 }
-func (fakePrefs) UnsubscribeByToken(context.Context, string) (bool, error) {
-	return true, nil
-}
 func (f fakePrefs) ListDailyDue(
 	context.Context, time.Time,
-) ([]domain.DailyRecipient, error) {
+) ([]string, error) {
 	return f.due, f.err
 }
 func (fakePrefs) MarkDailySent(context.Context, string, time.Time) error {
