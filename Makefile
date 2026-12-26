@@ -169,6 +169,15 @@ lint/goroutines:
 	./scripts/test_check_goroutines.sh
 	./scripts/check_goroutines.sh
 
+# One struct per file. The list is the packages that already comply; add each one
+# as it is fixed.
+ONE_STRUCT_DIRS = $(addprefix apps/factory/api/internal/,\
+	alerting ciagreement jobaccounts joblog routines slacktext)
+
+lint/one-struct:
+	go test ./tools/onestruct
+	go run ./tools/onestruct $(ONE_STRUCT_DIRS) tools/onestruct
+
 # wide TEXT columns read outside a marked single-row read
 lint/wide-text:
 	./scripts/test_check_wide_text.sh
@@ -197,6 +206,7 @@ lint: tools/lint
 	make lint/scalar-subqueries
 	make lint/goroutines
 	make lint/wide-text
+	make lint/one-struct
 	make lint/proto-local-versions
 
 lint/pkg: tools/lint

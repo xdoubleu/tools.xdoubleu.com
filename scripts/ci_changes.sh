@@ -25,7 +25,7 @@ any() {
 md='\.md$'
 
 # The Go server at the repo root.
-go_paths='^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$|Dockerfile$|Makefile$|buf\.gen|\.sqlfluff$|scripts/check_)'
+go_paths='^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$|Dockerfile$|Makefile$|buf\.gen|\.sqlfluff$|scripts/check_|tools/.*\.go$)'
 # Each app's web sits beside its Go code and belongs to the web checks.
 app_web='^apps/[a-z]+/web/'
 api=0; any "$go_paths" "$md|$app_web" || api=1
