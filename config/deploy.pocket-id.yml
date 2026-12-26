@@ -58,6 +58,12 @@ env:
     S3_DISABLE_DEFAULT_INTEGRITY_CHECKS: true
     TRUSTED_PLATFORM: CF-Connecting-IP
     ANALYTICS_DISABLED: true
+    # Mail goes through Resend, like the api's. Port 465 is blocked on the host.
+    SMTP_ENABLED: true
+    SMTP_HOST: smtp.resend.com
+    SMTP_PORT: 587
+    SMTP_TLS: starttls
+    SMTP_USER: resend
   secret:
     # Without it a restored database is useless.
     - ENCRYPTION_KEY:POCKET_ID_ENCRYPTION_KEY
@@ -65,3 +71,5 @@ env:
     - S3_ENDPOINT:SERVICES_R2_ENDPOINT
     - S3_ACCESS_KEY_ID:SERVICES_R2_ACCESS_KEY_ID
     - S3_SECRET_ACCESS_KEY:SERVICES_R2_SECRET_ACCESS_KEY
+    - SMTP_FROM:EMAIL_FROM
+    - SMTP_PASSWORD:RESEND_API_KEY

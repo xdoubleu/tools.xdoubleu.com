@@ -86,6 +86,7 @@ S3_BUCKET=services
 S3_BUCKET_NAME=services
 S3_FORCE_PATH_STYLE=true
 S3_ADDRESSING_STYLE=path
+SMTP_ENABLED=false
 EOF
 webui=$(image open-webui HEAD)
 

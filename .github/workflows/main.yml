@@ -436,6 +436,8 @@ jobs:
           SERVICES_R2_ENDPOINT: ${{ secrets.SERVICES_R2_ENDPOINT }}
           SERVICES_R2_ACCESS_KEY_ID: ${{ secrets.SERVICES_R2_ACCESS_KEY_ID }}
           SERVICES_R2_SECRET_ACCESS_KEY: ${{ secrets.SERVICES_R2_SECRET_ACCESS_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" pocket_id
           bundle exec kamal deploy -c config/deploy.pocket-id.yml --version="$GITHUB_SHA"
