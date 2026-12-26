@@ -32,7 +32,7 @@ files=$( { git diff --name-only "$base"...HEAD; git diff --name-only HEAD; } 2>/
 
 touched() { grep -q "^$1/" <<<"$files"; }
 # The Go server lives at the repo root.
-touched_api() { grep -vE '^apps/[a-z]+/web/' <<<"$files" | grep -qE '^(apps/|cmd/|internal/|gen/|go\.(mod|sum)$)'; }
+touched_api() { grep -vE '^apps/[a-z]+/web/' <<<"$files" | grep -qE '^(apps/|cmd/|gen/|kit/|platform/|go\.(mod|sum)$)'; }
 touched_web() { grep -qE '^(web/|apps/[a-z]+/web/)' <<<"$files"; }
 declare -A res
 rd=$(mktemp -d)
