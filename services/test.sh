@@ -134,7 +134,8 @@ docker network connect --alias pocket-id.test --alias pocket-id-new.test "$net" 
 [ "$(sign_in open-webui-new)" = admin ] || fail "sign-in on the new versions"
 
 echo "==> files are in R2"
-in_r2() { docker exec "$net-r2" find /r2/services -type f | grep -q "$1" || fail "no $1 in R2"; }
+# Not grep -q: it stops reading early, which fails the pipe at random.
+in_r2() { docker exec "$net-r2" find /r2/services -type f | grep "$1" >/dev/null || fail "no $1 in R2"; }
 in_r2 services/pocket-id/
 in_r2 services/open-webui/.*open-webui-old.test.txt
 in_r2 services/open-webui/.*open-webui-new.test.txt
