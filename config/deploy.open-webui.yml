@@ -61,6 +61,8 @@ env:
     ENABLE_SIGNUP: false
     ENABLE_OAUTH_SIGNUP: true
     OAUTH_PROVIDER_NAME: Pocket ID
+    # Straight to Pocket ID instead of a page with one button.
+    OAUTH_AUTO_REDIRECT: true
     OPENID_PROVIDER_URL: https://id.xdoubleu.com/.well-known/openid-configuration
     OAUTH_CLIENT_ID: open-webui
     OAUTH_CODE_CHALLENGE_METHOD: S256
