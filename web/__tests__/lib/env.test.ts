@@ -13,7 +13,8 @@ const env = {
   RELEASE: 'abc123',
   KOBO_GATEWAY_RELEASE: 'def456',
   POSTHOG_KEY: 'phc_key',
-  POSTHOG_HOST: 'https://eu.i.posthog.com'
+  POSTHOG_HOST: 'https://eu.i.posthog.com',
+  POCKET_ID: ''
 }
 
 describe('lib/env', () => {

@@ -11,6 +11,7 @@ import {
   conditionalPasskeyAvailable
 } from '@/hooks/useAuth'
 import { PasskeyOffer } from '@/components/auth/PasskeyOffer'
+import { PocketIdSignIn } from '@/components/auth/PocketIdSignIn'
 import TodayView from '@/components/today/TodayView'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ import { Field } from '@/components/ui/field'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { LoadingState } from '@/components/ui/states'
+import { pocketIdEnabled } from '@/lib/env'
 import { isSignedOut } from '@/lib/signIn'
 import { ConnectError } from '@connectrpc/connect'
 import { useFormFields } from '@/hooks/useFormFields'
@@ -254,6 +256,7 @@ export default function HomeClient() {
     <PageContainer size="centered">
       <PageHeader title="Sign in" description="tools.xdoubleu.com" />
       <Card>
+        {pocketIdEnabled() && <PocketIdSignIn next={safeNext()} />}
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field label="Email" htmlFor="email">
             <Input

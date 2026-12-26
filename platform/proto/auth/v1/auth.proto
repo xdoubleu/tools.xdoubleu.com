@@ -52,6 +52,12 @@ service AuthService {
   rpc RedeemSignUp(RedeemSignUpRequest) returns (RedeemSignUpResponse);
   rpc SignUpBegin(SignUpBeginRequest) returns (SignUpBeginResponse);
   rpc SignUpFinish(SignUpFinishRequest) returns (SignUpFinishResponse);
+  // Signing in with Pocket ID starts and ends in the browser, at
+  // /auth/pocket-id/start; these link the signed-in person's account to it.
+  // Linking and unlinking need a recent sign-in, like adding a passkey.
+  rpc GetPocketIDLink(GetPocketIDLinkRequest) returns (GetPocketIDLinkResponse);
+  rpc BeginPocketIDLink(BeginPocketIDLinkRequest) returns (BeginPocketIDLinkResponse);
+  rpc UnlinkPocketID(UnlinkPocketIDRequest) returns (UnlinkPocketIDResponse);
 }
 
 message SignInRequest {
@@ -291,3 +297,22 @@ message SignUpFinishResponse {
 message RemovePasswordRequest {}
 
 message RemovePasswordResponse {}
+
+message GetPocketIDLinkRequest {}
+
+message GetPocketIDLinkResponse {
+  bool linked = 1;
+  // The linked account's username in Pocket ID.
+  string username = 2;
+}
+
+message BeginPocketIDLinkRequest {}
+
+message BeginPocketIDLinkResponse {
+  // Where to send the browser; it comes back to /settings?pocket_id=<result>.
+  string url = 1;
+}
+
+message UnlinkPocketIDRequest {}
+
+message UnlinkPocketIDResponse {}

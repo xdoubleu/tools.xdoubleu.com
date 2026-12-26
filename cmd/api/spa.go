@@ -33,6 +33,7 @@ func (app *Application) Handler() (http.Handler, error) {
 		PostHogKey:         app.config.PostHogKey,
 		PostHogHost:        app.config.PostHogHost,
 		OfflineDisabled:    app.config.OfflineDisabled,
+		PocketID:           app.pocketID != nil,
 		APIHosts:           customDomains,
 		Logs:               observability.WebLogsHandler(app.logger, app.logsRepo),
 	}, app.logger)

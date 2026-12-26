@@ -94,6 +94,14 @@ const (
 	AuthServiceSignUpBeginProcedure = "/auth.v1.AuthService/SignUpBegin"
 	// AuthServiceSignUpFinishProcedure is the procedure name of the AuthService's SignUpFinish RPC.
 	AuthServiceSignUpFinishProcedure = "/auth.v1.AuthService/SignUpFinish"
+	// AuthServiceGetPocketIDLinkProcedure is the procedure name of the AuthService's GetPocketIDLink
+	// RPC.
+	AuthServiceGetPocketIDLinkProcedure = "/auth.v1.AuthService/GetPocketIDLink"
+	// AuthServiceBeginPocketIDLinkProcedure is the procedure name of the AuthService's
+	// BeginPocketIDLink RPC.
+	AuthServiceBeginPocketIDLinkProcedure = "/auth.v1.AuthService/BeginPocketIDLink"
+	// AuthServiceUnlinkPocketIDProcedure is the procedure name of the AuthService's UnlinkPocketID RPC.
+	AuthServiceUnlinkPocketIDProcedure = "/auth.v1.AuthService/UnlinkPocketID"
 )
 
 var (
@@ -307,6 +315,27 @@ var (
 			Procedure:  AuthServiceSignUpFinishProcedure,
 		}
 	})
+	authServiceGetPocketIDLinkSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("GetPocketIDLink"),
+			Procedure:  AuthServiceGetPocketIDLinkProcedure,
+		}
+	})
+	authServiceBeginPocketIDLinkSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("BeginPocketIDLink"),
+			Procedure:  AuthServiceBeginPocketIDLinkProcedure,
+		}
+	})
+	authServiceUnlinkPocketIDSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_auth_v1_auth_proto.Services().ByName("AuthService").Methods().ByName("UnlinkPocketID"),
+			Procedure:  AuthServiceUnlinkPocketIDProcedure,
+		}
+	})
 )
 
 // AuthServiceClient is a client for the auth.v1.AuthService service.
@@ -360,6 +389,12 @@ type AuthServiceClient interface {
 	RedeemSignUp(context.Context, *v1.RedeemSignUpRequest) (*v1.RedeemSignUpResponse, error)
 	SignUpBegin(context.Context, *v1.SignUpBeginRequest) (*v1.SignUpBeginResponse, error)
 	SignUpFinish(context.Context, *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error)
+	// Signing in with Pocket ID starts and ends in the browser, at
+	// /auth/pocket-id/start; these link the signed-in person's account to it.
+	// Linking and unlinking need a recent sign-in, like adding a passkey.
+	GetPocketIDLink(context.Context, *v1.GetPocketIDLinkRequest) (*v1.GetPocketIDLinkResponse, error)
+	BeginPocketIDLink(context.Context, *v1.BeginPocketIDLinkRequest) (*v1.BeginPocketIDLinkResponse, error)
+	UnlinkPocketID(context.Context, *v1.UnlinkPocketIDRequest) (*v1.UnlinkPocketIDResponse, error)
 }
 
 // NewAuthServiceClient constructs a client for the auth.v1.AuthService service. Multiple service
@@ -419,6 +454,12 @@ type AuthServiceHandler interface {
 	RedeemSignUp(context.Context, *v1.RedeemSignUpRequest) (*v1.RedeemSignUpResponse, error)
 	SignUpBegin(context.Context, *v1.SignUpBeginRequest) (*v1.SignUpBeginResponse, error)
 	SignUpFinish(context.Context, *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error)
+	// Signing in with Pocket ID starts and ends in the browser, at
+	// /auth/pocket-id/start; these link the signed-in person's account to it.
+	// Linking and unlinking need a recent sign-in, like adding a passkey.
+	GetPocketIDLink(context.Context, *v1.GetPocketIDLinkRequest) (*v1.GetPocketIDLinkResponse, error)
+	BeginPocketIDLink(context.Context, *v1.BeginPocketIDLinkRequest) (*v1.BeginPocketIDLinkResponse, error)
+	UnlinkPocketID(context.Context, *v1.UnlinkPocketIDRequest) (*v1.UnlinkPocketIDResponse, error)
 }
 
 // RegisterAuthServiceHandler registers svc as the auth.v1.AuthService implementation on server.
@@ -455,6 +496,9 @@ func RegisterAuthServiceHandler(server *connect.Server, svc AuthServiceHandler) 
 		connect.Method{Spec: authServiceRedeemSignUpSpec(), Handler: adapter.redeemSignUp},
 		connect.Method{Spec: authServiceSignUpBeginSpec(), Handler: adapter.signUpBegin},
 		connect.Method{Spec: authServiceSignUpFinishSpec(), Handler: adapter.signUpFinish},
+		connect.Method{Spec: authServiceGetPocketIDLinkSpec(), Handler: adapter.getPocketIDLink},
+		connect.Method{Spec: authServiceBeginPocketIDLinkSpec(), Handler: adapter.beginPocketIDLink},
+		connect.Method{Spec: authServiceUnlinkPocketIDSpec(), Handler: adapter.unlinkPocketID},
 	)
 }
 
@@ -579,6 +623,18 @@ func (UnimplementedAuthServiceHandler) SignUpBegin(context.Context, *v1.SignUpBe
 
 func (UnimplementedAuthServiceHandler) SignUpFinish(context.Context, *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.SignUpFinish is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) GetPocketIDLink(context.Context, *v1.GetPocketIDLinkRequest) (*v1.GetPocketIDLinkResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.GetPocketIDLink is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) BeginPocketIDLink(context.Context, *v1.BeginPocketIDLinkRequest) (*v1.BeginPocketIDLinkResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.BeginPocketIDLink is not implemented")
+}
+
+func (UnimplementedAuthServiceHandler) UnlinkPocketID(context.Context, *v1.UnlinkPocketIDRequest) (*v1.UnlinkPocketIDResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "auth.v1.AuthService.UnlinkPocketID is not implemented")
 }
 
 type authServiceClient struct {
@@ -820,6 +876,30 @@ func (c *authServiceClient) SignUpBegin(ctx context.Context, req *v1.SignUpBegin
 func (c *authServiceClient) SignUpFinish(ctx context.Context, req *v1.SignUpFinishRequest) (*v1.SignUpFinishResponse, error) {
 	var res v1.SignUpFinishResponse
 	if err := c.client.CallUnary(ctx, authServiceSignUpFinishSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) GetPocketIDLink(ctx context.Context, req *v1.GetPocketIDLinkRequest) (*v1.GetPocketIDLinkResponse, error) {
+	var res v1.GetPocketIDLinkResponse
+	if err := c.client.CallUnary(ctx, authServiceGetPocketIDLinkSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) BeginPocketIDLink(ctx context.Context, req *v1.BeginPocketIDLinkRequest) (*v1.BeginPocketIDLinkResponse, error) {
+	var res v1.BeginPocketIDLinkResponse
+	if err := c.client.CallUnary(ctx, authServiceBeginPocketIDLinkSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *authServiceClient) UnlinkPocketID(ctx context.Context, req *v1.UnlinkPocketIDRequest) (*v1.UnlinkPocketIDResponse, error) {
+	var res v1.UnlinkPocketIDResponse
+	if err := c.client.CallUnary(ctx, authServiceUnlinkPocketIDSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1181,6 +1261,42 @@ func (h authServiceHandler) signUpFinish(ctx context.Context, _ connect.Spec, st
 		return err
 	}
 	res, err := h.svc.SignUpFinish(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) getPocketIDLink(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetPocketIDLinkRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetPocketIDLink(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) beginPocketIDLink(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.BeginPocketIDLinkRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.BeginPocketIDLink(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h authServiceHandler) unlinkPocketID(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UnlinkPocketIDRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UnlinkPocketID(ctx, &req)
 	if err != nil {
 		return err
 	}

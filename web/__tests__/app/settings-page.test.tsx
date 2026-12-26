@@ -27,10 +27,17 @@ vi.mock('@/components/settings/PasskeyBanner', () => ({ PasskeyBanner: () => nul
 vi.mock('@/components/settings/PasskeysSection', () => ({ PasskeysSection: () => null }))
 vi.mock('@/components/settings/PasswordSection', () => ({ PasswordSection: () => null }))
 
-vi.mock('@/lib/env', () => ({ getRelease: vi.fn(() => '') }))
+vi.mock('@/components/settings/PocketIdSection', () => ({
+  PocketIdSection: () => <p>pocket id section</p>
+}))
+
+vi.mock('@/lib/env', () => ({
+  getRelease: vi.fn(() => ''),
+  pocketIdEnabled: vi.fn(() => false)
+}))
 
 import SettingsPage from '@/app/settings/page'
-import { getRelease } from '@/lib/env'
+import { getRelease, pocketIdEnabled } from '@/lib/env'
 
 const confirmInDialog = (name: string) =>
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }))
@@ -54,6 +61,16 @@ describe('SettingsPage', () => {
     vi.mocked(getRelease).mockReturnValue('')
     render(<SettingsPage />)
     expect(screen.queryByText(/^Release /)).not.toBeInTheDocument()
+  })
+
+  it('offers linking Pocket ID only where it is on', () => {
+    const { unmount } = render(<SettingsPage />)
+    expect(screen.queryByText('pocket id section')).not.toBeInTheDocument()
+    unmount()
+
+    vi.mocked(pocketIdEnabled).mockReturnValueOnce(true)
+    render(<SettingsPage />)
+    expect(screen.getByText('pocket id section')).toBeInTheDocument()
   })
 
   it('hides the password and two-factor sections for a passwordless account', () => {

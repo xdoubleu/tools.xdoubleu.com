@@ -59,9 +59,13 @@ type Config struct {
 	// secret, reconciled on startup. Empty disables the client.
 	OAuthRoutinesClientSecret string
 	// AuthIssuer is this api's OAuth 2.1 issuer URL. Defaults to APIURL.
-	AuthIssuer      string
-	SteamAPIKey     string
-	HardcoverAPIKey string
+	AuthIssuer string
+	// PocketIDIssuer is where people sign in with Pocket ID, as the public client
+	// PocketIDClientID. Empty turns that off.
+	PocketIDIssuer   string
+	PocketIDClientID string
+	SteamAPIKey      string
+	HardcoverAPIKey  string
 	// TMDBAPIKey is a TMDB API Read Access Token. Empty disables movies search.
 	TMDBAPIKey string
 	// OpenRouterAPIKey powers the taste app's LLM stages; empty disables them.
@@ -324,6 +328,8 @@ func New(logger *slog.Logger) Config {
 	if cfg.AuthIssuer == "" {
 		cfg.AuthIssuer = cfg.APIURL
 	}
+	cfg.PocketIDIssuer = p.envStr("POCKET_ID_ISSUER", "")
+	cfg.PocketIDClientID = p.envStr("POCKET_ID_CLIENT_ID", "tools")
 
 	cfg.SteamAPIKey = p.envSecret("STEAM_API_KEY", "")
 	cfg.HardcoverAPIKey = p.envSecret("HARDCOVER_API_KEY", "")

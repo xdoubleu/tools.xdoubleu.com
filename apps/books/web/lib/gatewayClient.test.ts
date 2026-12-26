@@ -165,7 +165,8 @@ describe('gatewayNeedsUpdate', () => {
       RELEASE: '',
       KOBO_GATEWAY_RELEASE: koboGatewayRelease,
       POSTHOG_KEY: '',
-      POSTHOG_HOST: ''
+      POSTHOG_HOST: '',
+      POCKET_ID: ''
     }
   }
 

@@ -24,6 +24,7 @@ const SHARED_HOOKS = [
   'useLocalStorage',
   'useNotificationSettings',
   'usePaginatedList',
+  'usePocketId',
   'useProgressSocket',
   'useSharedList',
   'useToday',

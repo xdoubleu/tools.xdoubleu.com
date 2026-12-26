@@ -20,6 +20,7 @@ import (
 	accountsconnect "tools.xdoubleu.com/platform/api/identity/agentaccounts/connect"
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
 	oauth2http "tools.xdoubleu.com/platform/api/identity/oauth2as/http"
+	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/middleware"
@@ -127,6 +128,11 @@ func (app *Application) mux() *http.ServeMux {
 	mux.HandleFunc(
 		"GET /admin/oauth/{provider}/callback", app.oauthConnect.CallbackRoute(),
 	)
+
+	if app.pocketID != nil {
+		mux.HandleFunc("GET "+pocketid.StartPath, app.pocketID.Start)
+		mux.HandleFunc("GET "+pocketid.CallbackPath, app.pocketID.Callback)
+	}
 
 	mux.HandleFunc("GET /api/version", app.versionHandler)
 	mux.HandleFunc("GET "+healthPath, app.healthHandler)

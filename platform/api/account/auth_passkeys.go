@@ -29,7 +29,8 @@ func passkeyErrorCode(err error) connect.Code {
 		return connect.CodeInvalidArgument
 	case errors.Is(err, auth.ErrPasskeyNotFound):
 		return connect.CodeNotFound
-	case errors.Is(err, auth.ErrPasskeysUnavailable):
+	case errors.Is(err, auth.ErrPasskeysUnavailable),
+		errors.Is(err, errPocketIDOff):
 		return connect.CodeUnavailable
 	default:
 		return AuthErrorCode(err)

@@ -5,6 +5,7 @@ type RuntimeEnv = {
   KOBO_GATEWAY_RELEASE: string
   POSTHOG_KEY: string
   POSTHOG_HOST: string
+  POCKET_ID: string
 }
 
 // Runtime config the api injects as /env.js (the dev server serves the same),
@@ -41,4 +42,8 @@ export function getPostHogKey(): string {
 
 export function getPostHogHost(): string {
   return window.__ENV__?.POSTHOG_HOST ?? ''
+}
+
+export function pocketIdEnabled(): boolean {
+  return window.__ENV__?.POCKET_ID === 'true'
 }
