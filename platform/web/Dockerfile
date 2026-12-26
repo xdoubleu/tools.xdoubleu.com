@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 COPY web/package.json ./web/
 COPY --parents apps/*/web/package.json platform/web/package.json ./
 RUN npm ci
+COPY config/pages.json ./config/
 COPY web ./web
 COPY --parents apps/*/web platform/web ./
 # The macOS downloads staged in web/public belong to the api's image.

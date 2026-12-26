@@ -1,0 +1,7 @@
+[
+  {
+    "prefix": "/polls/vote",
+    "params": "/:token",
+    "file": "apps/polls/web/routes/shared-poll.tsx"
+  }
+]

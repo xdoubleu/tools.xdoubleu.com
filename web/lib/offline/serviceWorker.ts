@@ -52,17 +52,21 @@ export interface SwScope {
  * precaches both (`precache` lists the build's files) and serves the shell for
  * any navigation it can't reach the network for; page data comes from the
  * IndexedDB SWR cache. With `enabled` false it deletes its caches and
- * unregisters itself (the kill switch).
+ * unregisters itself (the kill switch). `serverPages` are the paths of pages the
+ * page server renders; they are left to the network.
  */
-export function serviceWorker(sw: SwScope, enabled: boolean, precache: string[]): void {
+export function serviceWorker(
+  sw: SwScope,
+  enabled: boolean,
+  precache: string[],
+  serverPages: string[]
+): void {
   const PREFIX = 'tools-'
   const APP = 'tools-app'
   const SHELL = '/'
   const ENV = '/env.js'
-  // Paths the api or the page server (config/deploy.pages.yml) serves itself; a
-  // navigation to them is never the SPA shell.
+  // Paths the api serves itself; a navigation to them is never the SPA shell.
   const SERVER_ONLY = [
-    '/polls/vote/',
     '/api/',
     '/.well-known/',
     '/downloads/',
@@ -188,7 +192,8 @@ export function serviceWorker(sw: SwScope, enabled: boolean, precache: string[])
       event.respondWith(cacheFirst(request))
     } else if (
       request.mode === 'navigate' &&
-      !SERVER_ONLY.some((p) => url.pathname.startsWith(p))
+      !SERVER_ONLY.some((p) => url.pathname.startsWith(p)) &&
+      !serverPages.some((p) => `${url.pathname}/`.startsWith(`${p}/`))
     ) {
       event.respondWith(shell(event))
     }
@@ -202,6 +207,11 @@ export function serviceWorker(sw: SwScope, enabled: boolean, precache: string[])
   })
 }
 
-export function serviceWorkerScript(enabled: boolean | string, precache: string[]): string {
-  return `(${serviceWorker.toString()})(self, ${String(enabled)}, ${JSON.stringify(precache)});\n`
+export function serviceWorkerScript(
+  enabled: boolean | string,
+  precache: string[],
+  serverPages: string[]
+): string {
+  const args = [String(enabled), JSON.stringify(precache), JSON.stringify(serverPages)]
+  return `(${serviceWorker.toString()})(self, ${args.join(', ')});\n`
 }

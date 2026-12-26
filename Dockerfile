@@ -20,6 +20,7 @@ RUN npm ci
 # web/public/downloads before `docker build`; Vite copies public/ into dist/, so
 # the api serves them at /downloads/. The .sig is present only on signed (main)
 # builds.
+COPY config/pages.json ./config/
 COPY web ./web
 COPY --parents apps/*/web ./
 WORKDIR /app/web
