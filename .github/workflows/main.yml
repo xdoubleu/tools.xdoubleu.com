@@ -588,7 +588,8 @@ jobs:
           KAMAL_VERSION: ${{ steps.version.outputs.api }}
           RELEASE: ${{ steps.version.outputs.api }}
           DEPLOY_CONFIG_HASH: ${{ steps.version.outputs.api_config_hash }}
-          DB_DSN: ${{ secrets.KAMAL_DB_DSN }}
+          DB_PASSWORD: ${{ secrets.TOOLS_DB_PASSWORD }}
+          DB_DSN: postgres://tools:${{ secrets.TOOLS_DB_PASSWORD }}@postgres:5432/postgres
           KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
           # See config/deploy.api.yml.
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
@@ -634,7 +635,9 @@ jobs:
           # Cloudflare Origin CA certificate for kamal-proxy; see config/deploy.api.yml.
           ORIGIN_CERT_PEM: ${{ secrets.ORIGIN_CERT_PEM }}
           ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
-        run: bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
+        run: |
+          scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
+          bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked
       # commit says `Fixes <SHORT-ID>`. Best effort: the deploy is
