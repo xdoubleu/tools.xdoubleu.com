@@ -334,7 +334,7 @@ func New(logger *slog.Logger) Config {
 	cfg.SteamAPIKey = p.envSecret("STEAM_API_KEY", "")
 	cfg.HardcoverAPIKey = p.envSecret("HARDCOVER_API_KEY", "")
 	cfg.TMDBAPIKey = p.envSecret("TMDB_API_KEY", "")
-	cfg.OpenRouterAPIKey = p.envSecret("OPENROUTER_API_KEY", "")
+	cfg.OpenRouterAPIKey = p.envSecret("TASTE_OPENROUTER_API_KEY", "")
 	cfg.TasteGeneratorModel = p.envStr(
 		"TASTE_GENERATOR_MODEL", "mistralai/mistral-medium-3-5",
 	)

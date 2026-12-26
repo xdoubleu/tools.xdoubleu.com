@@ -110,7 +110,7 @@ func NewInner(
 	sources ...Source,
 ) *Taste {
 	if cfg.OpenRouterAPIKey == "" {
-		logger.Warn("OPENROUTER_API_KEY not set; taste profiles are disabled")
+		logger.Warn("TASTE_OPENROUTER_API_KEY not set; taste profiles are disabled")
 	}
 	//nolint:exhaustruct // services, jobQueue, genJob initialised below
 	a := &Taste{
