@@ -78,14 +78,6 @@ func New(
 	}
 }
 
-// Input is the editable part of a routine.
-type Input struct {
-	Name            string
-	RepoID          uuid.UUID
-	Enabled         bool
-	IntervalMinutes int
-}
-
 // routineBranch is the branch a routine's job works on in the runner's clone. It
 // is never pushed.
 func routineBranch(name string) string {
@@ -323,13 +315,6 @@ func (s *Routines) Stop(
 
 // GithubAuthor is who a job a GitHub event queued is attributed to.
 const GithubAuthor = "system:github"
-
-// FailedRun is a CI run that finished red, from a workflow_run event.
-type FailedRun struct {
-	Owner, Name string
-	Branch      string
-	ByBot       bool
-}
 
 // QueueRedPRRepair queues red-pr-repair for a failed run on its repo's default
 // branch, on a branch with the repo's red-PR prefix, or started by a bot. The

@@ -18,12 +18,6 @@ const (
 	agentPrefix   = string(domain.ActorAgent) + ":"
 )
 
-// Scope is the one job and task an agent account was made for.
-type Scope struct {
-	JobID  uuid.UUID
-	TaskID uuid.UUID
-}
-
 // Store makes and ends the agent account a job runs as. It is
 // optional: without it a job gets no MCP identity.
 type Store interface {

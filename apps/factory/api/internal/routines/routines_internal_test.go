@@ -38,19 +38,6 @@ func (archivedRepos) Get(context.Context, uuid.UUID) (*domain.Repo, error) {
 	return &domain.Repo{ArchivedAt: &at}, nil //nolint:exhaustruct // test
 }
 
-type savedRoutines struct {
-	Store
-	saved int
-}
-
-func (s *savedRoutines) Save(
-	_ context.Context,
-	r domain.Routine,
-) (*domain.Routine, error) {
-	s.saved++
-	return &r, nil
-}
-
 func TestArchivedRepoTakesNoRoutineJobs(t *testing.T) {
 	store := &savedRoutines{} //nolint:exhaustruct // test
 	//nolint:exhaustruct // a nil job store would panic if anything were queued
