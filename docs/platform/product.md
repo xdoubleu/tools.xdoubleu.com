@@ -4,7 +4,8 @@ The shared base every app stands on: identity, navigation, sharing, agents and o
 
 ## Intent
 
-- One place where the owner's family signs in once and finds every app they may open.
+- One sign-in for everything, passkeys only.
+- Open WebUI is where the owner starts and finds every app; family members open their apps directly.
 - People and agents are both users: access is granted per app, the same way for both.
 - It runs on one small server for one operator, and works offline on a phone.
 

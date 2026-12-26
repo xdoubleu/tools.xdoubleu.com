@@ -15,7 +15,10 @@ How the platform is built, and the technical decisions behind it.
 - Extract a large component once its contract is stable; a small helper only once it has a second consumer.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
-- Everything server-side runs on one shared VPS: a separate service has to earn its memory against an app in the one binary.
+- Everything server-side runs on one shared VPS: a separate service has to earn its memory against an app in the one binary. Open WebUI and Pocket ID do: each replaces code of our own.
+- Something becomes an app once it needs several people, offline use, background jobs or an outside system; otherwise it is a small tool in Open WebUI.
+- Coding sessions run on another machine than production and never hold production credentials. Each has its own git worktree, ports and test database; the owner's sessions may share one container.
+- Private access (a shell, admin tools) goes over Tailscale, which signs in apart from Pocket ID so a broken server can still be reached.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
 - The web talks only to this platform's API, and knows nothing of what is behind it. The exceptions are file uploads to the URL the API hands out and the Kobo helper on the user's machine.
@@ -83,6 +86,7 @@ apps/<app>/api/
 ## Not
 
 - A repo or module per app: release overhead with one consumer.
+- A Cloudflare Tunnel for private access: it puts a shell on a public hostname, one wrong rule away from exposed.
 
 ## Direction
 

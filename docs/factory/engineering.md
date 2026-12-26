@@ -7,7 +7,8 @@ How Factory is built, and the technical decisions behind it.
 - The runner is the factory's gateway to a machine: it picks up work and has wardcase run it. It is not part of wardcase.
 - The factory is an app like any other, not part of the platform.
 - The runner is two processes: a Swift menu-bar app owns everything Mac-native, and the Go runner does the work. Go never wraps AppKit.
-- The runner pulls work; the Mac accepts no inbound connection.
+- The runner pulls work and accepts no inbound connection.
+- A job acts through a short-lived token the factory signs, shaped like a Workload Authorization Grant assertion so that Pocket ID can take over checking it: it names the job, holds only that job's permissions, ends with the job and never enters the sandbox.
 
 ## Direction
 
@@ -30,12 +31,13 @@ So nothing here is tried again without a new reason.
 
 **Jobs**
 
-- Pushing jobs to the Mac: it accepts no inbound connection.
+- Pushing jobs to the Mac: the runner accepts no inbound connection.
 - A server-side timer for lost jobs: a read-time sweep needs none.
 
 **Runner**
 
 - A shared secret in the environment: no revoke or rotate from the phone.
+- A Pocket ID client per job: the factory would need admin rights there.
 - The runner as an OAuth client: it would carry a user identity and tools it must not have.
 - Go bindings or cgo for Mac-native parts: hoops for what Swift does directly.
 - Server-pushed updates: the server could install arbitrary code on the Mac.

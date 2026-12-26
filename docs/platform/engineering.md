@@ -4,10 +4,14 @@ How Platform is built, and the technical decisions behind it.
 
 ## Constraints
 
-- Identity is always on: the platform owns users, roles, app grants, agent accounts and the authorization server.
+- Identity is always on. Pocket ID owns sign-in, app permissions and agent clients; the platform checks its tokens and links them to its own user records.
+- An app is one group in Pocket ID for people, and one read and one write permission for clients acting for a person or as an agent. A missing group or permission means no access.
+- An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
+- Tokens are short-lived, since a withdrawn permission lasts until its token expires.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
-- One app is one grant, however many navigation entries it has.
-- MCP clients register themselves with the authorization server.
+- One app is one permission, however many navigation entries it has.
+- An app keeps the address it has: moving it loses the installed icon, the session and unsent offline changes. A new app gets its own hostname.
+- MCP clients identify themselves with a metadata document, and only approved ones get in.
 - Other repos of the owner join by registering with the board and monitoring, never by importing platform code. Each keeps its own sign-in.
 
 ## Not
@@ -17,8 +21,7 @@ How Platform is built, and the technical decisions behind it.
 ## Direction
 
 - Co-locate each app (layout in [engineering](../engineering.md#code-layout)).
-- Human sign-in moves to a self-hosted Pocket ID, upstream of the authorization server: passkeys only, users created there, step-up is a fresh passkey sign-in. Roles, app grants, family, agent accounts, the apps page and the authorization server stay in the platform.
-- Agents authenticate with the Workload Authorization Grant once the draft settles: the runner issues one per job and the authorization server accepts it.
+- Agents authenticate with the Workload Authorization Grant once the draft settles and Pocket ID accepts it. Until then the platform checks the factory's job tokens itself.
 
 ## Tried and rejected
 
@@ -34,8 +37,9 @@ So nothing here is tried again without a new reason.
 
 **Auth**
 
-- An external identity provider for everything: agents would be apps, not principals, and none supports the Workload Authorization Grant or MCP clients registering themselves.
-- Roles, app grants or family as identity-provider groups: a second permission system, and only an admin manages groups.
+- An authorization server of our own: a large, security-critical part to maintain for what Pocket ID does.
+- Grants of our own beside identity-provider groups: two permission systems to keep in sync.
+- Family as an identity-provider group: only an admin manages groups.
 - The unmaintained upstream fosite or Hydra's in-tree copy: silent advisories and untrackable releases.
 - A userinfo endpoint: ID-token claims suffice.
 - Making the service role an admin: one injected prompt could escalate.
