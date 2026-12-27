@@ -57,7 +57,7 @@ func postBearer(t *testing.T, env jobEnv, authorization string) int {
 }
 
 func TestTheTriggerAcceptsABearerTokenFromAlertmanager(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 
 	assert.Equal(t, http.StatusUnauthorized, postBearer(t, env, ""))
 	assert.Equal(t, http.StatusUnauthorized,
@@ -80,7 +80,7 @@ func TestTheTriggerAcceptsABearerTokenFromAlertmanager(t *testing.T) {
 }
 
 func TestASignedGrafanaDeliveryStillQueuesTheRoutine(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	body := grafanaBody(t, "firing", "warning", "nightly-maintenance-sweep", "g1")
 
 	assert.Equal(t, http.StatusAccepted, fire(t, env, body))

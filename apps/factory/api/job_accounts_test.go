@@ -6,8 +6,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
+	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,47 +18,54 @@ import (
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 )
 
-// fakeAccounts stands in for the agent account store: the factory only knows it
-// through factory.JobAccounts, and the store itself is tested against its own
-// tables in platform/api/identity/agentaccounts.
+// fakeTokens stands in for the job token signer, which has tests of its own.
+type fakeTokens struct {
+	mu      sync.Mutex
+	allowed map[uuid.UUID][]string
+}
+
+func (f *fakeTokens) Issue(jobID uuid.UUID, permissions ...string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.allowed[jobID] = permissions
+	return "token-" + jobID.String(), nil
+}
+
+// allows is what the job's token lets it do.
+func (f *fakeTokens) allows(jobID string) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.allowed[uuid.MustParse(jobID)]
+}
+
+// fakeAccounts stands in for the agent account store, which has tests of its own.
 type fakeAccounts struct {
 	mu       sync.Mutex
 	accounts map[uuid.UUID]*accountOf
 }
 
 type accountOf struct {
-	userID   string
-	clientID string
-	name     string
-	taskID   uuid.UUID
-	active   bool
-	owner    string
+	userID string
+	taskID uuid.UUID
+	active bool
+	owner  string
 }
 
 func newFakeAccounts() *fakeAccounts {
 	return &fakeAccounts{mu: sync.Mutex{}, accounts: map[uuid.UUID]*accountOf{}}
 }
 
-func (f *fakeAccounts) CreateForJob(
-	_ context.Context, createdBy, name string, scope agentaccounts.Scope,
-) (*agentaccounts.Account, string, error) {
+// before gives the job an account, as one claimed before the tokens has.
+func (f *fakeAccounts) before(t *testing.T, job *factoryv1.ClaimedJob) accountOf {
+	t.Helper()
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if _, taken := f.accounts[scope.JobID]; taken {
-		return nil, "", errors.New("a job has at most one account")
-	}
 	acc := &accountOf{
-		userID: uuid.NewString(), clientID: "agent-" + uuid.NewString(),
-		name: name, taskID: scope.TaskID, active: true, owner: createdBy,
+		userID: uuid.NewString(), taskID: taskKey(t, job.TaskId), active: true,
+		owner: "human:" + adminID,
 	}
-	f.accounts[scope.JobID] = acc
-	account := &agentaccounts.Account{
-		ID: uuid.New(), Name: name, UserID: uuid.MustParse(acc.userID),
-		ClientID: acc.clientID, CreatedBy: "", CreatedAt: time.Time{},
-		RevokedAt: nil, JobID: &scope.JobID, TaskID: &scope.TaskID,
-		AppAccess: nil, WriteAccess: nil,
-	}
-	return account, "secret-" + acc.clientID, nil
+	f.accounts[uuid.MustParse(job.Id)] = acc
+	return *acc
 }
 
 func (f *fakeAccounts) RevokeForJob(_ context.Context, jobID uuid.UUID) error {
@@ -96,18 +103,6 @@ func (f *fakeAccounts) ScopeOf(
 	return nil, nil //nolint:nilnil // not scoped
 }
 
-func (f *fakeAccounts) UserForJob(
-	_ context.Context, jobID uuid.UUID,
-) (uuid.UUID, bool, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	acc, ok := f.accounts[jobID]
-	if !ok {
-		return uuid.Nil, false, nil
-	}
-	return uuid.MustParse(acc.userID), true, nil
-}
-
 // OwnerNames names the person in created_by as its id, like a store would a
 // display name; the factory itself has none.
 func (f *fakeAccounts) OwnerNames(
@@ -129,6 +124,17 @@ func (f *fakeAccounts) OwnerNames(
 	return out, nil
 }
 
+// PersonNames names a person as their ID.
+func (f *fakeAccounts) PersonNames(
+	_ context.Context, userIDs []string,
+) (map[string]string, error) {
+	out := map[string]string{}
+	for _, id := range userIDs {
+		out[id] = id
+	}
+	return out, nil
+}
+
 var _ factory.JobAccounts = (*fakeAccounts)(nil)
 
 // of is the account the job has, failing the test if it has none.
@@ -141,140 +147,113 @@ func (f *fakeAccounts) of(t *testing.T, jobID string) accountOf {
 	return *acc
 }
 
-func accountsEnv(t *testing.T) (jobEnv, *fakeAccounts) {
+func accountsEnv(t *testing.T) (jobEnv, *fakeTokens, *fakeAccounts) {
 	t.Helper()
+	tokens := &fakeTokens{mu: sync.Mutex{}, allowed: map[uuid.UUID][]string{}}
 	accounts := newFakeAccounts()
-	return newJobEnvWith(t, true, "browser", factory.WithJobAccounts(accounts)), accounts
+	return newJobEnvWith(t, true, "browser", factory.WithJobTokens(tokens),
+		factory.WithJobAccounts(accounts)), tokens, accounts
 }
 
-func TestAClaimedJobGetsItsOwnAgentAccount(t *testing.T) {
-	env, accounts := accountsEnv(t)
-	task := env.newTask(t, "gets an identity")
+// jobUser is the caller a job's token, or its account from before, resolves to.
+func jobUser(id string) *domain.User {
+	return &domain.User{
+		ID: id, Email: "", Role: domain.RoleAgent,
+		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
+		PrincipalID: "", HasMFA: false, DisplayName: "", Program: false,
+	}
+}
+
+func TestAClaimedJobGetsATokenOfItsOwn(t *testing.T) {
+	env, tokens, _ := accountsEnv(t)
+	env.run(t, env.newTask(t, "gets a token").Id)
+
+	claimed := env.claim(t)
+	assert.Equal(t, "token-"+claimed.Id, claimed.McpToken)
+	assert.Equal(t, []string{"factory:write"}, tokens.allows(claimed.Id))
+}
+
+func TestWithoutJobTokensAClaimedJobHasNone(t *testing.T) {
+	env := browserJobEnv(t)
+	env.run(t, env.newTask(t, "no tokens").Id)
+	assert.Empty(t, env.claim(t).McpToken)
+}
+
+func TestARunnerFromBeforeTheTokensGetsNoJob(t *testing.T) {
+	env, _, _ := accountsEnv(t)
+	task := env.newTask(t, "waits for the update")
 	env.run(t, task.Id)
 
-	claimed := env.claim(t)
-	assert.NotEmpty(t, claimed.McpClientId)
-	assert.NotEmpty(t, claimed.McpClientSecret)
-
-	acc := accounts.of(t, claimed.Id)
-	assert.Equal(t, claimed.McpClientId, acc.clientID)
-	assert.Equal(t, taskKey(t, task.Id), acc.taskID)
-	assert.True(t, acc.active)
-	assert.True(t, strings.HasPrefix(acc.name, "job #"+claimed.Id[:8]+" · "), acc.name)
+	_, err := env.runner.ClaimJob(bearer(env.token), &factoryv1.ClaimJobRequest{})
+	assert.Equal(t, connect.CodeFailedPrecondition, code(err))
+	assert.Equal(t, task.Id, env.claim(t).TaskId, "still there for a newer runner")
 }
 
-func TestWithoutJobAccountsAClaimedJobHasNoIdentity(t *testing.T) {
-	env := browserJobEnv(t)
-	env.run(t, env.newTask(t, "no accounts").Id)
-	claimed := env.claim(t)
-	assert.Empty(t, claimed.McpClientId)
-	assert.Empty(t, claimed.McpClientSecret)
-}
+func TestAJobRunsOnlyUntilItEnds(t *testing.T) {
+	env, _, _ := accountsEnv(t)
+	running := func(jobID string) bool {
+		got, err := env.app.JobRunning(t.Context(), uuid.MustParse(jobID))
+		require.NoError(t, err)
+		return got
+	}
 
-func TestAJobsAccountEndsWithTheJob(t *testing.T) {
-	env, accounts := accountsEnv(t)
-
-	// Completed.
 	done := env.newTask(t, "completes")
 	env.run(t, done.Id)
 	first := env.claim(t)
+	assert.True(t, running(first.Id))
 	_, err := env.runner.CompleteJob(bearer(env.token),
 		&factoryv1.CompleteJobRequest{JobId: first.Id, Succeeded: true})
 	require.NoError(t, err)
-	assert.False(t, accounts.of(t, first.Id).active)
+	assert.False(t, running(first.Id))
 
-	// Stopped.
 	stopped := env.newTask(t, "stops")
 	env.run(t, stopped.Id)
 	second := env.claim(t)
 	_, err = env.stop(t, stopped.Id)
 	require.NoError(t, err)
-	assert.False(t, accounts.of(t, second.Id).active)
+	assert.False(t, running(second.Id))
 
-	// Lost: noticed when the board is read.
-	lost := env.newTask(t, "vanishes")
-	env.run(t, lost.Id)
-	third := env.claim(t)
-	_, err = testDB.Exec(context.Background(),
-		`UPDATE factory.jobs SET last_check_in = now() - interval '6 minutes'
-		 WHERE id = $1`, third.Id)
-	require.NoError(t, err)
-	_, err = env.tasks.ListTasks(context.Background(), &factoryv1.ListTasksRequest{})
-	require.NoError(t, err)
-	assert.False(t, accounts.of(t, third.Id).active)
-
-	// Each job had an account of its own.
-	assert.NotEqual(t,
-		accounts.of(t, first.Id).clientID, accounts.of(t, second.Id).clientID)
+	assert.False(t, running(uuid.NewString()), "a job nobody knows")
 }
 
-func TestAnAccountThatWasNotRevokedIsSweptOnTheNextRead(t *testing.T) {
-	env, accounts := accountsEnv(t)
-	task := env.newTask(t, "leaks")
+func TestAnAccountFromBeforeTheTokensStillEndsWithItsJob(t *testing.T) {
+	env, _, accounts := accountsEnv(t)
+	task := env.newTask(t, "claimed before")
 	env.run(t, task.Id)
 	job := env.claim(t)
-
-	// The job ended without its account being revoked (a failed revoke).
-	_, err := testDB.Exec(context.Background(),
-		`UPDATE factory.jobs SET status = 'failed', finished_at = now()
-		 WHERE id = $1`, job.Id)
+	accounts.before(t, job)
+	_, err := env.runner.CompleteJob(bearer(env.token),
+		&factoryv1.CompleteJobRequest{JobId: job.Id, Succeeded: true})
 	require.NoError(t, err)
-	require.True(t, accounts.of(t, job.Id).active)
-
-	env.task(t, task.Id) // any read sweeps
 	assert.False(t, accounts.of(t, job.Id).active)
 
-	// And one whose job row is gone altogether.
+	// One whose job ended without that is noticed on the next read.
 	other := env.newTask(t, "orphan")
 	env.run(t, other.Id)
 	orphan := env.claim(t)
+	accounts.before(t, orphan)
 	_, err = testDB.Exec(context.Background(),
-		`DELETE FROM factory.jobs WHERE id = $1`, orphan.Id)
+		`UPDATE factory.jobs SET status = 'failed', finished_at = now()
+		 WHERE id = $1`, orphan.Id)
 	require.NoError(t, err)
+	require.True(t, accounts.of(t, orphan.Id).active)
 	env.task(t, task.Id)
 	assert.False(t, accounts.of(t, orphan.Id).active)
 }
 
-type brokenAccounts struct{}
+type brokenTokens struct{}
 
-func (brokenAccounts) CreateForJob(
-	context.Context, string, string, agentaccounts.Scope,
-) (*agentaccounts.Account, string, error) {
-	return nil, "", errors.New("accounts are down")
+func (brokenTokens) Issue(uuid.UUID, ...string) (string, error) {
+	return "", errors.New("the key is gone")
 }
 
-func (brokenAccounts) RevokeForJob(context.Context, uuid.UUID) error { return nil }
-
-func (brokenAccounts) ActiveJobs(context.Context) ([]uuid.UUID, error) {
-	return nil, nil
-}
-
-func (brokenAccounts) ScopeOf(
-	context.Context, uuid.UUID,
-) (*agentaccounts.Scope, error) {
-	return nil, nil //nolint:nilnil // not scoped
-}
-
-func (brokenAccounts) UserForJob(
-	context.Context, uuid.UUID,
-) (uuid.UUID, bool, error) {
-	return uuid.Nil, false, nil
-}
-
-func (brokenAccounts) OwnerNames(
-	context.Context, []uuid.UUID,
-) (map[uuid.UUID]string, error) {
-	return nil, errors.New("accounts are down")
-}
-
-var _ factory.JobAccounts = brokenAccounts{}
-
-func TestAJobThatCannotHaveAnAccountIsFailedNotRun(t *testing.T) {
-	env := newJobEnvWith(t, true, "browser", factory.WithJobAccounts(brokenAccounts{}))
+func TestAJobThatCannotHaveATokenIsFailedNotRun(t *testing.T) {
+	env := newJobEnvWith(t, true, "browser", factory.WithJobTokens(brokenTokens{}))
 	task := env.newTask(t, "no identity")
 	env.run(t, task.Id)
 
-	_, err := env.runner.ClaimJob(bearer(env.token), &factoryv1.ClaimJobRequest{})
+	_, err := env.runner.ClaimJob(bearer(env.token),
+		&factoryv1.ClaimJobRequest{TakesJobToken: true})
 	require.Error(t, err)
 
 	got := env.task(t, task.Id)
@@ -282,22 +261,16 @@ func TestAJobThatCannotHaveAnAccountIsFailedNotRun(t *testing.T) {
 	require.Len(t, got.Jobs, 1)
 	assert.Equal(t, factoryv1.JobStatus_JOB_STATUS_FAILED, got.Jobs[0].Status)
 	require.Len(t, got.Comments, 1)
-	assert.Contains(t, got.Comments[0].Body, "Could not create the job's agent account")
+	assert.Contains(t, got.Comments[0].Body, "Could not create the job's token")
 }
 
 func TestAJobAccountSeesAndActsOnItsOwnTaskOnly(t *testing.T) {
-	env, accounts := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	mine := env.newTask(t, "my task")
 	other := env.newTask(t, "someone else's task")
 	env.run(t, mine.Id)
 	claimed := env.claim(t)
-	acc := accounts.of(t, claimed.Id)
-	jobUser := &domain.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
-		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
-	}
-	session := mcpSessionOn(t, env.app, jobUser)
+	session := mcpSessionOn(t, env.app, jobUser(claimed.Id))
 
 	// The board holds both, but the job sees its own task only.
 	list, err := callTool(t, session, "factory_list_tasks", map[string]any{})
@@ -325,7 +298,7 @@ func TestAJobAccountSeesAndActsOnItsOwnTaskOnly(t *testing.T) {
 	require.NoError(t, err)
 	comments := env.task(t, mine.Id).Comments
 	require.Len(t, comments, 1)
-	assert.Equal(t, "agent:"+acc.userID+" (agent of "+adminID+")", comments[0].Author)
+	assert.Equal(t, "agent:"+claimed.Id+" (agent of "+adminID+")", comments[0].Author)
 	_, err = callTool(t, session, "factory_comment_task",
 		map[string]any{"task_id": other.Id, "body": "Nope."})
 	require.Error(t, err)
@@ -368,7 +341,7 @@ func TestAJobAccountSeesAndActsOnItsOwnTaskOnly(t *testing.T) {
 }
 
 func TestAnAgentAccountMadeByAPersonStillSeesTheWholeBoard(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	a := env.newTask(t, "first")
 	b := env.newTask(t, "second")
 	session := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))
@@ -386,35 +359,32 @@ func TestAnAgentAccountMadeByAPersonStillSeesTheWholeBoard(t *testing.T) {
 }
 
 func TestAJobAccountStaysConfinedAfterItsJobEnds(t *testing.T) {
-	env, accounts := accountsEnv(t)
+	env, _, accounts := accountsEnv(t)
 	mine := env.newTask(t, "mine")
 	other := env.newTask(t, "not mine")
 	env.run(t, mine.Id)
 	claimed := env.claim(t)
-	acc := accounts.of(t, claimed.Id)
+	before := accounts.before(t, claimed)
 	_, err := env.runner.CompleteJob(bearer(env.token),
 		&factoryv1.CompleteJobRequest{JobId: claimed.Id, Succeeded: true})
 	require.NoError(t, err)
-	require.False(t, accounts.of(t, claimed.Id).active)
 
 	// A request already past authentication when the job ended is not widened
 	// into a person's agent account.
-	session := mcpSessionOn(t, env.app, &domain.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
-		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
-	})
-	_, err = callTool(t, session, "factory_get_task", map[string]any{"id": other.Id})
-	require.Error(t, err)
-	_, err = callTool(t, session, "factory_move_task",
-		map[string]any{"id": other.Id, "status": "done"})
-	require.Error(t, err)
+	for _, id := range []string{claimed.Id, before.userID} {
+		session := mcpSessionOn(t, env.app, jobUser(id))
+		_, err = callTool(t, session, "factory_get_task", map[string]any{"id": other.Id})
+		require.Error(t, err)
+		_, err = callTool(t, session, "factory_move_task",
+			map[string]any{"id": other.Id, "status": "done"})
+		require.Error(t, err)
+	}
 	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG,
 		env.task(t, other.Id).Task.Status)
 }
 
 func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
-	env, accounts := accountsEnv(t)
+	env, tokens, _ := accountsEnv(t)
 	env.saveRoutine(t, "sweep", false, 0)
 	t.Cleanup(func() {
 		_, err := testDB.Exec(context.Background(), "DELETE FROM factory.jobs")
@@ -428,16 +398,10 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 	require.NoError(t, err)
 	claimed := env.claim(t)
 	require.Equal(t, "sweep", claimed.Routine)
-	assert.NotEmpty(t, claimed.McpClientId)
-	assert.NotEmpty(t, claimed.McpClientSecret)
-	acc := accounts.of(t, claimed.Id)
-	assert.Equal(t, uuid.Nil, acc.taskID)
+	assert.Equal(t, []string{"factory:write", "observability:read"},
+		tokens.allows(claimed.Id))
 
-	session := mcpSessionOn(t, env.app, &domain.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
-		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
-	})
+	session := mcpSessionOn(t, env.app, jobUser(claimed.Id))
 
 	// It reads and comments across the board and files a routine-found task in Ready...
 	list, err := callTool(t, session, "factory_list_tasks", map[string]any{})
@@ -495,7 +459,7 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 }
 
 func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
-	env, accounts := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	env.saveRoutine(t, "sweep", false, 0)
 	t.Cleanup(func() {
 		_, err := testDB.Exec(context.Background(), "DELETE FROM factory.jobs")
@@ -507,12 +471,7 @@ func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
 		&factoryv1.RunRoutineRequest{Name: "sweep", RepoId: seededRepoID(t)})
 	require.NoError(t, err)
 	claimed := env.claim(t)
-	acc := accounts.of(t, claimed.Id)
-	session := mcpSessionOn(t, env.app, &domain.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
-		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
-	})
+	session := mcpSessionOn(t, env.app, jobUser(claimed.Id))
 
 	listed, err := callTool(t, session, "factory_list_routines", nil)
 	require.NoError(t, err)
@@ -526,7 +485,7 @@ func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
 	var by string
 	require.NoError(t, testDB.QueryRow(context.Background(),
 		`SELECT updated_by FROM factory.routines WHERE name = 'other'`).Scan(&by))
-	assert.Equal(t, "agent:"+acc.userID, by)
+	assert.Equal(t, "agent:"+claimed.Id, by)
 
 	ran, err := callTool(t, session, "factory_run_routine",
 		map[string]any{"name": "other", "repo_id": seededRepoID(t)})
@@ -538,20 +497,12 @@ func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestAJobsAccountIsOwnedByThePersonWhoStartedIt(t *testing.T) {
-	env, accounts := accountsEnv(t)
-	env.run(t, env.newTask(t, "owned").Id)
-
-	claimed := env.claim(t)
-	assert.Equal(t, "human:"+adminID, accounts.of(t, claimed.Id).owner)
-}
-
 func TestAnAgentsActionsShowTheirOwner(t *testing.T) {
-	env, accounts := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	task := env.newTask(t, "attributed")
 	env.run(t, task.Id)
 	claimed := env.claim(t)
-	jobAgent := "agent:" + accounts.of(t, claimed.Id).userID
+	jobAgent := "agent:" + claimed.Id
 	stranger := "agent:" + uuid.NewString()
 	for _, author := range []string{jobAgent, stranger, "human:someone"} {
 		_, err := testDB.Exec(context.Background(),
@@ -570,17 +521,12 @@ func TestAnAgentsActionsShowTheirOwner(t *testing.T) {
 }
 
 func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
-	env, accounts := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	autoPickup(t, true)
 	parent := env.newLabelledTask(t, "big feature", "epic:big")
 	env.run(t, parent.Id)
 	claimed := env.claim(t)
-	acc := accounts.of(t, claimed.Id)
-	session := mcpSessionOn(t, env.app, &domain.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
-		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
-	})
+	session := mcpSessionOn(t, env.app, jobUser(claimed.Id))
 	slice := func(title, status string, deps ...string) (map[string]any, error) {
 		return callTool(t, session, "factory_create_task", map[string]any{
 			"repo_id": seededRepoID(t), "title": title, "body": "Do it.",

@@ -648,10 +648,6 @@ type ClaimedJob struct {
 	Prompt           string                 `protobuf:"bytes,7,opt,name=prompt,proto3" json:"prompt,omitempty"`
 	Branch           string                 `protobuf:"bytes,8,opt,name=branch,proto3" json:"branch,omitempty"`
 	TimeLimitMinutes int32                  `protobuf:"varint,10,opt,name=time_limit_minutes,json=timeLimitMinutes,proto3" json:"time_limit_minutes,omitempty"`
-	// The job's own agent account: it may read and comment on this job's task only,
-	// and ends with the job. Empty when the server makes none.
-	McpClientId     string `protobuf:"bytes,11,opt,name=mcp_client_id,json=mcpClientId,proto3" json:"mcp_client_id,omitempty"`
-	McpClientSecret string `protobuf:"bytes,12,opt,name=mcp_client_secret,json=mcpClientSecret,proto3" json:"mcp_client_secret,omitempty"`
 	// Set for a Reply's job: the harness session to resume on the existing branch.
 	ResumeSessionId string `protobuf:"bytes,13,opt,name=resume_session_id,json=resumeSessionId,proto3" json:"resume_session_id,omitempty"`
 	// Set for a routine's job, which has no task (task_id is empty). The runner
@@ -661,7 +657,10 @@ type ClaimedJob struct {
 	// FACTORY_REPO_ID.
 	RepoId string `protobuf:"bytes,17,opt,name=repo_id,json=repoId,proto3" json:"repo_id,omitempty"`
 	// What the server's review policy asks of the job's pull request.
-	Review        *ReviewDecision `protobuf:"bytes,19,opt,name=review,proto3" json:"review,omitempty"`
+	Review *ReviewDecision `protobuf:"bytes,19,opt,name=review,proto3" json:"review,omitempty"`
+	// The job's own token for the board: it may read and comment on this job's task
+	// only, and ends with the job. Empty when the server makes none.
+	McpToken      string `protobuf:"bytes,20,opt,name=mcp_token,json=mcpToken,proto3" json:"mcp_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -752,20 +751,6 @@ func (x *ClaimedJob) GetTimeLimitMinutes() int32 {
 	return 0
 }
 
-func (x *ClaimedJob) GetMcpClientId() string {
-	if x != nil {
-		return x.McpClientId
-	}
-	return ""
-}
-
-func (x *ClaimedJob) GetMcpClientSecret() string {
-	if x != nil {
-		return x.McpClientSecret
-	}
-	return ""
-}
-
 func (x *ClaimedJob) GetResumeSessionId() string {
 	if x != nil {
 		return x.ResumeSessionId
@@ -792,6 +777,13 @@ func (x *ClaimedJob) GetReview() *ReviewDecision {
 		return x.Review
 	}
 	return nil
+}
+
+func (x *ClaimedJob) GetMcpToken() string {
+	if x != nil {
+		return x.McpToken
+	}
+	return ""
 }
 
 type ReviewDecision struct {
@@ -855,8 +847,11 @@ type ClaimJobRequest struct {
 	MaxJobs int32 `protobuf:"varint,1,opt,name=max_jobs,json=maxJobs,proto3" json:"max_jobs,omitempty"`
 	// What this runner's Mac runs jobs on; recorded on the claimed job. Unspecified
 	// is read as Claude Code. model is "vendor/model" for OpenCode, else empty.
-	Harness       Harness `protobuf:"varint,2,opt,name=harness,proto3,enum=factory.v1.Harness" json:"harness,omitempty"`
-	Model         string  `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	Harness Harness `protobuf:"varint,2,opt,name=harness,proto3,enum=factory.v1.Harness" json:"harness,omitempty"`
+	Model   string  `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	// The runner uses ClaimedJob.mcp_token. One from before that gets no job until it
+	// has updated itself, instead of a job that can't reach the board.
+	TakesJobToken bool `protobuf:"varint,4,opt,name=takes_job_token,json=takesJobToken,proto3" json:"takes_job_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -910,6 +905,13 @@ func (x *ClaimJobRequest) GetModel() string {
 		return x.Model
 	}
 	return ""
+}
+
+func (x *ClaimJobRequest) GetTakesJobToken() bool {
+	if x != nil {
+		return x.TakesJobToken
+	}
+	return false
 }
 
 type ClaimJobResponse struct {
@@ -1827,7 +1829,7 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\vqueued_jobs\x18\x01 \x01(\x05R\n" +
 	"queuedJobs\x126\n" +
 	"\x17lingering_pull_requests\x18\x02 \x01(\x05R\x15lingeringPullRequests\x12B\n" +
-	"\x0flingering_pulls\x18\x03 \x03(\v2\x19.factory.v1.LingeringPullR\x0elingeringPulls\"\x8b\x04\n" +
+	"\x0flingering_pulls\x18\x03 \x03(\v2\x19.factory.v1.LingeringPullR\x0elingeringPulls\"\x86\x04\n" +
 	"\n" +
 	"ClaimedJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
@@ -1839,21 +1841,21 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x06prompt\x18\a \x01(\tR\x06prompt\x12\x16\n" +
 	"\x06branch\x18\b \x01(\tR\x06branch\x12,\n" +
 	"\x12time_limit_minutes\x18\n" +
-	" \x01(\x05R\x10timeLimitMinutes\x12\"\n" +
-	"\rmcp_client_id\x18\v \x01(\tR\vmcpClientId\x12*\n" +
-	"\x11mcp_client_secret\x18\f \x01(\tR\x0fmcpClientSecret\x12*\n" +
+	" \x01(\x05R\x10timeLimitMinutes\x12*\n" +
 	"\x11resume_session_id\x18\r \x01(\tR\x0fresumeSessionId\x12\x18\n" +
 	"\aroutine\x18\x0f \x01(\tR\aroutine\x12\x17\n" +
 	"\arepo_id\x18\x11 \x01(\tR\x06repoId\x122\n" +
-	"\x06review\x18\x13 \x01(\v2\x1a.factory.v1.ReviewDecisionR\x06reviewJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
-	"J\x04\b\x0e\x10\x0fR\aharnessR\x05modelR\x0esetup_commands\"O\n" +
+	"\x06review\x18\x13 \x01(\v2\x1a.factory.v1.ReviewDecisionR\x06review\x12\x1b\n" +
+	"\tmcp_token\x18\x14 \x01(\tR\bmcpTokenJ\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"J\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\x0e\x10\x0fR\aharnessR\x05modelR\x0esetup_commandsR\rmcp_client_idR\x11mcp_client_secret\"O\n" +
 	"\x0eReviewDecision\x12!\n" +
 	"\fhuman_review\x18\x01 \x01(\bR\vhumanReview\x12\x1a\n" +
-	"\breviewer\x18\x02 \x01(\tR\breviewer\"q\n" +
+	"\breviewer\x18\x02 \x01(\tR\breviewer\"\x99\x01\n" +
 	"\x0fClaimJobRequest\x12\x19\n" +
 	"\bmax_jobs\x18\x01 \x01(\x05R\amaxJobs\x12-\n" +
 	"\aharness\x18\x02 \x01(\x0e2\x13.factory.v1.HarnessR\aharness\x12\x14\n" +
-	"\x05model\x18\x03 \x01(\tR\x05model\"<\n" +
+	"\x05model\x18\x03 \x01(\tR\x05model\x12&\n" +
+	"\x0ftakes_job_token\x18\x04 \x01(\bR\rtakesJobToken\"<\n" +
 	"\x10ClaimJobResponse\x12(\n" +
 	"\x03job\x18\x01 \x01(\v2\x16.factory.v1.ClaimedJobR\x03job\"F\n" +
 	"\x0eCheckInRequest\x12\x15\n" +

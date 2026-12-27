@@ -942,7 +942,7 @@ func (r *JobRunner) launchOf(job *ClaimedJob) (launch, error) {
 	if err != nil {
 		return launch{}, fmt.Errorf("prepare the job: %w", err)
 	}
-	secrets := []string{job.MCPClientSecret}
+	secrets := []string{job.MCPToken}
 	if token := env["CLAUDE_CODE_OAUTH_TOKEN"]; token != "" {
 		// The token is in the VM only to be sent to Anthropic through the proxy;
 		// without one it would sit there for nothing.
@@ -1074,7 +1074,7 @@ func (r *JobRunner) invocation(
 	if job.RepoID != "" {
 		env["FACTORY_REPO_ID"] = job.RepoID
 	}
-	author := cmp.Or(job.MCPClientID, "factory")
+	const author = "factory"
 	email := cmp.Or(r.AuthorEmail, DefaultBotEmail)
 	env["GIT_AUTHOR_NAME"], env["GIT_COMMITTER_NAME"] = author, author
 	env["GIT_AUTHOR_EMAIL"], env["GIT_COMMITTER_EMAIL"] = email, email

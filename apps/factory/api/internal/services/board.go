@@ -38,7 +38,7 @@ type logTail interface {
 	) (*domain.Job, []domain.JobEvent, error)
 }
 
-// accountScopes is what a job's agent account may act on.
+// accountScopes is what a job may act on.
 type accountScopes interface {
 	TaskScope(ctx context.Context, userID uuid.UUID) (*uuid.UUID, error)
 	JobOf(ctx context.Context, userID uuid.UUID) (*domain.Job, error)

@@ -65,9 +65,8 @@ type JobService struct {
 type ClaimedJob struct {
 	Job  domain.Job
 	Repo domain.Repo
-	// MCPClientID and MCPClientSecret are the job's own agent account, when it has one.
-	MCPClientID     string
-	MCPClientSecret string
+	// MCPToken is the job's own token for the board, when it has one.
+	MCPToken string
 	// ResumeSessionID is the harness session to continue, for a Reply's job.
 	ResumeSessionID string
 }
@@ -312,10 +311,10 @@ func (s *JobService) ClaimQueued(
 		}
 		resume = parent.SessionID
 	}
-	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPClientID: "", MCPClientSecret: "",
+	claimed := &ClaimedJob{Job: *job, Repo: *repo, MCPToken: "",
 		ResumeSessionID: resume}
 	if s.accounts.Enabled() {
-		if err = s.issueAccount(ctx, claimed, runnerID); err != nil {
+		if err = s.issueToken(ctx, claimed, runnerID); err != nil {
 			return nil, err
 		}
 	}
@@ -1103,18 +1102,18 @@ func (s *JobService) TaskJobs(
 
 func conflict(msg string) error { return domain.Conflict(msg) }
 
-// issueAccount puts a claimed job's own agent account on the claim. A job that
-// can't have one is failed, not run without.
-func (s *JobService) issueAccount(
+// issueToken puts a claimed job's own token on the claim. A job that can't have one
+// is failed, not run without.
+func (s *JobService) issueToken(
 	ctx context.Context,
 	claimed *ClaimedJob,
 	runnerID uuid.UUID,
 ) error {
 	job := &claimed.Job
-	clientID, secret, err := s.accounts.Issue(ctx, job)
+	token, err := s.accounts.Issue(job)
 	if err != nil {
 		// The reason names no internals: it is posted on the task.
-		reason := "Could not create the job's agent account."
+		reason := "Could not create the job's token."
 		if _, failErr := s.jobs.Complete(
 			ctx, job.ID, domain.JobFailed, reason, "", "", runnerID, false, nil,
 		); failErr == nil && !job.IsRoutine() {
@@ -1124,6 +1123,6 @@ func (s *JobService) issueAccount(
 		}
 		return err
 	}
-	claimed.MCPClientID, claimed.MCPClientSecret = clientID, secret
+	claimed.MCPToken = token
 	return nil
 }

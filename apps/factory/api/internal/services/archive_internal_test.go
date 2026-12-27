@@ -152,7 +152,7 @@ func TestNewWiresTheArchivedGuard(t *testing.T) {
 	svc := New(Stores{ //nolint:exhaustruct // only what Tasks.Update reads
 		Tasks: &archiveTasks{repoID: uuid.New()}, //nolint:exhaustruct // test
 		Repos: archivedRepo(),
-	}, nil, nil, nil, "", "")
+	}, nil, nil, nil, nil, "", "")
 	in := TaskInput{ //nolint:exhaustruct // test
 		Title: "t", Body: "b", Priority: domain.PriorityP2,
 	}

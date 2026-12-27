@@ -18,7 +18,7 @@ func (e jobEnv) claimOn(
 ) (*factoryv1.ClaimedJob, error) {
 	t.Helper()
 	resp, err := e.runner.ClaimJob(bearer(e.token),
-		&factoryv1.ClaimJobRequest{Harness: harness, Model: model})
+		&factoryv1.ClaimJobRequest{Harness: harness, Model: model, TakesJobToken: true})
 	if err != nil {
 		return nil, err
 	}

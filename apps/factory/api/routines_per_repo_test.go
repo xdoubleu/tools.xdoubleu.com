@@ -84,7 +84,7 @@ func TestTwoReposEachKeepTheirOwnRoutineOfTheSameName(t *testing.T) {
 }
 
 func TestAnAlertNamingARepoQueuesThatReposRoutine(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	t.Cleanup(func() { cleanRepos(t) })
 	t.Cleanup(dropRoutinesAndJobs(t))
 	own := seededRepoID(t)

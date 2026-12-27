@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/factory-runner/internal/jobloop"
 )
@@ -30,13 +31,12 @@ func TestPhaseTimesCountRetriesByCause(t *testing.T) {
 	assert.Equal(t, map[string]int{"gate": 2, "ci": 1}, p.Retries)
 }
 
-func TestAClaimHasABoardOnlyWithBothCredentials(t *testing.T) {
+func TestAClaimHasABoardOnlyWithAToken(t *testing.T) {
 	var job jobloop.ClaimedJob
 	assert.False(t, job.HasBoard())
-	job.MCPClientID = "a"
-	assert.False(t, job.HasBoard())
-	job.MCPClientSecret = "b"
+	job.MCPToken = "a"
 	assert.True(t, job.HasBoard())
-	job.MCPClientID = ""
-	assert.False(t, job.HasBoard())
+	token, err := job.BoardToken(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "a", token)
 }

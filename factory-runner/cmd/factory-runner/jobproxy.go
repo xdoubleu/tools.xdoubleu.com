@@ -75,16 +75,8 @@ func newJobProxy(
 	if job.Routine == runner.PentestRoutine {
 		pc.Audit = &runner.AuditRoutes{Prod: "", GoVuln: "", NPM: "", Interval: 0}
 	}
-	if job.MCPClientID != "" && job.MCPClientSecret != "" {
-		source := &runner.MCPTokenSource{
-			ServerURL:    cfg.Server,
-			ClientID:     job.MCPClientID,
-			ClientSecret: job.MCPClientSecret,
-			HTTP:         nil,
-			Now:          nil,
-		}
-		pc.MCPToken = source.Token
-		pc.MCPRejected = source.Invalidate
+	if job.HasBoard() {
+		pc.MCPToken = job.BoardToken
 	}
 	return runner.NewEgressProxy(pc)
 }

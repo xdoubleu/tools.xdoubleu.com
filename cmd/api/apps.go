@@ -78,6 +78,7 @@ func NewApps(
 	familyRepo *family.Repository,
 	authSealer *crypto.Sealer,
 	sentryClient sentryapi.Client,
+	jobTokens *jobTokens,
 ) (*Platform, *Apps, *books.Books, *feeds.Feeds, home.Sources) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
@@ -125,7 +126,8 @@ func NewApps(
 		jobAccounts := agentaccounts.NewStore(
 			db, invalidator.InvalidateUserCache, mcptools.ObservabilityGrant,
 		)
-		factoryOpts = append(factoryOpts, factory.WithJobAccounts(jobAccounts))
+		factoryOpts = append(factoryOpts, factory.WithJobAccounts(jobAccounts),
+			factory.WithJobTokens(jobTokens.signer))
 	}
 	factoryOpts = append(factoryOpts, factoryGitHubOptions(cfg, logger)...)
 	factoryOpts = append(factoryOpts,
@@ -138,6 +140,7 @@ func NewApps(
 		reporterMailOption(appUsersRepo, notifications))
 	factoryApp := factory.New(ctx, authService, logger, cfg, db, factoryOpts...)
 	platform = append(platform, factoryApp)
+	jobTokens.running = factoryApp.JobRunning
 
 	// taste reads every media app through its exported ListConsumption, so it
 	// follows them. It also owns the favourite shows, whose migrations keep the

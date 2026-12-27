@@ -21,12 +21,13 @@ func TestClaimJobReadsAJobOrNone(t *testing.T) {
 		assert.Equal(t, "Bearer frt_x", r.Header.Get("Authorization"))
 		body, _ := io.ReadAll(r.Body)
 		assert.JSONEq(t,
-			`{"maxJobs":2,"harness":"HARNESS_OPENCODE","model":"vendor/model"}`, string(body))
+			`{"maxJobs":2,"harness":"HARNESS_OPENCODE","model":"vendor/model",`+
+				`"takesJobToken":true}`, string(body))
 		_, _ = w.Write(
 			[]byte(`{"job":{"id":"j1","taskId":"t1","repoOwner":"o","repoName":"n",` +
 				`"defaultBranch":"main","prompt":"p",` +
 				`"branch":"agent/x","timeLimitMinutes":45,` +
-				`"mcpClientId":"agent-1","mcpClientSecret":"s3cret-value",` +
+				`"mcpToken":"s3cret-value",` +
 				`"resumeSessionId":"sess-1",` +
 				`"review":{"humanReview":true,"reviewer":"o"}}}`),
 		)
@@ -42,8 +43,8 @@ func TestClaimJobReadsAJobOrNone(t *testing.T) {
 		ID:      "j1", TaskID: "t1", RepoOwner: "o", RepoName: "n", DefaultBranch: "main",
 		Prompt: "p", Branch: "agent/x",
 		TimeLimitMinutes: 45,
-		MCPClientID:      "agent-1", MCPClientSecret: "s3cret-value",
-		ResumeSessionID: "sess-1",
+		MCPToken:         "s3cret-value",
+		ResumeSessionID:  "sess-1",
 	}, job)
 
 	none := serve(

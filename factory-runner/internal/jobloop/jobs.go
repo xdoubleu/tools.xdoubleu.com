@@ -18,10 +18,9 @@ type ClaimedJob struct {
 	Prompt           string `json:"prompt"`
 	Branch           string `json:"branch"`
 	TimeLimitMinutes int    `json:"timeLimitMinutes"`
-	// MCPClientID and MCPClientSecret are the job's own agent account for the board
-	// (empty if the server made none). The secret is a credential like any other.
-	MCPClientID     string `json:"mcpClientId"`
-	MCPClientSecret string `json:"mcpClientSecret"`
+	// MCPToken is the job's own token for the board (empty if the server made none).
+	// It is a credential like any other.
+	MCPToken string `json:"mcpToken"`
 	// ResumeSessionID is set for a Reply's job: the harness session to continue
 	// on the task's existing branch.
 	ResumeSessionID string `json:"resumeSessionId"`
@@ -48,9 +47,14 @@ func (j *ClaimedJob) reviewDecision() ReviewDecision {
 	return *j.Review
 }
 
-// HasBoard says the claim carries the job's own board account.
+// HasBoard says the claim carries the job's own token for the board.
 func (j *ClaimedJob) HasBoard() bool {
-	return j.MCPClientID != "" && j.MCPClientSecret != ""
+	return j.MCPToken != ""
+}
+
+// BoardToken gives the egress proxy the job's token, so the VM never holds it.
+func (j *ClaimedJob) BoardToken(context.Context) (string, error) {
+	return j.MCPToken, nil
 }
 
 // JobAPI is the server side of running jobs.

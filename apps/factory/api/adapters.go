@@ -7,20 +7,45 @@ import (
 
 	"tools.xdoubleu.com/apps/factory/api/internal/jobaccounts"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
+	"tools.xdoubleu.com/platform/api/identity/jobtokens"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-// JobAccounts makes and ends the agent account a job runs as.
+// JobTokens signs the token of one job, with only these permissions.
+type JobTokens interface {
+	Issue(jobID uuid.UUID, permissions ...string) (string, error)
+}
+
+// boardApp is the app whose permission the board tools need.
+const boardApp = "factory"
+
+// tokensPort says what a job may do.
+type tokensPort struct{ tokens JobTokens }
+
+// adaptTokens is nil for no tokens.
+func adaptTokens(tokens JobTokens) jobaccounts.Tokens {
+	if tokens == nil {
+		return nil
+	}
+	return tokensPort{tokens: tokens}
+}
+
+func (p tokensPort) Issue(jobID uuid.UUID, monitoring bool) (string, error) {
+	permissions := []string{jobtokens.Write(boardApp)}
+	if monitoring {
+		permissions = append(permissions, jobtokens.Read(mcptools.ObservabilityGrant))
+	}
+	return p.tokens.Issue(jobID, permissions...)
+}
+
+// JobAccounts knows the agent accounts, among them those of jobs from before the
+// tokens.
 type JobAccounts interface {
-	CreateForJob(
-		ctx context.Context,
-		createdBy, name string,
-		scope agentaccounts.Scope,
-	) (*agentaccounts.Account, string, error)
 	RevokeForJob(ctx context.Context, jobID uuid.UUID) error
 	ActiveJobs(ctx context.Context) ([]uuid.UUID, error)
 	ScopeOf(ctx context.Context, userID uuid.UUID) (*agentaccounts.Scope, error)
-	UserForJob(ctx context.Context, jobID uuid.UUID) (uuid.UUID, bool, error)
 	OwnerNames(ctx context.Context, userIDs []uuid.UUID) (map[uuid.UUID]string, error)
+	PersonNames(ctx context.Context, userIDs []string) (map[string]string, error)
 }
 
 // accountsPort adapts the agent accounts store to the services' port.
@@ -28,25 +53,12 @@ type accountsPort struct{ accounts JobAccounts }
 
 var _ jobaccounts.Store = accountsPort{nil}
 
-// adaptAccounts is nil for no store, which gives jobs no MCP identity.
+// adaptAccounts is nil for no store.
 func adaptAccounts(accounts JobAccounts) jobaccounts.Store {
 	if accounts == nil {
 		return nil
 	}
 	return accountsPort{accounts: accounts}
-}
-
-func (p accountsPort) CreateForJob(
-	ctx context.Context,
-	createdBy, name string,
-	scope jobaccounts.Scope,
-) (string, string, error) {
-	account, secret, err := p.accounts.CreateForJob(ctx, createdBy, name,
-		agentaccounts.Scope(scope))
-	if err != nil {
-		return "", "", err
-	}
-	return account.ClientID, secret, nil
 }
 
 func (p accountsPort) RevokeForJob(ctx context.Context, jobID uuid.UUID) error {
@@ -55,13 +67,6 @@ func (p accountsPort) RevokeForJob(ctx context.Context, jobID uuid.UUID) error {
 
 func (p accountsPort) ActiveJobs(ctx context.Context) ([]uuid.UUID, error) {
 	return p.accounts.ActiveJobs(ctx)
-}
-
-func (p accountsPort) UserForJob(
-	ctx context.Context,
-	jobID uuid.UUID,
-) (uuid.UUID, bool, error) {
-	return p.accounts.UserForJob(ctx, jobID)
 }
 
 func (p accountsPort) ScopeOf(
@@ -80,4 +85,16 @@ func (p accountsPort) OwnerNames(
 	userIDs []uuid.UUID,
 ) (map[uuid.UUID]string, error) {
 	return p.accounts.OwnerNames(ctx, userIDs)
+}
+
+func (p accountsPort) PersonNames(
+	ctx context.Context,
+	userIDs []string,
+) (map[string]string, error) {
+	return p.accounts.PersonNames(ctx, userIDs)
+}
+
+// JobRunning reports whether the job runs now, and so whether its token counts.
+func (a *Factory) JobRunning(ctx context.Context, jobID uuid.UUID) (bool, error) {
+	return a.services.Accounts.Running(ctx, jobID)
 }

@@ -10,7 +10,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
-	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,9 +20,7 @@ import (
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
-	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 // agentAdmin is a signed-in admin with a verified TOTP factor, so it can pass
@@ -333,20 +330,12 @@ func TestAgentUser_AdminGrantsAndRevokesAppAccess(t *testing.T) {
 	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }
 
-// A routine job's account lists the observability tools it needs; a task
-// job's account sees neither, and the retired vendor wrappers are gone.
-func TestAgentAccount_OnlyARoutineJobSeesTheObservabilityTools(t *testing.T) {
-	store := agentaccounts.NewStore(
-		testApp.db, testApp.auth.InvalidateUserCache, mcptools.ObservabilityGrant,
-	)
+// A routine's job lists the observability tools it needs; a task's job sees none of
+// them, and the retired vendor wrappers are gone.
+func TestJobToken_OnlyARoutineSeesTheObservabilityTools(t *testing.T) {
 	ctx := context.Background()
-	toolsOf := func(scope agentaccounts.Scope) (*mcp.ClientSession, []string) {
-		account, secret, err := store.CreateForJob(ctx, "system:factory", "job", scope)
-		require.NoError(t, err)
-		t.Cleanup(func() { _ = store.RevokeForJob(ctx, scope.JobID) })
-		token, status := agentToken(t, account.ClientID, secret)
-		require.Equal(t, http.StatusOK, status)
-		session := appsMCPSession(t, token)
+	toolsOf := func(routine string) (*mcp.ClientSession, []string) {
+		session := appsMCPSession(t, runningJobToken(t, routine))
 		list, err := session.ListTools(ctx, nil)
 		require.NoError(t, err)
 		names := []string{}
@@ -356,10 +345,8 @@ func TestAgentAccount_OnlyARoutineJobSeesTheObservabilityTools(t *testing.T) {
 		return session, names
 	}
 
-	routine, routineTools := toolsOf(agentaccounts.Scope{
-		JobID: uuid.New(), TaskID: uuid.Nil,
-	})
-	_, taskTools := toolsOf(agentaccounts.Scope{JobID: uuid.New(), TaskID: uuid.New()})
+	routine, routineTools := toolsOf("sweep")
+	_, taskTools := toolsOf("")
 
 	for _, name := range []string{
 		"get_alerts", "get_logs", "get_storage_stats",

@@ -68,7 +68,7 @@ func TestAManuallyRunRoutineRunsToTheEndWithoutATask(t *testing.T) {
 	require.NotNil(t, claimed)
 	assert.Equal(t, "noop", claimed.Routine)
 	assert.Empty(t, claimed.TaskId)
-	assert.Empty(t, claimed.McpClientId)
+	assert.Empty(t, claimed.McpToken)
 	assert.Equal(t, "agent/routine-noop", claimed.Branch)
 
 	stop, err := env.runner.CheckIn(bearer(env.token),

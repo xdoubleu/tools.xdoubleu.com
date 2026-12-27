@@ -43,7 +43,7 @@ func regenerateSecret(t *testing.T, id string) string {
 }
 
 func TestARepoAlertWithItsSecretQueuesItsRoutine(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	t.Cleanup(func() { cleanRepos(t) })
 	own := seededRepoID(t)
 	other := createRepo(t, repoClient(t), validRepo("alerts-other")).Id
@@ -73,7 +73,7 @@ func TestARepoAlertWithItsSecretQueuesItsRoutine(t *testing.T) {
 }
 
 func TestRegeneratingTheSecretRevokesTheOldOne(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	id := seededRepoID(t)
 	old := regenerateSecret(t, id)
 	fresh := regenerateSecret(t, id)

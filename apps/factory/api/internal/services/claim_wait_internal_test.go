@@ -68,7 +68,7 @@ func (claimTasks) NextReady(context.Context) (*domain.PickupCandidate, error) {
 func newClaimService(store *claimStore) *JobService {
 	return &JobService{ //nolint:exhaustruct // only the claim path matters
 		jobs: store, runners: claimRunners{}, tasks: claimTasks{},
-		now: time.Now, wake: &wakeup{}, accounts: jobaccounts.New(nil, store, ""),
+		now: time.Now, wake: &wakeup{}, accounts: jobaccounts.New(nil, nil, store),
 	}
 }
 

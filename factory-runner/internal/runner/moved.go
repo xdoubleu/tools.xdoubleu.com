@@ -33,13 +33,12 @@ type (
 	CredentialRoute = wk.CredentialRoute
 	Harness         = wk.Harness
 
-	MCPTokenSource = wk.MCPTokenSource
-	JobRunner      = wk.JobRunner
-	PullRequest    = wk.PullRequest
-	BranchRef      = wk.BranchRef
-	SessionAPI     = wk.SessionAPI
-	Error          = wk.Error
-	clock          = wk.Clock
+	JobRunner   = wk.JobRunner
+	PullRequest = wk.PullRequest
+	BranchRef   = wk.BranchRef
+	SessionAPI  = wk.SessionAPI
+	Error       = wk.Error
+	clock       = wk.Clock
 )
 
 // The runner's Activity implements what a job run needs of one.

@@ -36,7 +36,7 @@ func postSentry(t *testing.T, env jobEnv, body, signature string) int {
 }
 
 func TestASignedSentryMetricAlertQueuesTheSweep(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	body := sentryBody("triggered")
 
 	assert.Equal(t, http.StatusAccepted,
@@ -49,7 +49,7 @@ func TestASignedSentryMetricAlertQueuesTheSweep(t *testing.T) {
 }
 
 func TestSentryDeliveriesAreCheckedAgainstTheirOwnSecret(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	body := sentryBody("triggered")
 
 	assert.Equal(t, http.StatusUnauthorized,
@@ -60,7 +60,7 @@ func TestSentryDeliveriesAreCheckedAgainstTheirOwnSecret(t *testing.T) {
 }
 
 func TestSentryResolvedAndOtherResourcesQueueNothing(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	for _, body := range []string{
 		sentryBody("resolved"),
 		`{"action":"created","data":{"issue":{"id":"1"}}}`,

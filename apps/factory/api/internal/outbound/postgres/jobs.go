@@ -370,6 +370,30 @@ func (r *JobsRepository) Running(
 	return out, rows.Err()
 }
 
+// StartedBy maps each job to the actor that started it.
+func (r *JobsRepository) StartedBy(
+	ctx context.Context,
+	ids []uuid.UUID,
+) (map[uuid.UUID]string, error) {
+	rows, err := r.db.Query(ctx,
+		`SELECT id, created_by FROM factory.jobs WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := map[uuid.UUID]string{}
+	for rows.Next() {
+		var id uuid.UUID
+		var actor string
+		if err = rows.Scan(&id, &actor); err != nil {
+			return nil, err
+		}
+		out[id] = actor
+	}
+	return out, rows.Err()
+}
+
 // WithOpenPullRequest lists jobs whose pull request is not over, the ones read
 // longest ago first, so a limit still gets to all of them in turn.
 func (r *JobsRepository) WithOpenPullRequest(

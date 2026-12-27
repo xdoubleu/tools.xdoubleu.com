@@ -586,24 +586,6 @@ func (s *Store) RevokeForJob(ctx context.Context, jobID uuid.UUID) error {
 	return err
 }
 
-// UserForJob is the user of the job's account, revoked or not; false when the
-// job has none.
-func (s *Store) UserForJob(
-	ctx context.Context,
-	jobID uuid.UUID,
-) (uuid.UUID, bool, error) {
-	var id uuid.UUID
-	err := s.db.QueryRow(ctx, `
-		SELECT user_id FROM global.agent_accounts WHERE job_id = $1`, jobID).Scan(&id)
-	if errors.Is(postgres.PgxErrorToHTTPError(err), database.ErrResourceNotFound) {
-		return uuid.Nil, false, nil
-	}
-	if err != nil {
-		return uuid.Nil, false, err
-	}
-	return id, true, nil
-}
-
 // ActiveJobs lists the jobs that still have an active account.
 func (s *Store) ActiveJobs(ctx context.Context) ([]uuid.UUID, error) {
 	rows, err := s.db.Query(ctx, `
@@ -644,6 +626,16 @@ func (s *Store) ScopeOf(ctx context.Context, userID uuid.UUID) (*Scope, error) {
 	return &scope, nil
 }
 
+// PersonNames maps each person to their display name (or email).
+func (s *Store) PersonNames(
+	ctx context.Context,
+	userIDs []string,
+) (map[string]string, error) {
+	return names[string](ctx, s.db, `
+		SELECT id, COALESCE(NULLIF(display_name, ''), email)
+		FROM global.app_users WHERE id = ANY($1)`, userIDs)
+}
+
 // OwnerNames maps each account's user to the display name (or email) of the
 // person in created_by. The name is "" when created_by names no person, such as
 // the factory itself. Users with no account are left out.
@@ -651,19 +643,26 @@ func (s *Store) OwnerNames(
 	ctx context.Context,
 	userIDs []uuid.UUID,
 ) (map[uuid.UUID]string, error) {
-	rows, err := s.db.Query(ctx, `
+	return names[uuid.UUID](ctx, s.db, `
 		SELECT a.user_id, COALESCE(NULLIF(u.display_name, ''), u.email, '')
 		FROM global.agent_accounts a
 		LEFT JOIN global.app_users u ON a.created_by = 'human:' || u.id::text
 		WHERE a.user_id = ANY($1)`, userIDs)
+}
+
+// names reads pairs of an ID and a name.
+func names[ID comparable](
+	ctx context.Context, db postgres.DB, query string, ids []ID,
+) (map[ID]string, error) {
+	rows, err := db.Query(ctx, query, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	out := map[uuid.UUID]string{}
+	out := map[ID]string{}
 	for rows.Next() {
-		var id uuid.UUID
+		var id ID
 		var name string
 		if err = rows.Scan(&id, &name); err != nil {
 			return nil, err

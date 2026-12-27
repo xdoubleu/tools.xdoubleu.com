@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/platform/api/domain"
 )
 
 func sandboxTasks(t *testing.T, env jobEnv, title string) []*factoryv1.Task {
@@ -31,7 +30,7 @@ func sandboxTasks(t *testing.T, env jobEnv, title string) []*factoryv1.Task {
 }
 
 func TestABlockedJobFilesASandboxTaskAndARepeatCommentsOnIt(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	problem := "no module cache " + uuid.NewString()
 	title := "Sandbox: " + problem
 	for range 2 {
@@ -64,18 +63,13 @@ func TestABlockedJobFilesASandboxTaskAndARepeatCommentsOnIt(t *testing.T) {
 }
 
 func TestAJobAccountReportsToTheSandboxBoardOnly(t *testing.T) {
-	env, accounts := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	title := "Sandbox: no network " + uuid.NewString()
 	mine := env.newTask(t, "my task")
 	other := env.newTask(t, "unrelated task")
 	env.run(t, mine.Id)
 	claimed := env.claim(t)
-	acc := accounts.of(t, claimed.Id)
-	session := mcpSessionOn(t, env.app, &domain.User{
-		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
-		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
-	})
+	session := mcpSessionOn(t, env.app, jobUser(claimed.Id))
 
 	args := map[string]any{
 		"repo_id": seededRepoID(t), "title": title, "body": "first",
@@ -118,7 +112,7 @@ func TestAJobAccountReportsToTheSandboxBoardOnly(t *testing.T) {
 }
 
 func TestASandboxTaskBlockedByItsOwnGapDoesNotLoop(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	problem := "no compiler " + uuid.NewString()
 	title := "Sandbox: " + problem
 	task := env.newTask(t, "some work")
@@ -145,7 +139,7 @@ func TestASandboxTaskBlockedByItsOwnGapDoesNotLoop(t *testing.T) {
 }
 
 func TestAnAgentCrashFilesNothingAndParksNothing(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	for _, blocked := range []string{
 		"The agent exited with status 1.\n\nIts last output:\nboom",
 		"The sandbox could not run the job: no vm",

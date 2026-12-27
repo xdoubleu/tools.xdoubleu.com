@@ -88,7 +88,7 @@ func (app *Application) programRoutes(mux *http.ServeMux) {
 // mcpResource is the MCP resource server for the embedded authorization server.
 func (app *Application) mcpResource() platformmcp.Resource {
 	return platformmcp.Resource{
-		Tokens: app.auth,
+		Tokens: app.jobTokens.or(app.auth),
 		APIURL: app.config.APIURL,
 		Issuer: app.config.AuthIssuer,
 		// Advertising offline_access makes clients request a refresh token.

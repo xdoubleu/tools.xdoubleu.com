@@ -103,7 +103,8 @@ func (e jobEnv) run(t *testing.T, taskID string) *factoryv1.Job {
 
 func (e jobEnv) claim(t *testing.T) *factoryv1.ClaimedJob {
 	t.Helper()
-	resp, err := e.runner.ClaimJob(bearer(e.token), &factoryv1.ClaimJobRequest{})
+	resp, err := e.runner.ClaimJob(bearer(e.token),
+		&factoryv1.ClaimJobRequest{TakesJobToken: true})
 	require.NoError(t, err)
 	return resp.Job
 }

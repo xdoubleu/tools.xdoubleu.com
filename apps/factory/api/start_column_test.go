@@ -61,7 +61,7 @@ func TestAgentTasksAreCreatedInTheirStartColumn(t *testing.T) {
 }
 
 func TestCreateTaskTakesOnlyBacklogOrReady(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	resp, err := env.tasks.CreateTask(context.Background(), &factoryv1.CreateTaskRequest{
 		Title: "start " + uuid.NewString(), Body: "Do it.", RepoId: seededRepoID(t),
 		Status: factoryv1.TaskStatus_TASK_STATUS_BACKLOG,

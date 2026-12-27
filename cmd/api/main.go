@@ -74,6 +74,7 @@ type Application struct {
 	apps                          *Apps
 	disabledApps                  DisabledApps
 	booksApp                      storageScanRunner
+	jobTokens                     *jobTokens
 	feedsApp                      unhealthyFeedLister
 	homeSources                   home.Sources
 	appUsersRepo                  *account.AppUsersRepository
@@ -642,13 +643,16 @@ func NewApplication(
 
 	app.pocketID = app.pocketIDFlow()
 
+	oidcKey := oauth2as.LoadOIDCKeyOrDegrade(logger, config.OAuthOIDCPrivateKey)
+	app.jobTokens = newJobTokens(oidcKey, config)
+
 	// One tracing wrapper for every app's queries; migrations keep the raw pool.
 	spanDB := postgres.NewSpanDB(db)
 	var feedsApp *feeds.Feeds
 	var homeSources home.Sources
 	app.platform, app.apps, app.booksApp, feedsApp, homeSources = NewApps(
 		ctx, app.auth, logger, config, spanDB, notificationsSvc, appUsersRepo,
-		familyRepo, authSealer, sentryClient,
+		familyRepo, authSealer, sentryClient, app.jobTokens,
 	)
 	app.feedsApp = feedsApp
 	app.homeSources = homeSources
@@ -665,7 +669,6 @@ func NewApplication(
 	app.reportDisabledApps()
 
 	oauth2Store := oauth2as.NewStore(spanDB)
-	oidcKey := oauth2as.LoadOIDCKeyOrDegrade(logger, config.OAuthOIDCPrivateKey)
 	oauth2Provider := oauth2as.NewProvider(oauth2as.Config{
 		HMACSecret: config.OAuthHMACSecret,
 		Issuer:     config.AuthIssuer,

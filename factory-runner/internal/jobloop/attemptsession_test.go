@@ -274,7 +274,7 @@ func TestAnUnreadableDeviceConfigRunsTheAttemptWithoutMarketplaces(t *testing.T)
 
 func TestAJobWithBoardCredentialsGetsTheBoardInItsSession(t *testing.T) {
 	job := newJob()
-	job.MCPClientID, job.MCPClientSecret = "agent-1", "board-secret-value"
+	job.MCPToken = "board-secret-value"
 	env, fake := sessionEnv(t, jobloop.OnLimitWait, "", job)
 
 	_, err := env.runner.Next(context.Background())

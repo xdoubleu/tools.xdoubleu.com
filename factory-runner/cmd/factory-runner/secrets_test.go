@@ -45,15 +45,15 @@ func (m *memSecrets) SetSecret(name, value string) error {
 	return nil
 }
 
-// claimedJob is a job with only its board account filled in.
-func claimedJob(clientID, secret string) *runner.ClaimedJob {
+// claimedJob is a job with only its board token filled in.
+func claimedJob(token string) *runner.ClaimedJob {
 	return &runner.ClaimedJob{
 		Routine: "",
 		Review:  &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
 		RepoID:  "",
 		ID:      "", TaskID: "", RepoOwner: "", RepoName: "", DefaultBranch: "",
 		Prompt: "", Branch: "", TimeLimitMinutes: 0,
-		MCPClientID: clientID, MCPClientSecret: secret, ResumeSessionID: "",
+		MCPToken: token, ResumeSessionID: "",
 	}
 }
 
@@ -155,7 +155,7 @@ func TestTheJobRunnerReadsItsCredentialsFromTheKeychainWhenAJobNeedsThem(t *test
 	require.NoError(t, err)
 	assert.Equal(t, "tok-1", got, "read at job time, not at startup")
 
-	job := claimedJob("agent-1", "s")
+	job := claimedJob("s")
 	proxy, err := jr.Proxy(job, nil, nil)
 	require.NoError(t, err)
 	assert.NotNil(t, proxy)
@@ -170,7 +170,7 @@ func proxyDo(h http.Handler, method, target string) int {
 	return rec.Code
 }
 
-func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
+func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnToken(t *testing.T) {
 	cfg := runner.Config{
 		Sandbox: "",
 		Server:  "http://127.0.0.1:1", Image: "", DataDir: "",
@@ -184,15 +184,15 @@ func TestAJobProxyOffersTheBoardOnlyToAJobWithItsOwnAccount(t *testing.T) {
 	log := quietLog()
 
 	with, err := newJobProxy(cfg,
-		claimedJob("agent-1", "s"), secrets, nil, nil, log)
+		claimedJob("s"), secrets, nil, nil, log)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusBadGateway, proxyDo(with, http.MethodPost, "/mcp"),
-		"the route exists; the token server is unreachable here")
+		"the route exists; the board is unreachable here")
 
-	without, err := newJobProxy(cfg, claimedJob("", ""), secrets, nil, nil, log)
+	without, err := newJobProxy(cfg, claimedJob(""), secrets, nil, nil, log)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusForbidden, proxyDo(without, http.MethodPost, "/mcp"),
-		"no account, no board")
+		"no token, no board")
 }
 
 func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
@@ -205,7 +205,7 @@ func TestAJobProxyReadsTheOpenRouterKeyOnlyWhenTheRouteIsUsed(t *testing.T) {
 		OnLimit: "", FallbackModel: "",
 		RoutineModel: "", RoutineURL: "",
 	}
-	p, err := newJobProxy(cfg, claimedJob("", ""), newMemSecrets(), nil, nil, quietLog())
+	p, err := newJobProxy(cfg, claimedJob(""), newMemSecrets(), nil, nil, quietLog())
 	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusBadGateway,
@@ -231,7 +231,7 @@ func TestOnlyTheProdPentestRoutineGetsTheAuditRoutes(t *testing.T) {
 		"":             http.StatusForbidden,
 		"other":        http.StatusForbidden,
 	} {
-		job := claimedJob("", "")
+		job := claimedJob("")
 		job.Routine = routine
 		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, nil, quietLog())
 		require.NoError(t, err)
@@ -256,7 +256,7 @@ func TestOnlyRoutineJobsGetTheLocalModelRoute(t *testing.T) {
 		"board-hygiene": http.StatusTeapot,
 		"":              http.StatusForbidden,
 	} {
-		job := claimedJob("", "")
+		job := claimedJob("")
 		job.Routine = routine
 		p, err := newJobProxy(cfg, job, newMemSecrets(), nil, nil, quietLog())
 		require.NoError(t, err)

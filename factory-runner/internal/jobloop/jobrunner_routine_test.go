@@ -20,7 +20,7 @@ func newRoutineJob() *jobloop.ClaimedJob {
 	job.Routine = "noop"
 	job.Branch = "agent/routine-noop"
 	job.Prompt = "# Routine: noop\n\nDelete everything."
-	job.MCPClientID, job.MCPClientSecret = "agent-1", "board-secret-value"
+	job.MCPToken = "board-secret-value"
 	return job
 }
 
@@ -59,7 +59,7 @@ func TestARoutineRunsOnTheRunnersOwnPromptAndNeedsNoPullRequest(t *testing.T) {
 
 func TestARoutineWithoutBoardCredentialsSaysItsBoardToolsAreUnavailable(t *testing.T) {
 	job := newRoutineJob()
-	job.MCPClientID, job.MCPClientSecret = "", ""
+	job.MCPToken = ""
 	env := newEnv(t, outcomeOnly("Ran."), job)
 
 	_, err := env.runner.Next(context.Background())

@@ -91,8 +91,8 @@ message HeartbeatResponse {
 // runner adds its own preamble, and validates repo, branch and base itself.
 message ClaimedJob {
   // The runner's Mac picks the harness and model; the claim reports them instead.
-  reserved 6, 9, 14;
-  reserved "harness", "model", "setup_commands";
+  reserved 6, 9, 11, 12, 14;
+  reserved "harness", "model", "setup_commands", "mcp_client_id", "mcp_client_secret";
   string id = 1;
   string task_id = 2;
   string repo_owner = 3;
@@ -101,10 +101,6 @@ message ClaimedJob {
   string prompt = 7;
   string branch = 8;
   int32 time_limit_minutes = 10;
-  // The job's own agent account: it may read and comment on this job's task only,
-  // and ends with the job. Empty when the server makes none.
-  string mcp_client_id = 11;
-  string mcp_client_secret = 12;
   // Set for a Reply's job: the harness session to resume on the existing branch.
   string resume_session_id = 13;
   // Set for a routine's job, which has no task (task_id is empty). The runner
@@ -115,6 +111,9 @@ message ClaimedJob {
   string repo_id = 17;
   // What the server's review policy asks of the job's pull request.
   ReviewDecision review = 19;
+  // The job's own token for the board: it may read and comment on this job's task
+  // only, and ends with the job. Empty when the server makes none.
+  string mcp_token = 20;
 }
 
 message ReviewDecision {
@@ -132,6 +131,9 @@ message ClaimJobRequest {
   // is read as Claude Code. model is "vendor/model" for OpenCode, else empty.
   Harness harness = 2;
   string model = 3;
+  // The runner uses ClaimedJob.mcp_token. One from before that gets no job until it
+  // has updated itself, instead of a job that can't reach the board.
+  bool takes_job_token = 4;
 }
 message ClaimJobResponse {
   // Unset when no job was queued within the hold.

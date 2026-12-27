@@ -33,6 +33,7 @@ type Services struct {
 
 func New(
 	stores Stores,
+	tokens jobaccounts.Tokens,
 	accounts jobaccounts.Store,
 	github GitHub,
 	notifier Notifier,
@@ -43,7 +44,7 @@ func New(
 	stores.Jobs = wakingJobs{JobStore: stores.Jobs, w: wake}
 	ref := NewGitHubRef(github)
 	tasks := &TaskService{repo: stores.Tasks, repos: stores.Repos}
-	accountsOf := jobaccounts.New(accounts, stores.Jobs, systemAuthor)
+	accountsOf := jobaccounts.New(tokens, accounts, stores.Jobs)
 	routineSet := routines.New(
 		stores.Routines, stores.Jobs, stores.Repos, stores.Settings, accountsOf,
 	)

@@ -13,7 +13,7 @@ import (
 func (e jobEnv) claimUpTo(t *testing.T, maxJobs int32) *factoryv1.ClaimedJob {
 	t.Helper()
 	resp, err := e.runner.ClaimJob(bearer(e.token),
-		&factoryv1.ClaimJobRequest{MaxJobs: maxJobs})
+		&factoryv1.ClaimJobRequest{MaxJobs: maxJobs, TakesJobToken: true})
 	require.NoError(t, err)
 	return resp.Job
 }

@@ -299,7 +299,7 @@ func newJob() *jobloop.ClaimedJob {
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com",
 		DefaultBranch: "main", Prompt: "# Task: Fix it",
 		Branch: branch, TimeLimitMinutes: testTimeLimitMinutes,
-		MCPClientID: "", MCPClientSecret: "", ResumeSessionID: "",
+		MCPToken: "", ResumeSessionID: "",
 	}
 }
 

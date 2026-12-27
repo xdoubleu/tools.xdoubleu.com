@@ -22,7 +22,7 @@ func blockWith(t *testing.T, env jobEnv, blocked string) {
 }
 
 func TestABlockedLineNamingATaskBacklogsTheTaskAndFilesNothing(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	known := env.newTask(t, "host gate has no go")
 	blocked := "needs the filing routines (" + known.Id + ") " + uuid.NewString()
 	blockWith(t, env, blocked)
@@ -31,7 +31,7 @@ func TestABlockedLineNamingATaskBacklogsTheTaskAndFilesNothing(t *testing.T) {
 }
 
 func TestAWaitingOnJobMovesItsTaskToWaitingNamingTheDependencies(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	task := env.newTask(t, "work "+uuid.NewString())
 	env.run(t, task.Id)
 	claimed := env.claim(t)
@@ -49,7 +49,7 @@ func TestAWaitingOnJobMovesItsTaskToWaitingNamingTheDependencies(t *testing.T) {
 }
 
 func TestABlockedLineForWorkThatDoesNotExistYetFilesNothing(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	blocked := "the repair path doesn't exist yet " + uuid.NewString()
 	blockWith(t, env, blocked)
 
@@ -57,7 +57,7 @@ func TestABlockedLineForWorkThatDoesNotExistYetFilesNothing(t *testing.T) {
 }
 
 func TestABlockedLineWithTheSameCauseReusesTheOpenSandboxTask(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	tag := uuid.NewString()[:8]
 	first := "Host gate has no go toolchain " + tag
 	blockWith(t, env, first)
@@ -70,7 +70,7 @@ func TestABlockedLineWithTheSameCauseReusesTheOpenSandboxTask(t *testing.T) {
 }
 
 func TestAWaitingOnJobNamingItsOwnTaskDoesNotParkIt(t *testing.T) {
-	env, _ := accountsEnv(t)
+	env, _, _ := accountsEnv(t)
 	task := env.newTask(t, "work "+uuid.NewString())
 	env.run(t, task.Id)
 	claimed := env.claim(t)

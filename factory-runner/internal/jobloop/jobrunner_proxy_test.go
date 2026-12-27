@@ -21,7 +21,6 @@ func proxyOK(
 
 func TestAClaudeJobGetsItsTokenItsAuthorAndItsOwnProxy(t *testing.T) {
 	job := newJob()
-	job.MCPClientID = "agent-0123abcd"
 	env := newEnv(t, writes("Done.", 0), job)
 	env.runner.ClaudeToken = func() (string, error) { return claudeToken, nil }
 	env.runner.AuthorEmail = "123+factory[bot]@users.noreply.github.com"
@@ -38,8 +37,8 @@ func TestAClaudeJobGetsItsTokenItsAuthorAndItsOwnProxy(t *testing.T) {
 
 	spec := env.sandbox.specs[0]
 	assert.Equal(t, claudeToken, spec.Env["CLAUDE_CODE_OAUTH_TOKEN"])
-	assert.Equal(t, "agent-0123abcd", spec.Env["GIT_AUTHOR_NAME"])
-	assert.Equal(t, "agent-0123abcd", spec.Env["GIT_COMMITTER_NAME"])
+	assert.Equal(t, "factory", spec.Env["GIT_AUTHOR_NAME"])
+	assert.Equal(t, "factory", spec.Env["GIT_COMMITTER_NAME"])
 	for _, k := range []string{"GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"} {
 		assert.Equal(t, "123+factory[bot]@users.noreply.github.com", spec.Env[k], k)
 	}
@@ -47,7 +46,7 @@ func TestAClaudeJobGetsItsTokenItsAuthorAndItsOwnProxy(t *testing.T) {
 	assert.NotNil(t, spec.Proxy)
 }
 
-func TestACommitAuthorFallsBackWhenTheJobHasNoAccountOrEmailIsUnset(t *testing.T) {
+func TestACommitAuthorFallsBackWhenTheEmailIsUnset(t *testing.T) {
 	env := newEnv(t, writes("Done.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)

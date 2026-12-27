@@ -249,6 +249,7 @@ type JobStore interface {
 		ctx context.Context,
 		ids []uuid.UUID,
 	) ([]uuid.UUID, error)
+	StartedBy(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]string, error)
 	SetPullRequestStatus(
 		ctx context.Context,
 		id uuid.UUID,

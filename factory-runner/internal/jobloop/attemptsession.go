@@ -111,7 +111,7 @@ func (l *jobLoop) fallsBack(policy string) bool {
 	return policy == OnLimitFallback || (policy == OnLimitRoutines && l.job.Routine != "")
 }
 
-// board is the job's own board account, or nil for a job without one.
+// board is the board as the job reaches it, or nil for a job without a token.
 func (l *jobLoop) board() *session.Board {
 	if !l.job.HasBoard() {
 		l.r.Log.Warn("the job has no board credentials; its board tools are unavailable",
@@ -119,12 +119,8 @@ func (l *jobLoop) board() *session.Board {
 		return nil
 	}
 	l.r.Log.Info("attaching the board MCP server", "job", l.job.ID)
-	source := &MCPTokenSource{ //nolint:exhaustruct // the cache starts empty
-		ServerURL: l.r.boardURL(), ClientID: l.job.MCPClientID,
-		ClientSecret: l.job.MCPClientSecret, HTTP: nil, Now: nil,
-	}
 	return &session.Board{
-		Server: l.r.boardURL(), Token: source.Token, Rejected: source.Invalidate,
+		Server: l.r.boardURL(), Token: l.job.BoardToken, Rejected: nil,
 	}
 }
 

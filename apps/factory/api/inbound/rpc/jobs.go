@@ -114,8 +114,7 @@ func claimedJobToProto(c *services.ClaimedJob) *factoryv1.ClaimedJob {
 		Branch:           c.Job.Branch,
 		TimeLimitMinutes: timeLimit,
 		Review:           reviewToProto(c.Repo.Review()),
-		McpClientId:      c.MCPClientID,
-		McpClientSecret:  c.MCPClientSecret,
+		McpToken:         c.MCPToken,
 		ResumeSessionId:  c.ResumeSessionID,
 	}
 }
@@ -127,6 +126,10 @@ func (h *runnerHandler) ClaimJob(
 	runner, err := h.runnerFrom(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if h.app.Services.Accounts.Enabled() && !req.GetTakesJobToken() {
+		return nil, connect.NewError(connect.CodeFailedPrecondition,
+			"this runner is too old to run jobs; it updates itself within the hour")
 	}
 	claimed, err := h.app.Services.Jobs.ClaimJob(
 		ctx, runner.ID, int(req.GetMaxJobs()), harnessFromProto(req.GetHarness()),

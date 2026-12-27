@@ -178,10 +178,10 @@ func TestLinesAreNotNumberedPastTheJobCap(t *testing.T) {
 	assert.Equal(t, 5000, highest, "numbering stops at the job cap")
 }
 
-func TestTheJobsOwnAccountSecretNeverLeavesTheMac(t *testing.T) {
+func TestTheJobsOwnTokenNeverLeavesTheMac(t *testing.T) {
 	const mcpSecret = "job-account-secret-value"
 	job := newJob()
-	job.MCPClientID, job.MCPClientSecret = "agent-1", mcpSecret
+	job.MCPToken = mcpSecret
 
 	// In the log.
 	env := newEnv(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
@@ -195,7 +195,7 @@ func TestTheJobsOwnAccountSecretNeverLeavesTheMac(t *testing.T) {
 
 	// In a commit.
 	job = newJob()
-	job.MCPClientSecret = mcpSecret
+	job.MCPToken = mcpSecret
 	env = newEnv(t, agentDoes("done", func(clone string) {
 		commitFile(clone, "a.txt", mcpSecret)
 	}), job)

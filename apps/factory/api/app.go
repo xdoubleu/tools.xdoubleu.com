@@ -39,6 +39,7 @@ type Factory struct {
 	stepUp        StepUp
 	heartbeatHold time.Duration
 	jobAccounts   JobAccounts
+	jobTokens     JobTokens
 	github        GitHub
 	sentry        sentryapi.Client
 	notifier      services.Notifier
@@ -61,8 +62,14 @@ type Factory struct {
 	reporterMail         services.ReporterMail
 }
 
-// WithJobAccounts makes every claimed job run as an agent account of its own,
-// confined to its task. Without it a job gets no MCP identity.
+// WithJobTokens gives every claimed job a token of its own, confined to its task.
+// Without it a job can't reach the board.
+func WithJobTokens(tokens JobTokens) Option {
+	return func(a *Factory) { a.jobTokens = tokens }
+}
+
+// WithJobAccounts names the people behind agents, and still ends the accounts of
+// jobs from before the tokens.
 func WithJobAccounts(accounts JobAccounts) Option {
 	return func(a *Factory) { a.jobAccounts = accounts }
 }
@@ -180,6 +187,7 @@ func New(
 		stepUp:        nil,
 		heartbeatHold: DefaultHeartbeatHold,
 		jobAccounts:   nil,
+		jobTokens:     nil,
 		github:        nil,
 		sentry:        nil,
 		notifier:      nil,
@@ -206,7 +214,7 @@ func New(
 	stores := newStores(factorydb.New(db))
 	stores.Tasks = services.NotifyReporters(stores.Tasks, a.reporterMail)
 	a.services = services.New(
-		stores, adaptAccounts(a.jobAccounts),
+		stores, adaptTokens(a.jobTokens), adaptAccounts(a.jobAccounts),
 		adaptGitHub(a.github), a.notifier, a.webURL, cfg.Release,
 	)
 	a.services.Jobs.SetImageDigestSource(a.digests)

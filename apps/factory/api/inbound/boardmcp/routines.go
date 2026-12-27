@@ -81,7 +81,7 @@ func (t *tools) runRoutine(
 	return t.present.RoutineRun(job), nil
 }
 
-// jobUser is the id of the agent account calling a job-scoped tool.
+// jobUser is the id of the job calling a job-scoped tool.
 func (t *tools) jobUser(ctx context.Context, write bool) (uuid.UUID, error) {
 	actor, err := t.auth.Actor(ctx, write)
 	if err != nil {
@@ -89,7 +89,7 @@ func (t *tools) jobUser(ctx context.Context, write bool) (uuid.UUID, error) {
 	}
 	userID, err := uuid.Parse(actor.ID)
 	if err != nil || actor.Kind != domain.ActorAgent {
-		return uuid.Nil, errors.New("only a job's agent account can call this")
+		return uuid.Nil, errors.New("only a job can call this")
 	}
 	return userID, nil
 }

@@ -368,7 +368,7 @@ func lifeJob(n int) *runner.ClaimedJob {
 		TaskID:    fmt.Sprintf("T-%d", n),
 		RepoOwner: "xdoubleu", RepoName: "tools.xdoubleu.com", DefaultBranch: "main",
 		Prompt: "# Task: Fix it", Branch: fmt.Sprintf("agent/%d-work", n),
-		TimeLimitMinutes: 60, MCPClientID: "", MCPClientSecret: "",
+		TimeLimitMinutes: 60, MCPToken: "",
 		ResumeSessionID: "", Routine: "",
 		Review: &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
 	}

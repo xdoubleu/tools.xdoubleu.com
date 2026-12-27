@@ -407,7 +407,7 @@ func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
 		RepoID:  "",
 		ID:      "job-1", TaskID: "task-1", Branch: "agent/x",
 		RepoOwner: "", RepoName: "", DefaultBranch: "", Prompt: "", TimeLimitMinutes: 0,
-		MCPClientID: "", MCPClientSecret: "",
+		MCPToken:        "",
 		ResumeSessionID: "",
 	}
 	for name, tc := range map[string]struct{ outcome, title string }{
@@ -890,7 +890,7 @@ func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
 		RepoID:  "",
 		ID:      "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
-		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
+		TimeLimitMinutes: 0, MCPToken: "",
 		ResumeSessionID: "",
 	}
 	title, _ := jobloop.PullRequestTextForTest(
@@ -933,7 +933,7 @@ func TestMentionsAndClosingKeywordsInAgentTextAreDefused(t *testing.T) {
 		RepoID:  "",
 		ID:      "j", TaskID: "t", Branch: "agent/x", RepoOwner: "", RepoName: "",
 		DefaultBranch: "", Prompt: "",
-		TimeLimitMinutes: 0, MCPClientID: "", MCPClientSecret: "",
+		TimeLimitMinutes: 0, MCPToken: "",
 		ResumeSessionID: "",
 	}
 	_, body := jobloop.PullRequestTextForTest("Title\n\nFixes #1, cc @bob", job, "")

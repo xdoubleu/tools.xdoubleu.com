@@ -60,14 +60,12 @@ func (f *fakeThreads) snapshot() ([]string, []string) {
 
 func alertEnv(
 	t *testing.T,
-) (jobEnv, *fakeThreads, *fakeAccounts) {
+) (jobEnv, *fakeThreads) {
 	t.Helper()
 	threads := &fakeThreads{mu: sync.Mutex{}, posts: nil, replies: nil, failing: false}
-	accounts := newFakeAccounts()
 	all := []factory.Option{
 		factory.WithAlertTrigger(alertSecret), factory.WithSentryHook(sentrySecret),
 		factory.WithThreads(threads),
-		factory.WithJobAccounts(accounts),
 	}
 	env := newJobEnvWith(t, true, "browser", all...)
 	clean := func() {
@@ -79,7 +77,7 @@ func alertEnv(
 	clean()
 	t.Cleanup(clean)
 	env.saveRoutine(t, "nightly-maintenance-sweep", true, 0)
-	return env, threads, accounts
+	return env, threads
 }
 
 func hmacHex(secret, body string) string {
@@ -149,7 +147,7 @@ func alertJobs(t *testing.T) (int, alertJob) {
 }
 
 func TestTheTriggerChecksTheSignature(t *testing.T) {
-	env, threads, _ := alertEnv(t)
+	env, threads := alertEnv(t)
 	body := grafanaBody(t, "firing", "critical", "nightly-maintenance-sweep", "f1")
 
 	assert.Equal(t, http.StatusUnauthorized, postTrigger(t, env, body, "deadbeef"))
@@ -172,14 +170,14 @@ func TestTheTriggerIsOffWithoutASecret(t *testing.T) {
 }
 
 func TestTheTriggerRefusesBodiesItCannotUse(t *testing.T) {
-	env, _, _ := alertEnv(t)
+	env, _ := alertEnv(t)
 	assert.Equal(t, http.StatusBadRequest, fire(t, env, `not json`))
 	assert.Equal(t, http.StatusBadRequest,
 		fire(t, env, `{"routine":"nightly-maintenance-sweep"}`))
 }
 
 func TestACriticalAlertQueuesAJobAndPostsOnce(t *testing.T) {
-	env, threads, _ := alertEnv(t)
+	env, threads := alertEnv(t)
 	body := grafanaBody(t, "firing", "critical", "nightly-maintenance-sweep", "f1")
 
 	assert.Equal(t, http.StatusAccepted, fire(t, env, body))
@@ -199,7 +197,7 @@ func TestACriticalAlertQueuesAJobAndPostsOnce(t *testing.T) {
 }
 
 func TestANonCriticalAlertOnlyQueuesTheJob(t *testing.T) {
-	env, threads, _ := alertEnv(t)
+	env, threads := alertEnv(t)
 
 	assert.Equal(t, http.StatusAccepted, fire(t, env,
 		grafanaBody(t, "firing", "warning", "nightly-maintenance-sweep", "f2")))
@@ -213,7 +211,7 @@ func TestANonCriticalAlertOnlyQueuesTheJob(t *testing.T) {
 }
 
 func TestAnotherAlertForARoutineWithAnOpenJobIsAbsorbed(t *testing.T) {
-	env, threads, _ := alertEnv(t)
+	env, threads := alertEnv(t)
 	assert.Equal(t, http.StatusAccepted, fire(t, env,
 		grafanaBody(t, "firing", "warning", "nightly-maintenance-sweep", "f1")))
 	assert.Equal(t, http.StatusAccepted, fire(t, env,
@@ -226,7 +224,7 @@ func TestAnotherAlertForARoutineWithAnOpenJobIsAbsorbed(t *testing.T) {
 }
 
 func TestAlertsThatNameNoUsableRoutineQueueNothing(t *testing.T) {
-	env, threads, _ := alertEnv(t)
+	env, threads := alertEnv(t)
 	for _, routine := range []string{"", "no-such-routine"} {
 		assert.Equal(t, http.StatusAccepted, fire(t, env,
 			grafanaBody(t, "firing", "critical", routine, "f1")))
@@ -244,7 +242,7 @@ func TestAlertsThatNameNoUsableRoutineQueueNothing(t *testing.T) {
 }
 
 func TestAFlatBodyFromPostHogQueuesAJob(t *testing.T) {
-	env, threads, _ := alertEnv(t)
+	env, threads := alertEnv(t)
 	body := `{"routine":"nightly-maintenance-sweep","rule":"ph-insight-7",` +
 		`"fingerprint":"a","severity":"critical","summary":"Signups dropped",` +
 		`"source":"https://eu.posthog.com/insights/7"}`
@@ -259,7 +257,7 @@ func TestAFlatBodyFromPostHogQueuesAJob(t *testing.T) {
 }
 
 func TestACriticalAlertStillQueuesWhenSlackFails(t *testing.T) {
-	env, threads, _ := alertEnv(t)
+	env, threads := alertEnv(t)
 	threads.failing = true
 
 	assert.Equal(t, http.StatusAccepted, fire(t, env,
@@ -271,20 +269,14 @@ func TestACriticalAlertStillQueuesWhenSlackFails(t *testing.T) {
 }
 
 func TestTheJobsProgressRepliesInTheAlertThread(t *testing.T) {
-	env, threads, accounts := alertEnv(t)
+	env, threads := alertEnv(t)
 	assert.Equal(t, http.StatusAccepted, fire(t, env,
 		grafanaBody(t, "firing", "critical", "nightly-maintenance-sweep", "f1")))
 
 	job := env.claim(t)
 	require.NotNil(t, job)
 
-	var userID string
-	for _, acc := range accounts.accounts {
-		userID = acc.userID
-	}
-	agent := asUser(domain.RoleAgent)
-	agent.ID = userID
-	session := mcpSessionOn(t, env.app, agent)
+	session := mcpSessionOn(t, env.app, jobUser(job.Id))
 
 	got, err := callTool(t, session, "factory_job_alert", map[string]any{})
 	require.NoError(t, err)
@@ -308,19 +300,13 @@ func TestTheJobsProgressRepliesInTheAlertThread(t *testing.T) {
 }
 
 func TestAJobWithoutAThreadHasNoProgressToPost(t *testing.T) {
-	env, threads, accounts := alertEnv(t)
+	env, threads := alertEnv(t)
 	assert.Equal(t, http.StatusAccepted, fire(t, env,
 		grafanaBody(t, "firing", "warning", "nightly-maintenance-sweep", "f1")))
 	job := env.claim(t)
 	require.NotNil(t, job)
 
-	var userID string
-	for _, acc := range accounts.accounts {
-		userID = acc.userID
-	}
-	agent := asUser(domain.RoleAgent)
-	agent.ID = userID
-	session := mcpSessionOn(t, env.app, agent)
+	session := mcpSessionOn(t, env.app, jobUser(job.Id))
 
 	out, err := callTool(t, session, "factory_job_progress", map[string]any{"text": "hi"})
 	require.NoError(t, err)

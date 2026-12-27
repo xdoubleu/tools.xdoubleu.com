@@ -157,7 +157,7 @@ func TestARoutineRunsOnTheLocalModelWhenOneIsSet(t *testing.T) {
 	e := newEnv(t)
 	cfg, path, err := e.app.loadConfig()
 	require.NoError(t, err)
-	routine := claimedJob("", "")
+	routine := claimedJob("")
 	routine.Routine = "board-hygiene"
 	assert.IsType(t, runner.ClaudeCode{Provider: ""}, e.app.harness(routine))
 
@@ -167,7 +167,7 @@ func TestARoutineRunsOnTheLocalModelWhenOneIsSet(t *testing.T) {
 	assert.Equal(t,
 		runner.OpenCode{Model: "library/gpt-oss:20b", Provider: runner.LocalProvider},
 		e.app.harness(routine))
-	assert.IsType(t, runner.ClaudeCode{Provider: ""}, e.app.harness(claimedJob("", "")),
+	assert.IsType(t, runner.ClaudeCode{Provider: ""}, e.app.harness(claimedJob("")),
 		"a task job keeps the Mac's harness")
 	assert.IsType(t, runner.ClaudeCode{Provider: ""}, e.app.harness(nil))
 }

@@ -113,6 +113,8 @@ type claimJobRequest struct {
 	MaxJobs int    `json:"maxJobs"`
 	Harness string `json:"harness"`
 	Model   string `json:"model"`
+	// TakesJobToken says this runner uses a job's own token.
+	TakesJobToken bool `json:"takesJobToken"`
 }
 
 // ClaimJob implements JobAPI.
@@ -124,7 +126,9 @@ func (c *Client) ClaimJob(
 ) (*ClaimedJob, error) {
 	var resp claimJobResponse
 	err := c.call(ctx, "ClaimJob", token, claimTimeout,
-		claimJobRequest{MaxJobs: maxJobs, Harness: harness, Model: model}, &resp)
+		claimJobRequest{
+			MaxJobs: maxJobs, Harness: harness, Model: model, TakesJobToken: true,
+		}, &resp)
 	if err != nil {
 		return nil, err
 	}
