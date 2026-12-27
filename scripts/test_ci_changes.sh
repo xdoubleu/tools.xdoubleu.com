@@ -65,6 +65,10 @@ mkdir cloudflare && echo x >cloudflare/main.tf
 flag cloudflare=true; flag infra=false; flag workflows=false
 rm -r cloudflare
 
+mkdir -p apps/polls/web && echo x >apps/polls/web/icon.svg
+flag pocket_id=true; flag web=true
+rm apps/polls/web/icon.svg
+
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag cloudflare=false
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true

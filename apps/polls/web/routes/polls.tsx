@@ -34,7 +34,6 @@ export default function PollsPage() {
       <title>Polls</title>
       <PageHeader
         title="Polls"
-        breadcrumb={[{ label: 'All apps', href: '/' }, { label: 'Polls' }]}
         description="Share a link and let friends vote on the dates that suit them."
         actions={polls.length > 0 && <NewPollLink />}
       />

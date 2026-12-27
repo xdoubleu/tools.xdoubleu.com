@@ -36,7 +36,7 @@ kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
-pocket_id=0; any '^(pocket-id/|platform/api/access/apps\.json$)' "$md" || pocket_id=1
+pocket_id=0; any '^(pocket-id/|platform/api/access/apps\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
 services=0; any '^(services/|platform/api/service/|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|polls)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 config_api=0; any '^config/deploy\.(api|pages|polls)\.yml$' '' || config_api=1
 proto=0; any '^((apps/[a-z]+|platform)/proto/|buf\.yaml$|buf\.gen\.yaml$|web/buf\.gen\.yaml$|Makefile$|web/package\.json$)' '' || proto=1

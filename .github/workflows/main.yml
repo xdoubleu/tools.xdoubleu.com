@@ -744,11 +744,15 @@ jobs:
   # to Pocket ID with this job's GitHub token, which Pocket ID accepts only from
   # the production environment, so only from main.
   pocket-id-apply:
-    needs: changes
+    # After the deploys: Pocket ID downloads an app's icon from the app itself.
+    needs: [changes, deploy-services, deploy-kamal]
     if: |
+      always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      needs.changes.outputs.pocket_id == 'true'
+      needs.changes.outputs.pocket_id == 'true' &&
+      (needs.deploy-services.result == 'success' || needs.deploy-services.result == 'skipped') &&
+      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
     concurrency:
       group: pocket-id-apply
       cancel-in-progress: false
