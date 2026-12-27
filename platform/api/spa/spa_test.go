@@ -72,6 +72,7 @@ func newHandler(t *testing.T, mutate func(*spa.Config)) (http.Handler, *logsReco
 		OfflineDisabled:    false,
 		PocketID:           true,
 		APIHosts:           []string{"watchparty.example"},
+		PollsURL:           "https://polls.example",
 		Logs:               logs,
 	}
 	if mutate != nil {
@@ -147,6 +148,17 @@ func TestRouting_CustomDomainsReachTheAPI(t *testing.T) {
 	h.ServeHTTP(rec, req)
 
 	assert.Equal(t, "api:/room", rec.Body.String())
+}
+
+func TestPolls_OldAddressesLeadToItsOwnSite(t *testing.T) {
+	h, _ := newHandler(t, nil)
+
+	for _, path := range []string{"/polls", "/polls/new", "/polls/vote/a%2Fb?x=1"} {
+		rec := get(t, h, path)
+		assert.Equal(t, http.StatusFound, rec.Code)
+		assert.Equal(t, "https://polls.example"+path, rec.Header().Get("Location"))
+	}
+	assert.Equal(t, http.StatusOK, get(t, h, "/pollsters").Code)
 }
 
 func TestIndex_ServedForAppPaths(t *testing.T) {

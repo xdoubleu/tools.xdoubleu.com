@@ -53,6 +53,8 @@ type Config struct {
 	PocketID bool
 	// APIHosts are custom domains the api serves itself (set by an app's GetDomain).
 	APIHosts []string
+	// PollsURL is where the old addresses of Polls lead.
+	PollsURL string
 	// Logs receives POST /logs after the same-origin, size and rate checks.
 	Logs http.Handler
 }
@@ -186,6 +188,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	setSecurityHeaders(w)
 
 	switch {
+	case r.URL.Path == "/polls" || strings.HasPrefix(r.URL.Path, "/polls/"):
+		// Not a permanent redirect: browsers would keep that one for good.
+		//nolint:gosec // the host is ours and the path starts with /polls
+		http.Redirect(w, r, h.cfg.PollsURL+r.URL.RequestURI(), http.StatusFound)
 	case r.URL.Path == "/logs":
 		h.serveLogs(w, r)
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:

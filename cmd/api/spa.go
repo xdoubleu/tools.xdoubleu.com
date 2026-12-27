@@ -35,6 +35,7 @@ func (app *Application) Handler() (http.Handler, error) {
 		OfflineDisabled:    app.config.OfflineDisabled,
 		PocketID:           app.pocketID != nil,
 		APIHosts:           customDomains,
+		PollsURL:           "https://polls.xdoubleu.com",
 		Logs:               observability.WebLogsHandler(app.logger, app.logsRepo),
 	}, app.logger)
 	if err != nil {
