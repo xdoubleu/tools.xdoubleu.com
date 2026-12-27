@@ -78,6 +78,7 @@ jobs:
         with:
           context: .
           file: ./platform/web/Dockerfile
+          target: pages
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/${{ github.repository }}/pages:latest
@@ -86,3 +87,17 @@ jobs:
           labels: service=tools-xdoubleu-com-pages
           cache-from: type=gha,scope=pages
           cache-to: type=gha,scope=pages,mode=max
+      # Polls on its own. Nothing deploys it yet.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ./platform/web/Dockerfile
+          target: app
+          build-args: APP=polls
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/${{ github.repository }}/polls:latest
+            ghcr.io/${{ github.repository }}/polls:${{ github.sha }}
+          labels: service=tools-xdoubleu-com-polls
+          cache-from: type=gha,scope=polls
+          cache-to: type=gha,scope=polls,mode=max

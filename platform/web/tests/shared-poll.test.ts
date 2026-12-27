@@ -77,8 +77,13 @@ describe('shared poll page', () => {
   })
 
   it('passes the visitor on to the API', async () => {
-    await get(page, { 'X-Forwarded-For': '203.0.113.7' })
-    expect(api.calls[0].headers['x-forwarded-for']).toBe('203.0.113.7')
+    const visitor = {
+      'x-forwarded-for': '203.0.113.7',
+      'x-user-id': 'u1',
+      'x-user-groups': 'polls,books'
+    }
+    await get(page, visitor)
+    expect(api.calls[0].headers).toMatchObject(visitor)
   })
 
   it('casts a vote from a plain form post, then returns to the page', async () => {

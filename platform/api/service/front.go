@@ -1,0 +1,53 @@
+package service
+
+import (
+	"crypto/subtle"
+	"log/slog"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+
+	"github.com/justinas/alice"
+
+	"tools.xdoubleu.com/platform/api/middleware"
+)
+
+// KeyHeader carries the app's own key, which only the gateway and the app know.
+const KeyHeader = "X-Gateway-Key"
+
+// front passes requests on to the pages, but only the gateway's.
+func front(app, key string, pages *url.URL, logger *slog.Logger) http.Handler {
+	//nolint:exhaustruct // the defaults are fine
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(pages)
+			// The page server compares it with where a form came from.
+			r.Out.Host = r.In.Host
+			// The visitor's address, as the gateway passed it on.
+			r.Out.Header["X-Forwarded-For"] = r.In.Header["X-Forwarded-For"]
+			r.Out.Header.Del(KeyHeader)
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			logger.ErrorContext(r.Context(), "no page", slog.Any("error", err))
+			w.WriteHeader(http.StatusBadGateway)
+		},
+	}
+	mux := http.NewServeMux()
+	// Docker asks this one, to see whether the container works.
+	mux.Handle("GET /healthz", proxy)
+	mux.Handle("/", alice.New(middleware.Minimal(logger)...).ThenFunc(func(
+		w http.ResponseWriter, r *http.Request,
+	) {
+		got := []byte(r.Header.Get(KeyHeader))
+		if subtle.ConstantTimeCompare(got, []byte(key)) != 1 {
+			http.Error(w, "only through the gateway", http.StatusForbidden)
+			return
+		}
+		if r.URL.Path == "/" {
+			http.Redirect(w, r, "/"+app, http.StatusFound)
+			return
+		}
+		proxy.ServeHTTP(w, r)
+	}))
+	return mux
+}

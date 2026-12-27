@@ -1,0 +1,39 @@
+package service
+
+import (
+	"context"
+	"net/http"
+	"strings"
+
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/domain"
+)
+
+const (
+	userHeader   = "X-User-Id"
+	groupsHeader = "X-User-Groups"
+)
+
+// Visitor reads who sends a request from what the gateway says. Only the page
+// server reaches the API, and only the gateway reaches the page server.
+type Visitor struct{}
+
+// TemplateAccess puts the visitor on the context, or answers that there is none.
+func (Visitor) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.Header.Get(userHeader)
+		if id == "" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		//nolint:exhaustruct // the gateway says no more than this
+		user := domain.User{
+			ID:        id,
+			Role:      domain.RoleUser,
+			AppAccess: strings.Split(r.Header.Get(groupsHeader), ","),
+		}
+		next(w, r.WithContext(
+			context.WithValue(r.Context(), constants.UserContextKey, user),
+		))
+	}
+}

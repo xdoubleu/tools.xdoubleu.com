@@ -5,8 +5,9 @@ import { cookieJar } from './session.server'
 /** The request a page is made for, as its loader and action get it. */
 export type Visit = Pick<LoaderFunctionArgs, 'request' | 'context'>
 
-// The API's rate limits count per visitor, so it needs to know who is asking.
-const ADDRESS = 'x-forwarded-for'
+// The API needs to know who is asking: its rate limits count per address, and the
+// gateway says who is signed in.
+const VISITOR = ['x-forwarded-for', 'x-user-id', 'x-user-groups']
 
 function apiUrl(): string {
   const url = process.env.API_URL
@@ -20,8 +21,10 @@ export function apiClient<Paths extends object>({ request, context }: Visit): Cl
   const client = createClient<Paths>({ baseUrl: apiUrl() })
   client.use({
     onRequest({ request: call }) {
-      const address = request.headers.get(ADDRESS)
-      if (address) call.headers.set(ADDRESS, address)
+      for (const name of VISITOR) {
+        const value = request.headers.get(name)
+        if (value) call.headers.set(name, value)
+      }
       const cookies = jar.toString()
       if (cookies) call.headers.set('cookie', cookies)
     },
