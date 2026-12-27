@@ -264,8 +264,8 @@ func TestProfile_NothingConsumedClearsTheProfile(t *testing.T) {
 
 func TestProfile_JobSkipsUsersWithoutTasteAccess(t *testing.T) {
 	llm := tastetest.NewLLM(tastetest.ProfileJSON)
-	// The mocked non-admin user has no taste access.
-	a, _ := profileApp(t, sharedmocks.NewMockedAuthService(tastetest.UserID), llm)
+	noApps := sharedmocks.NewMockedAuthServiceWithApps(tastetest.UserID)
+	a, _ := profileApp(t, noApps, llm)
 	require.NoError(t, a.GenerateProfilesNow(context.Background()))
 	assert.Zero(t, llm.ProfileCalls())
 }

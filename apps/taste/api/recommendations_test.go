@@ -99,8 +99,8 @@ func TestRecommendations(t *testing.T) {
 }
 
 func TestRecommendations_HiddenWithoutAppAccess(t *testing.T) {
-	// The mocked non-admin user may open neither books nor podcasts.
-	_, c := tastetest.RecsApp(t, sharedmocks.NewMockedAuthService(tastetest.UserID))
+	onlyTaste := sharedmocks.NewMockedAuthServiceWithApps(tastetest.UserID, "taste")
+	_, c := tastetest.RecsApp(t, onlyTaste)
 	id := insertPick(t, "Hidden")
 	assert.Empty(t, listRecs(t, c, "", "").Recommendations)
 
