@@ -4,10 +4,10 @@ const filled = { ...EMPTY_POLL, title: 'Dinner', dates: ['2030-01-05T19:00', '']
 
 describe('newPoll', () => {
   it('leaves out empty dates and keeps the rest as instants', () => {
-    expect(newPoll({ ...filled, closesAt: '2030-01-01T12:00' })).toEqual({
+    expect(newPoll({ ...filled, closesAt: '2030-01-01T12:00' }, 'Europe/London')).toEqual({
       title: 'Dinner',
-      optionStartsAt: [new Date('2030-01-05T19:00').toISOString()],
-      closesAt: new Date('2030-01-01T12:00').toISOString(),
+      optionStartsAt: ['2030-01-05T19:00:00Z'],
+      closesAt: '2030-01-01T12:00:00Z',
       hideParticipants: false
     })
   })
@@ -19,7 +19,7 @@ describe('newPoll', () => {
     ['a date that is none', { dates: ['soon'] }, 'not a date'],
     ['a deadline that is none', { closesAt: 'soon' }, 'not a date']
   ])('refuses %s', (_, change, message) => {
-    const poll = newPoll({ ...filled, ...change })
+    const poll = newPoll({ ...filled, ...change }, 'Europe/London')
     expect('error' in poll && poll.error).toContain(message)
   })
 })

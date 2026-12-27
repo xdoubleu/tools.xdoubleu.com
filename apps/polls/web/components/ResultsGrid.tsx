@@ -1,3 +1,4 @@
+import { showDateTime } from '@platform/lib/times'
 import { Answer, type OptionTally, type PollOption, type Vote } from '@/lib/gen/polls/v1/polls_pb'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -8,7 +9,6 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table'
-import { formatDateTime } from '@/lib/dates'
 import { countAnswers } from '../lib/votes'
 
 const SYMBOL: Record<Answer, string> = {
@@ -23,10 +23,11 @@ type ResultsGridProps = {
   votes: Vote[]
   /** Ids of the winning options of a closed poll. */
   winners?: string[]
+  timeZone: string
 }
 
 /** Options as rows, voters as columns, with yes/maybe/no counts per option; winners are marked. */
-export default function ResultsGrid({ options, votes, winners = [] }: ResultsGridProps) {
+export default function ResultsGrid({ options, votes, winners = [], timeZone }: ResultsGridProps) {
   return (
     <Table>
       <TableHeader>
@@ -44,7 +45,7 @@ export default function ResultsGrid({ options, votes, winners = [] }: ResultsGri
           return (
             <TableRow key={o.id}>
               <TableCell>
-                {formatDateTime(o.startsAt)}
+                {showDateTime(o.startsAt, timeZone)}
                 {winners.includes(o.id) && (
                   <Badge variant="success" className="ml-2">
                     Winner
@@ -70,10 +71,11 @@ type TallyTableProps = {
   tallies: OptionTally[]
   /** Ids of the winning options of a closed poll. */
   winners?: string[]
+  timeZone: string
 }
 
 /** Answer counts per option, for polls that hide who voted what. */
-export function TallyTable({ options, tallies, winners = [] }: TallyTableProps) {
+export function TallyTable({ options, tallies, winners = [], timeZone }: TallyTableProps) {
   return (
     <Table>
       <TableHeader>
@@ -88,7 +90,7 @@ export function TallyTable({ options, tallies, winners = [] }: TallyTableProps) 
           return (
             <TableRow key={o.id}>
               <TableCell>
-                {formatDateTime(o.startsAt)}
+                {showDateTime(o.startsAt, timeZone)}
                 {winners.includes(o.id) && (
                   <Badge variant="success" className="ml-2">
                     Winner

@@ -1,4 +1,4 @@
-import { deadlineInstant } from './deadline'
+import { fromInput } from '@platform/lib/times'
 
 export const MAX_OPTIONS = 40
 const MORE = 3
@@ -43,24 +43,24 @@ export function readPollFields(form: FormData): PollFields {
   }
 }
 
-const isTime = (local: string) => !Number.isNaN(new Date(local).getTime())
-
 /** The poll to create, or what is wrong with the form. Empty dates don't count. */
-export function newPoll({
-  title,
-  dates,
-  closesAt,
-  hideParticipants
-}: PollFields): NewPoll | Invalid {
+export function newPoll(fields: PollFields, timeZone: string): NewPoll | Invalid {
+  const { title, dates, hideParticipants } = fields
   const filled = dates.filter((date) => date !== '')
   if (!title) return { error: 'Give the poll a title.' }
   if (filled.length === 0) return { error: 'Add at least one date and time.' }
-  if (![...filled, closesAt || filled[0]].every(isTime)) {
+  try {
+    const optionStartsAt = filled.map((date) => fromInput(date, timeZone))
+    if (new Set(optionStartsAt).size !== optionStartsAt.length) {
+      return { error: 'Each date must be different.' }
+    }
+    return {
+      title,
+      optionStartsAt,
+      closesAt: fromInput(fields.closesAt, timeZone),
+      hideParticipants
+    }
+  } catch {
     return { error: 'One of the dates is not a date and time.' }
   }
-  const optionStartsAt = filled.map((date) => new Date(date).toISOString())
-  if (new Set(optionStartsAt).size !== optionStartsAt.length) {
-    return { error: 'Each date must be different.' }
-  }
-  return { title, optionStartsAt, closesAt: deadlineInstant(closesAt), hideParticipants }
 }

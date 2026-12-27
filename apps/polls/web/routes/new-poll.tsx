@@ -7,7 +7,9 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs
 } from 'react-router'
+import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { apiClient, showRefusal } from '@platform/lib/api.server'
+import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -16,14 +18,12 @@ import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { PollsService } from '@/lib/gen/polls/v1/polls_pb'
-import { TimeZoneNote } from '../components/TimeZoneNote'
 import { EMPTY_POLL, MAX_OPTIONS, newPoll, readPollFields, withMoreDates } from '../lib/newPoll'
-import { timeZone } from '../lib/timeZone.server'
 
 /** Asks for the polls only to send someone without access away before they fill in the form. */
 export async function loader(visit: LoaderFunctionArgs) {
   await apiClient(PollsService, visit).listPolls({}).catch(showRefusal(visit))
-  return { timeZone: timeZone() }
+  return { timeZone: visitorTimeZone(visit.request) }
 }
 
 export async function action(visit: ActionFunctionArgs) {
@@ -31,7 +31,7 @@ export async function action(visit: ActionFunctionArgs) {
   const fields = readPollFields(form)
   if (form.get('intent') === 'more-dates') return { fields: withMoreDates(fields), error: '' }
 
-  const poll = newPoll(fields)
+  const poll = newPoll(fields, visitorTimeZone(visit.request))
   if ('error' in poll) return data({ fields, error: poll.error }, 400)
   try {
     const created = await apiClient(PollsService, visit).createPoll(poll)
@@ -70,6 +70,7 @@ export default function NewPollPage() {
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Dates and times</legend>
           <p className="text-sm text-muted">Leave a date empty to skip it.</p>
+          <TimeZoneNote timeZone={timeZone} />
           {fields.dates.map((date, i) => (
             <Input
               key={i}
@@ -110,7 +111,6 @@ export default function NewPollPage() {
             </Button>
           )}
         </div>
-        <TimeZoneNote timeZone={timeZone} />
       </form>
     </PageContainer>
   )

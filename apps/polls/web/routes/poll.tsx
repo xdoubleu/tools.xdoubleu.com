@@ -7,7 +7,10 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs
 } from 'react-router'
+import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { apiClient, showRefusal } from '@platform/lib/api.server'
+import { visitorTimeZone } from '@platform/lib/timeZone.server'
+import { fromInput, showDateTime, toInput } from '@platform/lib/times'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
@@ -16,15 +19,12 @@ import { Link } from '@/components/ui/link'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
-import { formatDateTime } from '@/lib/dates'
 import { PollsService } from '@/lib/gen/polls/v1/polls_pb'
 import ResultsGrid from '../components/ResultsGrid'
-import { TimeZoneNote } from '../components/TimeZoneNote'
-import { deadlineInputValue, deadlineInstant } from '../lib/deadline'
-import { timeZone } from '../lib/timeZone.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const { request, params } = visit
+  const timeZone = visitorTimeZone(request)
   const { poll } = await apiClient(PollsService, visit)
     .getPoll({ id: params.id ?? '' })
     .catch(showRefusal(visit))
@@ -35,8 +35,8 @@ export async function loader(visit: LoaderFunctionArgs) {
   return {
     poll,
     shareUrl: shareUrl.href,
-    deadline: deadlineInputValue(poll.closesAt),
-    timeZone: timeZone()
+    deadline: toInput(poll.closesAt, timeZone),
+    timeZone
   }
 }
 
@@ -51,7 +51,10 @@ export async function action(visit: ActionFunctionArgs) {
       const deadline = form.get('deadline')
       await client.setDeadline({
         id,
-        closesAt: deadlineInstant(typeof deadline === 'string' ? deadline : '')
+        closesAt: fromInput(
+          typeof deadline === 'string' ? deadline : '',
+          visitorTimeZone(visit.request)
+        )
       })
     }
     return redirect(`/polls/${encodeURIComponent(id)}`)
@@ -106,7 +109,7 @@ export default function PollPage() {
         {poll.closed ? (
           <Alert tone="info">
             This poll is closed, so no more votes can be added.
-            {poll.closesAt && ` Deadline: ${formatDateTime(poll.closesAt)}.`}
+            {poll.closesAt && ` Deadline: ${showDateTime(poll.closesAt, timeZone)}.`}
           </Alert>
         ) : (
           <DeadlineForm deadline={deadline} />
@@ -114,7 +117,12 @@ export default function PollPage() {
         {poll.votes.length === 0 ? (
           <EmptyState>No votes yet. Share the link to collect some.</EmptyState>
         ) : (
-          <ResultsGrid options={poll.options} votes={poll.votes} winners={poll.winnerOptionIds} />
+          <ResultsGrid
+            options={poll.options}
+            votes={poll.votes}
+            winners={poll.winnerOptionIds}
+            timeZone={timeZone}
+          />
         )}
         <TimeZoneNote timeZone={timeZone} />
       </div>

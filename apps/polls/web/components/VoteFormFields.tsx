@@ -1,3 +1,4 @@
+import { showDateTime } from '@platform/lib/times'
 import { type PollOption } from '@/lib/gen/polls/v1/polls_pb'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -5,7 +6,6 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { SectionHeading } from '@/components/ui/section-heading'
-import { formatDateTime } from '@/lib/dates'
 import { ANSWERS } from '../lib/votes'
 import { answerField, MAX_NAME, type VoteFields } from '../lib/voteForm'
 
@@ -14,10 +14,11 @@ type VoteFormFieldsProps = {
   fields: VoteFields
   /** This browser voted before, so saving replaces that vote. */
   voted: boolean
+  timeZone: string
 }
 
 /** The voting form as a plain HTML form, posted to the page it is on. */
-export function VoteFormFields({ options, fields, voted }: VoteFormFieldsProps) {
+export function VoteFormFields({ options, fields, voted, timeZone }: VoteFormFieldsProps) {
   return (
     <Card>
       <form method="post" action="?" className="space-y-4">
@@ -34,7 +35,7 @@ export function VoteFormFields({ options, fields, voted }: VoteFormFieldsProps) 
         </Field>
         {options.map((o) => (
           <fieldset key={o.id}>
-            <legend className="text-sm font-medium">{formatDateTime(o.startsAt)}</legend>
+            <legend className="text-sm font-medium">{showDateTime(o.startsAt, timeZone)}</legend>
             <RadioGroup
               name={answerField(o.id)}
               defaultValue={fields.answers[o.id]}

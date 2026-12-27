@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "react-router build",
-    "dev": "TZ=Europe/Brussels react-router dev --port 3100",
-    "start": "NODE_ENV=production TZ=Europe/Brussels react-router-serve ./build/server/index.js"
+    "dev": "react-router dev --port 3100",
+    "start": "NODE_ENV=production react-router-serve ./build/server/index.js"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",

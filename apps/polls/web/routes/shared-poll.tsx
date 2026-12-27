@@ -7,15 +7,15 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { Code, ConnectError } from '@connectrpc/connect'
+import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { apiClient, showRefusal, type Visit } from '@platform/lib/api.server'
+import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { PublicPollsService, type PublicPoll } from '@/lib/gen/polls/v1/polls_pb'
 import ResultsGrid, { TallyTable } from '../components/ResultsGrid'
-import { TimeZoneNote } from '../components/TimeZoneNote'
 import { VoteFormFields } from '../components/VoteFormFields'
-import { timeZone } from '../lib/timeZone.server'
 import { completeAnswers, readFields, voteFields } from '../lib/voteForm'
 import { readVote, voteCookie } from '../lib/voteCookie.server'
 
@@ -36,7 +36,7 @@ export async function loader(visit: LoaderFunctionArgs) {
     voted: stored !== null,
     fields: voteFields(poll.votes.find((v) => v.id === stored?.voteId)),
     saved: new URL(request.url).searchParams.has('saved'),
-    timeZone: timeZone()
+    timeZone: visitorTimeZone(request)
   }
 }
 
@@ -97,17 +97,28 @@ export default function SharedPollPage() {
         {poll.closed ? (
           <Alert tone="info">This poll is closed, so no more votes can be added.</Alert>
         ) : (
-          <VoteFormFields options={poll.options} fields={failed?.fields ?? fields} voted={voted} />
+          <VoteFormFields
+            options={poll.options}
+            fields={failed?.fields ?? fields}
+            voted={voted}
+            timeZone={timeZone}
+          />
         )}
         {poll.hideParticipants ? (
           <TallyTable
             options={poll.options}
             tallies={poll.tallies}
             winners={poll.winnerOptionIds}
+            timeZone={timeZone}
           />
         ) : (
           poll.votes.length > 0 && (
-            <ResultsGrid options={poll.options} votes={poll.votes} winners={poll.winnerOptionIds} />
+            <ResultsGrid
+              options={poll.options}
+              votes={poll.votes}
+              winners={poll.winnerOptionIds}
+              timeZone={timeZone}
+            />
           )
         )}
         <TimeZoneNote timeZone={timeZone} />
