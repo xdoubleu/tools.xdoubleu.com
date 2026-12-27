@@ -20,8 +20,16 @@ modules:
   edge:
     prober: http
     timeout: 10s
-    http:
+    http: &edge
       method: GET
       preferred_ip_protocol: ip4
       ip_protocol_fallback: false
       fail_if_not_ssl: true
+  # An app behind the gateway. Its /healthz says ok; the old web app answers any
+  # address with a page, so a 200 alone doesn't say that the right one answered.
+  app:
+    prober: http
+    timeout: 10s
+    http:
+      <<: *edge
+      fail_if_body_not_matches_regexp: ["^ok$"]

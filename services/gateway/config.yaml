@@ -19,13 +19,15 @@ binds:
     - name: health
       matches: [{path: {exact: /healthz}}]
       policies: {directResponse: {status: 200, body: ok}}
-    # Without signing in: voting with a poll's link, and what the page needs for it.
+    # Without signing in: voting with a poll's link, what the page needs for it, and
+    # whether the app works.
     - name: polls-public
       hostnames: ["${POLLS_HOST}"]
       matches:
       - {path: {pathPrefix: /polls/vote}}
       - {path: {pathPrefix: /page-assets}}
       - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
       - {path: {exact: /theme-init.js}}
       - {path: {exact: /time-zone.js}}
       policies:

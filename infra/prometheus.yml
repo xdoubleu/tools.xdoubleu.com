@@ -87,7 +87,20 @@ scrape_configs:
     params:
       module: [edge]
     static_configs:
-      - targets: ["https://tools.xdoubleu.com/api/health"]
+      - targets:
+          - https://tools.xdoubleu.com/api/health
+          - https://id.xdoubleu.com/healthz
+          - https://ai.xdoubleu.com/health
+    relabel_configs: *blackbox_relabel
+
+  # Every app behind the gateway, by its own /healthz.
+  - job_name: blackbox-apps
+    metrics_path: /probe
+    params:
+      module: [app]
+    static_configs:
+      - targets:
+          - https://polls.xdoubleu.com/healthz
     relabel_configs: *blackbox_relabel
 
   - job_name: alertmanager

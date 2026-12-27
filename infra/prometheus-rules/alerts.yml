@@ -79,13 +79,13 @@ groups:
       description: The origin certificate behind {{ $labels.instance }} expires in under 7 days; Cloudflare
         will return 526 once it lapses.
   - alert: OriginProbeDown
-    expr: probe_success{job=~"blackbox-origin|blackbox-edge"} == 0
+    expr: probe_success{job=~"blackbox-.+"} == 0
     for: 5m
     labels:
       severity: critical
       routine: nightly-maintenance-sweep
     annotations:
-      summary: 'Origin probe failing: {{ $labels.instance }}'
+      summary: 'Not reachable: {{ $labels.instance }}'
       description: Blackbox probe {{ $labels.instance }} (job {{ $labels.job }}) has failed for 5 minutes
         (TLS handshake, connection or non-2xx status).
   - alert: ApiRestartLoop
