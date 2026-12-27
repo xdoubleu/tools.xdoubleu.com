@@ -5,7 +5,7 @@ A small app beside Pocket ID that knows who belongs together, and nothing else.
 ## Constraints
 
 - It has its own address, its own Pocket ID client and its own tables.
-- Unlike the other apps it has no group: its client and its pages are open to everyone who can sign in. Each page shows only the visitor's own family and invites.
+- It has no group of its own: it is open to the groups of the apps that need it ([access](../platform/engineering.md#constraints)). Each page shows only the visitor's own family and invites.
 - It stores Pocket ID's user IDs and shows each member by their profile picture, which comes from Pocket ID and is always current. It keeps no names, since a copy goes stale, and doesn't look them up: Pocket ID can't limit that right to one family, so the app could then read everyone's account.
 - An invite is kept under an email address and waits until someone signs in with that address, verified by Pocket ID. So it never tells whether an address has an account.
 - Other apps get one answer from it: the family of this person, with its members. They never read its tables and never change a family.

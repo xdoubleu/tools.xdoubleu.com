@@ -10,6 +10,7 @@ How Platform is built, and the technical decisions behind it.
 - Pocket ID is the gatekeeper, and an app does the bare minimum about access. One shared gate stands in front of every app; an app has no sign-in, session or token code and can't add a route or MCP tool around the gate.
 - Forgetting something leaves it closed: a route or MCP tool is for the app's admins until it is opened to its users or made public. In an app without admins it is then open to nobody. Whose data someone may see stays a rule in the app.
 - Each app sets its users group and, if it has one, its admins group in one place; nothing else repeats their names.
+- An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists.
 - Pocket ID's groups and clients are applied from this repo on merge, with the groups taken from that same place. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way.
 - The platform's own pages, such as accounts and monitoring, are behind the same gate as the apps.
 - A session is Pocket ID's: an app's cookie only points to it, and signing out of Pocket ID signs out of every app. The web server has no session code: it passes the browser's cookie on, and the API checks it.
