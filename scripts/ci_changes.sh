@@ -35,6 +35,7 @@ web=0; any "$web_paths" "$md" || any '^web/components/ui/README\.md$' '' || web=
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
+cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
 pocket_id=0; any '^(pocket-id/|platform/api/access/apps\.json$)' "$md" || pocket_id=1
 services=0; any '^(services/|platform/api/service/|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|polls)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 config_api=0; any '^config/deploy\.(api|pages|polls)\.yml$' '' || config_api=1
@@ -62,6 +63,8 @@ echo "factory_runner=$(yn runner_t)"
 echo "infra=$(yn on "$infra")"
 # Never on a workflow edit: it applies to the live Pocket ID.
 echo "pocket_id=$(yn direct "$pocket_id")"
+# Never on a workflow edit: it changes only with its own files.
+echo "cloudflare=$(yn direct "$cloudflare")"
 echo "services=$(yn direct "$services")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).

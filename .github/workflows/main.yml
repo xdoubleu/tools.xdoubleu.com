@@ -30,6 +30,7 @@ jobs:
       factory_runner: ${{ steps.filter.outputs.factory_runner }}
       infra: ${{ steps.filter.outputs.infra }}
       pocket_id: ${{ steps.filter.outputs.pocket_id }}
+      cloudflare: ${{ steps.filter.outputs.cloudflare }}
       services: ${{ steps.filter.outputs.services }}
       config_api: ${{ steps.filter.outputs.config_api }}
       flake: ${{ steps.filter.outputs.flake }}
@@ -256,6 +257,26 @@ jobs:
         env:
           CI_ONLY: pocket-id-lint
 
+  cloudflare-lint:
+    needs: changes
+    if: |
+      github.event_name != 'push' &&
+      (github.event_name == 'workflow_dispatch' ||
+      needs.changes.outputs.cloudflare == 'true')
+    name: Cloudflare Lint Workflow
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: cloudflare-lint
+
   # The flake is the toolchain CI and the job image will share. The image builds it
   # for arm64; this builds the x86_64-linux shell, so a broken lock fails here first.
   flake:
@@ -333,6 +354,7 @@ jobs:
         factory-runner,
         infra-lint,
         pocket-id-lint,
+        cloudflare-lint,
         services-test,
         repo-checks,
         flake,
@@ -759,6 +781,60 @@ jobs:
           echo "endpoints = { s3 = \"$TF_STATE_R2_ENDPOINT\" }" > backend.hcl
           tofu init -input=false -backend-config=backend.hcl
       - run: tofu apply -auto-approve -input=false
+
+  # Applies cloudflare/ and runs its tunnel on the server. Not in infra/, whose
+  # failed apply rebuilds the server. Runs only when its own files change.
+  cloudflare-apply:
+    needs: changes
+    if: |
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.cloudflare == 'true'
+    # Shares deploy-kamal's group: both SSH into the same host.
+    concurrency:
+      group: hetzner-vps-deploy
+      cancel-in-progress: false
+      queue: max
+    name: Apply Cloudflare via OpenTofu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: cloudflare
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
+      TF_VAR_api_token: ${{ secrets.CLOUDFLARE_ZERO_TRUST_TOKEN }}
+      TF_VAR_server_ip: ${{ secrets.KAMAL_SERVER_IP }}
+      TF_VAR_account_id: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+      - name: tofu init
+        env:
+          TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
+        run: |
+          echo "endpoints = { s3 = \"$TF_STATE_R2_ENDPOINT\" }" > backend.hcl
+          tofu init -input=false -backend-config=backend.hcl
+      - run: tofu apply -auto-approve -input=false
+      - name: Run the tunnel on the server
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+          KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
+          TUNNEL_TOKEN: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN }}
+        run: |
+          eval "$(ssh-agent -s)"
+          printf '%s\n' "$KAMAL_SSH_KEY" | tr -d '\r' | ssh-add -
+          mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
+          printf 'TUNNEL_TOKEN=%s\n' "${TUNNEL_TOKEN:?is not set}" |
+            ssh "deploy@$KAMAL_SERVER_IP" sudo install -m 600 /dev/stdin /etc/cloudflared.env
+          ssh "deploy@$KAMAL_SERVER_IP" sudo bash -s < tunnel-setup.sh
 
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and
