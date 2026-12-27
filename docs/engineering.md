@@ -16,7 +16,7 @@ How the platform is built, and the technical decisions behind it.
 - Extract a large component once its contract is stable; a small helper only once it has a second consumer.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
-- Every app is its own service in its own container, so a change to one app builds, deploys and breaks only that app. An app owns its data and the rules about it; plumbing such as sign-in, access and routing is open source in front of it.
+- Every app is its own service in its own container, so a change to one app builds, deploys and breaks only that app. An app owns its data and the rules about it; sign-in is Pocket ID's, and access and routing are agentgateway's, in front of it.
 - Everything server-side runs on one shared VPS. Memory is the limit, so every container has a cap.
 - Something becomes an app once it needs several people, offline use, background jobs or an outside system; otherwise it is a small tool in Open WebUI.
 - Coding sessions run on another machine than production and never hold production credentials. Each has its own git worktree, ports and test database; the owner's sessions may share one container.
