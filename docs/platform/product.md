@@ -5,8 +5,11 @@ The shared base every app stands on: identity, navigation, sharing, agents and o
 ## Intent
 
 - One sign-in for everything, passkeys only.
-- Open WebUI is where the owner starts and finds every app; family members open their apps directly.
-- People and agents are both users: access is granted per app, the same way for both.
+- Pocket ID's "My apps" is where everyone starts and finds the apps they may open. The platform has no start page of its own.
+- Access is granted per app. A program such as Claude or Open WebUI acts for the person, within what they allow it on the consent screen; an agent that works unattended has an identity of its own.
+- Withdrawn access takes effect immediately, for people and programs.
+- A link that a device uses, such as a Kobo or a calendar, belongs to one person and stops working when that person loses access.
+- Family is managed in one small app of its own: everyone manages their own by inviting and accepting, without an admin. Apps only read it.
 - It runs on one small server for one operator, and works offline on a phone.
 
 ## Tried and rejected
