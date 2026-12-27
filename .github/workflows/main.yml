@@ -33,6 +33,12 @@ jobs:
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
       services: ${{ steps.filter.outputs.services }}
       config_api: ${{ steps.filter.outputs.config_api }}
+      shared_api: ${{ steps.filter.outputs.shared_api }}
+      shared_web: ${{ steps.filter.outputs.shared_web }}
+      # The apps whose own checks run, as JSON lists.
+      api_apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_api_apps || steps.filter.outputs.api_apps }}
+      web_apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_web_apps || steps.filter.outputs.web_apps }}
+      check_apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_check_apps || steps.filter.outputs.check_apps }}
       # The apps with a container of their own to build and deploy, as a JSON list.
       apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_apps || steps.filter.outputs.apps }}
       flake: ${{ steps.filter.outputs.flake }}
@@ -134,21 +140,6 @@ jobs:
     uses: ./.github/workflows/build-api.yml
     secrets: inherit
 
-  build-app:
-    needs: changes
-    if: needs.changes.outputs.apps != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.changes.outputs.apps) }}
-    name: Build App Workflow
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/build-app.yml
-    with:
-      app: ${{ matrix.app }}
-
   # macOS runner (cgo + AppKit). Gated as a superset of build-api so it never
   # skips when build-api needs its artifact; unchanged sources cache-hit.
   build-kobo-gateway:
@@ -174,36 +165,40 @@ jobs:
       packages: write
     secrets: inherit
 
-  api:
+  # Every app that changed, or that uses what changed.
+  ci-app:
     needs: [changes, local-ci]
-    if: |
-      always() &&
-      needs.local-ci.outputs.covered != 'true' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.api == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.config_api == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: API Workflow
-    uses: ./.github/workflows/api.yml
+    if: always() && needs.changes.result == 'success' && needs.changes.outputs.check_apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.check_apps) }}
+    name: CI ${{ matrix.app }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci-app.yml
     with:
+      app: ${{ matrix.app }}
+      api: ${{ needs.local-ci.outputs.covered != 'true' && contains(fromJSON(needs.changes.outputs.api_apps), matrix.app) }}
+      web: ${{ needs.local-ci.outputs.covered != 'true' && contains(fromJSON(needs.changes.outputs.web_apps), matrix.app) }}
       lint: ${{ github.event_name != 'push' }}
-    secrets: inherit
+      image: ${{ contains(fromJSON(needs.changes.outputs.apps), matrix.app) }}
 
-  web:
+  ci-shared:
     needs: [changes, local-ci]
     if: |
       always() &&
-      needs.local-ci.outputs.covered != 'true' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.web == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Web Workflow
-    uses: ./.github/workflows/web.yml
+      needs.changes.result == 'success' &&
+      needs.local-ci.outputs.covered != 'true'
+    name: CI shared
+    uses: ./.github/workflows/ci-shared.yml
     with:
+      api: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true' }}
+      web: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true' }}
+      api_tests: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared_api == 'true' }}
+      web_tests: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared_web == 'true' }}
       lint: ${{ github.event_name != 'push' }}
-    secrets: inherit
 
   kobo-gateway:
     needs: changes
@@ -363,11 +358,10 @@ jobs:
         local-ci,
         proto-check,
         build-api,
-        build-app,
         build-kobo-gateway,
         build-factory-runner,
-        api,
-        web,
+        ci-app,
+        ci-shared,
         kobo-gateway,
         factory-runner,
         infra-lint,
@@ -747,75 +741,23 @@ jobs:
   # <APP>_GATEWAY_KEY; nothing here.
   deploy-app:
     # After infra-apply, whose rebuild would drop what this just deployed.
-    needs: [changes, build-app, infra-apply, migration-versions]
+    needs: [changes, ci-app, infra-apply, migration-versions]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
-      needs.build-app.result == 'success' &&
+      needs.changes.outputs.apps != '[]' &&
+      needs.ci-app.result == 'success' &&
       (needs.migration-versions.result == 'success' || github.event_name == 'workflow_dispatch') &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
         app: ${{ fromJSON(needs.changes.outputs.apps) }}
-    # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
-    concurrency:
-      group: hetzner-vps-deploy
-      cancel-in-progress: false
-      queue: max
-    name: Deploy ${{ matrix.app }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: production
-    permissions:
-      contents: read
-    env:
-      APP: ${{ matrix.app }}
-      KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-      KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-      KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        with:
-          ruby-version: "4.0.10"
-          bundler-cache: true
-      - name: Load the deploy SSH key and trust the VPS host key
-        env:
-          KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
-        run: |
-          eval "$(ssh-agent -s)"
-          printf '%s\n' "$KAMAL_SSH_KEY" | tr -d '\r' | ssh-add -
-          {
-            echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"
-            echo "SSH_AGENT_PID=$SSH_AGENT_PID"
-          } >> "$GITHUB_ENV"
-          mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
-      # Deploys run in the order the builds finish, so a newer one can be live already.
-      - name: See whether a newer version is live
-        id: live
-        run: |
-          live=$(bundle exec kamal app version -q -c config/deploy.app.yml 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
-          if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$live"; then
-            echo "::notice::$APP: $live is live, which is newer"
-            echo "newer=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Deploy app via Kamal
-        if: steps.live.outputs.newer != 'true'
-        env:
-          RELEASE: ${{ github.sha }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
-          DB_PASSWORD: ${{ secrets[format('{0}_DB_PASSWORD', matrix.app)] }}
-          DB_DSN: postgres://${{ matrix.app }}:${{ secrets[format('{0}_DB_PASSWORD', matrix.app)] }}@postgres:5432/${{ matrix.app }}
-          GATEWAY_KEY: ${{ secrets[format('{0}_GATEWAY_KEY', matrix.app)] }}
-        run: |
-          : "${DB_PASSWORD:?${APP^^}_DB_PASSWORD is not set in GitHub}"
-          : "${GATEWAY_KEY:?${APP^^}_GATEWAY_KEY is not set in GitHub}"
-          scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
-          bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
+    name: CD ${{ matrix.app }}
+    uses: ./.github/workflows/cd-app.yml
+    with:
+      app: ${{ matrix.app }}
+    secrets: inherit
 
   pocket-id-apply:
     # After the deploys: Pocket ID downloads an app's icon from the app itself.

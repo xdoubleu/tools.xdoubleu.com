@@ -2,7 +2,7 @@
 # Exercises scripts/ci_changes.sh and the dry-run plan of scripts/ci.sh in a synthetic repo.
 set -euo pipefail
 # The caller may itself be a ci.sh run; its settings must not leak in.
-unset CI_ONLY CI_ALL CI_DRY CI_REPORT PR_LABELS PR_BODY
+unset CI_APPS CI_ONLY CI_ALL CI_DRY CI_REPORT PR_LABELS PR_BODY
 
 src=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
@@ -15,7 +15,7 @@ git add . && git commit -qm base
 git switch -qc topic
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
-flag() { scripts/ci_changes.sh main | grep -x "$1" >/dev/null || fail "expected $1"; }
+flag() { scripts/ci_changes.sh main | grep -xF "$1" >/dev/null || fail "expected $1"; }
 
 mkdir web && echo x >web/a.ts && echo x >web/README.md
 flag web=true; flag api=false; flag deployable=true; flag kobo_gateway=false
@@ -92,9 +92,30 @@ f=config/deploy.app.yml; echo y >$f
 on_base 'apps=["polls","trains"]'; on_base deployable=false
 git checkout -q .
 
+# Each app's own checks: for its own files, what it uses and the code they share.
+mkdir -p apps/{polls,trains,books}/{api,web} cmd/api
+printf 'import "tools.xdoubleu.com/apps/books/api"\n' | tee apps/trains/api/uses.go >apps/polls/api/own.go
+echo x | tee apps/polls/api/own.go apps/{polls,trains,books}/web/a.ts apps/books/api/a.go >/dev/null
+git add . && git commit -qm checks
+expect() { echo y >>"$f"; for want; do on_base "$want"; done; git clean -qfd && git checkout -q .; }
+f=apps/polls/api/own.go
+expect 'api_apps=["polls"]' 'web_apps=["polls"]' 'check_apps=["polls"]' shared_api=false shared_web=false api=true
+f=apps/books/api/a.go
+expect 'api_apps=["books","trains"]' shared_api=true
+mkdir -p platform/api platform/web/tests web/__tests__
+f=platform/api/a.go
+expect 'api_apps=["books","polls","trains"]' 'web_apps=[]' shared_api=true shared_web=false
+mkdir -p web/__tests__ web/lib; f=web/__tests__/a.test.ts
+expect 'web_apps=[]' 'check_apps=[]' shared_web=true shared_api=false
+mkdir -p web/lib; f=web/lib/a.ts
+expect 'web_apps=["books","polls","trains"]' 'api_apps=[]' shared_web=true
+f=README.md
+expect 'check_apps=[]' shared_api=false shared_web=false
+
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag cloudflare=false
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
+flag 'check_apps=["books","polls","trains"]'; flag shared_api=true; flag shared_web=true
 
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
 flag kobo_gateway=true; flag factory_runner=true; flag deployable=true

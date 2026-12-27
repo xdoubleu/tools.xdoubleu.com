@@ -1,20 +1,31 @@
-name: API Workflow
+name: CI Shared Workflow
+
+# The code the apps share, the old server, and what only shows over the whole repo.
+on:
+  workflow_call:
+    inputs:
+      api:
+        type: boolean
+        required: true
+      web:
+        type: boolean
+        required: true
+      api_tests:
+        type: boolean
+        required: true
+      web_tests:
+        type: boolean
+        required: true
+      lint:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
 
-on:
-  workflow_dispatch:
-  workflow_call:
-    inputs:
-      # main pushes only test; lint already gated the PR.
-      lint:
-        type: boolean
-        default: true
-
 jobs:
-  lint:
-    if: inputs.lint || github.event_name == 'workflow_dispatch'
+  api-lint:
+    if: inputs.api && inputs.lint
     name: API Lint
     runs-on: ubuntu-latest
     defaults:
@@ -41,7 +52,8 @@ jobs:
         env:
           CI_ONLY: api-lint
 
-  test:
+  api-test:
+    if: inputs.api_tests
     name: API Test
     runs-on: ubuntu-latest
     defaults:
@@ -91,3 +103,48 @@ jobs:
       - run: ./scripts/ci.sh
         env:
           CI_ONLY: api-test
+
+  web-lint:
+    if: inputs.web && inputs.lint
+    name: Web Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: nix develop --command bash -euo pipefail {0}
+        working-directory: './web'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - run: ../scripts/ci.sh
+        env:
+          CI_ONLY: web-lint
+
+  web-test:
+    if: inputs.web_tests
+    name: Web Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: nix develop --command bash -euo pipefail {0}
+        working-directory: './web'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      # From the root: in a workspace folder npm installs that workspace only.
+      - run: npm ci
+        working-directory: .
+      - run: ../scripts/ci.sh
+        env:
+          CI_ONLY: web-test
