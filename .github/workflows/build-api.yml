@@ -74,3 +74,15 @@ jobs:
             KOBO_GATEWAY_RELEASE=${{ steps.kobo-gateway-release.outputs.value }}
           secrets: |
             sentry_auth_token=${{ secrets.SENTRY_AUTH_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ./platform/web/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/${{ github.repository }}/pages:latest
+            ghcr.io/${{ github.repository }}/pages:${{ github.sha }}
+          # Must match `service:` in config/deploy.pages.yml.
+          labels: service=tools-xdoubleu-com-pages
+          cache-from: type=gha,scope=pages
+          cache-to: type=gha,scope=pages,mode=max

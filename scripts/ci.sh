@@ -123,7 +123,7 @@ check infra-lint infra tofu . make lint/infra
 check flake flake nix . make flake/build
 
 # builds
-check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api .'
+check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api . && docker build -f platform/web/Dockerfile -t ci-local-pages .'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 

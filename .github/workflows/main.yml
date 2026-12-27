@@ -543,7 +543,7 @@ jobs:
           API: ${{ steps.version.outputs.api }}
         run: |
           repo=${GITHUB_REPOSITORY,,}
-          for pair in "api:$API"; do
+          for pair in "api:$API" "pages:$API"; do
             svc=${pair%%:*} version=${pair#*:}
             [ "$version" = skip ] && continue
             if ! docker manifest inspect "ghcr.io/$repo/$svc:$version" >/dev/null 2>&1; then
@@ -600,7 +600,7 @@ jobs:
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
           HARDCOVER_API_KEY: ${{ secrets.HARDCOVER_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TASTE_OPENROUTER_API_KEY: ${{ secrets.TASTE_OPENROUTER_API_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -638,6 +638,16 @@ jobs:
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
+
+      # After the api: a page may need something new from it.
+      - name: Deploy pages via Kamal
+        if: steps.version.outputs.api != 'skip'
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
+          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
+          KAMAL_VERSION: ${{ steps.version.outputs.api }}
+        run: bundle exec kamal deploy -c config/deploy.pages.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked
       # commit says `Fixes <SHORT-ID>`. Best effort: the deploy is

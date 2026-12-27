@@ -29,6 +29,8 @@ servers:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 512m
+      # How the page server (deploy.pages.yml) reaches it.
+      network-alias: tools-api
   workers:
     hosts:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
@@ -115,7 +117,7 @@ env:
     - STEAM_API_KEY
     - HARDCOVER_API_KEY
     - TMDB_API_KEY
-    - OPENROUTER_API_KEY
+    - TASTE_OPENROUTER_API_KEY
     - R2_ACCOUNT_ID
     - R2_ACCESS_KEY_ID
     - R2_SECRET_ACCESS_KEY
