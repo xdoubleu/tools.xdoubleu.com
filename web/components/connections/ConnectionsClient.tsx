@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from '@/hooks/navigation'
-import { useOAuthConnections } from '../hooks/useConnections'
-import AppSections from '@/components/AppSections'
+import { useOAuthConnections } from '@/hooks/useConnections'
 import { Alert } from '@/components/ui/alert'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import FactoryConfigNav from './FactoryConfigNav'
 import OAuthConnectionsCard from './OAuthConnectionsCard'
 
 type OauthNotice = {
@@ -39,15 +37,13 @@ export default function ConnectionsClient() {
     const params = new URLSearchParams(searchParams)
     params.delete('oauth_connected')
     params.delete('oauth_error')
-    router.replace(params.size > 0 ? `/factory/connections?${params}` : '/factory/connections')
+    router.replace(params.size > 0 ? `/connections?${params}` : '/connections')
     // Once per incoming URL, not on SWR/router identity changes.
   }, [searchParams])
 
   return (
     <PageContainer size="narrow">
       <PageHeader title="Connections" />
-      <AppSections app="factory" />
-      <FactoryConfigNav />
       {oauthMessage && <Alert tone={oauthMessage.tone}>{oauthMessage.text}</Alert>}
       <OAuthConnectionsCard
         data={oauthConnections.data}

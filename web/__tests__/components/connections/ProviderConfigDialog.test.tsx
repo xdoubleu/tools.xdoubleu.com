@@ -1,10 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import ProviderConfigDialog from './ProviderConfigDialog'
+import ProviderConfigDialog from '@/components/connections/ProviderConfigDialog'
 
 const mockFetchOptions = vi.fn()
 const mockSetProviderConfig = vi.fn()
 
-vi.mock('../hooks/useConnections', () => ({
+vi.mock('@/hooks/useConnections', () => ({
   useProviderOptions: () => mockFetchOptions,
   useSetProviderConfig: () => mockSetProviderConfig
 }))

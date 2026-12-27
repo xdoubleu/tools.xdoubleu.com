@@ -8,6 +8,7 @@ import {
   ListTodo,
   BookOpen,
   type LucideIcon,
+  Plug,
   Rss,
   Settings,
   ShieldCheck,
@@ -211,6 +212,15 @@ export const APPS: AppEntry[] = [
     adminOnly: true
   },
   {
+    id: 'connections',
+    label: 'Connections',
+    href: '/connections',
+    description: 'Accounts at other services, such as GitHub and Sentry',
+    group: 'Admin',
+    icon: Plug,
+    adminOnly: true
+  },
+  {
     id: 'factory',
     label: 'Factory',
     href: '/factory',
@@ -221,7 +231,7 @@ export const APPS: AppEntry[] = [
       {
         label: 'Config',
         href: '/factory/runners',
-        also: ['/factory/routines', '/factory/repos', '/factory/connections']
+        also: ['/factory/routines', '/factory/repos']
       }
     ],
     group: 'Admin',
@@ -312,6 +322,5 @@ export function resolvePins(user: AppViewer): AppEntry[] {
 export const FACTORY_CONFIG_PAGES = [
   { label: 'Runner', href: '/factory/runners' },
   { label: 'Routines', href: '/factory/routines' },
-  { label: 'Repos', href: '/factory/repos' },
-  { label: 'Connections', href: '/factory/connections' }
+  { label: 'Repos', href: '/factory/repos' }
 ]

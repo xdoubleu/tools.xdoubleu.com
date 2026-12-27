@@ -41,7 +41,7 @@ describe('redirectRoutes', () => {
     ['/feeds/settings', '/feeds'],
     ['/feeds/stats', '/feeds'],
     ['/feeds/health', '/feeds'],
-    ['/monitoring/connections', '/factory/connections'],
+    ['/monitoring/connections', '/connections'],
     ['/feeds/expired', '/feeds'],
     ['/feeds/filtered', '/feeds'],
     ['/learningpaths', '/learningpaths/list'],

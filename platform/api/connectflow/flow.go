@@ -134,7 +134,7 @@ func (f *ConnectFlow) CallbackRoute() http.HandlerFunc {
 			f.Logger.ErrorContext(r.Context(), "oauth exchange failed",
 				slog.String("provider", name), slog.Any("error", err))
 			http.Redirect( //nolint:gosec // WebURL is config; name is a known provider
-				w, r, f.Config.WebURL+"/factory/connections?oauth_error="+name,
+				w, r, f.Config.WebURL+"/connections?oauth_error="+name,
 				http.StatusFound,
 			)
 			return
@@ -150,7 +150,7 @@ func (f *ConnectFlow) CallbackRoute() http.HandlerFunc {
 		}
 
 		http.Redirect( //nolint:gosec // WebURL is config; name is a known provider
-			w, r, f.Config.WebURL+"/factory/connections?oauth_connected="+name,
+			w, r, f.Config.WebURL+"/connections?oauth_connected="+name,
 			http.StatusFound,
 		)
 	}

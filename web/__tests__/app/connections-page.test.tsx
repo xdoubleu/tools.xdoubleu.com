@@ -1,15 +1,15 @@
 import { render, screen } from '@testing-library/react'
 
-vi.mock('../components/ConnectionsClient', () => ({
+vi.mock('@/components/connections/ConnectionsClient', () => ({
   __esModule: true,
   default: () => <div data-testid="connections" />
 }))
 
-import FactoryConnectionsPage from './connections/page'
+import ConnectionsPage from '@/app/connections/page'
 
-describe('FactoryConnectionsPage', () => {
+describe('ConnectionsPage', () => {
   it('renders the connections', () => {
-    render(<FactoryConnectionsPage />)
+    render(<ConnectionsPage />)
     expect(screen.getByTestId('connections')).toBeInTheDocument()
   })
 })
