@@ -55,7 +55,7 @@ func budget(
 					SetWriteDeadline(time.Now().Add(d + WriteSlack))
 				if err != nil {
 					logger.ErrorContext(r.Context(), "cannot extend write deadline",
-						slog.String("path", r.URL.Path), slog.Any("error", err))
+						slog.String("path", RedactPath(r.URL.Path)), slog.Any("error", err))
 				}
 			}
 
@@ -65,7 +65,7 @@ func budget(
 
 			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 				logger.WarnContext(ctx, "request exceeded its budget",
-					slog.String("path", r.URL.Path), slog.Duration("budget", d))
+					slog.String("path", RedactPath(r.URL.Path)), slog.Duration("budget", d))
 			}
 		})
 	}

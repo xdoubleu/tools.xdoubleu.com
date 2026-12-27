@@ -1,4 +1,8 @@
-import { Answer, type PollOption, type Vote } from '@/lib/gen/polls/v1/polls_pb'
+import type { Schemas } from './api.server'
+import { ANSWERS } from './votes'
+
+type Option = Schemas['Option']
+type VoteAnswer = Schemas['VoteAnswer']
 
 export const MAX_NAME = 50
 
@@ -8,20 +12,16 @@ export interface VoteFields {
   answers: Record<string, string | undefined>
 }
 
-type AnswerInput = { optionId: string; answer: Answer }
-
-const VALID = new Set([Answer.YES, Answer.MAYBE, Answer.NO].map(String))
-
 export const answerField = (optionId: string) => `answer-${optionId}`
 
-export function voteFields(vote: Vote | undefined): VoteFields {
+export function voteFields(vote: Schemas['Vote'] | undefined): VoteFields {
   return {
     name: vote?.name ?? '',
-    answers: Object.fromEntries((vote?.answers ?? []).map((a) => [a.optionId, String(a.answer)]))
+    answers: Object.fromEntries((vote?.answers ?? []).map((a) => [a.optionId, a.answer]))
   }
 }
 
-export function readFields(form: FormData, options: PollOption[]): VoteFields {
+export function readFields(form: FormData, options: Option[]): VoteFields {
   const text = (key: string) => {
     const value = form.get(key)
     return typeof value === 'string' ? value : ''
@@ -33,13 +33,13 @@ export function readFields(form: FormData, options: PollOption[]): VoteFields {
 }
 
 /** The answers to send, or null when the name or an answer is missing. */
-export function completeAnswers(fields: VoteFields, options: PollOption[]): AnswerInput[] | null {
+export function completeAnswers(fields: VoteFields, options: Option[]): VoteAnswer[] | null {
   if (!fields.name) return null
-  const answers: AnswerInput[] = []
+  const answers: VoteAnswer[] = []
   for (const { id } of options) {
-    const value = fields.answers[id] ?? ''
-    if (!VALID.has(value)) return null
-    answers.push({ optionId: id, answer: Number(value) as Answer })
+    const chosen = ANSWERS.find((a) => a.value === fields.answers[id])
+    if (!chosen) return null
+    answers.push({ optionId: id, answer: chosen.value })
   }
   return answers
 }

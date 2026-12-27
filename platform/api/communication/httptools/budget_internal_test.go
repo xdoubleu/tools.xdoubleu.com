@@ -25,10 +25,11 @@ func TestBudgetLogsOverrun(t *testing.T) {
 		}),
 	)
 
-	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/x", nil))
+	r := httptest.NewRequest(http.MethodGet, "/kobo/key", nil)
+	h.ServeHTTP(httptest.NewRecorder(), r)
 
 	assert.Contains(t, logs.String(), "request exceeded its budget")
-	assert.Contains(t, logs.String(), "path=/x")
+	assert.Contains(t, logs.String(), "path=/kobo/redacted")
 }
 
 func TestBudgetQuietWithinBudget(t *testing.T) {

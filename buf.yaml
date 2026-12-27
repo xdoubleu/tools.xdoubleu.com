@@ -3,7 +3,6 @@ version: v2
 modules:
   - path: platform/proto
     name: buf.build/xdoubleu/tools
-  - path: apps/polls/proto
   - path: apps/taste/proto
   - path: apps/todos/proto
   - path: apps/books/proto

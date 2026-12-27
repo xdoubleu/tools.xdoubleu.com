@@ -1,16 +1,16 @@
 import { showDateTime } from '@platform/lib/times'
-import { type PollOption } from '@/lib/gen/polls/v1/polls_pb'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { SectionHeading } from '@/components/ui/section-heading'
+import type { Schemas } from '../lib/api.server'
 import { ANSWERS } from '../lib/votes'
 import { answerField, MAX_NAME, type VoteFields } from '../lib/voteForm'
 
 type VoteFormFieldsProps = {
-  options: PollOption[]
+  options: Schemas['Option'][]
   fields: VoteFields
   /** This browser voted before, so saving replaces that vote. */
   voted: boolean
@@ -42,7 +42,7 @@ export function VoteFormFields({ options, fields, voted, timeZone }: VoteFormFie
               className="flex-row gap-6"
             >
               {ANSWERS.map((a) => (
-                <RadioGroupItem key={a.value} value={String(a.value)} label={a.label} required />
+                <RadioGroupItem key={a.value} value={a.value} label={a.label} required />
               ))}
             </RadioGroup>
           </fieldset>

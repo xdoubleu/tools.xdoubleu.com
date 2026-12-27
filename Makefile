@@ -6,6 +6,12 @@ lint/prometheus-rules:
 lint/infra:
 	./scripts/lint_infra.sh
 
+# Describe each app's API in its openapi.yaml, and make the web's types from that.
+# Needs a test database. api-test and web-lint fail when one is behind.
+openapi:
+	UPDATE_OPENAPI=1 go test -count=1 -p 1 -run '^TestDescription$$' ./apps/...
+	npm run generate:api -w platform/web
+
 lint/pocket-id:
 	tofu -chdir=pocket-id fmt -check -diff
 	tofu -chdir=pocket-id init -backend=false -input=false >/dev/null

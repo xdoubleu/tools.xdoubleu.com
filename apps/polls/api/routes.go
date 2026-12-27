@@ -1,15 +1,16 @@
 package polls
 
 import (
+	"net/http"
 	"time"
 
-	connectv2 "connectrpc.com/connect/v2"
 	"golang.org/x/time/rate"
 
-	"tools.xdoubleu.com/apps/polls/api/inbound/rpc"
-	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
+	pollshttp "tools.xdoubleu.com/apps/polls/api/inbound/http"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/middleware"
+	"tools.xdoubleu.com/platform/api/rest"
 )
 
 const (
@@ -19,19 +20,23 @@ const (
 	publicIdleDrop            = 3 * time.Minute
 )
 
-func (a *Polls) Routes(_ string, r *gate.Router) {
-	r.Users().Connect(func(s *connectv2.Server) {
-		pollsv1connect.RegisterPollsServiceHandler(
-			s, rpc.NewHandler(a.services.Polls),
-		)
-	})
+func (a *Polls) Routes(_ string, r *gate.Router) { a.api(r) }
 
-	// The public RPCs take no auth: the share token authorizes. One limiter,
-	// per client IP, covers all of them.
+// Describe returns the OpenAPI description of the routes.
+func (a *Polls) Describe() ([]byte, error) {
+	return a.api(gate.New(
+		http.NewServeMux(), a.Logger, a.SignIn(), access.Of(a.GetName()),
+	)).Describe()
+}
+
+// api adds the routes to r and returns their description.
+func (a *Polls) api(r *gate.Router) *rest.API {
+	handler := pollshttp.New(a.services.Polls, a.Logger)
+	api := rest.New("Polls")
+	handler.Owned(api.On(r.Users()))
+
+	// One limiter, per client IP, covers everything without sign-in.
 	limit := middleware.RateLimit(publicRPS, publicBurst, publicSweep, publicIdleDrop)
-	r.Public("the link holds a secret").With(limit).Connect(func(s *connectv2.Server) {
-		pollsv1connect.RegisterPublicPollsServiceHandler(
-			s, rpc.NewPublicHandler(a.services.Polls),
-		)
-	})
+	handler.Shared(api.On(r.Public("the link holds a secret").With(limit)))
+	return api
 }

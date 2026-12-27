@@ -1,6 +1,4 @@
-import { Code, ConnectError, createClient, type Client } from '@connectrpc/connect'
-import { createConnectTransport } from '@connectrpc/connect-web'
-import type { DescService } from '@bufbuild/protobuf'
+import createClient, { type Client } from 'openapi-fetch'
 import { redirect, type LoaderFunctionArgs } from 'react-router'
 import { cookieJar } from './session.server'
 
@@ -16,51 +14,41 @@ function apiUrl(): string {
   return url
 }
 
-/** A client that calls the API for the visitor. */
-export function apiClient<T extends DescService>(
-  service: T,
-  { request, context }: Visit
-): Client<T> {
+/** A client that calls an app's API for the visitor; Paths comes from its description. */
+export function apiClient<Paths extends object>({ request, context }: Visit): Client<Paths> {
   const jar = context.get(cookieJar)
-  const transport = createConnectTransport({
-    baseUrl: apiUrl(),
-    interceptors: [
-      (next) => async (req) => {
-        const address = request.headers.get(ADDRESS)
-        if (address) req.header.set(ADDRESS, address)
-        const cookies = jar.toString()
-        if (cookies) req.header.set('cookie', cookies)
-        try {
-          const res = await next(req)
-          jar.renew(res.header.getSetCookie())
-          return res
-        } catch (error) {
-          jar.renew(ConnectError.from(error).metadata.getSetCookie())
-          throw error
-        }
-      }
-    ]
+  const client = createClient<Paths>({ baseUrl: apiUrl() })
+  client.use({
+    onRequest({ request: call }) {
+      const address = request.headers.get(ADDRESS)
+      if (address) call.headers.set(ADDRESS, address)
+      const cookies = jar.toString()
+      if (cookies) call.headers.set('cookie', cookies)
+    },
+    onResponse({ response }) {
+      jar.renew(response.headers.getSetCookie())
+    }
   })
-  return createClient(service, transport)
+  return client
 }
 
+type Answer<T> = { data?: T; response: Response }
+
 /**
- * Shows the page that goes with the API's refusal: signing in, "no access" or "not
- * found". Other errors stay errors.
+ * What the API answered. If it refused, shows the page that goes with that: signing
+ * in, "no access" or "not found". Anything else is an error.
  */
-export function showRefusal({ request }: Visit): (error: unknown) => never {
-  return (error) => {
-    switch (ConnectError.from(error).code) {
-      case Code.Unauthenticated: {
-        const { pathname } = new URL(request.url)
-        throw redirect(`/auth/sign-in?next=${encodeURIComponent(pathname)}`)
-      }
-      case Code.PermissionDenied:
-        throw new Response(null, { status: 403 })
-      case Code.NotFound:
-        throw new Response(null, { status: 404 })
-      default:
-        throw error
+export function answered<T>({ request }: Visit, { data, response }: Answer<T>): T {
+  if (data !== undefined) return data
+  switch (response.status) {
+    case 401: {
+      const { pathname } = new URL(request.url)
+      throw redirect(`/auth/sign-in?next=${encodeURIComponent(pathname)}`)
     }
+    case 403:
+    case 404:
+      throw new Response(null, { status: response.status })
+    default:
+      throw new Error(`the API answered ${response.status}`)
   }
 }

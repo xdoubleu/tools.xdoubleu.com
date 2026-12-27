@@ -1,0 +1,6 @@
+# The web's types come from each app's API description: make openapi.
+apis:
+  polls:
+    root: apps/polls/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/polls/web/lib/api.d.ts

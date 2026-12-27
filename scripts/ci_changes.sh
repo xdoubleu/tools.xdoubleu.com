@@ -29,7 +29,7 @@ go_paths='^(apps/|cmd/|gen/|kit/|platform/|go\.(mod|sum)$|Dockerfile$|Makefile$|
 # Each app's web sits beside its Go code and belongs to the web checks.
 app_web='^(apps/[a-z]+|platform)/web/'
 api=0; any "$go_paths" "$md|$app_web" || api=1
-web_paths="^web/|$app_web|^config/(pages\.json|deploy\.pages\.yml)$|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
+web_paths="^web/|$app_web|^redocly\.yaml$|^apps/[a-z]+/api/openapi\.yaml$|^config/(pages\.json|deploy\.pages\.yml)$|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
 # This list of components is generated from web/, and web-lint compares it.
 web=0; any "$web_paths" "$md" || any '^web/components/ui/README\.md$' '' || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1

@@ -1,5 +1,4 @@
 import { showDateTime } from '@platform/lib/times'
-import { Answer, type OptionTally, type PollOption, type Vote } from '@/lib/gen/polls/v1/polls_pb'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -9,17 +8,19 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/table'
-import { countAnswers } from '../lib/votes'
+import type { Schemas } from '../lib/api.server'
+import { ANSWERS, countAnswers } from '../lib/votes'
 
-const SYMBOL: Record<Answer, string> = {
-  [Answer.UNSPECIFIED]: '–',
-  [Answer.YES]: 'Yes',
-  [Answer.MAYBE]: 'Maybe',
-  [Answer.NO]: 'No'
+type Option = Schemas['Option']
+type Vote = Schemas['Vote']
+
+function answerOf(vote: Vote, optionId: string): string {
+  const answer = vote.answers.find((a) => a.optionId === optionId)?.answer
+  return ANSWERS.find((a) => a.value === answer)?.label ?? '–'
 }
 
 type ResultsGridProps = {
-  options: PollOption[]
+  options: Option[]
   votes: Vote[]
   /** Ids of the winning options of a closed poll. */
   winners?: string[]
@@ -53,9 +54,7 @@ export default function ResultsGrid({ options, votes, winners = [], timeZone }: 
                 )}
               </TableCell>
               {votes.map((v) => (
-                <TableCell key={v.id}>
-                  {SYMBOL[v.answers.find((a) => a.optionId === o.id)?.answer ?? Answer.UNSPECIFIED]}
-                </TableCell>
+                <TableCell key={v.id}>{answerOf(v, o.id)}</TableCell>
               ))}
               <TableCell>{`${counts.yes} yes · ${counts.maybe} maybe · ${counts.no} no`}</TableCell>
             </TableRow>
@@ -67,8 +66,8 @@ export default function ResultsGrid({ options, votes, winners = [], timeZone }: 
 }
 
 type TallyTableProps = {
-  options: PollOption[]
-  tallies: OptionTally[]
+  options: Option[]
+  tallies: Schemas['Tally'][]
   /** Ids of the winning options of a closed poll. */
   winners?: string[]
   timeZone: string
