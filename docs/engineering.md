@@ -5,6 +5,7 @@ How the platform is built, and the technical decisions behind it.
 ## Intent
 
 - Reuse open source before rebuilding, and help those projects add what is missing.
+- Prefer what is widely used and well maintained; something younger only for what that lacks, and only where it can be replaced.
 - Every new feature or component starts with researching the internet for what already exists.
 - An app built because the alternatives carry too much is weighed against them again when it gains a feature, and moves to one once they converge.
 
@@ -79,7 +80,7 @@ apps/<app>/api/
 
 - The API is plain HTTP: an address per thing, GET to read, POST, PUT and DELETE to change, and the matching status codes. The frontend can then rely on what browsers do by default.
 - The Go routes are the contract. An OpenAPI description is generated from them, and the web's types from that; neither is written by hand.
-- A route is for its app's admins until it is opened to users or made public, next to its method and address ([access](platform/engineering.md#constraints)).
+- An address is for its app's admins until the app's access list opens it ([access](platform/engineering.md#constraints)).
 
 ## Data
 
