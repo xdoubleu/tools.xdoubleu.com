@@ -29,6 +29,7 @@ jobs:
       kobo_gateway: ${{ steps.filter.outputs.kobo_gateway }}
       factory_runner: ${{ steps.filter.outputs.factory_runner }}
       infra: ${{ steps.filter.outputs.infra }}
+      pocket_id: ${{ steps.filter.outputs.pocket_id }}
       services: ${{ steps.filter.outputs.services }}
       config_api: ${{ steps.filter.outputs.config_api }}
       flake: ${{ steps.filter.outputs.flake }}
@@ -235,6 +236,26 @@ jobs:
         env:
           CI_ONLY: infra-lint
 
+  pocket-id-lint:
+    needs: changes
+    if: |
+      github.event_name != 'push' &&
+      (github.event_name == 'workflow_dispatch' ||
+      needs.changes.outputs.pocket_id == 'true')
+    name: Pocket ID Lint Workflow
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+      - run: scripts/ci.sh
+        env:
+          CI_ONLY: pocket-id-lint
+
   # The flake is the toolchain CI and the job image will share. The image builds it
   # for arm64; this builds the x86_64-linux shell, so a broken lock fails here first.
   flake:
@@ -311,6 +332,7 @@ jobs:
         kobo-gateway,
         factory-runner,
         infra-lint,
+        pocket-id-lint,
         services-test,
         repo-checks,
         flake,
@@ -660,6 +682,47 @@ jobs:
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           VERSION: ${{ steps.version.outputs.api }}
         run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
+
+  # Applies pocket-id/, only when it or the apps' group list changes. It signs in
+  # to Pocket ID with this job's GitHub token, which Pocket ID accepts only from
+  # the production environment, so only from main.
+  pocket-id-apply:
+    needs: changes
+    if: |
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.pocket_id == 'true'
+    concurrency:
+      group: pocket-id-apply
+      cancel-in-progress: false
+    name: Apply Pocket ID via OpenTofu
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: pocket-id
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
+      POCKETID_CLIENT_ID: opentofu
+      TF_VAR_cloudflare_callback_url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+      - name: tofu init
+        env:
+          TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
+        run: |
+          echo "endpoints = { s3 = \"$TF_STATE_R2_ENDPOINT\" }" > backend.hcl
+          tofu init -input=false -backend-config=backend.hcl
+      - run: tofu apply -auto-approve -input=false
 
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and

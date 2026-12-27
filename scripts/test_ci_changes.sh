@@ -46,11 +46,21 @@ mkdir config && echo '[]' >config/pages.json
 flag web=true; flag deployable=true; flag api=false
 rm -r config
 
+# Pocket ID follows the apps' group list, and never infra-apply, which can
+# rebuild the server.
+mkdir -p platform/api/access && echo '{}' >platform/api/access/apps.json
+flag pocket_id=true; flag infra=false; flag api=true
+rm -r platform
+mkdir pocket-id && echo x >pocket-id/main.tf
+flag pocket_id=true; flag infra=false; flag deployable=false
+rm -r pocket-id
+
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
 flag kobo_gateway=true; flag factory_runner=true; flag deployable=true
+flag pocket_id=false
 
 out=$(CI_DRY=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
 grep -q 'repo-checks: lint/docs' <<<"$out" || fail "plan lacks repo-checks"

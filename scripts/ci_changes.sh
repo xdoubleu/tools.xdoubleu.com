@@ -34,6 +34,7 @@ web=0; any "$web_paths" "$md" || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
+pocket_id=0; any '^(pocket-id/|platform/api/access/apps\.json$)' "$md" || pocket_id=1
 services=0; any '^(services/|config/deploy\.(pocket-id|open-webui)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 config_api=0; any '^config/deploy\.(api|pages)\.yml$' '' || config_api=1
 proto=0; any '^((apps/[a-z]+|platform)/proto/|buf\.yaml$|buf\.gen\.yaml$|web/buf\.gen\.yaml$|Makefile$|web/package\.json$)' '' || proto=1
@@ -58,6 +59,8 @@ echo "web=$(yn on "$web" "$proto")"
 echo "kobo_gateway=$(yn kobo_t)"
 echo "factory_runner=$(yn runner_t)"
 echo "infra=$(yn on "$infra")"
+# Never on a workflow edit: it applies to the live Pocket ID.
+echo "pocket_id=$(yn direct "$pocket_id")"
 echo "services=$(yn direct "$services")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).

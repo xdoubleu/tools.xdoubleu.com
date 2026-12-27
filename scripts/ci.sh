@@ -24,7 +24,7 @@ logdir=$(mktemp -d)
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
-	for k in proto api web kobo_gateway factory_runner infra flake deployable; do f[$k]=true; done
+	for k in proto api web kobo_gateway factory_runner infra pocket_id flake deployable; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
@@ -118,8 +118,9 @@ fi
 # the duplicate-version check.
 check migration-versions always - . env BASE_REF=HEAD ./scripts/check_migration_versions.sh
 
-# infra-lint, flake
+# infra-lint, pocket-id-lint, flake
 check infra-lint infra tofu . make lint/infra
+check pocket-id-lint pocket_id tofu . make lint/pocket-id
 check flake flake nix . make flake/build
 # A workflow edit sets the flake flag too.
 check lint/workflows flake actionlint . make lint/workflows
