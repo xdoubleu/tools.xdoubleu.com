@@ -295,7 +295,7 @@ func TestAJobAccountSeesAndActsOnItsOwnTaskOnly(t *testing.T) {
 	jobUser := &domain.User{
 		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
+		PrincipalID: "", HasMFA: false, DisplayName: "", Program: false,
 	}
 	session := mcpSessionOn(t, env.app, jobUser)
 
@@ -402,7 +402,7 @@ func TestAJobAccountStaysConfinedAfterItsJobEnds(t *testing.T) {
 	session := mcpSessionOn(t, env.app, &domain.User{
 		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
+		PrincipalID: "", HasMFA: false, DisplayName: "", Program: false,
 	})
 	_, err = callTool(t, session, "factory_get_task", map[string]any{"id": other.Id})
 	require.Error(t, err)
@@ -436,7 +436,7 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 	session := mcpSessionOn(t, env.app, &domain.User{
 		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
+		PrincipalID: "", HasMFA: false, DisplayName: "", Program: false,
 	})
 
 	// It reads and comments across the board and files a routine-found task in Ready...
@@ -511,7 +511,7 @@ func TestARoutineJobManagesOtherRoutinesAndIsNamedInTheNotice(t *testing.T) {
 	session := mcpSessionOn(t, env.app, &domain.User{
 		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
+		PrincipalID: "", HasMFA: false, DisplayName: "", Program: false,
 	})
 
 	listed, err := callTool(t, session, "factory_list_routines", nil)
@@ -579,7 +579,7 @@ func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
 	session := mcpSessionOn(t, env.app, &domain.User{
 		ID: acc.userID, Email: "job@agent.invalid", Role: domain.RoleAgent,
 		AppAccess: []string{"factory"}, WriteAccess: []string{"factory"},
-		PrincipalID: "", HasMFA: false, DisplayName: "",
+		PrincipalID: "", HasMFA: false, DisplayName: "", Program: false,
 	})
 	slice := func(title, status string, deps ...string) (map[string]any, error) {
 		return callTool(t, session, "factory_create_task", map[string]any{
