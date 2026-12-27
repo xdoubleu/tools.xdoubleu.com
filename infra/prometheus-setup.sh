@@ -26,11 +26,13 @@ grep -qxF "DOCKER_GID=$DOCKER_GID" .env 2>/dev/null || echo "DOCKER_GID=$DOCKER_
 timeout 300 docker compose pull --quiet || echo 'docker compose pull failed; keeping the local images' >&2
 docker compose up -d --remove-orphans
 
-# `up -d` doesn't recreate on a prometheus.yml content change, so always
-# SIGHUP to reload the config. Non-fatal: a container that isn't running has
+# `up -d` doesn't recreate when a config file's content changes, so always
+# SIGHUP to reload them. Non-fatal: a container that isn't running has
 # nothing to reload, and failing here would make infra-apply rebuild the VPS
 # from its snapshot.
-docker compose kill -s HUP prometheus || echo 'prometheus not running; skipped config reload' >&2
+for service in prometheus alertmanager blackbox-exporter; do
+	docker compose kill -s HUP "$service" || echo "$service not running; skipped config reload" >&2
+done
 
 flock -u 9
 

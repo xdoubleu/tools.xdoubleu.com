@@ -29,6 +29,20 @@ fi
 
 "$repo_root/scripts/lint_prometheus_rules.sh"
 
+# Keep in step with infra/prometheus-compose.yml's image tag.
+alert_image="prom/alertmanager:v0.35.1"
+run_amtool() {
+	if command -v amtool >/dev/null 2>&1; then
+		command amtool "$@" --config.file="$infra_dir/alertmanager.yml"
+	else
+		docker run --rm --entrypoint amtool -v "$infra_dir/alertmanager.yml:/a.yml:ro" \
+			"$alert_image" "$@" --config.file=/a.yml
+	fi
+}
+echo "==> urgent alerts go to Slack and the factory, the rest only to the factory"
+run_amtool config routes test --verify.receivers=slack,factory severity=critical
+run_amtool config routes test --verify.receivers=factory severity=warning
+
 echo "==> tofu fmt -check (infra/)"
 tofu -chdir="$infra_dir" fmt -check -diff
 

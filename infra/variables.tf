@@ -54,5 +54,11 @@ variable "factory_alert_webhook_secret" {
   sensitive   = true
 }
 
+variable "slack_webhook_url" {
+  description = "Slack incoming webhook that Alertmanager posts urgent alerts to, without our own server in between. The FACTORY_SLACK_WEBHOOK_URL repo Secret; supplied in the infra-apply CI job as TF_VAR_slack_webhook_url."
+  type        = string
+  sensitive   = true
+}
+
 # No app secrets: Tofu provisions the host; main.yml's deploy-kamal job
 # deploys the app with repo Secrets.

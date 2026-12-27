@@ -138,6 +138,24 @@ tests:
           handshake, connection or non-2xx status).
 - interval: 1m
   input_series:
+  - series: alertmanager_notifications_failed_total{job="alertmanager", integration="webhook", reason="serverError"}
+    values: '0+1x60'
+  - series: alertmanager_notifications_failed_total{job="alertmanager", integration="slack", reason="serverError"}
+    values: '3x60'
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: AlertsNotDelivered
+    exp_alerts:
+    - exp_labels:
+        integration: webhook
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Alerts do not arrive through webhook
+        description: Alertmanager has failed to deliver through webhook for over 10 minutes. Its log says why; a 401
+          or 503 from the factory is a missing or wrong FACTORY_ALERT_WEBHOOK_SECRET.
+- interval: 1m
+  input_series:
   - series: process_start_time_seconds{job="api", instance="a"}
     values: 1 2 3 4 4x60
   alert_rule_test:

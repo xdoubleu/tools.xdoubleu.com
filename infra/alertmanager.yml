@@ -1,17 +1,33 @@
-# Every alert goes to the factory, which queues the routine named by its
-# `routine` label and posts to Slack only for severity=critical.
-# Resolved notifications are sent too; the factory queues nothing for them.
+# Urgent alerts (severity=critical) go straight to Slack, so they arrive when our
+# own server is down. Every alert goes to the factory, which queues the routine its
+# `routine` label names; that files a card in the agents' Backlog.
+# scripts/lint_infra.sh tests who gets what.
 route:
   receiver: factory
   group_by: [alertname]
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 12h
+  routes:
+    - receiver: slack
+      matchers: [severity="critical"]
+      continue: true
+    - receiver: factory
 
 receivers:
+  - name: slack
+    slack_configs:
+      # FACTORY_SLACK_WEBHOOK_URL, written by infra/main.tf.
+      - api_url_file: /etc/alertmanager/slack_webhook
+        send_resolved: true
+        title: '{{ if eq .Status "resolved" }}Solved{{ else }}Urgent{{ end }}: {{ .CommonLabels.alertname }}'
+        # Its own page isn't reachable from outside.
+        title_link: ''
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ with .Labels.instance }} ({{ . }}){{ end }}{{ "\n" }}{{ end }}'
   - name: factory
     webhook_configs:
       - url: https://tools.xdoubleu.com/api/factory/routine-trigger
+        # The factory queues nothing for a resolved one.
         send_resolved: true
         http_config:
           authorization:

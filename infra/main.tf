@@ -269,6 +269,7 @@ resource "null_resource" "prometheus" {
     ingest_secret_hash = sha256(var.observability_ingest_secret)
     # Restarts Alertmanager when the factory webhook token rotates.
     alert_secret_hash = sha256(var.factory_alert_webhook_secret)
+    slack_hash        = sha256(var.slack_webhook_url)
     # Setup commands live in a file so edits change a trigger; an inline
     # remote-exec edit changes no trigger and never runs.
     setup_hash = filesha256("${path.module}/prometheus-setup.sh")
@@ -314,6 +315,12 @@ resource "null_resource" "prometheus" {
   provisioner "file" {
     content     = var.factory_alert_webhook_secret
     destination = "/home/deploy/prometheus/alertmanager_secret"
+  }
+
+  # Where Alertmanager posts urgent alerts; mounted read-only.
+  provisioner "file" {
+    content     = var.slack_webhook_url
+    destination = "/home/deploy/prometheus/alertmanager_slack"
   }
 
   provisioner "file" {

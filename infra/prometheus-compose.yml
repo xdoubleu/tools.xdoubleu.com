@@ -34,7 +34,7 @@ services:
       - kamal
 
   alertmanager:
-    # Delivers firing rules (alerts.yml) to the factory's routine trigger
+    # Delivers firing rules (alerts.yml) to Slack and the factory
     # (alertmanager.yml). No host port; Prometheus reaches alertmanager:9093.
     image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
     restart: unless-stopped
@@ -51,6 +51,8 @@ services:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       # Bearer token for the factory webhook (written by infra/main.tf).
       - ./alertmanager_secret:/etc/alertmanager/webhook_secret:ro
+      # Slack's address for urgent alerts, a secret too.
+      - ./alertmanager_slack:/etc/alertmanager/slack_webhook:ro
       - alertmanager_data:/alertmanager
     networks:
       - kamal
