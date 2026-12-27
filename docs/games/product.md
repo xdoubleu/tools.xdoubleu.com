@@ -13,6 +13,7 @@ The owner's games: what is owned, played and wanted, kept as their own data.
 
 ## Direction
 
+- The Steam account is connected with Steam's own sign-in on the platform's Connections page, instead of pasting an ID.
 - Wikidata as the base.
 
 ## Tried and rejected

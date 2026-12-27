@@ -9,7 +9,7 @@ A board where the owner and agents plan work, and a runner that does approved wo
 - Routines keep the repos healthy (red PRs, alerts, security, UX friction) without the owner polling for problems.
 - It works for any of the owner's repos, not just this one.
 - It can do any kind of work unattended; interactive coding sessions happen elsewhere.
-- It owns the GitHub and Sentry connections its routines read.
+- Its routines read GitHub and Sentry through the platform's connections.
 
 ## Constraints
 
