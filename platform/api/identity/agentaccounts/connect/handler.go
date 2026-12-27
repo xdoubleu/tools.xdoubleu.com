@@ -5,8 +5,6 @@ package connect
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"net/http"
 	"time"
 
 	rpc "connectrpc.com/connect/v2"
@@ -15,20 +13,15 @@ import (
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
-	iapp "tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/connecttools"
 	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 )
 
-// Register mounts the AgentAccountService behind gate.
-func Register(
-	mux *http.ServeMux,
-	logger *slog.Logger,
-	gate iapp.Gate,
-	svc *agentaccounts.Service,
-) {
-	iapp.MountConnect(mux, logger, gate, func(s *rpc.Server) {
+// Register adds the AgentAccountService.
+func Register(r *gate.Router, svc *agentaccounts.Service) {
+	r.Connect(func(s *rpc.Server) {
 		factoryv1connect.RegisterAgentAccountServiceHandler(s, &handler{svc: svc})
 	})
 }

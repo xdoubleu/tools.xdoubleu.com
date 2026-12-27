@@ -58,7 +58,7 @@ func TestGetProviderOptions_Github(t *testing.T) {
 	req := &observabilityv1.GetProviderOptionsRequest{
 		Provider: string(domain.OAuthProviderGithub),
 	}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -80,7 +80,7 @@ func TestGetProviderOptions_SentryOrgsThenProjects(t *testing.T) {
 		Provider:  string(domain.OAuthProviderSentry),
 		SentryOrg: "org-a",
 	}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -102,7 +102,7 @@ func TestGetProviderOptions_SentryOrgs(t *testing.T) {
 	req := &observabilityv1.GetProviderOptionsRequest{
 		Provider: string(domain.OAuthProviderSentry),
 	}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -119,7 +119,7 @@ func TestGetProviderOptions_SentryOrgsError(t *testing.T) {
 	req := &observabilityv1.GetProviderOptionsRequest{
 		Provider: string(domain.OAuthProviderSentry),
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	require.Error(t, err)
@@ -137,7 +137,7 @@ func TestGetProviderOptions_SentryProjectsError(t *testing.T) {
 		Provider:  string(domain.OAuthProviderSentry),
 		SentryOrg: "org-a",
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	require.Error(t, err)
@@ -156,7 +156,7 @@ func TestGetProviderOptions_NotConnected(t *testing.T) {
 	req := &observabilityv1.GetProviderOptionsRequest{
 		Provider: string(domain.OAuthProviderGithub),
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	require.Error(t, err)
@@ -170,7 +170,7 @@ func TestGetProviderOptions_UnknownProvider(t *testing.T) {
 	req := &observabilityv1.GetProviderOptionsRequest{
 		Provider: "not-a-provider",
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	require.Error(t, err)
@@ -183,7 +183,7 @@ func TestGetProviderOptions_NonAdmin(t *testing.T) {
 	req := &observabilityv1.GetProviderOptionsRequest{
 		Provider: string(domain.OAuthProviderGithub),
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	requirePermissionDenied(t, err)
@@ -212,7 +212,7 @@ func TestSetProviderConfig_Github(t *testing.T) {
 			},
 		},
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -222,7 +222,7 @@ func TestSetProviderConfig_Github(t *testing.T) {
 	assert.JSONEq(t, `{"repo":"o/r"}`, string(conn.Config))
 
 	listReq := &observabilityv1.ListOAuthConnectionsRequest{}
-	listResp, err := observabilityClient(
+	listResp, err := connectionsClient(
 		t,
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), listReq)
 	require.NoError(t, err)
@@ -259,7 +259,7 @@ func TestSetProviderConfig_Sentry(t *testing.T) {
 			},
 		},
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -278,7 +278,7 @@ func TestSetProviderConfig_MissingFields(t *testing.T) {
 		Provider: string(domain.OAuthProviderGithub),
 		Config:   &observabilityv1.ProviderConfig{},
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	require.Error(t, err)
@@ -293,7 +293,7 @@ func TestSetProviderConfig_UnknownProvider(t *testing.T) {
 		Provider: "not-a-provider",
 		Config:   &observabilityv1.ProviderConfig{},
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	require.Error(t, err)
@@ -313,7 +313,7 @@ func TestSetProviderConfig_NotConnected(t *testing.T) {
 			},
 		},
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	require.Error(t, err)
@@ -331,7 +331,7 @@ func TestSetProviderConfig_NonAdmin(t *testing.T) {
 			},
 		},
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	requirePermissionDenied(t, err)

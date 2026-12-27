@@ -31,6 +31,15 @@ service ObservabilityService {
   rpc GetLogs(GetLogsRequest) returns (GetLogsResponse);
   rpc GetHealthOverview(GetHealthOverviewRequest)
       returns (GetHealthOverviewResponse);
+  rpc GetNotificationSettings(GetNotificationSettingsRequest)
+      returns (GetNotificationSettingsResponse);
+  rpc UpdateNotificationSettings(UpdateNotificationSettingsRequest)
+      returns (UpdateNotificationSettingsResponse);
+}
+
+// ConnectionsService manages the platform's connections to other services. It is
+// a service of its own because it has its own group.
+service ConnectionsService {
   rpc ListOAuthConnections(ListOAuthConnectionsRequest)
       returns (ListOAuthConnectionsResponse);
   rpc DisconnectOAuthConnection(DisconnectOAuthConnectionRequest)
@@ -39,10 +48,6 @@ service ObservabilityService {
       returns (GetProviderOptionsResponse);
   rpc SetProviderConfig(SetProviderConfigRequest)
       returns (SetProviderConfigResponse);
-  rpc GetNotificationSettings(GetNotificationSettingsRequest)
-      returns (GetNotificationSettingsResponse);
-  rpc UpdateNotificationSettings(UpdateNotificationSettingsRequest)
-      returns (UpdateNotificationSettingsResponse);
 }
 
 message JobStat {

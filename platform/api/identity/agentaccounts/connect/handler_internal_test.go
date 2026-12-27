@@ -17,9 +17,11 @@ import (
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/identity/adapters"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 	"tools.xdoubleu.com/platform/api/mcptools"
@@ -63,6 +65,15 @@ func agentClient(
 	return agentClientNotifying(t, channel, stepUp, nil)
 }
 
+// adminThrough signs every request in as an admin on this channel.
+type adminThrough string
+
+func (channel adminThrough) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		next(w, r.WithContext(userCtx(domain.RoleAdmin, string(channel))))
+	}
+}
+
 // agentClientNotifying is agentClient with a Notify hook.
 func agentClientNotifying(
 	t *testing.T,
@@ -78,12 +89,10 @@ func agentClientNotifying(
 		notifier = adapters.SlackNotifier{Send: notify}
 	}
 	mux := http.NewServeMux()
-	Register(mux, logging.NewNopLogger(),
-		func(next http.HandlerFunc) http.HandlerFunc {
-			return func(w http.ResponseWriter, r *http.Request) {
-				next(w, r.WithContext(userCtx(domain.RoleAdmin, channel)))
-			}
-		},
+	Register(
+		gate.New(
+			mux, logging.NewNopLogger(), adminThrough(channel), access.Of("tools"),
+		),
 		agentaccounts.NewService(
 			agentaccounts.NewStore(pool, nil, mcptools.ObservabilityGrant),
 			adapters.StepUp{Auth: stepUp},

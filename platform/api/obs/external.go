@@ -30,9 +30,6 @@ func (h *obsConnectHandler) GetFailingPullRequests(
 	ctx context.Context,
 	req *observabilityv1.GetFailingPullRequestsRequest,
 ) (*observabilityv1.GetFailingPullRequestsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	resp, err := h.failingPullRequests(ctx, req.GetRepo())
 	if err != nil {
 		h.deps.Logger.WarnContext(ctx, "failing pull requests unavailable",
@@ -153,9 +150,6 @@ func (h *obsConnectHandler) GetWorkflowRuns(
 	ctx context.Context,
 	_ *observabilityv1.GetWorkflowRunsRequest,
 ) (*observabilityv1.GetWorkflowRunsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	return h.workflowRuns(ctx), nil
 }
 
@@ -229,9 +223,6 @@ func (h *obsConnectHandler) GetSecurityAlerts(
 	ctx context.Context,
 	_ *observabilityv1.GetSecurityAlertsRequest,
 ) (*observabilityv1.GetSecurityAlertsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	return h.securityAlerts(ctx), nil
 }
 
@@ -301,9 +292,6 @@ func (h *obsConnectHandler) DismissSecurityAlert(
 	ctx context.Context,
 	req *observabilityv1.DismissSecurityAlertRequest,
 ) (*observabilityv1.DismissSecurityAlertResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	resp, err := h.dismissSecurityAlert(
 		ctx,
 		securityAlertTypeFromProto(req.GetAlertType()),
@@ -361,9 +349,6 @@ func (h *obsConnectHandler) GetSentryIssues(
 	ctx context.Context,
 	req *observabilityv1.GetSentryIssuesRequest,
 ) (*observabilityv1.GetSentryIssuesResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	return h.sentryIssues(ctx, req.GetRepo()), nil
 }
 
@@ -417,9 +402,6 @@ func (h *obsConnectHandler) GetSentryIssueEvent(
 	ctx context.Context,
 	req *observabilityv1.GetSentryIssueEventRequest,
 ) (*observabilityv1.GetSentryIssueEventResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	return h.sentryIssueEvent(ctx, req.GetIssueId())
 }
 
@@ -456,9 +438,6 @@ func (h *obsConnectHandler) ResolveSentryIssue(
 	ctx context.Context,
 	req *observabilityv1.ResolveSentryIssueRequest,
 ) (*observabilityv1.ResolveSentryIssueResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	resp, err := h.resolveSentryIssue(ctx, req.GetIssueId())
 	if err != nil {
 		return nil, err
@@ -492,9 +471,6 @@ func (h *obsConnectHandler) GetSlowTransactions(
 	ctx context.Context,
 	_ *observabilityv1.GetSlowTransactionsRequest,
 ) (*observabilityv1.GetSlowTransactionsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	resp, err := h.slowTransactions(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -588,10 +564,6 @@ func (h *obsConnectHandler) GetLogs(
 	ctx context.Context,
 	req *observabilityv1.GetLogsRequest,
 ) (*observabilityv1.GetLogsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	resp, err := h.logs(ctx, req)
 	if err != nil {
 		return nil, err
@@ -661,10 +633,6 @@ func (h *obsConnectHandler) GetHealthOverview(
 	ctx context.Context,
 	_ *observabilityv1.GetHealthOverviewRequest,
 ) (*observabilityv1.GetHealthOverviewResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	return &observabilityv1.GetHealthOverviewResponse{
 		Sentry: h.sentryIssues(ctx, ""),
 	}, nil

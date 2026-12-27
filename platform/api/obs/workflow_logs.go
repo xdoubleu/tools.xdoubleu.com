@@ -31,9 +31,6 @@ func (h *obsConnectHandler) GetWorkflowRunLogs(
 	ctx context.Context,
 	req *observabilityv1.GetWorkflowRunLogsRequest,
 ) (*observabilityv1.GetWorkflowRunLogsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	return h.workflowRunLogs(ctx, req.GetRunId(), int64(req.GetPrNumber()), req.GetJob())
 }
 

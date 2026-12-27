@@ -3,14 +3,13 @@ package obs
 import (
 	"context"
 	"log/slog"
-	"net/http"
 
 	"connectrpc.com/connect/v2"
 
 	"tools.xdoubleu.com/gen/observability/v1/observabilityv1connect"
-	iapp "tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/github"
 	"tools.xdoubleu.com/platform/api/oauthconn"
 	"tools.xdoubleu.com/platform/api/reposignals"
@@ -22,7 +21,10 @@ type obsConnectHandler struct {
 	deps *Deps
 }
 
-var _ observabilityv1connect.ObservabilityServiceHandler = (*obsConnectHandler)(nil)
+var (
+	_ observabilityv1connect.ObservabilityServiceHandler = (*obsConnectHandler)(nil)
+	_ observabilityv1connect.ConnectionsServiceHandler   = (*obsConnectHandler)(nil)
+)
 
 // StorageScanRunner is the slice of the books app TriggerStorageScan needs.
 type StorageScanRunner interface {
@@ -66,22 +68,20 @@ type Deps struct {
 	AppNames []string
 }
 
-// Register mounts the ObservabilityService handler on a Connect server with
-// the app's access gate, matching the pre-extraction wiring.
-func Register(
-	mux *http.ServeMux,
-	logger *slog.Logger,
-	gate iapp.Gate,
-	d *Deps,
-) {
-	iapp.MountConnect(
-		mux,
-		logger,
-		gate,
-		func(s *connect.Server) {
-			observabilityv1connect.RegisterObservabilityServiceHandler(
-				s, &obsConnectHandler{deps: d},
-			)
-		},
-	)
+// Register adds the ObservabilityService.
+func Register(r *gate.Router, d *Deps) {
+	r.Connect(func(s *connect.Server) {
+		observabilityv1connect.RegisterObservabilityServiceHandler(
+			s, &obsConnectHandler{deps: d},
+		)
+	})
+}
+
+// RegisterConnections adds the ConnectionsService.
+func RegisterConnections(r *gate.Router, d *Deps) {
+	r.Connect(func(s *connect.Server) {
+		observabilityv1connect.RegisterConnectionsServiceHandler(
+			s, &obsConnectHandler{deps: d},
+		)
+	})
 }

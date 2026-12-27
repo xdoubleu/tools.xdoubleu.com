@@ -608,7 +608,7 @@ func NewApplication(
 		oauthConnRepo:            oauthConnRepo,
 		oauthState:               oauthState,
 		oauthConnect: connectflow.NewConnectFlow(
-			config, authSvc, oauthState, oauthConnRepo, logger,
+			config, oauthState, oauthConnRepo, logger,
 		),
 		githubClient:                  githubClient,
 		sentryClient:                  sentryClient,

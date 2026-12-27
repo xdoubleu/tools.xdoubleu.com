@@ -25,6 +25,7 @@ const accessSnapshotPath = "testdata/access.golden"
 func TestAccessSnapshot(t *testing.T) {
 	mux := http.NewServeMux()
 	routes := slices.Concat(
+		testApp.ownRoutes(mux),
 		testApp.platform.Routes(mux, testApp.logger, testApp.auth),
 		testApp.apps.Routes(mux, testApp.logger, testApp.auth),
 	)

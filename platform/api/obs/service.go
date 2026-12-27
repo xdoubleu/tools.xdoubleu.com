@@ -28,10 +28,6 @@ func (h *obsConnectHandler) GetJobStats(
 	ctx context.Context,
 	req *observabilityv1.GetJobStatsRequest,
 ) (*observabilityv1.GetJobStatsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	resp, err := h.jobStats(ctx, req.WindowDays)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -89,10 +85,6 @@ func (h *obsConnectHandler) GetUsageStats(
 	ctx context.Context,
 	req *observabilityv1.GetUsageStatsRequest,
 ) (*observabilityv1.GetUsageStatsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	resp, err := h.usageStats(ctx, req.WindowDays)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -149,10 +141,6 @@ func (h *obsConnectHandler) GetStorageStats(
 	ctx context.Context,
 	_ *observabilityv1.GetStorageStatsRequest,
 ) (*observabilityv1.GetStorageStatsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	resp, err := h.storageStats(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -187,13 +175,9 @@ func (h *obsConnectHandler) storageStats(
 }
 
 func (h *obsConnectHandler) TriggerStorageScan(
-	ctx context.Context,
+	_ context.Context,
 	_ *observabilityv1.TriggerStorageScanRequest,
 ) (*observabilityv1.TriggerStorageScanResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	// The bucket walk outlasts any request budget; GetStorageStats shows the
 	// snapshot once it lands.
 	h.deps.StorageScan.StartStorageScan()
@@ -234,10 +218,6 @@ func (h *obsConnectHandler) GetDatabaseStats(
 	ctx context.Context,
 	_ *observabilityv1.GetDatabaseStatsRequest,
 ) (*observabilityv1.GetDatabaseStatsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	resp, err := h.databaseStats(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)

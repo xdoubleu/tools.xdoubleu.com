@@ -10,8 +10,8 @@ import (
 )
 
 // Notification settings control which sources jobs.WeeklyDigestJob may email
-// the admin about. They're global, so only admins may change them; anyone can
-// read the toggles, but only admins see the admin's address.
+// the admin about. They're global and name the admin's address; the gate leaves
+// them to admins.
 
 func (h *obsConnectHandler) GetNotificationSettings(
 	ctx context.Context,
@@ -21,13 +21,12 @@ func (h *obsConnectHandler) GetNotificationSettings(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
-	if RequireAdmin(ctx) != nil {
-		resp.AdminEmail = ""
-	}
+	resp.AdminEmail = h.deps.Config.NotifyEmailTo
 	return resp, nil
 }
 
-// notificationSettings is shared by the Connect handler and MCP tool.
+// notificationSettings is shared by the Connect handler and MCP tool, which
+// agents may use too: it leaves out the admin's address.
 func (h *obsConnectHandler) notificationSettings(
 	ctx context.Context,
 ) (*observabilityv1.GetNotificationSettingsResponse, error) {
@@ -46,7 +45,7 @@ func (h *obsConnectHandler) notificationSettings(
 
 	return &observabilityv1.GetNotificationSettingsResponse{
 		Settings:   protoSettings,
-		AdminEmail: h.deps.Config.NotifyEmailTo,
+		AdminEmail: "",
 	}, nil
 }
 
@@ -54,9 +53,6 @@ func (h *obsConnectHandler) UpdateNotificationSettings(
 	ctx context.Context,
 	req *observabilityv1.UpdateNotificationSettingsRequest,
 ) (*observabilityv1.UpdateNotificationSettingsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	source := platformrepositories.NotificationSource(req.GetSourceKey())
 	if err := h.deps.NotificationSettingsRepo.SetEnabled(
 		ctx, source, req.GetEnabled(),

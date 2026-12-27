@@ -58,3 +58,21 @@ func TestAppsMCPGetLogs_InvalidUntil(t *testing.T) {
 	})
 	assert.Contains(t, toolMessage(res, err), "until")
 }
+
+// Agents may use this tool, so it doesn't name the admin.
+func TestAppsMCPGetNotificationSettings_LeavesOutAdminEmail(t *testing.T) {
+	promoteToAdmin(t)
+	t.Cleanup(func() { demoteToUser(t) })
+	require.NotEmpty(t, testApp.config.NotifyEmailTo)
+
+	session := appsMCPSession(t, accessToken.Value)
+	//nolint:exhaustruct // only Name is needed to call the tool
+	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name: "get_notification_settings",
+	})
+	require.NoError(t, err)
+	assert.False(t, res.IsError)
+	msg := toolMessage(res, nil)
+	assert.Contains(t, msg, "open_feed_items")
+	assert.NotContains(t, msg, testApp.config.NotifyEmailTo)
+}

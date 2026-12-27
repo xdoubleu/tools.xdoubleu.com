@@ -1,5 +1,6 @@
 {
   "books": { "users": "books", "admins": "books_admin" },
+  "connections": { "admins": "connections_admin" },
   "factory": { "users": "factory", "admins": "factory_admin" },
   "feeds": { "users": "feeds" },
   "food": { "users": "food" },
@@ -9,5 +10,6 @@
   "polls": { "users": "polls" },
   "taste": { "users": "taste" },
   "todos": { "users": "todos" },
+  "tools": { "admins": "tools_admin" },
   "trains": { "users": "trains" }
 }
