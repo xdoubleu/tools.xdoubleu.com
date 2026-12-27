@@ -3,7 +3,7 @@ name: Build App Workflow
 on:
   workflow_call:
     inputs:
-      # Its folder in cmd/ and apps/, and the end of config/deploy.<app>.yml.
+      # Its folder in cmd/ and apps/.
       app:
         type: string
         required: true
@@ -37,7 +37,7 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}/${{ inputs.app }}:latest
             ghcr.io/${{ github.repository }}/${{ inputs.app }}:${{ github.sha }}
-          # Kamal requires it; must match `service:` in config/deploy.<app>.yml.
+          # Kamal requires it; must match `service:` in config/deploy.app.yml.
           labels: service=tools-xdoubleu-com-${{ inputs.app }}
           cache-from: type=gha,scope=${{ inputs.app }}
           cache-to: type=gha,scope=${{ inputs.app }},mode=max

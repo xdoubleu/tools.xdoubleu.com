@@ -743,8 +743,8 @@ jobs:
         run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
 
   # Every app with a container of its own that this commit changed, each in its own
-  # version. A new app needs its config/deploy.<app>.yml and two secrets,
-  # <APP>_DB_PASSWORD and <APP>_GATEWAY_KEY; nothing here.
+  # version. A new app needs cmd/<app> and two secrets, <APP>_DB_PASSWORD and
+  # <APP>_GATEWAY_KEY; nothing here.
   deploy-app:
     # After infra-apply, whose rebuild would drop what this just deployed.
     needs: [changes, build-app, infra-apply, migration-versions]
@@ -797,29 +797,26 @@ jobs:
       - name: See whether a newer version is live
         id: live
         run: |
-          live=$(bundle exec kamal app version -q -c "config/deploy.$APP.yml" 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
+          live=$(bundle exec kamal app version -q -c config/deploy.app.yml 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
           if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$live"; then
             echo "::notice::$APP: $live is live, which is newer"
             echo "newer=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Deploy via Kamal
+      - name: Deploy app via Kamal
         if: steps.live.outputs.newer != 'true'
         env:
           RELEASE: ${{ github.sha }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           DB_PASSWORD: ${{ secrets[format('{0}_DB_PASSWORD', matrix.app)] }}
+          DB_DSN: postgres://${{ matrix.app }}:${{ secrets[format('{0}_DB_PASSWORD', matrix.app)] }}@postgres:5432/${{ matrix.app }}
           GATEWAY_KEY: ${{ secrets[format('{0}_GATEWAY_KEY', matrix.app)] }}
         run: |
-          # The names .kamal/secrets passes on, such as POLLS_DB_DSN.
-          export "${APP^^}_DB_DSN=postgres://$APP:${DB_PASSWORD:?is not set}@postgres:5432/$APP"
-          export "${APP^^}_GATEWAY_KEY=${GATEWAY_KEY:?is not set}"
+          : "${DB_PASSWORD:?${APP^^}_DB_PASSWORD is not set in GitHub}"
+          : "${GATEWAY_KEY:?${APP^^}_GATEWAY_KEY is not set in GitHub}"
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
-          bundle exec kamal deploy -c "config/deploy.$APP.yml" --skip-push --version="$GITHUB_SHA"
+          bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
 
-  # Applies pocket-id/, only when it or the apps' group list changes. It signs in
-  # to Pocket ID with this job's GitHub token, which Pocket ID accepts only from
-  # the production environment, so only from main.
   pocket-id-apply:
     # After the deploys: Pocket ID downloads an app's icon from the app itself.
     needs: [changes, deploy-services, deploy-kamal, deploy-app]

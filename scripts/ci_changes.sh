@@ -37,17 +37,17 @@ runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
 pocket_id=0; any '^(pocket-id/|platform/api/access/apps\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
-services=0; any '^(services/|platform/api/service/|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|polls)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
+services=0; any '^(services/|platform/api/service/|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 config_api=0; any '^config/deploy\.api\.yml$' '' || config_api=1
-# Apps with a program and a deploy config of their own (cmd/<app>, config/deploy.<app>.yml).
+# Apps with a program of their own: cmd/<app>, next to apps/<app>.
 # Each is built and deployed for its own files and for what every such app shares.
 own_apps=() changed_apps=() own_paths=''
-shared='^(kit/api/|platform/(api|web)/|web/(components|hooks|lib|public|app/globals\.css)|go\.(mod|sum)$|package(-lock)?\.json$|config/pages\.json$|\.kamal/)'
+shared='^(kit/api/|platform/(api|web)/|web/(components|hooks|lib|public|app/globals\.css)|go\.(mod|sum)$|package(-lock)?\.json$|config/(pages\.json|deploy\.app\.yml)$|\.kamal/)'
 for main in cmd/*/main.go; do
 	app=$(basename "$(dirname "$main")")
-	[ "$app" != api ] && [ -f "config/deploy.$app.yml" ] || continue
+	[ -d "apps/$app" ] || continue
 	own_apps+=("\"$app\"") own_paths+="|^(apps|cmd)/$app/"
-	any "$shared|^(apps|cmd)/$app/|^config/deploy\.$app\.yml$" "$md|_test\.go$|\.test\.tsx?$" && changed_apps+=("\"$app\"")
+	any "$shared|^(apps|cmd)/$app/" "$md|_test\.go$|\.test\.tsx?$" && changed_apps+=("\"$app\"")
 done
 # The old server has none of those apps, nor the page server they run.
 old=0; any "$go_paths|$web_paths" "$md|^platform/web/$own_paths" || old=1

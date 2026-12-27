@@ -47,7 +47,7 @@ logging:
 env:
   clear:
     POCKET_ID_URL: https://id.xdoubleu.com
-    # Straight to the containers (deploy.pocket-id.yml, deploy.polls.yml).
+    # Straight to the containers (deploy.pocket-id.yml, deploy.app.yml).
     POCKET_ID_ADDRESS: pocket-id:1411
     POLLS_URL: https://polls.xdoubleu.com
     POLLS_HOST: polls.xdoubleu.com

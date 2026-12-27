@@ -71,8 +71,8 @@ rm apps/polls/web/icon.svg
 
 # An app with a program and deploy config of its own leaves the old server alone,
 # and the other way round; what they share ships both.
-mkdir -p cmd/{api,polls,trains} config
-echo x | tee cmd/{api,polls,trains}/main.go config/deploy.{api,polls,trains}.yml >/dev/null
+mkdir -p cmd/{api,polls,trains,wiring} apps/{polls,trains,books} config
+echo x | tee cmd/{api,polls,trains,wiring}/main.go apps/{polls,trains,books}/README.md config/deploy.{api,app}.yml >/dev/null
 git add . && git commit -qm apps
 on_base() { scripts/ci_changes.sh HEAD | grep -xF "$1" >/dev/null || fail "expected $1 for $f"; }
 for f in apps/polls/api/a.go apps/polls/web/a.tsx cmd/polls/main.go; do
@@ -88,6 +88,9 @@ done
 f=platform/api/a.go; mkdir -p platform/api && echo y >$f
 on_base 'apps=["polls","trains"]'; on_base deployable=true
 git clean -qfd
+f=config/deploy.app.yml; echo y >$f
+on_base 'apps=["polls","trains"]'; on_base deployable=false
+git checkout -q .
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag cloudflare=false

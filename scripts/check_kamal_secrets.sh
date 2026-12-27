@@ -38,7 +38,7 @@ extract_config_secrets() {
 # env: keys of one `- name: Deploy <svc> via Kamal` step. Keys are indented 10 spaces; the block ends at the step's `run:`.
 extract_workflow_env_keys() {
 	awk -v svc="$1" '
-		$0 ~ "- name: Deploy " (svc == "" ? "" : svc " ") "via Kamal$" { instep = 1; inenv = 0; next }
+		$0 ~ "- name: Deploy " svc " via Kamal" { instep = 1; inenv = 0; next }
 		instep && /^        env:[[:space:]]*$/ { inenv = 1; next }
 		instep && /^        run:/ { exit }
 		inenv && /^          [A-Z0-9_]+:/ { k = $1; sub(/:$/, "", k); print k }
@@ -52,12 +52,6 @@ check_service() {
 	grep -qE '^  secret:' "$config" || return 0
 	cfg_secrets="$(extract_config_secrets "$config")"
 	env_keys="$(extract_workflow_env_keys "$svc")"
-	if [ -z "$env_keys" ]; then
-		# An app without a step of its own goes through deploy-app's shared one,
-		# which also exports these two from the app's own secrets.
-		app="$(tr '[:lower:]' '[:upper:]' <<<"$svc")"
-		env_keys="$(extract_workflow_env_keys '' | grep . && printf '%s\n' "${app}_DB_DSN" "${app}_GATEWAY_KEY")"
-	fi
 
 	if [ -z "$cfg_secrets" ]; then
 		echo "ERROR: no env.secret entries parsed from $config — parser or file layout changed" >&2
