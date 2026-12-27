@@ -14,7 +14,6 @@ import (
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/obs"
 )
 
 type accessConnectHandler struct {
@@ -48,10 +47,6 @@ func (h *accessConnectHandler) SetAgentAppAccess(
 	ctx context.Context,
 	req *accessv1.SetAgentAppAccessRequest,
 ) (*accessv1.SetAgentAppAccessResponse, error) {
-	if err := obs.RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	switch req.Level {
 	case AgentRead, AgentWrite, AgentNoAccess:
 	default:
@@ -83,10 +78,6 @@ func (h *accessConnectHandler) ListUsers(
 	ctx context.Context,
 	_ *accessv1.ListUsersRequest,
 ) (*accessv1.ListUsersResponse, error) {
-	if err := obs.RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	users, err := h.app.AppUsers.GetAllWithAccess(ctx)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
@@ -122,10 +113,6 @@ func (h *accessConnectHandler) SetRole(
 	ctx context.Context,
 	req *accessv1.SetRoleRequest,
 ) (*accessv1.SetRoleResponse, error) {
-	if err := obs.RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	role := domain.Role(req.Role)
 	if role != domain.RoleAdmin && role != domain.RoleUser {
 		return nil, connect.NewError(
@@ -154,10 +141,6 @@ func (h *accessConnectHandler) SetAppAccess(
 	ctx context.Context,
 	req *accessv1.SetAppAccessRequest,
 ) (*accessv1.SetAppAccessResponse, error) {
-	if err := obs.RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	if err := h.refuseAgent(ctx, req.UserId); err != nil {
 		return nil, err
 	}
@@ -180,10 +163,6 @@ func (h *accessConnectHandler) SetDisplayName(
 	ctx context.Context,
 	req *accessv1.SetDisplayNameRequest,
 ) (*accessv1.SetDisplayNameResponse, error) {
-	if err := obs.RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	name := strings.TrimSpace(req.DisplayName)
 	if name == "" {
 		return nil, connect.NewError(
@@ -212,9 +191,6 @@ func (h *accessConnectHandler) DeactivateUser(
 	ctx context.Context,
 	req *accessv1.DeactivateUserRequest,
 ) (*accessv1.DeactivateUserResponse, error) {
-	if err := obs.RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	caller := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 	if caller.ID == req.UserId {
 		return nil, connect.NewError(

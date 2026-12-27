@@ -11,9 +11,11 @@ import (
 	"tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/communication/httptools"
 	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/home"
 	"tools.xdoubleu.com/platform/api/identity/adapters"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
@@ -40,25 +42,50 @@ func (app *Application) Routes() http.Handler {
 // mux registers every route, without the middleware chain.
 func (app *Application) mux() *http.ServeMux {
 	mux := http.NewServeMux()
+	app.serviceRoutes(mux)
+	app.ownRoutes(gate.New(mux, app.logger, app.auth, access.Of("tools")))
+	app.platform.Routes(mux, app.logger, app.auth)
+	app.apps.Without(app.disabledApps).Routes(mux, app.logger, app.auth)
+	app.disabledApps.Mount(mux)
+	return mux
+}
 
-	account.Register(mux, app.logger, nil, app.auth.Access, app.accountDeps())
-	home.Register(mux, app.logger, app.auth.Access, app.homeSources)
-	agents := agentaccounts.NewStore(
+// agentAccounts are the accounts unattended agents sign in with.
+func (app *Application) agentAccounts() *agentaccounts.Store {
+	return agentaccounts.NewStore(
 		app.db, app.auth.InvalidateUserCache, mcptools.ObservabilityGrant,
 	)
+}
+
+// ownRoutes adds the platform's own pages, behind the same gate as the apps.
+func (app *Application) ownRoutes(r *gate.Router) {
+	account.Register(r, app.accountDeps())
+	home.Register(r, app.logger, app.homeSources)
 	var notifier agentaccounts.Notifier
 	if send := app.slackNotify(); send != nil {
 		notifier = adapters.SlackNotifier{Send: send}
 	}
-	accountsconnect.Register(mux, app.logger, app.auth.Access,
+	accountsconnect.Register(r,
 		agentaccounts.NewService(
-			agents,
+			app.agentAccounts(),
 			adapters.StepUp{Auth: app.auth},
 			family.NewFamilyRepository(app.db),
 			notifier,
 		),
 	)
-	obs.Register(mux, app.logger, app.auth.Access, app.obsDeps())
+	obs.Register(r, app.obsDeps())
+
+	// OAuth connect flow for observability integrations.
+	r.HandleFunc("GET /admin/oauth/{provider}/start", app.oauthConnect.StartRoute())
+	r.HandleFunc(
+		"GET /admin/oauth/{provider}/callback", app.oauthConnect.CallbackRoute(),
+	)
+}
+
+// serviceRoutes adds what has no person's session to check: signing in, tokens
+// for programs, discovery and health.
+func (app *Application) serviceRoutes(mux *http.ServeMux) {
+	agents := app.agentAccounts()
 
 	// MCP behind OAuth 2.1 Bearer auth. The protected-resource metadata is public
 	// for discovery.
@@ -122,13 +149,6 @@ func (app *Application) mux() *http.ServeMux {
 		"GET "+oauth2as.JWKSPath, oauth2as.JWKSHandler(app.oauth2as.OIDCKey),
 	)
 
-	// OAuth connect flow for observability integrations; plain HTTP,
-	// admin-cookie-gated.
-	mux.HandleFunc("GET /admin/oauth/{provider}/start", app.oauthConnect.StartRoute())
-	mux.HandleFunc(
-		"GET /admin/oauth/{provider}/callback", app.oauthConnect.CallbackRoute(),
-	)
-
 	if app.pocketID != nil {
 		mux.HandleFunc("GET "+pocketid.StartPath, app.pocketID.Start)
 		mux.HandleFunc("GET "+pocketid.CallbackPath, app.pocketID.Callback)
@@ -140,12 +160,6 @@ func (app *Application) mux() *http.ServeMux {
 		"GET "+observability.MetricsPath,
 		observability.MetricsHandler(app.config.ObservabilityIngestSecret),
 	)
-
-	app.platform.Routes(mux, app.logger, app.auth)
-	app.apps.Without(app.disabledApps).Routes(mux, app.logger, app.auth)
-	app.disabledApps.Mount(mux)
-
-	return mux
 }
 
 // middleware is the chain in front of every route.

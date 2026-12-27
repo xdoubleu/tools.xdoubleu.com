@@ -1,5 +1,7 @@
 # address: the group that gets in, or who else does
 /books/kobo/{token}/: public: the link holds the device's secret
+GET /admin/oauth/{provider}/callback: tools_admin
+GET /admin/oauth/{provider}/start: tools_admin
 GET /books/api/book/{bookId}/webpub/manifest.json: books
 GET /books/api/book/{bookId}/webpub/positions.json: books
 GET /books/api/book/{bookId}/webpub/res/{path...}: books
@@ -16,6 +18,47 @@ GET /games/api/progress: games
 GET /learningpaths/oauth/todoist/callback: learningpaths
 GET /mealplans/ical/: public: the link holds a secret
 GET /trains/api/journeys/live: trains
+POST /access.v1.AccessService/: tools_admin
+POST /access.v1.AccessService/DeactivateUser: tools_admin
+POST /access.v1.AccessService/ListUsers: tools_admin
+POST /access.v1.AccessService/SetAgentAppAccess: tools_admin
+POST /access.v1.AccessService/SetAppAccess: tools_admin
+POST /access.v1.AccessService/SetDisplayName: tools_admin
+POST /access.v1.AccessService/SetRole: tools_admin
+POST /auth.v1.AuthService/: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/BeginPocketIDLink: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/DismissPasskeyOffer: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/ExchangeToken: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/ForgotPassword: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/GetCurrentUser: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/GetPasskeyOffer: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/GetPocketIDLink: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/ListPasskeys: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/MFAChallenge: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/MFAEnroll: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/MFAEnrollSkip: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/MFAEnrollVerify: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/MFAUnenroll: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/PasskeyRegisterBegin: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/PasskeyRegisterFinish: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/PasskeySignInBegin: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/PasskeySignInFinish: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RedeemPasskeyRecovery: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RedeemSignUp: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RegenerateRecoveryCodes: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RemovePasskey: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RemovePassword: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RenamePasskey: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RequestPasskeyRecovery: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/RequestSignUp: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/ResetPassword: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/SetTabPins: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/SignIn: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/SignOut: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/SignUpBegin: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/SignUpFinish: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/UnlinkPocketID: public: signing in; the rest checks the session itself
+POST /auth.v1.AuthService/UpdatePassword: public: signing in; the rest checks the session itself
 POST /books.v1.BookFilesService/: books
 POST /books.v1.BookFilesService/CreateBookUpload: books
 POST /books.v1.BookFilesService/FinalizeBookUpload: books
@@ -76,6 +119,13 @@ POST /books.v1.LibraryService/UpdatePhysicalCopy: books
 POST /books.v1.LibraryService/UpdateProgress: books
 POST /books.v1.LibraryService/UpdateReadingProgress: books
 POST /books/kobo/{token}/v1/initialization: public: the link holds the device's secret
+POST /factory.v1.AgentAccountService/: tools_admin
+POST /factory.v1.AgentAccountService/AddAgentAccountToFamily: tools_admin
+POST /factory.v1.AgentAccountService/CreateAgentAccount: tools_admin
+POST /factory.v1.AgentAccountService/ListAgentAccounts: tools_admin
+POST /factory.v1.AgentAccountService/RemoveAgentAccountFromFamily: tools_admin
+POST /factory.v1.AgentAccountService/RevokeAgentAccount: tools_admin
+POST /factory.v1.AgentAccountService/RotateAgentAccountSecret: tools_admin
 POST /factory.v1.MonitoringService/: factory_admin
 POST /factory.v1.MonitoringService/GetMonitoring: factory_admin
 POST /factory.v1.RepoService/: factory_admin
@@ -119,6 +169,12 @@ POST /factory.v1.TaskService/UpdateTask: factory_admin
 POST /factory/alerts/{repo}: public: the repo's own secret
 POST /factory/github-webhook: public: signed by GitHub
 POST /factory/routine-trigger: public: signed by the sender
+POST /family.v1.FamilyService/: signed in: everyone's own family
+POST /family.v1.FamilyService/AcceptFamilyInvite: signed in: everyone's own family
+POST /family.v1.FamilyService/DeclineFamilyInvite: signed in: everyone's own family
+POST /family.v1.FamilyService/GetFamily: signed in: everyone's own family
+POST /family.v1.FamilyService/InviteToFamily: signed in: everyone's own family
+POST /family.v1.FamilyService/LeaveFamily: signed in: everyone's own family
 POST /feeds.v1.FeedService/: feeds
 POST /feeds.v1.FeedService/CreateFeed: feeds
 POST /feeds.v1.FeedService/CreateFilterRule: feeds
@@ -157,6 +213,8 @@ POST /games.v1.GamesService/RefreshSteamGame: games
 POST /games.v1.GamesService/SaveIntegrations: games
 POST /games.v1.GamesService/SetGameCoOp: games
 POST /games.v1.GamesService/SetGameFavourite: games
+POST /home.v1.HomeService/: signed in: shows only your own apps
+POST /home.v1.HomeService/GetToday: signed in: shows only your own apps
 POST /learningpaths.v1.LearningPathsService/: learningpaths
 POST /learningpaths.v1.LearningPathsService/CreateLearningPath: learningpaths
 POST /learningpaths.v1.LearningPathsService/DeleteLearningPath: learningpaths
@@ -197,6 +255,30 @@ POST /movies.v1.MoviesService/SetRating: movies
 POST /movies.v1.MoviesService/SetSeasonWatched: movies
 POST /movies.v1.MoviesService/SetSettings: movies
 POST /movies.v1.MoviesService/SetStatus: movies
+POST /observability.v1.ObservabilityService/: tools_admin
+POST /observability.v1.ObservabilityService/DisconnectOAuthConnection: tools_admin
+POST /observability.v1.ObservabilityService/DismissSecurityAlert: tools_admin
+POST /observability.v1.ObservabilityService/GetDatabaseStats: tools_admin
+POST /observability.v1.ObservabilityService/GetFailingPullRequests: tools_admin
+POST /observability.v1.ObservabilityService/GetHealthOverview: tools_admin
+POST /observability.v1.ObservabilityService/GetJobStats: tools_admin
+POST /observability.v1.ObservabilityService/GetLogs: tools_admin
+POST /observability.v1.ObservabilityService/GetNotificationSettings: tools_admin
+POST /observability.v1.ObservabilityService/GetProjectIssuesByStatus: tools_admin
+POST /observability.v1.ObservabilityService/GetProviderOptions: tools_admin
+POST /observability.v1.ObservabilityService/GetSecurityAlerts: tools_admin
+POST /observability.v1.ObservabilityService/GetSentryIssueEvent: tools_admin
+POST /observability.v1.ObservabilityService/GetSentryIssues: tools_admin
+POST /observability.v1.ObservabilityService/GetSlowTransactions: tools_admin
+POST /observability.v1.ObservabilityService/GetStorageStats: tools_admin
+POST /observability.v1.ObservabilityService/GetUsageStats: tools_admin
+POST /observability.v1.ObservabilityService/GetWorkflowRunLogs: tools_admin
+POST /observability.v1.ObservabilityService/GetWorkflowRuns: tools_admin
+POST /observability.v1.ObservabilityService/ListOAuthConnections: tools_admin
+POST /observability.v1.ObservabilityService/ResolveSentryIssue: tools_admin
+POST /observability.v1.ObservabilityService/SetProviderConfig: tools_admin
+POST /observability.v1.ObservabilityService/TriggerStorageScan: tools_admin
+POST /observability.v1.ObservabilityService/UpdateNotificationSettings: tools_admin
 POST /polls.v1.PollsService/: polls
 POST /polls.v1.PollsService/ClosePoll: polls
 POST /polls.v1.PollsService/CreatePoll: polls

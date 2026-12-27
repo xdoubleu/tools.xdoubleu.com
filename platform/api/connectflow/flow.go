@@ -37,7 +37,7 @@ type Connections interface {
 
 // Browser-facing OAuth connect flow for GitHub/Sentry. Plain HTTP, not
 // Connect: the start leg 302s to the provider and the callback is the
-// provider's redirect. Both legs are AdminAccess-gated; CSRF state binds the
+// provider's redirect. Both legs are for admins (the gate); CSRF state binds the
 // admin's user ID so connected_by survives the external redirect.
 
 // ConnectProvider is one provider the connect flow can authorize against.
@@ -46,16 +46,10 @@ type ConnectProvider struct {
 	Conf     func(cfg config.Config) *oauth2.Config
 }
 
-// AdminGate wraps a handler so only admins reach it.
-type AdminGate interface {
-	AdminAccess(next http.HandlerFunc) http.HandlerFunc
-}
-
 // ConnectFlow serves the start and callback legs of the provider connect flow.
 type ConnectFlow struct {
 	Providers map[string]ConnectProvider
 	Config    config.Config
-	Admin     AdminGate
 	State     States
 	Conns     Connections
 	Logger    *slog.Logger
@@ -64,7 +58,6 @@ type ConnectFlow struct {
 // NewConnectFlow wires the GitHub and Sentry providers.
 func NewConnectFlow(
 	cfg config.Config,
-	admin AdminGate,
 	state States,
 	conns Connections,
 	logger *slog.Logger,
@@ -93,7 +86,6 @@ func NewConnectFlow(
 			},
 		},
 		Config: cfg,
-		Admin:  admin,
 		State:  state,
 		Conns:  conns,
 		Logger: logger,
@@ -102,7 +94,7 @@ func NewConnectFlow(
 
 // StartRoute redirects an admin to the provider's consent page.
 func (f *ConnectFlow) StartRoute() http.HandlerFunc {
-	return f.Admin.AdminAccess(func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
 		def, ok := f.Providers[r.PathValue("provider")]
 		if !ok {
 			http.NotFound(w, r)
@@ -116,12 +108,12 @@ func (f *ConnectFlow) StartRoute() http.HandlerFunc {
 		state := f.State.New(def.Provider, user.ID)
 		authURL := def.Conf(f.Config).AuthCodeURL(state, oauth2.AccessTypeOffline)
 		http.Redirect(w, r, authURL, http.StatusFound)
-	})
+	}
 }
 
 // CallbackRoute exchanges the provider's code and stores the connection.
 func (f *ConnectFlow) CallbackRoute() http.HandlerFunc {
-	return f.Admin.AdminAccess(func(w http.ResponseWriter, r *http.Request) {
+	return func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("provider")
 		def, ok := f.Providers[name]
 		if !ok {
@@ -161,5 +153,5 @@ func (f *ConnectFlow) CallbackRoute() http.HandlerFunc {
 			w, r, f.Config.WebURL+"/monitoring/connections?oauth_connected="+name,
 			http.StatusFound,
 		)
-	})
+	}
 }

@@ -17,9 +17,6 @@ func (h *obsConnectHandler) GetProjectIssuesByStatus(
 	ctx context.Context,
 	req *observabilityv1.GetProjectIssuesByStatusRequest,
 ) (*observabilityv1.GetProjectIssuesByStatusResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	resp, err := h.projectIssuesByStatus(
 		ctx, req.GetProjectNumber(), req.GetStatus(),
 	)

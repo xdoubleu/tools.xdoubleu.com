@@ -24,7 +24,10 @@ const accessSnapshotPath = "testdata/access.golden"
 // rewrites the golden file.
 func TestAccessSnapshot(t *testing.T) {
 	mux := http.NewServeMux()
+	own := gate.New(mux, testApp.logger, testApp.auth, access.Of("tools"))
+	testApp.ownRoutes(own)
 	routes := slices.Concat(
+		own.Routes(),
 		testApp.platform.Routes(mux, testApp.logger, testApp.auth),
 		testApp.apps.Routes(mux, testApp.logger, testApp.auth),
 	)

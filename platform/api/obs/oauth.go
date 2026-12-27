@@ -27,10 +27,6 @@ func (h *obsConnectHandler) ListOAuthConnections(
 	ctx context.Context,
 	_ *observabilityv1.ListOAuthConnectionsRequest,
 ) (*observabilityv1.ListOAuthConnectionsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	res, err := h.oauthConnections(ctx)
 	if err != nil {
 		return nil, err
@@ -132,10 +128,6 @@ func (h *obsConnectHandler) DisconnectOAuthConnection(
 	ctx context.Context,
 	req *observabilityv1.DisconnectOAuthConnectionRequest,
 ) (*observabilityv1.DisconnectOAuthConnectionResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	provider := domain.OAuthProvider(req.GetProvider())
 	if err := h.deps.OAuthConnRepo.Delete(ctx, provider); err != nil {
 		h.deps.Logger.WarnContext(ctx, "failed to delete oauth connection",
@@ -201,10 +193,6 @@ func (h *obsConnectHandler) GetProviderOptions(
 	ctx context.Context,
 	req *observabilityv1.GetProviderOptionsRequest,
 ) (*observabilityv1.GetProviderOptionsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	var (
 		resp *observabilityv1.GetProviderOptionsResponse
 		err  error
@@ -289,10 +277,6 @@ func (h *obsConnectHandler) SetProviderConfig(
 	ctx context.Context,
 	req *observabilityv1.SetProviderConfigRequest,
 ) (*observabilityv1.SetProviderConfigResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
-
 	provider := domain.OAuthProvider(req.GetProvider())
 
 	raw, err := configJSON(provider, req.GetConfig())

@@ -21,9 +21,6 @@ func (h *obsConnectHandler) GetNotificationSettings(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
-	if RequireAdmin(ctx) != nil {
-		resp.AdminEmail = ""
-	}
 	return resp, nil
 }
 
@@ -54,9 +51,6 @@ func (h *obsConnectHandler) UpdateNotificationSettings(
 	ctx context.Context,
 	req *observabilityv1.UpdateNotificationSettingsRequest,
 ) (*observabilityv1.UpdateNotificationSettingsResponse, error) {
-	if err := RequireAdmin(ctx); err != nil {
-		return nil, err
-	}
 	source := platformrepositories.NotificationSource(req.GetSourceKey())
 	if err := h.deps.NotificationSettingsRepo.SetEnabled(
 		ctx, source, req.GetEnabled(),
