@@ -123,6 +123,9 @@ flag cloudflare=false
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 flag 'check_apps=["books","polls","trains"]'; flag shared_api=true; flag shared_web=true
 
+rm -r .github; mkdir -p .github/actions/a && echo x >.github/actions/a/action.yml
+flag cloudflare=false; flag workflows=true; flag shared_api=true
+
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
 flag kobo_gateway=true; flag factory_runner=true; flag deployable=true
 flag pocket_id=false

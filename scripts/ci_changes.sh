@@ -83,7 +83,7 @@ done
 api_rest=0; any "$go_paths" "$md|$app_web$own_paths" || api_rest=1
 web_rest=0; any "$web_paths|^config/pages\.json$" "$md$own_paths" || web_rest=1
 # flake.lock moves nixpkgs (Go and every tool), so it runs every job like a workflow edit.
-workflows=0; any '^(\.github/workflows/|flake\.lock$)' '' || workflows=1
+workflows=0; any '^(\.github/(workflows|actions)/|flake\.lock$)' '' || workflows=1
 selfupdate=0; any '^selfupdate/' '' || selfupdate=1
 flake=0; any '^(flake\.nix|flake\.lock)$' '' || flake=1
 wardcase=0; any '^wardcase/' '' || wardcase=1
@@ -111,7 +111,7 @@ echo "services=$(yn direct "$services")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
 # A workflow edit rebuilds the image; a flake.lock bump alone does not.
-edited=0; any '^\.github/workflows/' '' || edited=1
+edited=0; any '^\.github/(workflows|actions)/' '' || edited=1
 echo "deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$config_api" "$edited")"
 list() { local IFS=,; echo "[$*]"; }
 # A workflow edit runs every app's checks.

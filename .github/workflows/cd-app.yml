@@ -35,6 +35,12 @@ jobs:
         with:
           ruby-version: "4.0.10"
           bundler-cache: true
+      - uses: ./.github/actions/server-vpn
+        with:
+          client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}
+          client-secret: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_SECRET }}
+          callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
+          server-ip: ${{ secrets.KAMAL_SERVER_IP }}
       - name: Load the deploy SSH key and trust the VPS host key
         env:
           KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
