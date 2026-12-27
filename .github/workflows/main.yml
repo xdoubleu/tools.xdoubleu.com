@@ -33,6 +33,8 @@ jobs:
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
       services: ${{ steps.filter.outputs.services }}
       config_api: ${{ steps.filter.outputs.config_api }}
+      # The apps with a container of their own to build and deploy, as a JSON list.
+      apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_apps || steps.filter.outputs.apps }}
       flake: ${{ steps.filter.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
       deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.deployable == 'true' }}
@@ -131,6 +133,21 @@ jobs:
       packages: write
     uses: ./.github/workflows/build-api.yml
     secrets: inherit
+
+  build-app:
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    name: Build App Workflow
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-app.yml
+    with:
+      app: ${{ matrix.app }}
 
   # macOS runner (cgo + AppKit). Gated as a superset of build-api so it never
   # skips when build-api needs its artifact; unchanged sources cache-hit.
@@ -346,6 +363,7 @@ jobs:
         local-ci,
         proto-check,
         build-api,
+        build-app,
         build-kobo-gateway,
         build-factory-runner,
         api,
@@ -601,19 +619,16 @@ jobs:
 
       # Kamal's own pull error on a missing tag names no cause; this tells a
       # never-published image from a registry login problem on the VPS.
-      - name: Check the images are published
+      - name: Check the image is published
+        if: steps.version.outputs.api != 'skip'
         env:
           API: ${{ steps.version.outputs.api }}
         run: |
-          repo=${GITHUB_REPOSITORY,,}
-          for pair in "api:$API" "pages:$API" "polls:$API"; do
-            svc=${pair%%:*} version=${pair#*:}
-            [ "$version" = skip ] && continue
-            if ! docker manifest inspect "ghcr.io/$repo/$svc:$version" >/dev/null 2>&1; then
-              echo "::error::ghcr.io/$repo/$svc:$version is not published: its build job did not push it. Re-run the build for that commit, or dispatch main.yml."
-              exit 1
-            fi
-          done
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/api:$API"
+          if ! docker manifest inspect "$image" >/dev/null 2>&1; then
+            echo "::error::$image is not published: its build job did not push it. Re-run the build for that commit, or dispatch main.yml."
+            exit 1
+          fi
 
       # Before the deploy, so a bad key never ships a release; api
       # itself only logs one and falls back to an ephemeral key.
@@ -702,22 +717,6 @@ jobs:
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
-      - name: Deploy polls via Kamal
-        if: steps.version.outputs.api != 'skip'
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-          KAMAL_VERSION: ${{ steps.version.outputs.api }}
-          RELEASE: ${{ steps.version.outputs.api }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          DB_PASSWORD: ${{ secrets.POLLS_DB_PASSWORD }}
-          POLLS_DB_DSN: postgres://polls:${{ secrets.POLLS_DB_PASSWORD }}@postgres:5432/polls
-          POLLS_GATEWAY_KEY: ${{ secrets.POLLS_GATEWAY_KEY }}
-        run: |
-          scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" polls
-          bundle exec kamal deploy -c config/deploy.polls.yml --skip-push --version="$KAMAL_VERSION"
-
       # The old site leads to Polls from here on, so nobody votes there any more.
       - name: Move the existing polls
         if: steps.version.outputs.api != 'skip'
@@ -743,19 +742,94 @@ jobs:
           VERSION: ${{ steps.version.outputs.api }}
         run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
 
+  # Every app with a container of its own that this commit changed, each in its own
+  # version. A new app needs its config/deploy.<app>.yml and two secrets,
+  # <APP>_DB_PASSWORD and <APP>_GATEWAY_KEY; nothing here.
+  deploy-app:
+    # After infra-apply, whose rebuild would drop what this just deployed.
+    needs: [changes, build-app, infra-apply, migration-versions]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      needs.build-app.result == 'success' &&
+      (needs.migration-versions.result == 'success' || github.event_name == 'workflow_dispatch') &&
+      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
+    concurrency:
+      group: hetzner-vps-deploy
+      cancel-in-progress: false
+      queue: max
+    name: Deploy ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    env:
+      APP: ${{ matrix.app }}
+      KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+      KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
+      KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0.10"
+          bundler-cache: true
+      - name: Load the deploy SSH key and trust the VPS host key
+        env:
+          KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
+        run: |
+          eval "$(ssh-agent -s)"
+          printf '%s\n' "$KAMAL_SSH_KEY" | tr -d '\r' | ssh-add -
+          {
+            echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"
+            echo "SSH_AGENT_PID=$SSH_AGENT_PID"
+          } >> "$GITHUB_ENV"
+          mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
+      # Deploys run in the order the builds finish, so a newer one can be live already.
+      - name: See whether a newer version is live
+        id: live
+        run: |
+          live=$(bundle exec kamal app version -q -c "config/deploy.$APP.yml" 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
+          if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$live"; then
+            echo "::notice::$APP: $live is live, which is newer"
+            echo "newer=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy via Kamal
+        if: steps.live.outputs.newer != 'true'
+        env:
+          RELEASE: ${{ github.sha }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          DB_PASSWORD: ${{ secrets[format('{0}_DB_PASSWORD', matrix.app)] }}
+          GATEWAY_KEY: ${{ secrets[format('{0}_GATEWAY_KEY', matrix.app)] }}
+        run: |
+          # The names .kamal/secrets passes on, such as POLLS_DB_DSN.
+          export "${APP^^}_DB_DSN=postgres://$APP:${DB_PASSWORD:?is not set}@postgres:5432/$APP"
+          export "${APP^^}_GATEWAY_KEY=${GATEWAY_KEY:?is not set}"
+          scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
+          bundle exec kamal deploy -c "config/deploy.$APP.yml" --skip-push --version="$GITHUB_SHA"
+
   # Applies pocket-id/, only when it or the apps' group list changes. It signs in
   # to Pocket ID with this job's GitHub token, which Pocket ID accepts only from
   # the production environment, so only from main.
   pocket-id-apply:
     # After the deploys: Pocket ID downloads an app's icon from the app itself.
-    needs: [changes, deploy-services, deploy-kamal]
+    needs: [changes, deploy-services, deploy-kamal, deploy-app]
     if: |
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.changes.outputs.pocket_id == 'true' &&
       (needs.deploy-services.result == 'success' || needs.deploy-services.result == 'skipped') &&
-      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
+      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped') &&
+      (needs.deploy-app.result == 'success' || needs.deploy-app.result == 'skipped')
     concurrency:
       group: pocket-id-apply
       cancel-in-progress: false

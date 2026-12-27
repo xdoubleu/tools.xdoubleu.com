@@ -35,7 +35,7 @@ mkdir -p apps/x/web && echo x >apps/x/web/a.ts
 flag web=true; flag api=false; flag deployable=true
 rm -r apps/x
 mkdir -p platform/web && echo x >platform/web/a.ts
-flag web=true; flag api=false
+flag web=true; flag api=false; flag deployable=false
 rm -r platform
 
 # The shared Go code and contracts count like an app's own.
@@ -68,6 +68,26 @@ rm -r cloudflare
 mkdir -p apps/polls/web && echo x >apps/polls/web/icon.svg
 flag pocket_id=true; flag web=true
 rm apps/polls/web/icon.svg
+
+# An app with a program and deploy config of its own leaves the old server alone,
+# and the other way round; what they share ships both.
+mkdir -p cmd/{api,polls,trains} config
+echo x | tee cmd/{api,polls,trains}/main.go config/deploy.{api,polls,trains}.yml >/dev/null
+git add . && git commit -qm apps
+on_base() { scripts/ci_changes.sh HEAD | grep -xF "$1" >/dev/null || fail "expected $1 for $f"; }
+for f in apps/polls/api/a.go apps/polls/web/a.tsx cmd/polls/main.go; do
+	mkdir -p "$(dirname "$f")" && echo y >"$f"
+	on_base 'apps=["polls"]'; on_base deployable=false
+	git clean -qfd && git checkout -q .
+done
+for f in apps/polls/api/a_test.go apps/books/api/a.go; do
+	mkdir -p "$(dirname "$f")" && echo y >"$f"
+	on_base 'apps=[]'
+	git clean -qfd && git checkout -q .
+done
+f=platform/api/a.go; mkdir -p platform/api && echo y >$f
+on_base 'apps=["polls","trains"]'; on_base deployable=true
+git clean -qfd
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag cloudflare=false

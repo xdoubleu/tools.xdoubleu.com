@@ -24,7 +24,7 @@ logdir=$(mktemp -d)
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
-	for k in proto api web kobo_gateway factory_runner infra pocket_id cloudflare flake deployable; do f[$k]=true; done
+	for k in proto api web kobo_gateway factory_runner infra pocket_id cloudflare flake deployable app_images; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
@@ -127,7 +127,8 @@ check flake flake nix . make flake/build
 check lint/workflows flake actionlint . make lint/workflows
 
 # builds
-check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api . && docker build -f platform/web/Dockerfile --target pages -t ci-local-pages . && docker build -f platform/web/Dockerfile --target app --build-arg APP=polls -t ci-local-polls .'
+check build-api deployable buildx . docker build -f Dockerfile -t ci-local-api .
+check build-apps app_images buildx . sh_ 'for app in $(scripts/ci_changes.sh | sed -n "s/^apps=//p" | jq -r ".[]"); do docker build -f platform/web/Dockerfile --target app --build-arg APP=$app -t ci-local-$app .; done'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 

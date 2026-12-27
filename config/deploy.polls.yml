@@ -1,5 +1,5 @@
 # Kamal config for Polls on its own (cmd/polls). Same shape as deploy.api.yml,
-# which explains the shared settings. Ships with the api, in the same version.
+# which explains the shared settings. Built and deployed on its own (main.yml, deploy-app).
 
 service: tools-xdoubleu-com-polls
 image: xdoubleu/tools.xdoubleu.com/polls
