@@ -12,6 +12,8 @@ type Identity struct {
 	Username string
 	// Groups are the names of the groups the account is in.
 	Groups []string
+	// Grant lets this app ask about them again.
+	Grant Grant
 }
 
 var (

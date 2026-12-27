@@ -111,21 +111,31 @@ func (app *Application) accountDeps() *account.Deps {
 	}
 }
 
-// pocketIDFlow is nil when no Pocket ID is configured.
+// pocketIDFlow is nil when no Pocket ID is configured. It also makes sign-ins
+// keep asking Pocket ID.
 func (app *Application) pocketIDFlow() *pocketid.Flow {
 	if app.config.PocketIDIssuer == "" {
 		return nil
 	}
-	return pocketid.NewFlow(
-		pocketidadapters.NewProvider(
-			app.config.PocketIDIssuer,
-			app.config.PocketIDClientID,
-			app.config.APIURL+pocketid.CallbackPath,
+	provider := pocketidadapters.NewProvider(
+		app.config.PocketIDIssuer,
+		app.config.PocketIDClientID,
+		app.config.APIURL+pocketid.CallbackPath,
+	)
+	watch := pocketid.NewWatch(
+		provider,
+		pocketidadapters.NewGrants(app.db, app.authSealer),
+		pocketid.NewGroupAccess(
+			app.appUsersRepo, app.appNames, app.auth.InvalidateUserCache,
 		),
+		app.logger,
+	)
+	app.auth.People = watch
+	return pocketid.NewFlow(
+		provider,
 		pocketidadapters.NewLinks(app.db),
 		app.auth,
-		app.appUsersRepo,
-		app.appNames,
+		watch,
 		app.config.WebURL,
 		app.config.Env == config.ProdEnv,
 		app.logger,

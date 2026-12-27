@@ -5,7 +5,9 @@ package adapters
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -16,9 +18,16 @@ import (
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 )
 
-var _ pocketid.IdentityProvider = (*Provider)(nil)
+var (
+	_ pocketid.IdentityProvider = (*Provider)(nil)
+	_ pocketid.Directory        = (*Provider)(nil)
+)
 
-const requestTimeout = 10 * time.Second
+const (
+	requestTimeout = 10 * time.Second
+	// renewBefore is how long before its end an access token is replaced.
+	renewBefore = time.Minute
+)
 
 // Provider talks to Pocket ID as a public client with PKCE, so it has no secret.
 type Provider struct {
@@ -99,7 +108,97 @@ func (p *Provider) Identify(
 	}
 	return pocketid.Identity{
 		Subject: idToken.Subject, Username: claims.Username, Groups: claims.Groups,
+		Grant: grantFrom(token),
 	}, nil
+}
+
+// WhoIs asks Pocket ID who g belongs to now. Pocket ID refuses when the account
+// is disabled or deleted, or may no longer use this app.
+func (p *Provider) WhoIs(
+	ctx context.Context, g pocketid.Grant, renewed func(pocketid.Grant) error,
+) (pocketid.Identity, error) {
+	var none pocketid.Identity
+	provider, err := p.discover(ctx)
+	if err != nil {
+		return none, err
+	}
+	fresh := time.Until(g.Expiry) > renewBefore
+	if fresh {
+		who, askErr := p.userInfo(ctx, provider, g)
+		if !errors.Is(askErr, pocketid.ErrRefused) {
+			return who, askErr
+		}
+		// The token may only have been withdrawn early; renewing settles it.
+	}
+	if g, err = p.renew(ctx, provider, g); err != nil {
+		return none, err
+	}
+	if err = renewed(g); err != nil {
+		return none, err
+	}
+	return p.userInfo(ctx, provider, g)
+}
+
+func (p *Provider) renew(
+	ctx context.Context, provider *oidc.Provider, g pocketid.Grant,
+) (pocketid.Grant, error) {
+	//nolint:exhaustruct //only the refresh token is used
+	old := &oauth2.Token{RefreshToken: g.RefreshToken}
+	token, err := p.config(provider).
+		TokenSource(oidc.ClientContext(ctx, p.client), old).Token()
+	var refused *oauth2.RetrieveError
+	if errors.As(err, &refused) &&
+		(refused.ErrorCode == "invalid_grant" || refused.ErrorCode == "access_denied") {
+		return g, fmt.Errorf("%w: %s", pocketid.ErrRefused, refused.ErrorCode)
+	}
+	if err != nil {
+		return g, err
+	}
+	return grantFrom(token), nil
+}
+
+func (p *Provider) userInfo(
+	ctx context.Context, provider *oidc.Provider, g pocketid.Grant,
+) (pocketid.Identity, error) {
+	var none pocketid.Identity
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodGet, provider.UserInfoEndpoint(), nil,
+	)
+	if err != nil {
+		return none, err
+	}
+	req.Header.Set("Authorization", "Bearer "+g.AccessToken)
+	res, err := p.client.Do(req)
+	if err != nil {
+		return none, err
+	}
+	defer func() { _ = res.Body.Close() }()
+	switch res.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnauthorized:
+		return none, pocketid.ErrRefused
+	default:
+		return none, fmt.Errorf("pocketid: userinfo answered %s", res.Status)
+	}
+	var claims struct {
+		Subject  string   `json:"sub"`
+		Username string   `json:"preferred_username"`
+		Groups   []string `json:"groups"`
+	}
+	if err = json.NewDecoder(res.Body).Decode(&claims); err != nil {
+		return none, err
+	}
+	return pocketid.Identity{
+		Subject: claims.Subject, Username: claims.Username, Groups: claims.Groups,
+		Grant: g,
+	}, nil
+}
+
+func grantFrom(token *oauth2.Token) pocketid.Grant {
+	return pocketid.Grant{
+		AccessToken: token.AccessToken, RefreshToken: token.RefreshToken,
+		Expiry: token.Expiry,
+	}
 }
 
 func (p *Provider) config(provider *oidc.Provider) *oauth2.Config {
@@ -107,7 +206,11 @@ func (p *Provider) config(provider *oidc.Provider) *oauth2.Config {
 		ClientID:    p.clientID,
 		Endpoint:    provider.Endpoint(),
 		RedirectURL: p.redirectURL,
-		Scopes:      []string{oidc.ScopeOpenID, "profile", "groups"},
+		// offline_access: asking about someone goes on after they sign out of
+		// Pocket ID, because their session here does too.
+		Scopes: []string{
+			oidc.ScopeOpenID, "profile", "groups", oidc.ScopeOfflineAccess,
+		},
 	}
 }
 

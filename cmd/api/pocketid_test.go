@@ -36,6 +36,12 @@ type fakePocketID struct {
 	signer    *rsa.PrivateKey
 	claims    jwt.MapClaims
 	challenge string
+	// userInfo is what Pocket ID says about the person now; nil refuses them.
+	userInfo map[string]any
+	// expiresIn is how long an access token works, in seconds.
+	expiresIn int
+	// refresh is the one refresh token that works; every use replaces it.
+	refresh string
 }
 
 func newFakePocketID(t *testing.T) *fakePocketID {
@@ -44,6 +50,7 @@ func newFakePocketID(t *testing.T) *fakePocketID {
 	require.NoError(t, err)
 	f := &fakePocketID{
 		Server: nil, key: key, signer: key, claims: jwt.MapClaims{}, challenge: "",
+		userInfo: map[string]any{}, expiresIn: 3600, refresh: "",
 	}
 	mux := http.NewServeMux()
 	reply := func(w http.ResponseWriter, body any) {
@@ -55,6 +62,7 @@ func newFakePocketID(t *testing.T) *fakePocketID {
 			reply(w, map[string]any{
 				"issuer": f.URL, "authorization_endpoint": f.URL + "/authorize",
 				"token_endpoint": f.URL + "/token", "jwks_uri": f.URL + "/jwks",
+				"userinfo_endpoint":                     f.URL + "/userinfo",
 				"id_token_signing_alg_values_supported": []string{"RS256"},
 			})
 		})
@@ -66,18 +74,39 @@ func newFakePocketID(t *testing.T) *fakePocketID {
 			"e": base64.RawURLEncoding.EncodeToString(e),
 		}}})
 	})
+	mux.HandleFunc("/userinfo", func(w http.ResponseWriter, r *http.Request) {
+		if f.userInfo == nil || r.Header.Get("Authorization") != "Bearer a"+f.refresh {
+			http.Error(w, `{"error":"request_unauthorized"}`, http.StatusUnauthorized)
+			return
+		}
+		reply(w, f.userInfo)
+	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
+		renewing := r.FormValue("grant_type") == "refresh_token"
+		if renewing && f.userInfo != nil && r.FormValue("refresh_token") == f.refresh {
+			f.refresh = uuid.NewString()
+			reply(w, map[string]any{
+				"access_token": "a" + f.refresh, "token_type": "Bearer",
+				"refresh_token": f.refresh, "expires_in": f.expiresIn,
+			})
+			return
+		}
 		if r.FormValue("code") != "good" ||
 			oauth2.S256ChallengeFromVerifier(r.FormValue("code_verifier")) != f.challenge {
-			http.Error(w, `{"error":"invalid_grant"}`, http.StatusBadRequest)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			assert.NoError(t, json.NewEncoder(w).Encode(
+				map[string]string{"error": "invalid_grant"}))
 			return
 		}
 		tok := jwt.NewWithClaims(jwt.SigningMethodRS256, f.claims)
 		tok.Header["kid"] = "k"
 		signed, signErr := tok.SignedString(f.signer)
 		assert.NoError(t, signErr)
+		f.refresh = uuid.NewString()
 		reply(w, map[string]any{
-			"access_token": "a", "token_type": "Bearer", "id_token": signed,
+			"access_token": "a" + f.refresh, "token_type": "Bearer", "id_token": signed,
+			"refresh_token": f.refresh, "expires_in": f.expiresIn,
 		})
 	})
 	f.Server = httptest.NewServer(mux)
@@ -96,6 +125,7 @@ func usePocketID(t *testing.T) *fakePocketID {
 	t.Cleanup(func() {
 		testApp.config = before
 		testApp.pocketID = nil
+		testApp.auth.People = nil
 	})
 	return f
 }
@@ -115,6 +145,7 @@ func (f *fakePocketID) answer(t *testing.T, location, subject string) string {
 		"iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix(),
 		"nonce": q.Get("nonce"), "preferred_username": "someone",
 	}
+	f.userInfo = map[string]any{"sub": subject}
 	return pocketid.CallbackPath + "?code=good&state=" + url.QueryEscape(q.Get("state"))
 }
 
@@ -153,7 +184,12 @@ func linkPocketID(t *testing.T, userID, subject string) {
 	t.Helper()
 	require.NoError(t, pocketidadapters.NewLinks(testApp.db).Link(
 		context.Background(), userID,
-		pocketid.Identity{Subject: subject, Username: "someone", Groups: nil},
+		pocketid.Identity{
+			Subject: subject, Username: "someone", Groups: nil,
+			Grant: pocketid.Grant{
+				AccessToken: "", RefreshToken: "", Expiry: time.Time{},
+			},
+		},
 	))
 }
 
@@ -173,17 +209,21 @@ func TestPocketID_SignsInALinkedAccount(t *testing.T) {
 }
 
 // signInWithGroups signs a linked user in through Pocket ID with these groups.
-func signInWithGroups(t *testing.T, f *fakePocketID, subject string, groups []string) {
+func signInWithGroups(
+	t *testing.T, f *fakePocketID, subject string, groups []string,
+) string {
 	t.Helper()
 	location, cookies := startPocketID(t, "/")
 	require.Contains(t, location, "groups")
 	callback := f.answer(t, location, subject)
 	if groups != nil {
 		f.claims["groups"] = groups
+		f.userInfo["groups"] = groups
 	}
 	page, set := finishPocketID(t, callback, cookies...)
 	require.Equal(t, "/", page)
 	require.Contains(t, set, "accessToken")
+	return set["accessToken"]
 }
 
 func TestPocketID_GroupsDecideAccess(t *testing.T) {
@@ -237,6 +277,88 @@ func TestPocketID_GroupsDecideAccess(t *testing.T) {
 			assert.Equal(t, tt.admin, user.Role == domain.RoleAdmin)
 		})
 	}
+}
+
+// newRequest forgets what the app asked Pocket ID a moment ago.
+func newRequest(t *testing.T, token string) (*domain.User, error) {
+	t.Helper()
+	testApp.pocketID = testApp.pocketIDFlow()
+	return testApp.auth.ResolveToken(context.Background(), token)
+}
+
+func TestPocketID_ARemovedGroupCountsWithoutANewSignIn(t *testing.T) {
+	for name, expiresIn := range map[string]int{
+		"with the same token": 3600, "with a renewed token": 1,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := usePocketID(t)
+			f.expiresIn = expiresIn
+			subject := uuid.NewString()
+			linkPocketID(t, subjectOf(t, freshTestUser(t)), subject)
+			session := signInWithGroups(t, f, subject, []string{"food", "movies"})
+
+			user, err := newRequest(t, session)
+			require.NoError(t, err)
+			assert.ElementsMatch(t, []string{"food", "movies"}, user.AppAccess)
+
+			f.userInfo["groups"] = []string{"movies"}
+			user, err = newRequest(t, session)
+			require.NoError(t, err)
+			assert.Equal(t, []string{"movies"}, user.AppAccess)
+		})
+	}
+}
+
+func TestPocketID_ADisabledAccountIsOutAtOnce(t *testing.T) {
+	f := usePocketID(t)
+	userID := subjectOf(t, freshTestUser(t))
+	subject := uuid.NewString()
+	linkPocketID(t, userID, subject)
+	session := signInWithGroups(t, f, subject, []string{"food", pocketid.AdminGroup})
+
+	f.userInfo = nil
+	_, err := newRequest(t, session)
+	require.ErrorIs(t, err, pocketid.ErrRefused)
+
+	// Whatever way they still get in, nothing is left to open.
+	user, err := testApp.appUsersRepo.GetByID(context.Background(), userID)
+	require.NoError(t, err)
+	assert.Empty(t, user.AppAccess)
+	assert.Equal(t, domain.RoleUser, user.Role)
+}
+
+func TestPocketID_BeingDownDoesNotLockPeopleOut(t *testing.T) {
+	f := usePocketID(t)
+	subject := uuid.NewString()
+	linkPocketID(t, subjectOf(t, freshTestUser(t)), subject)
+	session := signInWithGroups(t, f, subject, []string{"food"})
+	_, err := newRequest(t, session)
+	require.NoError(t, err)
+
+	f.Close()
+	user, err := newRequest(t, session)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"food"}, user.AppAccess)
+}
+
+func TestPocketID_StoresGrantsEncrypted(t *testing.T) {
+	f := usePocketID(t)
+	userID := subjectOf(t, freshTestUser(t))
+	subject := uuid.NewString()
+	linkPocketID(t, userID, subject)
+	signInWithGroups(t, f, subject, []string{"food"})
+
+	var sealed []byte
+	require.NoError(t, testApp.db.QueryRow(context.Background(),
+		`SELECT sealed_grant FROM auth.pocket_id_links WHERE user_id = $1`, userID,
+	).Scan(&sealed))
+	assert.NotEmpty(t, sealed)
+	assert.NotContains(t, string(sealed), f.refresh)
+
+	unreadable := pocketidadapters.NewGrants(testApp.db, nil)
+	_, err := unreadable.GrantOf(context.Background(), userID)
+	require.Error(t, err)
+	require.NotErrorIs(t, err, pocketid.ErrNoGrant)
 }
 
 func TestPocketID_GroupsNeverChangeAnAgent(t *testing.T) {

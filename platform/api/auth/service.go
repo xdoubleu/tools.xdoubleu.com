@@ -82,8 +82,16 @@ type LocalService struct {
 	SignInRenderer SignInRenderFunc
 	// OAuth2TokenResolver may be nil: then only local session JWTs resolve.
 	OAuth2TokenResolver OAuth2TokenResolver
+	// People may be nil: then access changes only here or at a sign-in.
+	People People
 	// PwnedRangeURL is the breached-password range API; empty disables the check.
 	PwnedRangeURL string
+}
+
+// People keeps access up to date with where it is managed.
+type People interface {
+	// Confirm returns an error when userID may not go on.
+	Confirm(ctx context.Context, userID string) error
 }
 
 var _ Service = (*LocalService)(nil)
@@ -118,6 +126,7 @@ func NewService(
 		resolveGroup:        singleflight.Group{},
 		SignInRenderer:      nil,
 		OAuth2TokenResolver: nil,
+		People:              nil,
 		PwnedRangeURL:       pwnedURLFor(cfg.Env),
 	}
 }

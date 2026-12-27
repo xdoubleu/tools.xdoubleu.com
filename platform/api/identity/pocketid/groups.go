@@ -21,10 +21,25 @@ type Access interface {
 	) error
 }
 
-// applyGroups makes userID's access what Pocket ID's groups say. Other groups,
-// such as another service's, are ignored.
-func (f *Flow) applyGroups(ctx context.Context, userID string, groups []string) error {
-	apps := slices.Clone(f.apps())
+// GroupAccess turns Pocket ID's groups into access.
+type GroupAccess struct {
+	access Access
+	apps   func() []string
+	// changed makes a changed access count at once.
+	changed func()
+}
+
+// NewGroupAccess calls apps every time, because the apps start later.
+func NewGroupAccess(
+	access Access, apps func() []string, changed func(),
+) *GroupAccess {
+	return &GroupAccess{access: access, apps: apps, changed: changed}
+}
+
+// Apply makes userID's access what Pocket ID's groups say. Other groups, such as
+// another service's, are ignored.
+func (g *GroupAccess) Apply(ctx context.Context, userID string, groups []string) error {
+	apps := slices.Clone(g.apps())
 	for _, app := range domain.ManagedApps() {
 		apps = append(apps, domain.AdminGrant(app))
 	}
@@ -34,12 +49,12 @@ func (f *Flow) applyGroups(ctx context.Context, userID string, groups []string) 
 			granted = append(granted, app)
 		}
 	}
-	err := f.access.SetPersonAccess(
+	err := g.access.SetPersonAccess(
 		ctx, userID, slices.Contains(groups, AdminGroup), granted, apps,
 	)
 	if err != nil {
 		return err
 	}
-	f.sessions.InvalidateUserCache()
+	g.changed()
 	return nil
 }

@@ -314,7 +314,7 @@ func New(logger *slog.Logger) Config {
 	cfg.SampleRate = p.envFloat("SAMPLE_RATE", 1.0)
 	cfg.AccessExpiry = p.envStr("ACCESS_EXPIRY", "1h")
 	cfg.RefreshExpiry = p.envStr("REFRESH_EXPIRY", "7d")
-	cfg.AuthCacheTTL = p.envInt("AUTH_CACHE_TTL", 60)
+	cfg.AuthCacheTTL = p.envInt("AUTH_CACHE_TTL", 5)
 	cfg.DBDsn = p.envSecret("DB_DSN", "postgres://postgres@localhost/postgres")
 	cfg.DBMaxConns = p.envInt("DB_MAX_CONNS", dbMaxConnsDefault(cfg.Role))
 	// "dev" is the literal "no real deploy" sentinel web and kobo-gateway expect.

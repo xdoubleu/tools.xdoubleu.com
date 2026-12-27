@@ -90,6 +90,9 @@ func (service *LocalService) ResolveToken(
 	if resolveErr != nil {
 		return nil, err
 	}
+	if err = service.confirm(ctx, userID); err != nil {
+		return nil, err
+	}
 
 	row, err := service.usersStore.GetUserByID(ctx, userID)
 	if err != nil {
@@ -113,9 +116,32 @@ func (service *LocalService) ResolveToken(
 	return &enriched, nil
 }
 
-// resolveUser returns the enriched user for a token, via the TTL cache, with
-// concurrent misses for the same token coalesced by resolveGroup.
+// resolveUser returns the enriched user for a token, once Pocket ID confirms they
+// may go on. Confirming can change their access, so it comes before the answer.
 func (service *LocalService) resolveUser(
+	ctx context.Context,
+	accessToken string,
+) (*domain.User, error) {
+	user, err := service.loadUser(ctx, accessToken)
+	if err != nil || service.People == nil {
+		return user, err
+	}
+	if err = service.confirm(ctx, user.ID); err != nil {
+		return nil, err
+	}
+	return service.loadUser(ctx, accessToken)
+}
+
+func (service *LocalService) confirm(ctx context.Context, userID string) error {
+	if service.People == nil {
+		return nil
+	}
+	return service.People.Confirm(ctx, userID)
+}
+
+// loadUser returns the enriched user for a token, via the TTL cache, with
+// concurrent misses for the same token coalesced by resolveGroup.
+func (service *LocalService) loadUser(
 	ctx context.Context,
 	accessToken string,
 ) (*domain.User, error) {
@@ -196,6 +222,9 @@ func (service *LocalService) refreshTokens(
 		return nil
 	}
 
+	if err = service.confirm(r.Context(), user.ID); err != nil {
+		return nil
+	}
 	enriched, err := service.enrichUser(r.Context(), *user)
 	if err != nil {
 		return nil
