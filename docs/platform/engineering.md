@@ -17,6 +17,7 @@ How Platform is built, and the technical decisions behind it.
 - A token alone is not proof of access: the platform asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, the last answer holds for minutes, then access closes.
 - A device that can't sign in uses a personal Pocket ID API key that can only read its owner's own account.
 - The platform keeps every connection to another service, and renews its tokens. An app asks for the connection it needs, of this person or of the platform; it has no connect flow and no token table of its own.
+- That dependency goes one way: an app knows Connections, Connections knows no app. An app without the connection it needs, or that can't reach Connections, says so and keeps the rest working.
 - Risky actions, such as adding a runner, ask for the passkey again through Pocket ID.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
 - One app is one group, however many navigation entries it has.
