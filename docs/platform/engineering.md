@@ -14,6 +14,7 @@ How Platform is built, and the technical decisions behind it.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
 - A token alone is not proof of access: the platform asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, the last answer holds for minutes, then access closes.
 - A device that can't sign in uses a personal Pocket ID API key that can only read its owner's own account.
+- The platform keeps every connection to another service, and renews its tokens. An app asks for the connection it needs, of this person or of the platform; it has no connect flow and no token table of its own.
 - Risky actions, such as adding a runner, ask for the passkey again through Pocket ID.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
 - One app is one group, however many navigation entries it has.
@@ -49,6 +50,8 @@ So nothing here is tried again without a new reason.
 - Grants of our own beside identity-provider groups: two permission systems to keep in sync.
 - Family as an identity-provider group: only an admin manages groups, and a key that lets the platform change them could hand out admin rights.
 - A separate policy engine such as OPA: a second language and its own files for one server, while one gate with a closed default covers the need.
+- Pocket ID for connections to other services: it only tells apps who someone is, and keeps no tokens of other services.
+- Nango for those connections: another service to run and secure, for three connections.
 - Copying groups over SCIM: a removed group would count only minutes later.
 - The unmaintained upstream fosite or Hydra's in-tree copy: silent advisories and untrackable releases.
 - Making the service role an admin: one injected prompt could escalate.
