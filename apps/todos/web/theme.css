@@ -1,0 +1,5 @@
+:root:has([data-app='todos']) {
+  --brand-rgb: 232 116 59;
+  --brand-ink-rgb: 28 23 16;
+  --brand-deep-rgb: 181 72 24;
+}

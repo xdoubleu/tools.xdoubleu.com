@@ -1,0 +1,10 @@
+[
+  { "path": "/todos", "file": "inbox.tsx" },
+  { "path": "/todos/today", "file": "today.tsx" },
+  { "path": "/todos/upcoming", "file": "upcoming.tsx" },
+  { "path": "/todos/project/:id", "file": "project.tsx" },
+  { "path": "/todos/label/:id", "file": "label.tsx" },
+  { "path": "/todos/lists", "file": "lists.tsx" },
+  { "path": "/todos/new", "file": "new-task.tsx" },
+  { "path": "/todos/task/:id", "file": "task.tsx" }
+]
