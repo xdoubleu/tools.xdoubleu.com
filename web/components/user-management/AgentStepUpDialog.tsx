@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
 import type { AgentAccount } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import { Credentials, failureMessage } from '@/components/user-management/AgentDialog'
-import { ConfirmWithPasskey } from '@/components/auth/ConfirmWithPasskey'
+import { ConfirmWithPasskey } from '@/components/ConfirmWithPasskey'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
