@@ -16,7 +16,7 @@ import (
 )
 
 // ErrNotConfigured is returned when no API key is set.
-var ErrNotConfigured = errors.New("openrouter: OPENROUTER_API_KEY is not set")
+var ErrNotConfigured = errors.New("openrouter: no API key is set")
 
 //nolint:gochecknoglobals // overridable in tests
 var baseURL = "https://openrouter.ai/api/v1"
