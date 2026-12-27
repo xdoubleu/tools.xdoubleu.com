@@ -15,7 +15,6 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -155,6 +154,23 @@ func TestDailyEmail_SkipsUserWithoutUnreadItems(t *testing.T) {
 	env.notif.WaitUntilDone()
 
 	assert.Empty(t, env.mailsTo(email))
+}
+
+func TestDailyEmail_OneFailingUserDoesNotStopTheOthers(t *testing.T) {
+	env := newDailyEmailEnv(t)
+	ctx := context.Background()
+	gone, goneEmail := seedDailyUser(t, 3)
+	_, email := seedDailyUser(t, 3)
+	_, err := feedstest.DB.Exec(ctx,
+		`DELETE FROM global.app_users WHERE id = $1`, gone)
+	require.NoError(t, err)
+
+	_, err = env.app.Services.Email.SendDue(ctx, morning())
+	require.NoError(t, err)
+	env.notif.WaitUntilDone()
+
+	assert.Empty(t, env.mailsTo(goneEmail))
+	assert.Len(t, env.mailsTo(email), 1)
 }
 
 func TestDailyEmail_StopsWhenTurnedOff(t *testing.T) {
