@@ -9,39 +9,72 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-const duplicateDatabase = "42P04"
+const (
+	duplicateDatabase = "42P04"
+	objectInUse       = "55006"
+
+	adminDSN = "postgres://postgres@localhost/postgres"
+
+	// templateEnv makes the run use the checkout's own database, which every
+	// package's database is a copy of. `make db/migrate` sets it.
+	templateEnv = "TEST_DB_TEMPLATE"
+
+	templateBusyRetries = 50
+	templateBusyWait    = 200 * time.Millisecond
+)
 
 //nolint:gochecknoglobals // one database per test process, resolved once
 var worktreeDSN = sync.OnceValues(func() (string, error) {
-	return resolveWorktreeDSN(os.Getenv("DB_DSN"), os.Getwd)
+	return resolveWorktreeDSN(
+		os.Getenv("DB_DSN"), os.Getenv(templateEnv) != "", os.Getwd,
+	)
 })
 
-// resolveWorktreeDSN keeps an explicit DB_DSN. Otherwise it points the default
-// DSN at a database named after the checkout, creating it if needed, so
-// concurrent test runs from different worktrees never share tables.
-func resolveWorktreeDSN(explicit string, getwd func() (string, error)) (string, error) {
+// resolveWorktreeDSN keeps an explicit DB_DSN. Otherwise a test process gets a
+// fresh copy of its checkout's migrated database, named after its package, so
+// packages and worktrees can run at the same time without sharing tables.
+func resolveWorktreeDSN(
+	explicit string,
+	template bool,
+	getwd func() (string, error),
+) (string, error) {
 	if explicit != "" {
 		return explicit, nil
 	}
-	const admin = "postgres://postgres@localhost/postgres"
 	dir, err := getwd()
 	if err != nil {
 		return "", err
 	}
-	name := WorktreeDBName(checkoutRoot(dir))
-	dsn, err := url.Parse(admin)
+	dsn, err := url.Parse(adminDSN)
 	if err != nil {
 		return "", err
 	}
-	dsn.Path = "/" + name
-	if err = ensureDatabase(admin, name); err != nil {
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, adminDSN)
+	if err != nil {
 		return "", err
 	}
+	defer func() { _ = conn.Close(ctx) }()
+
+	root := checkoutRoot(dir)
+	name := WorktreeDBName(root)
+	if err = ensureDatabase(ctx, conn, name); err != nil {
+		return "", err
+	}
+	if !template {
+		base := name
+		name = packageDBName(root, dir)
+		if err = copyDatabase(ctx, conn, base, name); err != nil {
+			return "", err
+		}
+	}
+	dsn.Path = "/" + name
 	return dsn.String(), nil
 }
 
@@ -66,23 +99,48 @@ func checkoutRoot(dir string) string {
 	}
 }
 
-func ensureDatabase(adminDSN, name string) error {
-	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, adminDSN)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = conn.Close(ctx) }()
+// packageDBName names the copy for the package in dir. It starts with the
+// checkout's name, which is how `make test/db/clean` finds the copies.
+func packageDBName(root, dir string) string {
+	sum := sha256.Sum256([]byte(dir))
+	return WorktreeDBName(root) + "_" + hex.EncodeToString(sum[:5])
+}
+
+func ensureDatabase(ctx context.Context, conn *pgx.Conn, name string) error {
 	var exists bool
-	if err = conn.QueryRow(ctx,
+	err := conn.QueryRow(ctx,
 		`SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)`, name,
-	).Scan(&exists); err != nil || exists {
+	).Scan(&exists)
+	if err != nil || exists {
 		return err
 	}
 	_, err = conn.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize())
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == duplicateDatabase {
+	if hasCode(err, duplicateDatabase) {
 		return nil
 	}
 	return err
+}
+
+// copyDatabase replaces name with a copy of base. Postgres refuses to copy a
+// database someone is connected to, so it waits for them to leave.
+func copyDatabase(ctx context.Context, conn *pgx.Conn, base, name string) error {
+	to := pgx.Identifier{name}.Sanitize()
+	_, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+to+" WITH (FORCE)")
+	if err != nil {
+		return err
+	}
+	for range templateBusyRetries {
+		_, err = conn.Exec(ctx,
+			"CREATE DATABASE "+to+" TEMPLATE "+pgx.Identifier{base}.Sanitize())
+		if !hasCode(err, objectInUse) {
+			return err
+		}
+		time.Sleep(templateBusyWait)
+	}
+	return err
+}
+
+func hasCode(err error, code string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == code
 }

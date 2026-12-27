@@ -92,7 +92,7 @@ check proto-check proto buf . sh_ 'buf generate && cd web && buf generate && cd 
 
 # api: lint (golangci-lint, golines, sqlfluff, migrations, static checks) and test
 check api-lint api golangci-lint . sh_ 'make lint'
-check api-test api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/report && make test/reads && ./scripts/diff_coverage.sh go coverage.out'
+check api-test api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/report && ./scripts/diff_coverage.sh go coverage.out'
 
 # web
 check web-lint web npm web sh_ '(cd .. && npm ci) && npm run lint'

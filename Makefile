@@ -81,7 +81,17 @@ endif
 # no Postgres up, it tries a throwaway local one (scripts/sandbox_postgres.sh).
 db/migrate:
 	@pg_isready -q -h 127.0.0.1 || ./scripts/sandbox_postgres.sh >&2 || true
-	TZ=UTC go test -count=1 ./cmd/api -run TestApplyMigrations_LockTimeout
+	TEST_DB_TEMPLATE=1 TZ=UTC go test -count=1 ./cmd/api -run TestApplyMigrations_LockTimeout
+
+# Every test package runs on its own copy of the database db/migrate prepares
+# (platform/api/testhelper/worktree_db.go); this drops this checkout's copies.
+test/db/clean:
+	@name=test_$$(printf %s "$(CURDIR)" | sha256sum | cut -c1-10); \
+	echo "SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE starts_with(datname, '$${name}_') \\gexec" \
+		| psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 >/dev/null
+
+# How many test packages run at once. Every one holds database connections.
+TEST_PACKAGES ?= 4
 
 # Recreate the local Postgres volume; use when a failure looks like test-order
 # pollution rather than a real regression.
@@ -274,7 +284,8 @@ debug:
 # TZ=UTC: tests assert UTC timestamps (movies watch dates) while pgx scans
 # TIMESTAMPTZ into time.Local; CI hosts are UTC, so pin it locally too.
 test: db/migrate
-	TZ=UTC go test -count=1 -p 1 ./...
+	TZ=UTC go test -count=1 -p $(TEST_PACKAGES) ./...
+	@$(MAKE) --no-print-directory test/db/clean
 
 test/v: db/migrate
 	TZ=UTC go test -p 1 ./... -v
@@ -282,7 +293,7 @@ test/v: db/migrate
 # Every read of an app on production-shaped data (one PR on several tasks, ...):
 # fails on any error. The seed lives in apps/factory/api/internal/messyseed.
 test/reads: db/migrate
-	TZ=UTC go test -p 1 -count=1 -run TestMessyReads ./...
+	TZ=UTC go test -count=1 -run TestMessyReads ./apps/factory/api
 
 test/race: db/migrate
 	TZ=UTC go test -p 1 ./... -race -v
@@ -331,8 +342,9 @@ COVERAGE ?= coverage.out
 
 # -count=1: a cached package result would leave stale blocks in the profile.
 test/cov/report: db/migrate
-	TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
+	$(MAKE) test/db/clean
 
 test/cov/merge:
 	cat $(COVERAGE).tmp | grep -v "_mock.go" | grep -v "/gen/" > $(COVERAGE).filtered
@@ -352,9 +364,10 @@ test/cov/diff:
 ifndef COV_REUSE
 	@pg_isready -q -h 127.0.0.1 || { echo "no Postgres on 127.0.0.1: DB-backed tests cannot run, changed-line coverage would be overstated (scripts/sandbox_postgres.sh starts one)"; exit 1; }
 	@$(MAKE) --no-print-directory db/migrate > /dev/null
-	@TZ=UTC go test -p 1 -count=1 ./... -coverpkg=./cmd/api,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
+	@TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
 		|| { grep -v -e '^ok ' -e 'no test files' -e '^coverage:' $(COVERAGE).log; echo "tests failed (full log: $(COVERAGE).log)"; exit 1; }
 	@$(MAKE) --no-print-directory test/cov/merge > /dev/null
+	@$(MAKE) --no-print-directory test/db/clean
 endif
 	@./scripts/diff_coverage.sh go $(COVERAGE)
 

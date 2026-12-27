@@ -1,41 +1,74 @@
 package testhelper
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestResolveWorktreeDSNKeepsExplicit(t *testing.T) {
-	dsn, err := resolveWorktreeDSN("postgres://x@h/db", nil)
+	dsn, err := resolveWorktreeDSN("postgres://x@h/db", false, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "postgres://x@h/db", dsn)
 }
 
 func TestResolveWorktreeDSNGetwdError(t *testing.T) {
 	failing := func() (string, error) { return "", errors.New("boom") }
-	_, err := resolveWorktreeDSN("", failing)
+	_, err := resolveWorktreeDSN("", false, failing)
 	require.Error(t, err)
 }
 
-func TestResolveWorktreeDSNCreatesDatabase(t *testing.T) {
+func TestEveryPackageGetsAFreshCopyOfTheTemplate(t *testing.T) {
+	ctx := context.Background()
 	root := t.TempDir()
 	gitFile := filepath.Join(root, ".git")
 	require.NoError(t, os.WriteFile(gitFile, []byte("gitdir: x"), 0o600))
-	sub := filepath.Join(root, "api")
-	require.NoError(t, os.Mkdir(sub, 0o700))
+	at := func(name string) func() (string, error) {
+		dir := filepath.Join(root, name)
+		require.NoError(t, os.MkdirAll(dir, 0o700))
+		return func() (string, error) { return dir, nil }
+	}
+	run := func(dsn, sql string) error {
+		conn, err := pgx.Connect(ctx, dsn)
+		require.NoError(t, err)
+		defer func() { _ = conn.Close(ctx) }()
+		_, err = conn.Exec(ctx, sql)
+		return err
+	}
+	base := WorktreeDBName(root)
+	t.Cleanup(func() {
+		for _, name := range []string{
+			packageDBName(root, filepath.Join(root, "a")),
+			packageDBName(root, filepath.Join(root, "b")), base,
+		} {
+			assert.NoError(t, run(adminDSN, "DROP DATABASE IF EXISTS "+name))
+		}
+	})
 
-	dsn, err := resolveWorktreeDSN("", func() (string, error) { return sub, nil })
+	template, err := resolveWorktreeDSN("", true, at("cmd"))
 	require.NoError(t, err)
-	assert.Equal(t, "postgres://postgres@localhost/"+WorktreeDBName(root), dsn)
+	assert.Equal(t, "postgres://postgres@localhost/"+base, template)
+	require.NoError(t, run(template, "CREATE TABLE migrated (id int)"))
 
-	again, err := resolveWorktreeDSN("", func() (string, error) { return sub, nil })
-	require.NoError(t, err, "an existing database is reused")
-	assert.Equal(t, dsn, again)
+	a, err := resolveWorktreeDSN("", false, at("a"))
+	require.NoError(t, err)
+	b, err := resolveWorktreeDSN("", false, at("b"))
+	require.NoError(t, err)
+	assert.NotEqual(t, a, b)
+	require.NoError(t, run(a, "ALTER TABLE migrated ADD COLUMN only_in_a int"))
+	require.Error(t, run(b, "SELECT only_in_a FROM migrated"))
+
+	again, err := resolveWorktreeDSN("", false, at("a"))
+	require.NoError(t, err)
+	assert.Equal(t, a, again)
+	require.Error(t, run(a, "SELECT only_in_a FROM migrated"), "a fresh copy")
+	require.NoError(t, run(a, "SELECT id FROM migrated"))
 }
 
 func TestWorktreeDBNameDiffersPerCheckout(t *testing.T) {
