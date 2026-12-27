@@ -51,4 +51,4 @@ logging:
 env:
   clear:
     # Straight to the api's container, which then sees the visitor's address.
-    API_URL: http://tools-api:8000
+    API_URL: http://tools-api:8000/api
