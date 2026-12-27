@@ -12,6 +12,7 @@ import (
 )
 
 func TestAJobGetsTheDeviceMCPServersAndTheirNames(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	var given []jobloop.MCPServer
 	env.runner.MCP = func() ([]jobloop.MCPServer, []string, error) {
@@ -34,6 +35,7 @@ func TestAJobGetsTheDeviceMCPServersAndTheirNames(t *testing.T) {
 }
 
 func TestAJobWithoutDeviceMCPServersNamesNone(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.Proxy = proxyOK
 
@@ -43,6 +45,7 @@ func TestAJobWithoutDeviceMCPServersNamesNone(t *testing.T) {
 }
 
 func TestAServerThatIsNotSignedInIsNamedInTheOutcomeAndTheJobRuns(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.MCP = func() ([]jobloop.MCPServer, []string, error) {
 		return nil, []string{"posthog"}, nil
@@ -60,6 +63,7 @@ func TestAServerThatIsNotSignedInIsNamedInTheOutcomeAndTheJobRuns(t *testing.T) 
 }
 
 func TestAnUnreadableDeviceConfigIsReportedAndTheJobRuns(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.MCP = func() ([]jobloop.MCPServer, []string, error) {
 		return nil, nil, errors.New("config.toml: unknown setting")
@@ -75,6 +79,7 @@ func TestAnUnreadableDeviceConfigIsReportedAndTheJobRuns(t *testing.T) {
 }
 
 func TestAServerThatIsNotSignedInIsAlertedOnceNotNotedOnEachJob(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob(), newJob())
 	env.runner.MCP = func() ([]jobloop.MCPServer, []string, error) {
 		return nil, []string{"sentry"}, nil

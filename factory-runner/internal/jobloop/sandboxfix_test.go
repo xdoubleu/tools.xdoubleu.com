@@ -18,6 +18,7 @@ const (
 )
 
 func TestOnlyTheFlakeFilesMayChange(t *testing.T) {
+	t.Parallel()
 	assert.Error(t, jobloop.FlakeProblemForTest(nil))
 	assert.NoError(t, jobloop.FlakeProblemForTest([]string{"flake.nix"}))
 	assert.NoError(t, jobloop.FlakeProblemForTest([]string{"flake.lock", "flake.nix"}))
@@ -47,6 +48,7 @@ func sandboxJob(t *testing.T, files map[string]string, tail string) *publishing 
 }
 
 func TestAFlakeFixGetsItsOwnPullRequest(t *testing.T) {
+	t.Parallel()
 	p := sandboxJob(t, map[string]string{
 		flakeNix: "{ outputs = _: { }; }\n",
 	}, "Sandbox-fix: agent/sandbox-ruby\nBlocked: no ruby")
@@ -66,6 +68,7 @@ func TestAFlakeFixGetsItsOwnPullRequest(t *testing.T) {
 }
 
 func TestASandboxFixTouchingAnythingElseIsRefusedButTheJobStillPublishes(t *testing.T) {
+	t.Parallel()
 	p := sandboxJob(t, map[string]string{
 		flakeNix:      "{ }\n",
 		"api/main.go": "package main",
@@ -81,6 +84,7 @@ func TestASandboxFixTouchingAnythingElseIsRefusedButTheJobStillPublishes(t *test
 }
 
 func TestAContainerfileSandboxFixIsRefused(t *testing.T) {
+	t.Parallel()
 	p := sandboxJob(t, map[string]string{
 		containerfile: "RUN apt-get install -y ruby=1:3.3.0\n",
 	}, "Sandbox-fix: agent/sandbox-ruby")
@@ -92,6 +96,7 @@ func TestAContainerfileSandboxFixIsRefused(t *testing.T) {
 }
 
 func TestASandboxFixBranchWithAnotherNameIsRefused(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, agentDoes("Fix it\n\nok"+allPass+"\nSandbox-fix: main",
 		func(clone string) { commitFile(clone, "a.txt", "work") }))
 	_, err := p.runner.Next(context.Background())
@@ -122,6 +127,7 @@ func fixOnly(t *testing.T, file, content string) *publishing {
 }
 
 func TestAValidFixWithNoJobBranchCommitsPublishesTheFix(t *testing.T) {
+	t.Parallel()
 	p := fixOnly(t, flakeNix, "{ }\n")
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -133,6 +139,7 @@ func TestAValidFixWithNoJobBranchCommitsPublishesTheFix(t *testing.T) {
 }
 
 func TestARefusedFixAloneIsReportedAndNotRetriedUnchanged(t *testing.T) {
+	t.Parallel()
 	p := fixOnly(t, containerfile, "FROM ubuntu:24.04\n")
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -144,6 +151,7 @@ func TestARefusedFixAloneIsReportedAndNotRetriedUnchanged(t *testing.T) {
 }
 
 func TestAFixWhosePullRequestCannotBeOpenedIsReportedAsSuch(t *testing.T) {
+	t.Parallel()
 	p := fixOnly(t, flakeNix, "{ }\n")
 	p.gh.err, p.gh.failFirst = assert.AnError, 100
 	_, err := p.runner.Next(context.Background())
@@ -152,6 +160,7 @@ func TestAFixWhosePullRequestCannotBeOpenedIsReportedAsSuch(t *testing.T) {
 }
 
 func TestAFixWithoutAPushTokenIsNotPublished(t *testing.T) {
+	t.Parallel()
 	p := fixOnly(t, flakeNix, "{ }\n")
 	p.api.pushToken = ""
 	_, err := p.runner.Next(context.Background())

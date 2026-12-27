@@ -1,31 +1,22 @@
 package taste
 
 import (
-	"net/http"
-
 	connectv2 "connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	tastemcp "tools.xdoubleu.com/apps/taste/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/taste/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/taste/v1/tastev1connect"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
-func (a *Taste) Routes(prefix string, mux *http.ServeMux) {
-	iapp.MountConnect(
-		mux,
-		a.Logger,
-		func(next http.HandlerFunc) http.HandlerFunc {
-			return a.auth.AppAccess(prefix, next)
-		},
-		func(s *connectv2.Server) {
-			tastev1connect.RegisterTasteServiceHandler(
-				s,
-				a.handler(),
-			)
-		},
-	)
+func (a *Taste) Routes(_ string, r *gate.Router) {
+	r.Users().Connect(func(s *connectv2.Server) {
+		tastev1connect.RegisterTasteServiceHandler(
+			s,
+			a.handler(),
+		)
+	})
 }
 
 func (a *Taste) handler() *rpc.Handler {

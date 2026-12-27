@@ -11,6 +11,7 @@ import (
 )
 
 func TestAClaudeTokenIsNeverPutInAVMThatHasNoProxy(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.ClaudeToken = func() (string, error) { return claudeToken, nil }
 	env.runner.Proxy = nil
@@ -26,6 +27,7 @@ func TestAClaudeTokenIsNeverPutInAVMThatHasNoProxy(t *testing.T) {
 }
 
 func TestTheClaudeTokenIsReadOnceAndThatValueIsWhatIsRedacted(t *testing.T) {
+	t.Parallel()
 	reads := 0
 	env := newEnv(t, writes("Used "+claudeToken+" there.", 0), newJob())
 	env.runner.ClaudeToken = func() (string, error) {
@@ -49,6 +51,7 @@ func TestTheClaudeTokenIsReadOnceAndThatValueIsWhatIsRedacted(t *testing.T) {
 }
 
 func TestACommitDefaultsToAnAddressThatBelongsToNoAccount(t *testing.T) {
+	t.Parallel()
 	assert.Equal(t, "factory-bot@users.invalid", jobloop.DefaultBotEmail)
 	assert.NotContains(t, jobloop.DefaultBotEmail, "noreply.github.com")
 }

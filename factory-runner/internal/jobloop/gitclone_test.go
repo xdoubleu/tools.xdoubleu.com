@@ -33,6 +33,7 @@ func failingGit(dir string, failAt int, calls *[]string) *jobloop.Git {
 }
 
 func TestCloneNamesTheGitStepThatFailed(t *testing.T) {
+	t.Parallel()
 	// First clone of a repo: mirror, clone, set-url, checkout.
 	for step, want := range []string{"clone", "", "remote", "checkout"} {
 		if want == "" {
@@ -56,6 +57,7 @@ func TestCloneNamesTheGitStepThatFailed(t *testing.T) {
 }
 
 func TestCloneUpdatesAnExistingMirrorFirst(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "mirrors", "o", "n.git"), 0o755))
 
@@ -75,6 +77,7 @@ func TestCloneUpdatesAnExistingMirrorFirst(t *testing.T) {
 }
 
 func TestCloneCannotCreateItsDirectories(t *testing.T) {
+	t.Parallel()
 	blocker := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 	var calls []string
@@ -92,6 +95,7 @@ func TestCloneCannotCreateItsDirectories(t *testing.T) {
 }
 
 func TestRestoreNamesTheGitStepThatFailed(t *testing.T) {
+	t.Parallel()
 	// A mirror that is already there: update, clone, set-url, rev-parse.
 	for step, want := range []string{"remote", "clone", "remote", "rev-parse"} {
 		dir := t.TempDir()
@@ -113,6 +117,7 @@ func TestRestoreNamesTheGitStepThatFailed(t *testing.T) {
 }
 
 func TestRestoreReturnsTheBranchTip(t *testing.T) {
+	t.Parallel()
 	g := &jobloop.Git{
 		Dir:       t.TempDir(),
 		RemoteURL: func(string, string) string { return "https://example.com/o/n.git" },
@@ -132,6 +137,7 @@ func TestRestoreReturnsTheBranchTip(t *testing.T) {
 }
 
 func TestAFailedJobCloneRebuildsTheMirrorAndRetriesOnce(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mirror := filepath.Join(dir, "mirrors", "o", "n.git")
 	dest := filepath.Join(t.TempDir(), "d")
@@ -171,6 +177,7 @@ func TestAFailedJobCloneRebuildsTheMirrorAndRetriesOnce(t *testing.T) {
 }
 
 func TestARebuildThatFailsIsReturnedAndAnUnopenableLockFails(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	mirror := filepath.Join(dir, "mirrors", "o", "n.git")
 	require.NoError(t, os.MkdirAll(mirror, 0o755))
@@ -204,6 +211,7 @@ func TestARebuildThatFailsIsReturnedAndAnUnopenableLockFails(t *testing.T) {
 }
 
 func TestCloneRepairsAMirrorWhoseRefPointsAtAMissingObject(t *testing.T) {
+	t.Parallel()
 	origin := filepath.Join(t.TempDir(), "origin")
 	require.NoError(t, os.MkdirAll(origin, 0o755))
 	gitIn(t, origin, "init", "-b", "main")
@@ -231,6 +239,7 @@ func TestCloneRepairsAMirrorWhoseRefPointsAtAMissingObject(t *testing.T) {
 }
 
 func TestFetchBaseBringsTheMirrorsBaseIntoTheCloneAsOrigin(t *testing.T) {
+	t.Parallel()
 	origin := filepath.Join(t.TempDir(), "origin")
 	require.NoError(t, os.MkdirAll(origin, 0o755))
 	gitIn(t, origin, "init", "-b", "main")
@@ -251,6 +260,7 @@ func TestFetchBaseBringsTheMirrorsBaseIntoTheCloneAsOrigin(t *testing.T) {
 }
 
 func TestFetchBaseFailsOnANonRepoAndOnAFailedGit(t *testing.T) {
+	t.Parallel()
 	g := &jobloop.Git{
 		Dir:       t.TempDir(),
 		RemoteURL: func(string, string) string { return "https://example.com/o/n.git" },
@@ -268,6 +278,7 @@ func TestFetchBaseFailsOnANonRepoAndOnAFailedGit(t *testing.T) {
 }
 
 func TestCommitTrackedCommitsEditsAndKeepsUntrackedFiles(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	run := func(args ...string) string {
 		cmd := exec.Command("git", args...)
@@ -297,6 +308,7 @@ func TestCommitTrackedCommitsEditsAndKeepsUntrackedFiles(t *testing.T) {
 }
 
 func TestGitWithEnvironmentUsesTheHooksInOrderOfPreference(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	var sawEnv []string
 	withEnv := &jobloop.Git{

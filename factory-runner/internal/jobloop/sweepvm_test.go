@@ -10,6 +10,7 @@ import (
 )
 
 func TestLoopSweepsLeakedVMsBeforeItsFirstClaim(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	var sweeps atomic.Int32
 	env.runner.SweepVMs = func(context.Context) []string {
@@ -23,6 +24,7 @@ func TestLoopSweepsLeakedVMsBeforeItsFirstClaim(t *testing.T) {
 }
 
 func TestAClaimSweepsLeakedVMsFirst(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.\nPR title: Fix it", 0), newJob())
 	var sweeps atomic.Int32
 	env.runner.SweepVMs = func(context.Context) []string {

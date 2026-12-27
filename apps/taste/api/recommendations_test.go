@@ -20,6 +20,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/kit/api/openrouter"
 	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -98,8 +99,8 @@ func TestRecommendations(t *testing.T) {
 }
 
 func TestRecommendations_HiddenWithoutAppAccess(t *testing.T) {
-	// The mocked non-admin user may open neither books nor podcasts.
-	_, c := tastetest.RecsApp(t, sharedmocks.NewMockedAuthService(tastetest.UserID))
+	onlyTaste := sharedmocks.NewMockedAuthServiceWithApps(tastetest.UserID, "taste")
+	_, c := tastetest.RecsApp(t, onlyTaste)
 	id := insertPick(t, "Hidden")
 	assert.Empty(t, listRecs(t, c, "", "").Recommendations)
 
@@ -292,7 +293,7 @@ func TestGetStats_HitRateReadFails(t *testing.T) {
 			Err:    nil,
 		},
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(a))
+	ts := httptest.NewServer(gatetest.BuildMux(a))
 	t.Cleanup(ts.Close)
 	c := tastev1connect.NewTasteServiceClient(
 		connect.NewClient(

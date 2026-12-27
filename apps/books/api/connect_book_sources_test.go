@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/unicat/unicattest"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -46,7 +47,7 @@ func newAdminBooksTestClientWithMockSources(
 			KoboStoreBaseURL: "",
 		},
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(adminApp))
+	ts := httptest.NewServer(gatetest.BuildMux(adminApp))
 	t.Cleanup(ts.Close)
 	return newBooksClientFor(ts.URL, connecthttp.WithHTTPGet()), adminApp
 }
@@ -73,7 +74,7 @@ func newAdminBooksTestClientWithTwoSources(
 			KoboStoreBaseURL: "",
 		},
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(adminApp))
+	ts := httptest.NewServer(gatetest.BuildMux(adminApp))
 	t.Cleanup(ts.Close)
 	return newBooksClientFor(ts.URL, connecthttp.WithHTTPGet()), adminApp
 }

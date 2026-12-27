@@ -49,6 +49,7 @@ func githubServing(
 const openPull = `{"state":"open","merged":false,"head":{"sha":"abc"}}`
 
 func TestAMergedOrClosedPullRequestNeedsNoCheckRuns(t *testing.T) {
+	t.Parallel()
 	c := githubServing(t, `{"state":"closed","merged":true,"head":{"sha":"abc"}}`, "", "")
 	st, err := c.PullRequestStatus(context.Background(), "tok", pullRefOf())
 	require.NoError(t, err)
@@ -61,6 +62,7 @@ func TestAMergedOrClosedPullRequestNeedsNoCheckRuns(t *testing.T) {
 }
 
 func TestCIIsPendingUntilCiPassHasFinished(t *testing.T) {
+	t.Parallel()
 	for name, runs := range map[string]string{
 		"no checks yet": `{"check_runs":[]}`,
 		"ci-pass queued": `{"check_runs":[{"id":1,"name":"ci-pass","status":"queued",` +
@@ -69,6 +71,7 @@ func TestCIIsPendingUntilCiPassHasFinished(t *testing.T) {
 			`"status":"completed","conclusion":"success"}]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			c := githubServing(t, openPull, runs, "[]")
 			st, err := c.PullRequestStatus(context.Background(), "tok", pullRefOf())
 			require.NoError(t, err)
@@ -81,6 +84,7 @@ func TestCIIsPendingUntilCiPassHasFinished(t *testing.T) {
 }
 
 func TestACompletedGreenCiPassIsSuccess(t *testing.T) {
+	t.Parallel()
 	c := githubServing(t, openPull, `{"check_runs":[`+
 		`{"id":1,"name":"ci-pass","status":"completed","conclusion":"success"},`+
 		`{"id":2,"name":"optional","status":"completed","conclusion":"failure"}]}`, "[]")
@@ -90,6 +94,7 @@ func TestACompletedGreenCiPassIsSuccess(t *testing.T) {
 }
 
 func TestARedCiPassNamesTheFailedChecksWithTheirAnnotations(t *testing.T) {
+	t.Parallel()
 	c := githubServing(t, openPull, `{"check_runs":[`+
 		`{"id":1,"name":"ci-pass","status":"completed","conclusion":"failure"},`+
 		`{"id":2,"name":"api-test","status":"completed","conclusion":"failure",`+
@@ -112,6 +117,7 @@ func TestARedCiPassNamesTheFailedChecksWithTheirAnnotations(t *testing.T) {
 }
 
 func TestARedCiPassAloneIsNamedAndALongExcerptIsCut(t *testing.T) {
+	t.Parallel()
 	long := strings.Repeat("x", 3000)
 	c := githubServing(t, openPull, `{"check_runs":[`+
 		`{"id":1,"name":"ci-pass","status":"completed","conclusion":"failure",`+
@@ -126,6 +132,7 @@ func TestARedCiPassAloneIsNamedAndALongExcerptIsCut(t *testing.T) {
 }
 
 func TestAnUnreadablePullRequestOrCheckListIsAnError(t *testing.T) {
+	t.Parallel()
 	c := githubServing(t, "", "", "")
 	_, err := c.PullRequestStatus(context.Background(), "tok", pullRefOf())
 	require.ErrorContains(t, err, "read the pull request")
@@ -136,6 +143,7 @@ func TestAnUnreadablePullRequestOrCheckListIsAnError(t *testing.T) {
 }
 
 func TestOneRedCheckFailsCIWhileOthersAndCiPassArePending(t *testing.T) {
+	t.Parallel()
 	runs := `{"check_runs":[` +
 		`{"id":1,"name":"ci-pass","status":"queued","conclusion":null},` +
 		`{"id":2,"name":"web-test","status":"in_progress","conclusion":null},` +
@@ -150,6 +158,7 @@ func TestOneRedCheckFailsCIWhileOthersAndCiPassArePending(t *testing.T) {
 }
 
 func TestACancelledCheckIsNoEarlyVerdictWhileCiPassIsPending(t *testing.T) {
+	t.Parallel()
 	runs := `{"check_runs":[` +
 		`{"id":1,"name":"ci-pass","status":"in_progress","conclusion":null},` +
 		`{"id":2,"name":"web-test","status":"completed","conclusion":"cancelled"}]}`
@@ -160,6 +169,7 @@ func TestACancelledCheckIsNoEarlyVerdictWhileCiPassIsPending(t *testing.T) {
 }
 
 func TestAPullRequestThatConflictsWithItsBaseIsFlagged(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		pull string
 		want bool
@@ -181,6 +191,7 @@ func TestAPullRequestThatConflictsWithItsBaseIsFlagged(t *testing.T) {
 }
 
 func TestNoCheckRunsAtAllIsReportedAsNoChecks(t *testing.T) {
+	t.Parallel()
 	c := githubServing(t, openPull, `{"check_runs":[]}`, "")
 	st, err := c.PullRequestStatus(context.Background(), "tok", pullRefOf())
 	require.NoError(t, err)
@@ -189,6 +200,7 @@ func TestNoCheckRunsAtAllIsReportedAsNoChecks(t *testing.T) {
 }
 
 func TestChecksWithoutCiPassAreNotNoChecks(t *testing.T) {
+	t.Parallel()
 	c := githubServing(t, openPull,
 		`{"check_runs":[{"id":2,"name":"api-test","status":"completed",`+
 			`"conclusion":"success"}]}`,
@@ -200,6 +212,7 @@ func TestChecksWithoutCiPassAreNotNoChecks(t *testing.T) {
 }
 
 func TestMergedPullRequestSkipsClosedUnmergedOnes(t *testing.T) {
+	t.Parallel()
 	var query string
 	srv := httptest.NewServer(http.HandlerFunc(func(
 		w http.ResponseWriter, r *http.Request,

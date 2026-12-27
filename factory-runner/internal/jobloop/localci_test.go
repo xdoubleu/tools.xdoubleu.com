@@ -53,6 +53,7 @@ func localCIJob(t *testing.T, output string, code int, err error) *publishing {
 }
 
 func TestLocalCIPostsASuccessStatusOnTheHead(t *testing.T) {
+	t.Parallel()
 	p := localCIJob(t, "==> lint\nok\n==> test\nok\n", 0, nil)
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -71,6 +72,7 @@ func TestLocalCIPostsASuccessStatusOnTheHead(t *testing.T) {
 }
 
 func TestLocalCIFailureIsAFailureStatusNotAFailedJob(t *testing.T) {
+	t.Parallel()
 	longName := strings.Repeat("x", 80)
 	p := localCIJob(t, fmt.Sprintf("==> %s\n==> %s\nFAIL\n", longName, longName), 2, nil)
 	_, err := p.runner.Next(context.Background())
@@ -85,6 +87,7 @@ func TestLocalCIFailureIsAFailureStatusNotAFailedJob(t *testing.T) {
 }
 
 func TestLocalCIFailureNamesTheFailingCheckNotTheSkippedTail(t *testing.T) {
+	t.Parallel()
 	var out strings.Builder
 	out.WriteString("fail api-test (log: /tmp/x)\n")
 	for range 200 {
@@ -110,6 +113,7 @@ func TestLocalCIFailureNamesTheFailingCheckNotTheSkippedTail(t *testing.T) {
 }
 
 func TestLocalCIThatCannotRunResolvesThePendingStatusAndKeepsTheJob(t *testing.T) {
+	t.Parallel()
 	p := localCIJob(t, "", 0, errors.New("no vm"))
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -123,6 +127,7 @@ func TestLocalCIThatCannotRunResolvesThePendingStatusAndKeepsTheJob(t *testing.T
 }
 
 func TestLocalCIIsNotPostedForAPullRequestTheRunnerDidNotProduce(t *testing.T) {
+	t.Parallel()
 	// A routine job never pushes, so it never reaches here; a branch outside the
 	// agent/ prefix must not be claimed either.
 	p := localCIJob(t, "ok\n", 0, nil)
@@ -136,6 +141,7 @@ func TestLocalCIIsNotPostedForAPullRequestTheRunnerDidNotProduce(t *testing.T) {
 }
 
 func TestLocalCIThatCannotPostKeepsTheJob(t *testing.T) {
+	t.Parallel()
 	p := localCIJob(t, "", 0, nil)
 	p.gh.statusPostErr = errors.New("status 403")
 	_, err := p.runner.Next(context.Background())
@@ -146,6 +152,7 @@ func TestLocalCIThatCannotPostKeepsTheJob(t *testing.T) {
 }
 
 func TestLocalCIIsOffUnlessEnabled(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, withMakeCI(writes("Did it"+allPass, 0), "", 0, nil))
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -153,6 +160,7 @@ func TestLocalCIIsOffUnlessEnabled(t *testing.T) {
 }
 
 func TestTheGitHubClientPostsACommitStatus(t *testing.T) {
+	t.Parallel()
 	var path, auth string
 	var body map[string]string
 	srv := httptest.NewServer(http.HandlerFunc(func(
@@ -188,6 +196,7 @@ func TestTheGitHubClientPostsACommitStatus(t *testing.T) {
 }
 
 func TestTheGitHubClientReportsAStatusRefusal(t *testing.T) {
+	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(
 		w http.ResponseWriter, _ *http.Request,
 	) {
@@ -203,6 +212,7 @@ func TestTheGitHubClientReportsAStatusRefusal(t *testing.T) {
 }
 
 func TestLocalCINixEvalErrorIsNotJudgedAsACodeFailure(t *testing.T) {
+	t.Parallel()
 	p := localCIJob(t,
 		"error: path '/nix/store/x-source/pkgs/wayland/package.nix' does not exist\n", 1, nil)
 	_, err := p.runner.Next(context.Background())

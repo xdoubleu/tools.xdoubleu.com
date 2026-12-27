@@ -22,6 +22,7 @@ import (
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -115,7 +116,7 @@ func newNotifyTestApp(
 		feedstest.AppUsersRepo,
 	)
 
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 	client := feedsv1connect.NewFeedServiceClient(
 		connect.NewClient(

@@ -23,8 +23,8 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 var errInjectedDB = errors.New("injected db failure")
@@ -88,7 +88,7 @@ func getRoutesWithFailingDB(t *testing.T, upstreamURL, failSQL string) http.Hand
 		failingDB{DB: testDB, failSQL: failSQL},
 		clients,
 	)
-	return testhelper.BuildMux(app)
+	return gatetest.BuildMux(app)
 }
 
 // addStoreLibraryBook adds a library book for owner; isbn may be empty.

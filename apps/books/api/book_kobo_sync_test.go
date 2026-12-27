@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -628,7 +629,7 @@ func TestDisconnectKoboDevice_RevokesToken(t *testing.T) {
 
 func newKoboTestClient(t *testing.T) booksTestClient {
 	t.Helper()
-	ts := httptest.NewServer(testhelper.BuildMux(testApp))
+	ts := httptest.NewServer(gatetest.BuildMux(testApp))
 	t.Cleanup(ts.Close)
 	return newBooksClientFor(ts.URL)
 }

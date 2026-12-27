@@ -20,6 +20,7 @@ func proxyOK(
 }
 
 func TestAClaudeJobGetsItsTokenItsAuthorAndItsOwnProxy(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	job.MCPClientID = "agent-0123abcd"
 	env := newEnv(t, writes("Done.", 0), job)
@@ -48,6 +49,7 @@ func TestAClaudeJobGetsItsTokenItsAuthorAndItsOwnProxy(t *testing.T) {
 }
 
 func TestACommitAuthorFallsBackWhenTheJobHasNoAccountOrEmailIsUnset(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -60,6 +62,7 @@ func TestACommitAuthorFallsBackWhenTheJobHasNoAccountOrEmailIsUnset(t *testing.T
 }
 
 func TestAnOpenCodeJobDoesNotGetTheClaudeToken(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	env := newEnv(t, writesOpenCode("Done."), job)
 	env.runner.ClaudeToken = func() (string, error) { return claudeToken, nil }
@@ -71,6 +74,7 @@ func TestAnOpenCodeJobDoesNotGetTheClaudeToken(t *testing.T) {
 }
 
 func TestAMissingClaudeTokenRefusesTheClaim(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.ClaudeToken = func() (string, error) {
 		return "", errors.New("secret not stored: claude")
@@ -84,6 +88,7 @@ func TestAMissingClaudeTokenRefusesTheClaim(t *testing.T) {
 }
 
 func TestAMissingOpenRouterKeyRefusesAnOpenCodeClaim(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writesOpenCode("Done."), newJob())
 	env.runner.Harness = jobloop.OpenCode{Model: "vendor/model", Provider: ""}
 	env.runner.OpenRouterKey = func() (string, error) {
@@ -97,6 +102,7 @@ func TestAMissingOpenRouterKeyRefusesAnOpenCodeClaim(t *testing.T) {
 }
 
 func TestAStoredOpenRouterKeyLetsAnOpenCodeJobClaim(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writesOpenCode("Done."), newJob())
 	env.runner.Harness = jobloop.OpenCode{Model: "vendor/model", Provider: ""}
 	env.runner.OpenRouterKey = func() (string, error) { return "sk-or-key", nil }
@@ -107,6 +113,7 @@ func TestAStoredOpenRouterKeyLetsAnOpenCodeJobClaim(t *testing.T) {
 }
 
 func TestAProxyThatCannotBeBuiltFailsTheJob(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.Proxy = func(
 		*jobloop.ClaimedJob, []jobloop.MCPServer, []jobloop.CredentialRoute,
@@ -124,6 +131,7 @@ func TestAProxyThatCannotBeBuiltFailsTheJob(t *testing.T) {
 }
 
 func TestTheClaudeTokenNeverReachesTheOutcome(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("I used "+claudeToken+" to log in.", 0), newJob())
 	env.runner.ClaudeToken = func() (string, error) { return claudeToken, nil }
 	env.runner.Proxy = proxyOK

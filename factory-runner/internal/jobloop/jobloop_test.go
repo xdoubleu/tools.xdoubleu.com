@@ -67,6 +67,7 @@ func ciRed(names ...string) jobloop.PullStatus {
 }
 
 func TestAFailedGateIsRetriedInTheSameSessionUntilThePullRequestMerges(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("First try\n\nChecks: lint=pass, test=fail", true),
 		agentRuns("Second try"+passAll, true),
@@ -96,6 +97,7 @@ func TestAFailedGateIsRetriedInTheSameSessionUntilThePullRequestMerges(t *testin
 }
 
 func TestRedCIAfterThePullRequestOpensIsFedBackAndPushedAgain(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("Did it"+passAll, true),
 		agentRuns("Fixed CI"+passAll, true),
@@ -126,6 +128,7 @@ func TestRedCIAfterThePullRequestOpensIsFedBackAndPushedAgain(t *testing.T) {
 }
 
 func TestACIFailureOnAnOlderCommitIsIgnored(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	stale := ciRed("api-test")
 	stale.HeadSHA = "0000000000000000000000000000000000000000"
@@ -142,6 +145,7 @@ func TestACIFailureOnAnOlderCommitIsIgnored(t *testing.T) {
 }
 
 func TestTheSameFailureTwiceWithNoNewCommitStopsTheLoop(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("Did it"+passAll, true),
 		agentRuns("Tried"+passAll, false),
@@ -161,6 +165,7 @@ func TestTheSameFailureTwiceWithNoNewCommitStopsTheLoop(t *testing.T) {
 }
 
 func TestARepeatedGateFailureWithNoNewCommitStopsTheLoop(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("Did it\n\nChecks: lint=pass, test=fail", true),
 		agentRuns("Again\n\nChecks: lint=pass, test=fail", false),
@@ -177,6 +182,7 @@ func TestARepeatedGateFailureWithNoNewCommitStopsTheLoop(t *testing.T) {
 }
 
 func TestADifferentFailureIsNotNoProgress(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("One\n\nChecks: lint=fail, test=pass", true),
 		agentRuns("Two\n\nChecks: lint=pass, test=fail", true),
@@ -192,6 +198,7 @@ func TestADifferentFailureIsNotNoProgress(t *testing.T) {
 }
 
 func TestABlockedLineStopsTheLoopAtOnce(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns(
 		"Could not run it\n\nChecks: lint=pass, test=fail\nBlocked: no module cache", true)))
 
@@ -205,6 +212,7 @@ func TestABlockedLineStopsTheLoopAtOnce(t *testing.T) {
 }
 
 func TestABlockedJobWhosePullRequestOpenedStillGetsItsRedCI(t *testing.T) {
+	t.Parallel()
 	blocked := "Did it\n\nBlocked: no node_modules\nChecks: lint=pass, " +
 		"test=not run (CI checks it), docs=pass"
 	p := newPublishing(t, attempts(
@@ -227,6 +235,7 @@ func TestABlockedJobWhosePullRequestOpenedStillGetsItsRedCI(t *testing.T) {
 }
 
 func TestAPullRequestClosedWithoutMergingEndsTheJob(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.gh.statuses = []jobloop.PullStatus{{
 		State: jobloop.PullClosed, HeadSHA: "", CI: "", Failed: nil,
@@ -243,6 +252,7 @@ func TestAPullRequestClosedWithoutMergingEndsTheJob(t *testing.T) {
 }
 
 func TestARunnerShutdownWhileParkingEndsTheJobAndTellsTheServer(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
@@ -258,6 +268,7 @@ func TestARunnerShutdownWhileParkingEndsTheJobAndTellsTheServer(t *testing.T) {
 }
 
 func TestAFailedReadOfThePullRequestStillParks(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.gh.statusErrs = 3
 
@@ -271,6 +282,7 @@ func TestAFailedReadOfThePullRequestStillParks(t *testing.T) {
 }
 
 func TestAGateOnlyCIChecksStillOpensThePullRequest(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns(
 		"Platform fix\n\nChecks: lint=pass, build-mac=not run (CI checks it)", true)))
 
@@ -282,6 +294,7 @@ func TestAGateOnlyCIChecksStillOpensThePullRequest(t *testing.T) {
 }
 
 func TestAUsageLimitEndsTheJobLimitedWithItsSessionForTheServerToRequeue(t *testing.T) {
+	t.Parallel()
 	reset := time.Now().Add(2 * time.Hour)
 	p := newPublishing(t, attempts(
 		func(_ int, spec jobloop.SandboxSpec) int {
@@ -304,6 +317,7 @@ func TestAUsageLimitEndsTheJobLimitedWithItsSessionForTheServerToRequeue(t *test
 }
 
 func TestAJobWithoutAPublisherStillEndsAfterOneAttempt(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, attempts(agentRuns("Did it\n\nChecks: test=fail", true)), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -312,6 +326,7 @@ func TestAJobWithoutAPublisherStillEndsAfterOneAttempt(t *testing.T) {
 }
 
 func TestTheAttemptLimitEndsALoopThatNeverGetsAnywhere(t *testing.T) {
+	t.Parallel()
 	n := 0
 	p := newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		n++
@@ -327,6 +342,7 @@ func TestTheAttemptLimitEndsALoopThatNeverGetsAnywhere(t *testing.T) {
 }
 
 func TestARetryNeedsASessionToResume(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		commitFile(spec.CloneDir, "a.txt", "x")
 		_ = os.WriteFile(filepath.Join(spec.OutcomeDir, "outcome.md"),
@@ -341,6 +357,7 @@ func TestARetryNeedsASessionToResume(t *testing.T) {
 }
 
 func TestTheVMIsKeptForTheWholeJobWhenTheSandboxCanKeepIt(t *testing.T) {
+	t.Parallel()
 	exec := newExecScript(routesAnswer)
 	box := sandboxWith(t, exec)
 
@@ -366,6 +383,7 @@ func TestTheVMIsKeptForTheWholeJobWhenTheSandboxCanKeepIt(t *testing.T) {
 }
 
 func TestAnUnreadableBranchTipDoesNotStopAPublishedJob(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.runner.Git.Run = func(
 		ctx context.Context, dir string, args ...string,
@@ -394,6 +412,7 @@ func countOf(steps []string, name string) int {
 }
 
 func TestANonZeroExitWithACompleteOutcomeIsPublishedAndArmed(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Fix the redirect"+passAll, 1))
 
 	_, err := p.runner.Next(context.Background())
@@ -410,6 +429,7 @@ func TestANonZeroExitWithACompleteOutcomeIsPublishedAndArmed(t *testing.T) {
 }
 
 func TestTheRunParksWhileChecksArePending(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.gh.head = cloneHead(t, p)
 	p.gh.statuses = []jobloop.PullStatus{{
@@ -428,6 +448,7 @@ func TestTheRunParksWhileChecksArePending(t *testing.T) {
 }
 
 func TestAConflictingPullRequestIsHandedBackWithTheBaseFetched(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("Did it"+passAll, true),
 		agentRuns("Merged main"+passAll, true),
@@ -462,6 +483,7 @@ func bareStatus() jobloop.PullStatus {
 }
 
 func TestNoChecksAfterTheGracePark(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	// A fake clock that only the recorded sleeps advance, so the grace cannot race
 	// the first status read on a slow machine.
@@ -488,6 +510,7 @@ func TestNoChecksAfterTheGracePark(t *testing.T) {
 }
 
 func TestChecksAppearingWithinTheGraceStillPark(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.runner.NoCIGrace = time.Hour
 	p.gh.head = cloneHead(t, p)
@@ -519,6 +542,7 @@ func agentEmptyCommit(outcome string) func(int, jobloop.SandboxSpec) int {
 }
 
 func TestAnEmptyDiffAfterTheBranchMergedEndsTheJobWithThatPullRequest(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentEmptyCommit("Nothing left"+passAll)))
 	p.gh.merged = "https://github.com/xdoubleu/tools.xdoubleu.com/pull/3777"
 
@@ -533,10 +557,12 @@ func TestAnEmptyDiffAfterTheBranchMergedEndsTheJobWithThatPullRequest(t *testing
 }
 
 func TestAnEmptyDiffWithoutAMergedPullRequestIsStillRetried(t *testing.T) {
+	t.Parallel()
 	for name, err := range map[string]error{
 		"none merged": nil, "lookup failed": errors.New("status 502"),
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			p := newPublishing(t, attempts(
 				agentEmptyCommit("Nothing"+passAll),
 				agentRuns("Something"+passAll, true),

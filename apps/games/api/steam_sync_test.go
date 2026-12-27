@@ -19,8 +19,8 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // syncFakeClient is a Steam client for SyncUser tests that can fail
@@ -799,7 +799,7 @@ func TestConnectRefreshSteamGame_UnknownGameSkipsSteam(t *testing.T) {
 		playerAch: map[int][]services.SteamAchievement{},
 		schemaErr: map[int]bool{unknownGame: true},
 	})
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 	client := gamesv1connect.NewGamesServiceClient(connect.NewClient(
 		connecthttp.NewTransport(http.DefaultClient, ts.URL, connecthttp.WithHTTPGet()),

@@ -11,6 +11,7 @@ import (
 )
 
 func TestPullNumberReadsTheTrailingNumber(t *testing.T) {
+	t.Parallel()
 	n, ok := jobloop.PullNumber("https://github.com/o/r/pull/42")
 	assert.True(t, ok)
 	assert.Equal(t, 42, n)
@@ -19,6 +20,7 @@ func TestPullNumberReadsTheTrailingNumber(t *testing.T) {
 }
 
 func TestFindLineTakesTheLastMatch(t *testing.T) {
+	t.Parallel()
 	got, ok := jobloop.FindLine("Blocked: a\nx\n  Blocked: b \n", "Blocked:")
 	assert.True(t, ok)
 	assert.Equal(t, "b", got)
@@ -27,6 +29,7 @@ func TestFindLineTakesTheLastMatch(t *testing.T) {
 }
 
 func TestWaitingOnListsTasksOnceAndPrefersWaitingOn(t *testing.T) {
+	t.Parallel()
 	assert.Equal(t, []string{"T-6", "T-8"},
 		jobloop.WaitingOn("Waiting-on: T-6, T-8, T-6"))
 	assert.Equal(t, []string{"T-1"}, jobloop.WaitingOn("Blocked-by: T-1"))
@@ -35,6 +38,7 @@ func TestWaitingOnListsTasksOnceAndPrefersWaitingOn(t *testing.T) {
 }
 
 func TestCheckRoutineRefusesWhatTheRunnerDoesNotAllow(t *testing.T) {
+	t.Parallel()
 	ok := func() *jobloop.ClaimedJob {
 		j := new(jobloop.ClaimedJob)
 		j.Routine, j.Branch = "noop", "agent/routine-noop"
@@ -58,6 +62,7 @@ func TestCheckRoutineRefusesWhatTheRunnerDoesNotAllow(t *testing.T) {
 }
 
 func TestUnauthenticatedIsTheServersCode(t *testing.T) {
+	t.Parallel()
 	rejected := &jobloop.Error{Code: "unauthenticated", Message: ""}
 	failed := &jobloop.Error{Code: "internal", Message: ""}
 	assert.True(t, jobloop.Unauthenticated(rejected))
@@ -67,11 +72,13 @@ func TestUnauthenticatedIsTheServersCode(t *testing.T) {
 }
 
 func TestPentestEnvNamesEachSecretsVariable(t *testing.T) {
+	t.Parallel()
 	assert.Equal(t, "PENTEST_EMAIL", jobloop.PentestEnv()[jobloop.SecretPentestEmail])
 	assert.Len(t, jobloop.PentestEnv(), 3)
 }
 
 func TestSleepCtxReturnsOnCancel(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	start := time.Now()
@@ -81,6 +88,7 @@ func TestSleepCtxReturnsOnCancel(t *testing.T) {
 }
 
 func TestEveryRoutineThisMacRunsHasAPrompt(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{
 		"noop", "nightly-maintenance-sweep", "posthog-ux-discovery", "prod-pentest",
 		"red-pr-repair", "factory-retro", "board-hygiene",
@@ -95,6 +103,7 @@ func TestEveryRoutineThisMacRunsHasAPrompt(t *testing.T) {
 }
 
 func TestSharedRoutinePromptsNameNothingOfThisRepo(t *testing.T) {
+	t.Parallel()
 	for _, name := range []string{
 		"nightly-maintenance-sweep", "factory-retro", "board-hygiene", "red-pr-repair",
 	} {
@@ -107,6 +116,7 @@ func TestSharedRoutinePromptsNameNothingOfThisRepo(t *testing.T) {
 }
 
 func TestBlockedLineIgnoresNone(t *testing.T) {
+	t.Parallel()
 	nones := []string{"Blocked: none", "Blocked: None.", "x\nBlocked: none. "}
 	for _, none := range nones {
 		_, ok := jobloop.BlockedLine(none)

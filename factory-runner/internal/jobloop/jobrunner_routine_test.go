@@ -36,6 +36,7 @@ func outcomeOnly(
 }
 
 func TestARoutineRunsOnTheRunnersOwnPromptAndNeedsNoPullRequest(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("No-op routine ran."), newRoutineJob())
 
 	ran, err := env.runner.Next(context.Background())
@@ -58,6 +59,7 @@ func TestARoutineRunsOnTheRunnersOwnPromptAndNeedsNoPullRequest(t *testing.T) {
 }
 
 func TestARoutineWithoutBoardCredentialsSaysItsBoardToolsAreUnavailable(t *testing.T) {
+	t.Parallel()
 	job := newRoutineJob()
 	job.MCPClientID, job.MCPClientSecret = "", ""
 	env := newEnv(t, outcomeOnly("Ran."), job)
@@ -71,6 +73,7 @@ func TestARoutineWithoutBoardCredentialsSaysItsBoardToolsAreUnavailable(t *testi
 }
 
 func TestARoutineThatNamesABlockerFails(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("Could not start.\nBlocked: no network"),
 		newRoutineJob())
 	_, err := env.runner.Next(context.Background())
@@ -82,6 +85,7 @@ func TestARoutineThatNamesABlockerFails(t *testing.T) {
 }
 
 func TestTheRunnerRefusesARoutineItDoesNotKnow(t *testing.T) {
+	t.Parallel()
 	mutate := map[string]func(*jobloop.ClaimedJob){
 		"an unknown routine":    func(j *jobloop.ClaimedJob) { j.Routine = "wipe-disk" },
 		"a routine with a task": func(j *jobloop.ClaimedJob) { j.TaskID = taskID },
@@ -103,6 +107,7 @@ func TestTheRunnerRefusesARoutineItDoesNotKnow(t *testing.T) {
 }
 
 func TestARoutineFailsWhenTheAgentExitsWithoutAnOutcome(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly(""), newRoutineJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -113,6 +118,7 @@ func TestARoutineFailsWhenTheAgentExitsWithoutAnOutcome(t *testing.T) {
 }
 
 func TestARoutineWhoseSandboxCannotStartFails(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("x"), newRoutineJob())
 	env.sandbox.run = func(context.Context, jobloop.SandboxSpec) (int, error) {
 		return 0, errors.New("no vm")
@@ -133,6 +139,7 @@ func (noVM) Open(context.Context, jobloop.SandboxSpec) (jobloop.SandboxSession, 
 }
 
 func TestAJobWhoseVMCannotOpenPausesTheRunnerAndRequeuesIt(t *testing.T) {
+	t.Parallel()
 	for name, job := range map[string]*jobloop.ClaimedJob{
 		"a routine": newRoutineJob(),
 		"a task":    newJob(),
@@ -158,6 +165,7 @@ func TestAJobWhoseVMCannotOpenPausesTheRunnerAndRequeuesIt(t *testing.T) {
 }
 
 func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
+	t.Parallel()
 	skills := map[string]string{
 		"nightly-maintenance-sweep": "Run the monitoring-sweep skill",
 		"posthog-ux-discovery":      "Run the posthog-ux-discovery skill",
@@ -183,6 +191,7 @@ func TestTheFilingRoutinesRunOnTheirSkillsNotTheServersText(t *testing.T) {
 }
 
 func TestTheFactoryRetroRoutineRunsTheSkillAndFilesNothing(t *testing.T) {
+	t.Parallel()
 	job := newRoutineJob()
 	job.Routine = "factory-retro"
 	job.Branch = "agent/routine-factory-retro"
@@ -203,6 +212,7 @@ func TestTheFactoryRetroRoutineRunsTheSkillAndFilesNothing(t *testing.T) {
 }
 
 func TestTheBoardHygieneRoutineRunsTheSkillAndStaysOffReady(t *testing.T) {
+	t.Parallel()
 	job := newRoutineJob()
 	job.Routine = "board-hygiene"
 	job.Branch = "agent/routine-board-hygiene"
@@ -225,6 +235,7 @@ func TestTheBoardHygieneRoutineRunsTheSkillAndStaysOffReady(t *testing.T) {
 }
 
 func TestTheRedPRRepairPromptCoversStuckPRs(t *testing.T) {
+	t.Parallel()
 	job := newRoutineJob()
 	job.Routine = "red-pr-repair"
 	job.Branch = "agent/routine-red-pr-repair"
@@ -242,6 +253,7 @@ func TestTheRedPRRepairPromptCoversStuckPRs(t *testing.T) {
 }
 
 func TestOnlyTheProdPentestJobGetsThePentestSecrets(t *testing.T) {
+	t.Parallel()
 	stored := map[string]string{
 		jobloop.SecretPentestEmail:    "pentest@example.com",
 		jobloop.SecretPentestPassword: "pw",
@@ -285,6 +297,7 @@ func credRoutes(names ...string) func() ([]jobloop.CredentialRoute, []string, er
 }
 
 func TestARoutineGetsTheDeviceCredentialRoutesAndTheirNames(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("Ran."), newRoutineJob())
 	var given []jobloop.CredentialRoute
 	env.runner.Credentials = credRoutes("gh")
@@ -305,6 +318,7 @@ func TestARoutineGetsTheDeviceCredentialRoutesAndTheirNames(t *testing.T) {
 }
 
 func TestATaskJobGetsNoDeviceCredentials(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.Credentials = credRoutes("gh")
 	env.runner.Proxy = proxyOK
@@ -317,6 +331,7 @@ func TestATaskJobGetsNoDeviceCredentials(t *testing.T) {
 }
 
 func TestARoutineNamesCredentialsItCouldNotGet(t *testing.T) {
+	t.Parallel()
 	for name, creds := range map[string]func() (
 		[]jobloop.CredentialRoute, []string, error,
 	){
@@ -328,6 +343,7 @@ func TestARoutineNamesCredentialsItCouldNotGet(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			env := newEnv(t, outcomeOnly("Ran."), newRoutineJob())
 			env.runner.Credentials = creds
 			env.runner.Proxy = proxyOK
@@ -344,6 +360,7 @@ func TestARoutineNamesCredentialsItCouldNotGet(t *testing.T) {
 }
 
 func TestARoutineOutcomeRecordsItsRoutes(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("Ran."), newRoutineJob())
 	env.runner.Credentials = credRoutes("gh")
 	env.runner.Proxy = proxyOK
@@ -358,6 +375,7 @@ func TestARoutineOutcomeRecordsItsRoutes(t *testing.T) {
 }
 
 func TestATaskJobOutcomeHasNoRoutesLine(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Done.", 0), newJob())
 	env.runner.Proxy = proxyOK
 
@@ -385,6 +403,7 @@ func (e setupError) Error() string    { return "sandbox setup exit 1: " + e.log 
 func (e setupError) SetupLog() string { return e.log }
 
 func TestARepoSetupFailureFailsTheJobWithoutPausingTheRunner(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("x"), newJob())
 	sb, ok := env.runner.Sandbox.(*fakeSandbox)
 	require.True(t, ok)
@@ -402,6 +421,7 @@ func TestARepoSetupFailureFailsTheJobWithoutPausingTheRunner(t *testing.T) {
 }
 
 func TestAnEnvironmentSetupFailurePausesTheRunner(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("x"), newJob())
 	sb, ok := env.runner.Sandbox.(*fakeSandbox)
 	require.True(t, ok)

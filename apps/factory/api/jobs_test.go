@@ -16,7 +16,7 @@ import (
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 // jobEnv is a paired runner and an admin in a browser, on one app.
@@ -50,7 +50,7 @@ func newJobEnvWith(
 		factory.WithHeartbeatHold(20 * time.Millisecond),
 	}, extra...)
 	app := newAppWith(asAdmin, channel, opts...)
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 	transport := connecthttp.NewTransport(
 		ts.Client(), ts.URL, connecthttp.WithReadMaxBytes(0),

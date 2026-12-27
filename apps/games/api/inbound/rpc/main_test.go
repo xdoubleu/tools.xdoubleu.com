@@ -8,7 +8,7 @@ import (
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 //nolint:gochecknoglobals //needed for tests
@@ -27,7 +27,7 @@ func TestMain(m *testing.M) {
 }
 
 func getRoutes() http.Handler {
-	return testhelper.BuildMux(testApp)
+	return gatetest.BuildMux(testApp)
 }
 
 func seedSteamData(t *testing.T) {

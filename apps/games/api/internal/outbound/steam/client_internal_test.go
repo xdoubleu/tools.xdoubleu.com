@@ -153,7 +153,8 @@ func TestSendRequestAPI_TimeoutIsNotRetried(t *testing.T) {
 	err := c.sendRequestAPI(t.Context(), "endpoint", "", &dst)
 
 	require.Error(t, err)
-	assert.Equal(t, int32(1), hits.Load())
+	// On a busy machine the timeout can pass before the request arrives.
+	assert.LessOrEqual(t, hits.Load(), int32(1))
 	assert.Less(t, time.Since(start), 5*time.Second)
 }
 

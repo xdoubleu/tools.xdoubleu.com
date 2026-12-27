@@ -14,6 +14,7 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -35,7 +36,7 @@ func TestMain(m *testing.M) {
 }
 
 func getRoutes() http.Handler {
-	return testhelper.BuildMux(testApp)
+	return gatetest.BuildMux(testApp)
 }
 
 func TestGetDisplayName(t *testing.T) {

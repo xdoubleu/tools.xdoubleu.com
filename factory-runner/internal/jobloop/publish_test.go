@@ -166,6 +166,7 @@ func (p *publishing) remoteBranch(t *testing.T) string {
 }
 
 func TestAJobThatPassesTheChecksIsPushedAndGetsItsPullRequest(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t,
 		writes("Fix the login redirect\n\nChanged the handler."+allPass, 0))
 
@@ -194,6 +195,7 @@ func TestAJobThatPassesTheChecksIsPushedAndGetsItsPullRequest(t *testing.T) {
 }
 
 func TestThePushTokenIsInTheEnvironmentAndNeverInArgv(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("done"+allPass, 0))
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -221,6 +223,7 @@ func TestThePushTokenIsInTheEnvironmentAndNeverInArgv(t *testing.T) {
 const allPass = "\n\nChecks: lint=pass, test=pass, docs=pass"
 
 func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ outcome, why string }{
 		"missing": {"Did it.", "no `Checks:` line"},
 		"failed":  {"Did it.\n\nChecks: lint=pass, test=fail", "test fail"},
@@ -242,6 +245,7 @@ func TestNoPullRequestUnlessEveryCheckPassed(t *testing.T) {
 }
 
 func TestSandboxOnlyGapsOpenAnArmedPullRequest(t *testing.T) {
+	t.Parallel()
 	for name, outcome := range map[string]string{
 		"not run": "Did it.\n\nChecks: lint=pass, web=not run (no node_modules)",
 		"sandbox fail": "Did it.\n\nChecks: lint=pass, " +
@@ -261,6 +265,7 @@ func TestSandboxOnlyGapsOpenAnArmedPullRequest(t *testing.T) {
 }
 
 func TestAPullRequestThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Did it.\n\nChecks: web=not run", 0))
 	p.api.pushToken, p.api.pushErr = "", errors.New("boom")
 
@@ -274,6 +279,7 @@ func TestAPullRequestThatCannotBePushedLeavesTheWorkOnTheMac(t *testing.T) {
 }
 
 func TestWithoutAGitHubClientNothingIsAskedOrPushed(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("done"+allPass, 0), newJob())
 	env.api.pushToken = pushToken
 	_, err := env.runner.Next(context.Background())
@@ -285,6 +291,7 @@ func TestWithoutAGitHubClientNothingIsAskedOrPushed(t *testing.T) {
 }
 
 func TestAJobThatFailsTheChecksAsksForNoToken(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, agentDoes("done", func(string) {}))
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -294,6 +301,7 @@ func TestAJobThatFailsTheChecksAsksForNoToken(t *testing.T) {
 }
 
 func TestAServerThatCannotPushLeavesTheWorkOnTheMac(t *testing.T) {
+	t.Parallel()
 	cases := map[string]struct {
 		err   error
 		token string
@@ -326,6 +334,7 @@ func TestAServerThatCannotPushLeavesTheWorkOnTheMac(t *testing.T) {
 }
 
 func TestABranchThatAlreadyHoldsEarlierWorkOnGitHubIsFastForwarded(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,
 	) (int, error) {
@@ -360,6 +369,7 @@ func TestABranchThatAlreadyHoldsEarlierWorkOnGitHubIsFastForwarded(t *testing.T)
 }
 
 func TestAPullRequestThatCannotBeOpenedIsSaidSoAndTheTokenStaysOut(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Did it."+allPass, 0))
 	p.gh.url, p.gh.err = "", errors.New("open a pull request: status 500 "+pushToken)
 
@@ -376,6 +386,7 @@ func TestAPullRequestThatCannotBeOpenedIsSaidSoAndTheTokenStaysOut(t *testing.T)
 }
 
 func TestPushOutputThatEchoesTheTokenIsScrubbed(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Did it."+allPass, 0))
 	p.runner.Git.RunWithEnv = func(
 		context.Context, string, []string, ...string,
@@ -389,6 +400,7 @@ func TestPushOutputThatEchoesTheTokenIsScrubbed(t *testing.T) {
 }
 
 func TestScrubRemovesTheTokenAndItsBasicAuthForm(t *testing.T) {
+	t.Parallel()
 	assert.Equal(
 		t,
 		"a [redacted] b",
@@ -401,6 +413,7 @@ func TestScrubRemovesTheTokenAndItsBasicAuthForm(t *testing.T) {
 }
 
 func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
+	t.Parallel()
 	job := &jobloop.ClaimedJob{
 		Routine: "",
 		Review:  &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
@@ -441,6 +454,7 @@ func TestPullRequestTextTakesTheTitleFromTheFirstLine(t *testing.T) {
 }
 
 func TestTheGitHubClientOpensAPullRequest(t *testing.T) {
+	t.Parallel()
 	var got map[string]any
 	srv := httptest.NewServer(
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -471,6 +485,7 @@ func TestTheGitHubClientOpensAPullRequest(t *testing.T) {
 }
 
 func TestTheGitHubClientReusesTheOpenPullRequestOfABranch(t *testing.T) {
+	t.Parallel()
 	var listed string
 	srv := httptest.NewServer(
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -534,6 +549,7 @@ func graphQLServer(
 }
 
 func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
+	t.Parallel()
 	c, mutation := graphQLServer(t, false, `{"data":{}}`)
 
 	url, err := c.OpenPullRequest(t.Context(), "t", jobloop.PullRequest{
@@ -549,6 +565,7 @@ func TestTheGitHubClientArmsSquashAutoMergeOnTheNewPullRequest(t *testing.T) {
 }
 
 func TestAJobThatPassedTakesTheDraftOfAnEarlierTimedOutJobOutOfDraft(t *testing.T) {
+	t.Parallel()
 	var mutations []string
 	srv := httptest.NewServer(
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -588,6 +605,7 @@ func TestAJobThatPassedTakesTheDraftOfAnEarlierTimedOutJobOutOfDraft(t *testing.
 }
 
 func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
+	t.Parallel()
 	for _, exists := range []bool{false, true} {
 		c, mutation := graphQLServer(t, exists, `{"data":{}}`)
 
@@ -603,6 +621,7 @@ func TestTheGitHubClientLeavesAutoMergeOffWhenAReviewIsRequired(t *testing.T) {
 }
 
 func TestARepoRequiringReviewGetsItsPullRequestWithoutAutoMerge(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
 	p.api.jobs[0].Review = &jobloop.ReviewDecision{
 		HumanReview: true, Reviewer: "xdoubleu",
@@ -649,6 +668,7 @@ func reviewServer(t *testing.T, exists bool) (*jobloop.GitHubClient, *string) {
 }
 
 func TestTheGitHubClientRequestsTheOwnersReview(t *testing.T) {
+	t.Parallel()
 	for exists, number := range map[bool]string{false: "9", true: "3"} {
 		c, requested := reviewServer(t, exists)
 
@@ -665,6 +685,7 @@ func TestTheGitHubClientRequestsTheOwnersReview(t *testing.T) {
 }
 
 func TestTheGitHubClientRequestsNoReviewWithoutAReviewer(t *testing.T) {
+	t.Parallel()
 	c, requested := reviewServer(t, false)
 
 	_, err := c.OpenPullRequest(t.Context(), "t", jobloop.PullRequest{
@@ -677,6 +698,7 @@ func TestTheGitHubClientRequestsNoReviewWithoutAReviewer(t *testing.T) {
 }
 
 func TestARepoWithAutoMergeAsksNobodyToReview(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
 
 	_, err := p.runner.Next(context.Background())
@@ -688,6 +710,7 @@ func TestARepoWithAutoMergeAsksNobodyToReview(t *testing.T) {
 }
 
 func TestTheGitHubClientArmsAutoMergeOnTheExistingPullRequestToo(t *testing.T) {
+	t.Parallel()
 	c, mutation := graphQLServer(t, true, `{"data":{}}`)
 
 	url, err := c.OpenPullRequest(t.Context(), "t", jobloop.PullRequest{
@@ -701,6 +724,7 @@ func TestTheGitHubClientArmsAutoMergeOnTheExistingPullRequestToo(t *testing.T) {
 }
 
 func TestARefusedAutoMergeStillReturnsThePullRequest(t *testing.T) {
+	t.Parallel()
 	for name, answer := range map[string]string{
 		"graphql error": `{"errors":[{"message":"Auto merge is not allowed"}]}`,
 		"not json":      `nope`,
@@ -719,6 +743,7 @@ func TestARefusedAutoMergeStillReturnsThePullRequest(t *testing.T) {
 }
 
 func TestTheGitHubClientFailsWithoutLeakingGitHubsText(t *testing.T) {
+	t.Parallel()
 	answer := func(status int, body string) *jobloop.GitHubClient {
 		srv := httptest.NewServer(
 			http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -790,12 +815,14 @@ func TestTheGitHubClientFailsWithoutLeakingGitHubsText(t *testing.T) {
 }
 
 func TestNewGitHubClientTalksToGitHub(t *testing.T) {
+	t.Parallel()
 	c := jobloop.NewGitHubClient()
 	assert.Equal(t, "https://api.github.com", c.BaseURL)
 	assert.NotNil(t, c.HTTP)
 }
 
 func TestAJobIsPushedByTheRealGitToo(t *testing.T) {
+	t.Parallel()
 	// No test hook: the push runs git itself, with the token in its environment.
 	env := newEnv(t, writes("Real push"+allPass, 0), newJob())
 	gh := &fakeGitHub{
@@ -820,6 +847,7 @@ func TestAJobIsPushedByTheRealGitToo(t *testing.T) {
 func joined(env []string) string { return strings.Join(env, "\n") }
 
 func TestATransientTokenFailureIsRetriedButAFinalOneIsNot(t *testing.T) {
+	t.Parallel()
 	// Fails twice, then the third try works.
 	p := newPublishing(t, writes("Did it."+allPass, 0))
 	calls := 0
@@ -853,6 +881,7 @@ func TestATransientTokenFailureIsRetriedButAFinalOneIsNot(t *testing.T) {
 }
 
 func TestATransientPullRequestFailureIsRetriedAfterThePush(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Did it."+allPass, 0))
 	p.gh.err, p.gh.failFirst = errors.New("status 502"), 2
 
@@ -865,6 +894,7 @@ func TestATransientPullRequestFailureIsRetriedAfterThePush(t *testing.T) {
 }
 
 func TestAStoppedRunnerDoesNotWaitOutItsRetries(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Did it."+allPass, 0))
 	p.runner.PublishRetry = time.Hour
 	p.api.pushErr = errors.New("down")
@@ -884,6 +914,7 @@ func TestAStoppedRunnerDoesNotWaitOutItsRetries(t *testing.T) {
 }
 
 func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
+	t.Parallel()
 	job := &jobloop.ClaimedJob{
 		Routine: "",
 		Review:  &jobloop.ReviewDecision{HumanReview: false, Reviewer: ""},
@@ -903,6 +934,7 @@ func TestAPullRequestTitleLabelWinsWhereverItIs(t *testing.T) {
 }
 
 func TestMentionsAndClosingKeywordsInAgentTextAreDefused(t *testing.T) {
+	t.Parallel()
 	z := "\u200b"
 	for name, tc := range map[string]struct{ in, out string }{
 		"mention":          {"ping @someone now", "ping @" + z + "someone now"},
@@ -975,6 +1007,7 @@ func TestAHostileGlobalGitConfigDoesNotRedirectThePush(t *testing.T) {
 }
 
 func TestThePushTokenNeverReachesTheVM(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("done"+allPass, 0))
 	_, err := p.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -995,6 +1028,7 @@ func TestThePushTokenNeverReachesTheVM(t *testing.T) {
 }
 
 func TestATimedOutJobPushesItsBranchAndOpensNoPullRequest(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,
 	) (int, error) {
@@ -1018,6 +1052,7 @@ func TestATimedOutJobPushesItsBranchAndOpensNoPullRequest(t *testing.T) {
 }
 
 func TestATimedOutJobWithNoCommitsOpensNoPullRequest(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, func(ctx context.Context, _ jobloop.SandboxSpec) (int, error) {
 		<-ctx.Done()
 		return 0, ctx.Err()
@@ -1034,6 +1069,7 @@ func TestATimedOutJobWithNoCommitsOpensNoPullRequest(t *testing.T) {
 }
 
 func TestAClaimWithoutAReviewDecisionIsHeldForAPerson(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Fix the login redirect"+allPass, 0))
 	p.api.jobs[0].Review = nil
 

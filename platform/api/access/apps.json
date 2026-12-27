@@ -1,0 +1,13 @@
+{
+  "books": { "users": "books", "admins": "books_admin" },
+  "factory": { "users": "factory", "admins": "factory_admin" },
+  "feeds": { "users": "feeds" },
+  "food": { "users": "food" },
+  "games": { "users": "games" },
+  "learningpaths": { "users": "learningpaths" },
+  "movies": { "users": "movies" },
+  "polls": { "users": "polls" },
+  "taste": { "users": "taste" },
+  "todos": { "users": "todos" },
+  "trains": { "users": "trains" }
+}

@@ -17,6 +17,7 @@ import (
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -388,7 +389,7 @@ func TestKoboLogging_SyncRecordsAllowlistedHeaders(t *testing.T) {
 	t.Cleanup(upstream.Close)
 
 	app := newAppWithKoboUpstream(t, upstream.URL)
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 
 	rawToken, deviceID := enableUpstreamLogging(
@@ -430,7 +431,7 @@ func TestKoboLogging_ProxyRecordsUpstreamHeaders(t *testing.T) {
 	t.Cleanup(upstream.Close)
 
 	app := newAppWithKoboUpstream(t, upstream.URL)
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 
 	rawToken, deviceID := enableUpstreamLogging(

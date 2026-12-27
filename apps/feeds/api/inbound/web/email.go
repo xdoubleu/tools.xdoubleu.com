@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // resendSignatureMaxAge is the Svix replay window for svix-timestamp, either
@@ -47,10 +48,9 @@ func NewHandler(
 }
 
 // Routes mounts the webhook at one static path; the feed is identified by
-// the token in the "to" address. Auth is the webhook signature
-// (verifyResendSignature), not AppAccess.
-func (h *Handler) Routes(prefix string, mux *http.ServeMux) {
-	mux.HandleFunc("POST /"+prefix+"/email/inbound", h.inbound)
+// the token in the "to" address.
+func (h *Handler) Routes(prefix string, r *gate.Router) {
+	r.Public("signed by Resend").HandleFunc("POST /"+prefix+"/email/inbound", h.inbound)
 }
 
 // resendInboundPayload is the "email.received" webhook body (metadata only;

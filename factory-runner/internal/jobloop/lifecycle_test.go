@@ -28,6 +28,7 @@ func mergedPR() jobloop.PullStatus {
 }
 
 func TestAutoMergeLifecycleParksResumesOnRedCIAndEndsMerged(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("Did it"+passAll, true),
 		agentRuns("Fixed CI"+passAll, true),
@@ -70,6 +71,7 @@ func TestAutoMergeLifecycleParksResumesOnRedCIAndEndsMerged(t *testing.T) {
 }
 
 func TestOwnerReviewLifecycleParksWithoutAutoMerge(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Did it"+passAll, true)))
 	p.api.jobs[0].Review = &jobloop.ReviewDecision{
 		HumanReview: true, Reviewer: "xdoubleu",
@@ -89,6 +91,7 @@ func TestOwnerReviewLifecycleParksWithoutAutoMerge(t *testing.T) {
 }
 
 func TestConflictLifecycleMergesTheBaseResolvesPushesAndParks(t *testing.T) {
+	t.Parallel()
 	n := 0
 	p := newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		if len(spec.Command) > 1 && spec.Command[0] == "bash" {

@@ -18,7 +18,7 @@ import (
 	factory "tools.xdoubleu.com/apps/factory/api"
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 const webhookSecret = "hook-secret"
@@ -48,7 +48,7 @@ func deliver(
 	t *testing.T, env jobEnv, event, body, signature string,
 ) int {
 	t.Helper()
-	ts := httptest.NewServer(testhelper.BuildMux(env.app))
+	ts := httptest.NewServer(gatetest.BuildMux(env.app))
 	t.Cleanup(ts.Close)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
 		ts.URL+"/factory/github-webhook", strings.NewReader(body))

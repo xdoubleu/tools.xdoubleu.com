@@ -12,6 +12,7 @@ import (
 )
 
 func TestFreeBytesReadsTheVolume(t *testing.T) {
+	t.Parallel()
 	free, err := jobloop.FreeBytes(t.TempDir())
 	require.NoError(t, err)
 	assert.NotZero(t, free)
@@ -21,6 +22,7 @@ func TestFreeBytesReadsTheVolume(t *testing.T) {
 }
 
 func TestMakeRoomSweepsAndPrunesOnlyWhenTheDiskIsLow(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	done := jobDir(t, env, jobDone, doneTask)
 	open := jobDir(t, env, jobOpen, openTask)
@@ -43,6 +45,7 @@ func TestMakeRoomSweepsAndPrunesOnlyWhenTheDiskIsLow(t *testing.T) {
 }
 
 func TestMakeRoomIsClearWhenCleaningFreedTheSpace(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	dir := jobDir(t, env, jobDone, doneTask)
 	env.api.finished = []string{doneTask}

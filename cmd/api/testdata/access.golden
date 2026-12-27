@@ -1,0 +1,287 @@
+# address: the group that gets in, or who else does
+/books/kobo/{token}/: public: the link holds the device's secret
+GET /books/api/book/{bookId}/webpub/manifest.json: books
+GET /books/api/book/{bookId}/webpub/positions.json: books
+GET /books/api/book/{bookId}/webpub/res/{path...}: books
+GET /books/api/cover/{bookId}: public: covers are cached by the CDN
+GET /books/api/progress: books
+GET /books/kobo/{token}/v1/initialization: public: the link holds the device's secret
+GET /books/kobo/{token}/v1/library/sync: public: the link holds the device's secret
+GET /books/kobo/{token}/v1/library/{revisionId}/file: public: the link holds the device's secret
+GET /books/kobo/{token}/v1/library/{revisionId}/metadata: public: the link holds the device's secret
+GET /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
+GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: public: the link holds the device's secret
+GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: public: the link holds the device's secret
+GET /feeds/email/unsubscribe: public: the link holds a secret
+GET /games/api/progress: games
+GET /learningpaths/oauth/todoist/callback: learningpaths
+GET /mealplans/ical/: public: the link holds a secret
+GET /trains/api/journeys/live: trains
+POST /books.v1.BookFilesService/: books
+POST /books.v1.BookFilesService/CreateBookUpload: books
+POST /books.v1.BookFilesService/FinalizeBookUpload: books
+POST /books.v1.BookFilesService/GetBookFile: books
+POST /books.v1.BookFilesService/GetKEPUBStatus: books
+POST /books.v1.BookFilesService/RequestKEPUBConversion: books
+POST /books.v1.CatalogService/: books_admin
+POST /books.v1.CatalogService/ApplyBookSource: books_admin
+POST /books.v1.CatalogService/ApplyResyncChoice: books_admin
+POST /books.v1.CatalogService/CancelResync: books_admin
+POST /books.v1.CatalogService/FindDuplicates: books_admin
+POST /books.v1.CatalogService/GetBookSources: books_admin
+POST /books.v1.CatalogService/GetSourceStats: books_admin
+POST /books.v1.CatalogService/ImportBooks: books
+POST /books.v1.CatalogService/ListBooksInExactSources: books_admin
+POST /books.v1.CatalogService/ListResyncProposals: books_admin
+POST /books.v1.CatalogService/MergeBooks: books_admin
+POST /books.v1.CatalogService/SetBookISBN: books_admin
+POST /books.v1.CatalogService/StartResync: books_admin
+POST /books.v1.CatalogService/UpdateBook: books_admin
+POST /books.v1.KoboService/: books
+POST /books.v1.KoboService/ClearKoboDeviceLogs: books
+POST /books.v1.KoboService/DisconnectKoboDevice: books
+POST /books.v1.KoboService/EnableKoboSync: books
+POST /books.v1.KoboService/GetKoboDeviceLogs: books
+POST /books.v1.KoboService/ListKoboDevices: books
+POST /books.v1.KoboService/ListKoboStoreBooks: books
+POST /books.v1.KoboService/RegisterKoboDevice: books
+POST /books.v1.KoboService/SetKoboDeviceLogging: books
+POST /books.v1.LibraryService/: books
+POST /books.v1.LibraryService/AddSeries: books
+POST /books.v1.LibraryService/CreateBook: books
+POST /books.v1.LibraryService/CreateShelf: books
+POST /books.v1.LibraryService/DeleteShelf: books
+POST /books.v1.LibraryService/DeleteTag: books
+POST /books.v1.LibraryService/DropSeries: books
+POST /books.v1.LibraryService/GetBookContent: books
+POST /books.v1.LibraryService/GetBooksProgress: books
+POST /books.v1.LibraryService/GetExternalBook: books
+POST /books.v1.LibraryService/GetLibrary: books
+POST /books.v1.LibraryService/GetPhysicalCopy: books
+POST /books.v1.LibraryService/GetReadingState: books
+POST /books.v1.LibraryService/GetSeries: books
+POST /books.v1.LibraryService/ListSeries: books
+POST /books.v1.LibraryService/RemoveBook: books
+POST /books.v1.LibraryService/RenameShelf: books
+POST /books.v1.LibraryService/RenameTag: books
+POST /books.v1.LibraryService/SearchExternal: books
+POST /books.v1.LibraryService/SearchLibrary: books
+POST /books.v1.LibraryService/SetBookTag: books
+POST /books.v1.LibraryService/SetSeriesNotASeries: books
+POST /books.v1.LibraryService/ToggleTag: books
+POST /books.v1.LibraryService/TranslateReadingPosition: books
+POST /books.v1.LibraryService/UndoDropSeries: books
+POST /books.v1.LibraryService/UpdateBookStatus: books
+POST /books.v1.LibraryService/UpdateFinishedAt: books
+POST /books.v1.LibraryService/UpdatePhysicalCopy: books
+POST /books.v1.LibraryService/UpdateProgress: books
+POST /books.v1.LibraryService/UpdateReadingProgress: books
+POST /books/kobo/{token}/v1/initialization: public: the link holds the device's secret
+POST /factory.v1.MonitoringService/: factory_admin
+POST /factory.v1.MonitoringService/GetMonitoring: factory_admin
+POST /factory.v1.RepoService/: factory_admin
+POST /factory.v1.RepoService/ArchiveRepo: factory_admin
+POST /factory.v1.RepoService/CreateRepo: factory_admin
+POST /factory.v1.RepoService/ListRepos: factory_admin
+POST /factory.v1.RepoService/RegenerateAlertSecret: factory_admin
+POST /factory.v1.RepoService/UpdateRepo: factory_admin
+POST /factory.v1.ReportService/: signed in: anyone may report a problem
+POST /factory.v1.ReportService/ReportProblem: signed in: anyone may report a problem
+POST /factory.v1.RunnerAdminService/: factory_admin
+POST /factory.v1.RunnerAdminService/CreateRunner: factory_admin
+POST /factory.v1.RunnerAdminService/ListRunners: factory_admin
+POST /factory.v1.RunnerAdminService/RevokeRunner: factory_admin
+POST /factory.v1.RunnerService/: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/AddJobComment: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/AppendJobEvents: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/CheckIn: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/ClaimJob: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/CompleteJob: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/GetPushToken: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/Heartbeat: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/ListFinishedTasks: public: the runner's pairing code or token
+POST /factory.v1.RunnerService/Pair: public: the runner's pairing code or token
+POST /factory.v1.TaskService/: factory_admin
+POST /factory.v1.TaskService/AddComment: factory_admin
+POST /factory.v1.TaskService/CreateTask: factory_admin
+POST /factory.v1.TaskService/DeleteRoutine: factory_admin
+POST /factory.v1.TaskService/GetTask: factory_admin
+POST /factory.v1.TaskService/ListJobEvents: factory_admin
+POST /factory.v1.TaskService/ListRoutines: factory_admin
+POST /factory.v1.TaskService/ListTasks: factory_admin
+POST /factory.v1.TaskService/MoveTask: factory_admin
+POST /factory.v1.TaskService/RunRoutine: factory_admin
+POST /factory.v1.TaskService/RunTask: factory_admin
+POST /factory.v1.TaskService/SaveRoutine: factory_admin
+POST /factory.v1.TaskService/SetPickupPaused: factory_admin
+POST /factory.v1.TaskService/StopJob: factory_admin
+POST /factory.v1.TaskService/StopRoutine: factory_admin
+POST /factory.v1.TaskService/UpdateTask: factory_admin
+POST /factory/alerts/{repo}: public: the repo's own secret
+POST /factory/github-webhook: public: signed by GitHub
+POST /factory/routine-trigger: public: signed by the sender
+POST /feeds.v1.FeedService/: feeds
+POST /feeds.v1.FeedService/CreateFeed: feeds
+POST /feeds.v1.FeedService/CreateFilterRule: feeds
+POST /feeds.v1.FeedService/DeleteFeed: feeds
+POST /feeds.v1.FeedService/DeleteFilterRule: feeds
+POST /feeds.v1.FeedService/DismissDropSuggestion: feeds
+POST /feeds.v1.FeedService/DismissFilterRuleSuggestion: feeds
+POST /feeds.v1.FeedService/GetDropSuggestions: feeds
+POST /feeds.v1.FeedService/GetEmailPreferences: feeds
+POST /feeds.v1.FeedService/GetFeedItem: feeds
+POST /feeds.v1.FeedService/GetFeedStats: feeds
+POST /feeds.v1.FeedService/GetFilterRuleSuggestions: feeds
+POST /feeds.v1.FeedService/GetUnhealthyFeeds: feeds
+POST /feeds.v1.FeedService/ListCuratedFeed: feeds
+POST /feeds.v1.FeedService/ListFeedItems: feeds
+POST /feeds.v1.FeedService/ListFeeds: feeds
+POST /feeds.v1.FeedService/ListFilterRules: feeds
+POST /feeds.v1.FeedService/RecordItemSignal: feeds
+POST /feeds.v1.FeedService/RefreshFeed: feeds
+POST /feeds.v1.FeedService/RestoreFeedItem: feeds
+POST /feeds.v1.FeedService/SetEmailPreferences: feeds
+POST /feeds.v1.FeedService/UpdateFeed: feeds
+POST /feeds.v1.FeedService/UpdateItem: feeds
+POST /feeds/email/inbound: public: signed by Resend
+POST /feeds/email/unsubscribe: public: the link holds a secret
+POST /games.v1.GamesService/: games
+POST /games.v1.GamesService/GetIntegrations: games
+POST /games.v1.GamesService/GetRecentlyActiveGames: games
+POST /games.v1.GamesService/GetSeries: games
+POST /games.v1.GamesService/GetSteam: games
+POST /games.v1.GamesService/GetSteamDistribution: games
+POST /games.v1.GamesService/GetSteamGame: games
+POST /games.v1.GamesService/GetWikidataGaps: games
+POST /games.v1.GamesService/GetWishlist: games
+POST /games.v1.GamesService/RefreshSteam: games
+POST /games.v1.GamesService/RefreshSteamGame: games
+POST /games.v1.GamesService/SaveIntegrations: games
+POST /games.v1.GamesService/SetGameCoOp: games
+POST /games.v1.GamesService/SetGameFavourite: games
+POST /learningpaths.v1.LearningPathsService/: learningpaths
+POST /learningpaths.v1.LearningPathsService/CreateLearningPath: learningpaths
+POST /learningpaths.v1.LearningPathsService/DeleteLearningPath: learningpaths
+POST /learningpaths.v1.LearningPathsService/GetLearningPath: learningpaths
+POST /learningpaths.v1.LearningPathsService/GetLearningPathProgress: learningpaths
+POST /learningpaths.v1.LearningPathsService/ListLearningPaths: learningpaths
+POST /learningpaths.v1.LearningPathsService/RecordItemProgress: learningpaths
+POST /learningpaths.v1.LearningPathsService/SetLearningPathPaused: learningpaths
+POST /learningpaths.v1.LearningPathsService/UpdateLearningPath: learningpaths
+POST /learningpaths.v1.TodoistService/: learningpaths
+POST /learningpaths.v1.TodoistService/ConnectTodoist: learningpaths
+POST /learningpaths.v1.TodoistService/DisconnectTodoist: learningpaths
+POST /learningpaths.v1.TodoistService/GetTodoistConnectionStatus: learningpaths
+POST /learningpaths.v1.TodoistService/GetTodoistSyncState: learningpaths
+POST /mealplans.v1.MealPlansService/: food
+POST /mealplans.v1.MealPlansService/CreateMeal: food
+POST /mealplans.v1.MealPlansService/DeleteMeal: food
+POST /mealplans.v1.MealPlansService/GetPlan: food
+POST /mealplans.v1.MealPlansService/ListPlans: food
+POST /mealplans.v1.MealPlansService/MoveMeal: food
+POST /mealplans.v1.MealPlansService/RotateICalToken: food
+POST /mealplans.v1.MealPlansService/SuggestRecipes: food
+POST /mealplans.v1.MealPlansService/UpdateMeal: food
+POST /mealplans.v1.MealPlansService/UpdatePlan: food
+POST /movies.v1.MoviesService/: movies
+POST /movies.v1.MoviesService/AddTitle: movies
+POST /movies.v1.MoviesService/AddWatchDate: movies
+POST /movies.v1.MoviesService/EditWatchDate: movies
+POST /movies.v1.MoviesService/GetSettings: movies
+POST /movies.v1.MoviesService/GetStats: movies
+POST /movies.v1.MoviesService/GetTitle: movies
+POST /movies.v1.MoviesService/ListAvailableProviders: movies
+POST /movies.v1.MoviesService/ListBacklog: movies
+POST /movies.v1.MoviesService/RemoveTitle: movies
+POST /movies.v1.MoviesService/RemoveWatchDate: movies
+POST /movies.v1.MoviesService/SearchTitles: movies
+POST /movies.v1.MoviesService/SetRating: movies
+POST /movies.v1.MoviesService/SetSeasonWatched: movies
+POST /movies.v1.MoviesService/SetSettings: movies
+POST /movies.v1.MoviesService/SetStatus: movies
+POST /polls.v1.PollsService/: polls
+POST /polls.v1.PollsService/ClosePoll: polls
+POST /polls.v1.PollsService/CreatePoll: polls
+POST /polls.v1.PollsService/GetPoll: polls
+POST /polls.v1.PollsService/ListPolls: polls
+POST /polls.v1.PollsService/SetDeadline: polls
+POST /polls.v1.PublicPollsService/: public: the link holds a secret
+POST /polls.v1.PublicPollsService/CastVote: public: the link holds a secret
+POST /polls.v1.PublicPollsService/GetSharedPoll: public: the link holds a secret
+POST /polls.v1.PublicPollsService/UpdateVote: public: the link holds a secret
+POST /recipes.v1.RecipesService/: food
+POST /recipes.v1.RecipesService/CreateRecipe: food
+POST /recipes.v1.RecipesService/DeleteRecipe: food
+POST /recipes.v1.RecipesService/GetRecipe: food
+POST /recipes.v1.RecipesService/ListRecipes: food
+POST /recipes.v1.RecipesService/UpdateRecipe: food
+POST /shoppinglist.v1.ShoppingListService/: food
+POST /shoppinglist.v1.ShoppingListService/CreateCategory: food
+POST /shoppinglist.v1.ShoppingListService/CreateShoppingItem: food
+POST /shoppinglist.v1.ShoppingListService/CreateStore: food
+POST /shoppinglist.v1.ShoppingListService/DeleteCategory: food
+POST /shoppinglist.v1.ShoppingListService/DeleteShoppingItem: food
+POST /shoppinglist.v1.ShoppingListService/DeleteStore: food
+POST /shoppinglist.v1.ShoppingListService/GetCustomList: food
+POST /shoppinglist.v1.ShoppingListService/GetMealPlanExportItems: food
+POST /shoppinglist.v1.ShoppingListService/GetPlanIngredientGroups: food
+POST /shoppinglist.v1.ShoppingListService/GetStoreCategories: food
+POST /shoppinglist.v1.ShoppingListService/ListCategories: food
+POST /shoppinglist.v1.ShoppingListService/ListIngredientUnits: food
+POST /shoppinglist.v1.ShoppingListService/ListItemCategories: food
+POST /shoppinglist.v1.ShoppingListService/ListItemNames: food
+POST /shoppinglist.v1.ShoppingListService/ListStores: food
+POST /shoppinglist.v1.ShoppingListService/RenameCategory: food
+POST /shoppinglist.v1.ShoppingListService/RenameStore: food
+POST /shoppinglist.v1.ShoppingListService/SetItemAlias: food
+POST /shoppinglist.v1.ShoppingListService/SetItemCategory: food
+POST /shoppinglist.v1.ShoppingListService/SetItemExcluded: food
+POST /shoppinglist.v1.ShoppingListService/SetStoreCategories: food
+POST /shoppinglist.v1.ShoppingListService/UpdateShoppingItem: food
+POST /taste.v1.TasteService/: taste
+POST /taste.v1.TasteService/AcceptRecommendation: taste
+POST /taste.v1.TasteService/AddFavouriteShow: taste
+POST /taste.v1.TasteService/GetProfile: taste
+POST /taste.v1.TasteService/GetStats: taste
+POST /taste.v1.TasteService/KeepBacklogItem: taste
+POST /taste.v1.TasteService/ListBacklogVerdicts: taste
+POST /taste.v1.TasteService/ListEvents: taste
+POST /taste.v1.TasteService/ListFavouriteShows: taste
+POST /taste.v1.TasteService/ListRecommendations: taste
+POST /taste.v1.TasteService/MarkRecommendationSeen: taste
+POST /taste.v1.TasteService/RefreshProfile: taste
+POST /taste.v1.TasteService/RefreshRecommendations: taste
+POST /taste.v1.TasteService/RemoveFavouriteShow: taste
+POST /taste.v1.TasteService/SearchShows: taste
+POST /taste.v1.TasteService/SetEmailNewPicks: taste
+POST /taste.v1.TasteService/SetFeedback: taste
+POST /taste.v1.TasteService/SetSaved: taste
+POST /todos.v1.TodosService/: todos
+POST /todos.v1.TodosService/CreateLabel: todos
+POST /todos.v1.TodosService/CreateProject: todos
+POST /todos.v1.TodosService/CreateSubtask: todos
+POST /todos.v1.TodosService/CreateTask: todos
+POST /todos.v1.TodosService/DeleteLabel: todos
+POST /todos.v1.TodosService/DeleteProject: todos
+POST /todos.v1.TodosService/DeleteSubtask: todos
+POST /todos.v1.TodosService/DeleteTask: todos
+POST /todos.v1.TodosService/GetTask: todos
+POST /todos.v1.TodosService/ListLabels: todos
+POST /todos.v1.TodosService/ListProjects: todos
+POST /todos.v1.TodosService/ListTasks: todos
+POST /todos.v1.TodosService/ParseQuickAdd: todos
+POST /todos.v1.TodosService/QuickAdd: todos
+POST /todos.v1.TodosService/SetTaskDone: todos
+POST /todos.v1.TodosService/UpdateLabel: todos
+POST /todos.v1.TodosService/UpdateProject: todos
+POST /todos.v1.TodosService/UpdateSubtask: todos
+POST /todos.v1.TodosService/UpdateTask: todos
+POST /trains.v1.TrainService/: trains
+POST /trains.v1.TrainService/CreateSavedCommute: trains
+POST /trains.v1.TrainService/DeleteSavedCommute: trains
+POST /trains.v1.TrainService/GetJourneyDetail: trains
+POST /trains.v1.TrainService/ListSavedCommutes: trains
+POST /trains.v1.TrainService/SearchJourneys: trains
+POST /trains.v1.TrainService/SearchStations: trains
+POST /trains.v1.TrainService/UpdateSavedCommute: trains
+PUT /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret

@@ -141,8 +141,8 @@ func (app *Application) mux() *http.ServeMux {
 		observability.MetricsHandler(app.config.ObservabilityIngestSecret),
 	)
 
-	app.platform.Routes(mux)
-	app.apps.Without(app.disabledApps).Routes(mux)
+	app.platform.Routes(mux, app.logger, app.auth)
+	app.apps.Without(app.disabledApps).Routes(mux, app.logger, app.auth)
 	app.disabledApps.Mount(mux)
 
 	return mux

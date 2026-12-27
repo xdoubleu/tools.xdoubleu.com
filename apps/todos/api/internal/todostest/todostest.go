@@ -16,6 +16,7 @@ import (
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -68,7 +69,7 @@ func NewClient(
 	db postgres.DB,
 ) todosv1connect.TodosServiceClient {
 	t.Helper()
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 	Clean(t, db)
 	return todosv1connect.NewTodosServiceClient(

@@ -253,7 +253,7 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - run: scripts/ci.sh
         env:
-          CI_ONLY: flake
+          CI_ONLY: flake,lint/workflows
 
   # Cheap repo-wide checks in one job. Unconditional: conflict markers, workflow
   # edits and skill frontmatter can land alongside any change. Docs budgets also
@@ -273,7 +273,7 @@ jobs:
       - if: ${{ !cancelled() && github.event_name != 'push' }}
         run: scripts/ci.sh
         env:
-          CI_ONLY: 'repo-checks: lint/conflict-markers,repo-checks: lint/workflows,repo-checks: lint/script-modes,repo-checks: lint/deploy-version'
+          CI_ONLY: 'repo-checks: lint/conflict-markers,repo-checks: lint/script-modes,repo-checks: lint/deploy-version'
       # A feature PR must carry the gate's evidence in its body
       - name: Feature gate evidence
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}

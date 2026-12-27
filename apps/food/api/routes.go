@@ -1,8 +1,6 @@
 package food
 
 import (
-	"net/http"
-
 	connectv2 "connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -12,23 +10,18 @@ import (
 	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
-// Routes mounts every subject behind the food grant.
-func (a *Food) Routes(prefix string, mux *http.ServeMux) {
-	access := func(next http.HandlerFunc) http.HandlerFunc {
-		return a.services.Auth.AppAccess(prefix, next)
-	}
-
-	// iCal feed (public, no auth) — must precede ConnectRPC registration. The
-	// path predates the food app: calendars are subscribed to it.
-	mux.Handle(
+// Routes mounts every subject for the users of food.
+func (a *Food) Routes(_ string, r *gate.Router) {
+	// The path predates the food app: calendars are subscribed to it.
+	r.Public("the link holds a secret").Handle(
 		"GET /mealplans/ical/",
 		mealplansical.NewHandler(a.services.Plans, a.Logger),
 	)
 
-	iapp.MountConnect(mux, a.Logger, access, func(s *connectv2.Server) {
+	r.Users().Connect(func(s *connectv2.Server) {
 		recipesv1connect.RegisterRecipesServiceHandler(
 			s, rpc.NewRecipesHandler(a.services.Recipes),
 		)

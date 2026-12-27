@@ -23,6 +23,7 @@ import (
 	bsvc "tools.xdoubleu.com/apps/books/api/internal/services"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -838,7 +839,7 @@ func TestConnectFinalizeBookUpload_OK(t *testing.T) {
 func TestConnectFinalizeBookUpload_PDF_NoMetadata(t *testing.T) {
 	const isolatedUser = "handler-pdf-no-meta-user"
 	app2 := noExternalMatchApp(t, isolatedUser)
-	ts := httptest.NewServer(testhelper.BuildMux(app2))
+	ts := httptest.NewServer(gatetest.BuildMux(app2))
 	t.Cleanup(ts.Close)
 	client := newBooksClientFor(ts.URL, connecthttp.WithHTTPGet())
 	ctx, cancel := context.WithCancel(context.Background())
@@ -1201,7 +1202,7 @@ func TestConnectFinalizeBookUpload_Unrecognized_ReturnsInvalidArgument(t *testin
 	const isolatedUser = "handler-unrecognized-upload-user"
 	app2 := noExternalMatchApp(t, isolatedUser)
 
-	ts := httptest.NewServer(testhelper.BuildMux(app2))
+	ts := httptest.NewServer(gatetest.BuildMux(app2))
 	t.Cleanup(ts.Close)
 	client := newBooksClientFor(ts.URL, connecthttp.WithHTTPGet())
 

@@ -5,10 +5,10 @@ package http
 
 import (
 	"log/slog"
-	"net/http"
 
 	"tools.xdoubleu.com/apps/books/api/inbound/kobo"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // Handlers serves the books app's non-Connect HTTP routes.
@@ -28,8 +28,8 @@ func New(
 }
 
 // Register mounts every route under /{prefix}/.
-func (app *Handlers) Register(prefix string, mux *http.ServeMux) {
-	app.coverRoutes(prefix, mux)
-	app.webPubRoutes(prefix, mux)
-	app.koboRoutes(prefix, mux)
+func (app *Handlers) Register(prefix string, r *gate.Router) {
+	app.coverRoutes(prefix, r)
+	app.webPubRoutes(prefix, r)
+	app.koboRoutes(prefix, r)
 }

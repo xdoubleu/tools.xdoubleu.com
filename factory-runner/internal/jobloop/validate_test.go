@@ -16,6 +16,7 @@ func job(repo, branch, base string) jobloop.Job {
 }
 
 func TestValidateAcceptsAnAgentJob(t *testing.T) {
+	t.Parallel()
 	require.NoError(t, jobloop.Validate(
 		job("XDoubleu/Tools.xdoubleu.com", "agent/task-12", "main")))
 	require.NoError(t, jobloop.Validate(
@@ -23,6 +24,7 @@ func TestValidateAcceptsAnAgentJob(t *testing.T) {
 }
 
 func TestValidateRefuses(t *testing.T) {
+	t.Parallel()
 	for name, j := range map[string]jobloop.Job{
 		"empty repo":                job("", "agent/x", "main"),
 		"repo without owner":        job("tools.xdoubleu.com", "agent/x", "main"),
@@ -48,6 +50,7 @@ func TestValidateRefuses(t *testing.T) {
 }
 
 func TestValidRepo(t *testing.T) {
+	t.Parallel()
 	assert.True(t, jobloop.ValidRepo("a/b-c.d_e"))
 	assert.False(t, jobloop.ValidRepo("a/b/c"))
 	assert.False(t, jobloop.ValidRepo("a/"))

@@ -19,7 +19,7 @@ import (
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 // fakeStepUp passes or fails the step-up check and remembers what it was given.
@@ -58,7 +58,7 @@ func newRunnerEnv(
 ) runnerEnv {
 	t.Helper()
 	cleanRunners(t)
-	ts := httptest.NewServer(testhelper.BuildMux(newAppWith(asAdmin, channel, opts...)))
+	ts := httptest.NewServer(gatetest.BuildMux(newAppWith(asAdmin, channel, opts...)))
 	t.Cleanup(ts.Close)
 	transport := connecthttp.NewTransport(
 		ts.Client(), ts.URL, connecthttp.WithReadMaxBytes(0),
@@ -401,7 +401,7 @@ func TestARunnerTokenReachesNoTaskCalls(t *testing.T) {
 	env := browserRunnerEnv(t)
 	created := createRunner(t, env, "Home Mac")
 	paired := pair(t, env, created.PairingCode)
-	ts := httptest.NewServer(testhelper.BuildMux(newApp(false, constants.ChannelBrowser)))
+	ts := httptest.NewServer(gatetest.BuildMux(newApp(false, constants.ChannelBrowser)))
 	t.Cleanup(ts.Close)
 	tasks := factoryv1connect.NewTaskServiceClient(connect.NewClient(
 		connecthttp.NewTransport(ts.Client(), ts.URL, connecthttp.WithReadMaxBytes(0)),

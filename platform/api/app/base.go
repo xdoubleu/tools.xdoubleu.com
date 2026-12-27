@@ -58,6 +58,9 @@ func (b *Base) Shutdown(ctx context.Context) error {
 	return b.Background.Shutdown(ctx)
 }
 
+// SignIn is what the gate in front of the app asks who someone is.
+func (b *Base) SignIn() auth.Service { return b.Auth }
+
 func (b *Base) GetDisplayName() string { return "" }
 
 func (b *Base) GetDomain() string { return "" }

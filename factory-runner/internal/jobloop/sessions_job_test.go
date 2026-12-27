@@ -21,6 +21,7 @@ func jobSessionDirs(t *testing.T, env *jobEnv, names ...string) string {
 }
 
 func TestSessionsAreCleanedAfterEachJob(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	root := jobSessionDirs(t, env, doneTask)
 	env.api.finished = []string{doneTask}

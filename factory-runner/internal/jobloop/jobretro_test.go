@@ -11,6 +11,7 @@ import (
 )
 
 func TestAJobThatNeededRetriesEndsWithOneBoundedRetroInItsSession(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		agentRuns("First try\n\nChecks: lint=pass, test=fail", true),
 		agentRuns("Second try"+passAll, true),
@@ -33,6 +34,7 @@ func TestAJobThatNeededRetriesEndsWithOneBoundedRetroInItsSession(t *testing.T) 
 }
 
 func TestAJobThatNeededNoRetryGetsNoRetro(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns("Done"+passAll, true)))
 
 	_, err := p.runner.Next(context.Background())

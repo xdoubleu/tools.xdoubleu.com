@@ -16,6 +16,17 @@ func NewMockedAuthService(userID string) auth.Service {
 		userID:  userID,
 		isAdmin: false,
 		channel: "",
+		apps:    mockApps(),
+	}
+}
+
+// NewMockedAuthServiceWithApps signs in a user who has only these apps.
+func NewMockedAuthServiceWithApps(userID string, apps ...string) auth.Service {
+	return &MockedAuthService{
+		userID:  userID,
+		isAdmin: false,
+		channel: "",
+		apps:    apps,
 	}
 }
 
@@ -24,6 +35,7 @@ func NewMockedAdminAuthService(userID string) auth.Service {
 		userID:  userID,
 		isAdmin: true,
 		channel: "",
+		apps:    mockApps(),
 	}
 }
 
@@ -34,7 +46,9 @@ func NewMockedChannelAuthService(
 	isAdmin bool,
 	channel string,
 ) auth.Service {
-	return &MockedAuthService{userID: userID, isAdmin: isAdmin, channel: channel}
+	return &MockedAuthService{
+		userID: userID, isAdmin: isAdmin, channel: channel, apps: mockApps(),
+	}
 }
 
 type MockedAuthService struct {
@@ -42,6 +56,7 @@ type MockedAuthService struct {
 	isAdmin bool
 	// channel is how requests authenticate; empty means a browser.
 	channel string
+	apps    []string
 }
 
 // withUser puts the mock user and auth channel on the request context.
@@ -54,6 +69,14 @@ func (m *MockedAuthService) withUser(r *http.Request) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, m.mockUser())
 }
 
+// mockApps is every app, so a test only has to choose between user and admin.
+func mockApps() []string {
+	return []string{
+		"books", "factory", "feeds", "food", "games", "learningpaths", "movies",
+		"polls", "taste", "todos", "trains",
+	}
+}
+
 func (m *MockedAuthService) mockUser() domain.User {
 	role := domain.RoleUser
 	if m.isAdmin {
@@ -63,8 +86,8 @@ func (m *MockedAuthService) mockUser() domain.User {
 		ID:          m.userID,
 		Email:       mockUserEmail,
 		Role:        role,
-		AppAccess:   []string{"backlog", "watchparty", "recipes"},
-		WriteAccess: []string{"backlog", "watchparty", "recipes"},
+		AppAccess:   m.apps,
+		WriteAccess: m.apps,
 		PrincipalID: "",
 		HasMFA:      false,
 		DisplayName: "",

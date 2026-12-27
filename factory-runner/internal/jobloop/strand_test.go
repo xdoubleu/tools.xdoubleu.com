@@ -31,6 +31,7 @@ func laterJob(first func(context.Context, jobloop.SandboxSpec) (int, error)) fun
 }
 
 func TestAReplyWithNoPushedBranchTakesOverTheClonePreviousJobLeft(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, laterJob(writes("First.", 0)), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -50,6 +51,7 @@ func TestAReplyWithNoPushedBranchTakesOverTheClonePreviousJobLeft(t *testing.T) 
 }
 
 func TestARerunWithNoPushedBranchContinuesFromTheLocalClone(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, laterJob(writes("First.", 0)), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -67,6 +69,7 @@ func TestARerunWithNoPushedBranchContinuesFromTheLocalClone(t *testing.T) {
 }
 
 func TestAReplyWithNoWorkAnywhereStartsFreshWithANote(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), replyJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -79,6 +82,7 @@ func TestAReplyWithNoWorkAnywhereStartsFreshWithANote(t *testing.T) {
 }
 
 func TestAJobWhosePreviousCloneHasADifferentBranchStartsFresh(t *testing.T) {
+	t.Parallel()
 	other := newJob()
 	other.Branch = "agent/other"
 	env := newEnv(t, writes("First.", 0), other)
@@ -92,6 +96,7 @@ func TestAJobWhosePreviousCloneHasADifferentBranchStartsFresh(t *testing.T) {
 }
 
 func TestAJobThatEndsWithoutAPullRequestPushesItsBranchAnyway(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Did it.\n\nChecks: lint=fail, test=pass, docs=pass", 0))
 
 	_, err := p.runner.Next(context.Background())
@@ -105,6 +110,7 @@ func TestAJobThatEndsWithoutAPullRequestPushesItsBranchAnyway(t *testing.T) {
 }
 
 func TestANonZeroExitWithNoOutcomeStillStrandsOnTheBranch(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("", 1))
 
 	_, err := p.runner.Next(context.Background())
@@ -119,6 +125,7 @@ func TestANonZeroExitWithNoOutcomeStillStrandsOnTheBranch(t *testing.T) {
 }
 
 func TestANonZeroExitWithAFailingOutcomeStillStrands(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, writes("Did it\n\nChecks: lint=pass, test=fail", 1))
 
 	_, err := p.runner.Next(context.Background())
@@ -131,6 +138,7 @@ func TestANonZeroExitWithAFailingOutcomeStillStrands(t *testing.T) {
 }
 
 func TestABlockedJobWithNothingToPushLeavesNoBranch(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		_ = os.WriteFile(filepath.Join(spec.OutcomeDir, "outcome.md"),
 			[]byte("Blocked: no network"), 0o644)
@@ -143,6 +151,7 @@ func TestABlockedJobWithNothingToPushLeavesNoBranch(t *testing.T) {
 }
 
 func TestTheSandboxFixIsToldToBranchOffTheDefaultBranch(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -151,6 +160,7 @@ func TestTheSandboxFixIsToldToBranchOffTheDefaultBranch(t *testing.T) {
 }
 
 func TestATakenOverCloneHasItsTrackedEditsCommittedBeforeTheAgentStarts(t *testing.T) {
+	t.Parallel()
 	first := func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		commitFile(spec.CloneDir, "agent.txt", "work")
 		_ = os.WriteFile(filepath.Join(spec.CloneDir, "agent.txt"), []byte("edited"), 0o644)
@@ -176,6 +186,7 @@ func TestATakenOverCloneHasItsTrackedEditsCommittedBeforeTheAgentStarts(t *testi
 }
 
 func TestATakenOverCloneThatCannotBeCommittedInIsStillUsed(t *testing.T) {
+	t.Parallel()
 	first := func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		commitFile(spec.CloneDir, "agent.txt", "work")
 		alternates := filepath.Join(spec.CloneDir, ".git", "objects", "info", "alternates")
