@@ -16,15 +16,16 @@ import (
 func (service *LocalService) OpenSession(
 	ctx context.Context,
 	userID string,
+	signedInAt time.Time,
 ) ([]*http.Cookie, error) {
 	if err := service.requireActive(ctx, userID); err != nil {
 		return nil, err
 	}
-	accessToken, err := service.mintAccessToken(userID, aal2)
+	accessToken, err := service.mintAccessTokenAt(userID, aal2, signedInAt)
 	if err != nil {
 		return nil, err
 	}
-	refreshToken, err := service.issueRefreshToken(ctx, userID, aal2)
+	refreshToken, err := service.issueRefreshTokenAt(ctx, userID, aal2, signedInAt)
 	if err != nil {
 		return nil, err
 	}
@@ -69,6 +70,25 @@ func (service *LocalService) RecentSessionUserID(
 		return "", ErrRecentSignInRequired
 	}
 	return c.Subject, service.requireActive(ctx, c.Subject)
+}
+
+// RequireRecentSignIn refuses a session that wasn't opened with a second factor or
+// a passkey within passkeyRecentSignIn: the check before a risky action.
+func (service *LocalService) RequireRecentSignIn(
+	ctx context.Context,
+	accessToken string,
+) error {
+	if _, err := service.RecentSessionUserID(ctx, accessToken); err != nil {
+		return err
+	}
+	c, err := service.parseAccessToken(accessToken)
+	if err != nil {
+		return err
+	}
+	if c.AAL != aal2 {
+		return ErrRecentSignInRequired
+	}
+	return nil
 }
 
 func (service *LocalService) requireActive(ctx context.Context, userID string) error {

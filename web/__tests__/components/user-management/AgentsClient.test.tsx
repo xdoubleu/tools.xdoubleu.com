@@ -51,7 +51,7 @@ const list = create(ListAgentAccountsResponseSchema, {
 
 type AgentStepUpDialogProps = {
   title: string
-  run: (code: string) => Promise<unknown>
+  run: () => Promise<unknown>
   onClose: () => void
 }
 
@@ -60,7 +60,7 @@ vi.mock('@/components/user-management/AgentStepUpDialog', () => ({
   default: ({ title, run, onClose }: AgentStepUpDialogProps) => (
     <div data-testid="step-up">
       <span>{title}</span>
-      <button onClick={() => void run('123456')}>run</button>
+      <button onClick={() => void run()}>run</button>
       <button onClick={onClose}>close</button>
     </div>
   )
@@ -249,14 +249,14 @@ describe('AgentsClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rotate secret' }))
     expect(screen.getByText("Rotate Reviewer's secret")).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'run' }))
-    await waitFor(() => expect(mockRotate).toHaveBeenCalledWith('a1', '123456'))
+    await waitFor(() => expect(mockRotate).toHaveBeenCalledWith('a1'))
     fireEvent.click(screen.getByRole('button', { name: 'close' }))
     expect(screen.queryByTestId('step-up')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Join my family' }))
     expect(screen.getByText('Add Reviewer to your family')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'run' }))
-    await waitFor(() => expect(mockJoin).toHaveBeenCalledWith('a1', '123456'))
+    await waitFor(() => expect(mockJoin).toHaveBeenCalledWith('a1'))
     fireEvent.click(screen.getByRole('button', { name: 'close' }))
     expect(screen.queryByTestId('step-up')).not.toBeInTheDocument()
   })

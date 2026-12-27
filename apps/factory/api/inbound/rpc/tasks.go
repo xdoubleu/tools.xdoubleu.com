@@ -24,7 +24,7 @@ type Deps struct {
 	Logger   *slog.Logger
 	// HeartbeatHold is how long a runner's Heartbeat or ClaimJob is held open.
 	HeartbeatHold time.Duration
-	// StepUp checks the TOTP code that creating a runner needs.
+	// StepUp checks the recent sign-in that creating a runner needs.
 	StepUp StepUp
 	// Monitor reads the monitoring page's sources.
 	Monitor *services.Monitor

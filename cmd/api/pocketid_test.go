@@ -21,6 +21,7 @@ import (
 	"golang.org/x/oauth2"
 
 	authv1 "tools.xdoubleu.com/gen/auth/v1"
+	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
@@ -186,6 +187,7 @@ func linkPocketID(t *testing.T, userID, subject string) {
 		context.Background(), userID,
 		pocketid.Identity{
 			Subject: subject, Username: "someone", Groups: nil,
+			SignedInAt: time.Now(),
 			Grant: pocketid.Grant{
 				AccessToken: "", RefreshToken: "", Expiry: time.Time{},
 			},
@@ -284,6 +286,52 @@ func newRequest(t *testing.T, token string) (*domain.User, error) {
 	t.Helper()
 	testApp.pocketID = testApp.pocketIDFlow()
 	return testApp.auth.ResolveToken(context.Background(), token)
+}
+
+func TestPocketID_OnlyANewPasskeyCheckIsRecent(t *testing.T) {
+	f := usePocketID(t)
+	subject := uuid.NewString()
+	linkPocketID(t, subjectOf(t, freshTestUser(t)), subject)
+	ctx := context.Background()
+
+	for name, tc := range map[string]struct {
+		query  string
+		prompt string
+		at     time.Time
+		err    error
+	}{
+		"through an open Pocket ID session": {
+			"", "", time.Now().Add(-time.Hour), auth.ErrRecentSignInRequired,
+		},
+		"asked again": {"&confirm=1", "login", time.Now(), nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rr := doInProcess(t, http.MethodGet,
+				pocketid.StartPath+"?next=%2Ffactory"+tc.query, "", "")
+			location := rr.Header().Get("Location")
+			assert.Equal(t, tc.prompt, queryOf(t, location).Get("prompt"))
+
+			callback := f.answer(t, location, subject)
+			f.claims["auth_time"] = tc.at.Unix()
+			page, set := finishPocketID(t, callback, rr.Result().Cookies()...)
+			assert.Equal(t, "/factory", page)
+			session := set["accessToken"]
+			require.ErrorIs(t, testApp.auth.RequireRecentSignIn(ctx, session), tc.err)
+
+			// Renewing the session doesn't make the sign-in recent.
+			_, access, _, err := testApp.auth.RefreshSession(ctx, set["refreshToken"])
+			require.NoError(t, err)
+			require.ErrorIs(t,
+				testApp.auth.RequireRecentSignIn(ctx, access.Value), tc.err)
+		})
+	}
+}
+
+func queryOf(t *testing.T, location string) url.Values {
+	t.Helper()
+	u, err := url.Parse(location)
+	require.NoError(t, err)
+	return u.Query()
 }
 
 func TestPocketID_ARemovedGroupCountsWithoutANewSignIn(t *testing.T) {

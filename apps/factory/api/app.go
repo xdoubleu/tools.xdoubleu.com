@@ -147,7 +147,7 @@ func WithThreads(threads alerting.Threads) Option {
 	return func(a *Factory) { a.threads = threads }
 }
 
-// StepUp checks a TOTP or recovery code for the signed-in user's session.
+// StepUp refuses a session whose person didn't sign in just now.
 type StepUp = fconnect.StepUp
 
 // DefaultHeartbeatHold is how long a Heartbeat is held open before it is

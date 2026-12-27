@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
 import type { CreateRunnerResponse } from '@/lib/gen/factory/v1/runners_pb'
 import { useFactoryActions } from '../hooks/useFactory'
+import { ConfirmWithPasskey } from '@/components/auth/ConfirmWithPasskey'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,10 +20,6 @@ import { Input } from '@/components/ui/input'
 function failureMessage(err: unknown): string {
   const error = ConnectError.from(err)
   if (error.code === Code.Unauthenticated) return 'Your session has expired. Sign in again.'
-  if (error.code === Code.PermissionDenied) {
-    return "That code didn't work, or no authenticator is set up for your account."
-  }
-  if (error.code === Code.ResourceExhausted) return 'Too many attempts. Try again later.'
   if (error.code === Code.AlreadyExists) {
     return 'A runner is already active. Revoke it before pairing another.'
   }
@@ -57,23 +54,25 @@ function PairingCode({ created, onDone }: PairingCodeProps) {
 
 type RunnerDialogProps = { onClose: () => void }
 
-/** Create sheet: a name and the step-up code, then the pairing code once. */
+/** Create sheet: a name, then the pairing code once. */
 export default function RunnerDialog({ onClose }: RunnerDialogProps) {
   const { createRunner } = useFactoryActions()
   const [name, setName] = useState('')
-  const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState('')
+  const [needsPasskey, setNeedsPasskey] = useState(false)
   const [created, setCreated] = useState<CreateRunnerResponse | null>(null)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setPending(true)
     setFailure('')
+    setNeedsPasskey(false)
     try {
-      setCreated(await createRunner(name, code.trim()))
+      setCreated(await createRunner(name))
     } catch (err) {
-      setFailure(failureMessage(err))
+      if (ConnectError.from(err).code === Code.FailedPrecondition) setNeedsPasskey(true)
+      else setFailure(failureMessage(err))
     }
     setPending(false)
   }
@@ -104,27 +103,13 @@ export default function RunnerDialog({ onClose }: RunnerDialogProps) {
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
-            <Field
-              label="Authenticator code"
-              htmlFor="runner-code"
-              hint="A code from your authenticator app, or a recovery code."
-            >
-              <Input
-                id="runner-code"
-                value={code}
-                autoComplete="one-time-code"
-                autoCapitalize="none"
-                autoCorrect="off"
-                required
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </Field>
+            {needsPasskey && <ConfirmWithPasskey next="/factory/runners" />}
             {failure && <Alert tone="danger">{failure}</Alert>}
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={pending || name.trim() === '' || code.trim() === ''}>
+              <Button type="submit" disabled={pending || name.trim() === ''}>
                 {pending ? 'Creating…' : 'Create'}
               </Button>
             </DialogFooter>

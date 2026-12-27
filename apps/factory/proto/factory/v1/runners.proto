@@ -32,10 +32,11 @@ message ListRunnersResponse {
 }
 
 // Only one runner can be active at a time: revoke the current one first.
-// totp_code is the step-up check: a current TOTP or an unused recovery code.
+// Needs a sign-in within the last 5 minutes, or it fails with FAILED_PRECONDITION.
 message CreateRunnerRequest {
+  reserved 2;
+  reserved "totp_code";
   string name = 1;
-  string totp_code = 2;
 }
 message CreateRunnerResponse {
   Runner runner = 1;

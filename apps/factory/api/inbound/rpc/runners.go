@@ -19,9 +19,9 @@ import (
 	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
-// StepUp checks a TOTP or recovery code for the signed-in user's session.
+// StepUp refuses a session whose person didn't sign in just now.
 type StepUp interface {
-	VerifyCurrentFactor(ctx context.Context, accessToken, code string) error
+	RequireRecentSignIn(ctx context.Context, accessToken string) error
 }
 
 // DefaultHeartbeatHold is how long a Heartbeat is held open before it is
@@ -103,9 +103,7 @@ func (h *runnerAdminHandler) CreateRunner(
 		return nil, err
 	}
 	runner, code, err := h.app.Services.Runners.Create(
-		ctx, actor, req.GetName(), func(ctx context.Context) error {
-			return h.verifyStepUp(ctx, req.GetTotpCode())
-		},
+		ctx, actor, req.GetName(), h.verifyStepUp,
 	)
 	if err != nil {
 		return nil, mapRunnerError(err)
@@ -116,18 +114,18 @@ func (h *runnerAdminHandler) CreateRunner(
 	}, nil
 }
 
-// verifyStepUp checks the code against the signed-in session.
-func (h *runnerAdminHandler) verifyStepUp(ctx context.Context, code string) error {
+// verifyStepUp checks when the session's person last signed in.
+func (h *runnerAdminHandler) verifyStepUp(ctx context.Context) error {
 	token, ok := connecttools.RequestCookie(ctx, "accessToken")
 	if !ok {
 		return connect.NewError(connect.CodeUnauthenticated, "not signed in")
 	}
 	if h.app.StepUp == nil {
 		return connect.NewError(
-			connect.CodeFailedPrecondition, "the step-up check isn't available",
+			connect.CodeInternal, "the step-up check isn't available",
 		)
 	}
-	if err := h.app.StepUp.VerifyCurrentFactor(ctx, token, code); err != nil {
+	if err := h.app.StepUp.RequireRecentSignIn(ctx, token); err != nil {
 		return connect.NewError(stepUpCode(err), err.Error()).WithCause(err)
 	}
 	return nil
@@ -168,14 +166,10 @@ func mapRunnerError(err error) error {
 
 // stepUpCode maps a failed step-up check to a Connect code.
 func stepUpCode(err error) connect.Code {
-	switch {
-	case errors.Is(err, auth.ErrTooManyAttempts):
-		return connect.CodeResourceExhausted
-	case errors.Is(err, auth.ErrWrongCredential):
-		return connect.CodePermissionDenied
-	default:
-		return connect.CodeInternal
+	if errors.Is(err, auth.ErrRecentSignInRequired) {
+		return connect.CodeFailedPrecondition
 	}
+	return connect.CodeInternal
 }
 
 // runnerHandler is the runner's own side. It takes no cookie or MCP token, and

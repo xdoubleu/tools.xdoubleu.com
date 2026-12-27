@@ -20,10 +20,7 @@ import { Input } from '@/components/ui/input'
 export function failureMessage(err: unknown, fallback: string): string {
   const error = ConnectError.from(err)
   if (error.code === Code.Unauthenticated) return 'Your session has expired. Sign in again.'
-  if (error.code === Code.PermissionDenied) {
-    return "That code didn't work, or no authenticator is set up for your account."
-  }
-  if (error.code === Code.ResourceExhausted) return 'Too many attempts. Try again later.'
+  if (error.code === Code.PermissionDenied) return 'Only an admin can do this, in a browser.'
   if (error.code === Code.InvalidArgument) return error.rawMessage
   return fallback
 }

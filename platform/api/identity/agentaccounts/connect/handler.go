@@ -67,10 +67,8 @@ func mapError(err error) error {
 	case errors.Is(err, agentaccounts.ErrInvalidName),
 		errors.Is(err, agentaccounts.ErrInvalidID):
 		return rpc.NewError(rpc.CodeInvalidArgument, err.Error())
-	case errors.Is(err, agentaccounts.ErrTooManyAttempts):
-		return rpc.NewError(rpc.CodeResourceExhausted, err.Error()).WithCause(err)
-	case errors.Is(err, agentaccounts.ErrWrongCredential):
-		return rpc.NewError(rpc.CodePermissionDenied, err.Error()).WithCause(err)
+	case errors.Is(err, agentaccounts.ErrSignInAgain):
+		return rpc.NewError(rpc.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	return connecttools.MapError(err)
 }
@@ -138,7 +136,7 @@ func (h *handler) RotateAgentAccountSecret(
 	req *factoryv1.RotateAgentAccountSecretRequest,
 ) (*factoryv1.RotateAgentAccountSecretResponse, error) {
 	account, secret, err := h.svc.RotateSecret(
-		ctx, callerFrom(ctx), req.GetId(), req.GetTotpCode(),
+		ctx, callerFrom(ctx), req.GetId(),
 	)
 	if err != nil {
 		return nil, mapError(err)
@@ -154,7 +152,7 @@ func (h *handler) AddAgentAccountToFamily(
 	req *factoryv1.AddAgentAccountToFamilyRequest,
 ) (*factoryv1.AddAgentAccountToFamilyResponse, error) {
 	account, err := h.svc.AddToFamily(
-		ctx, callerFrom(ctx), req.GetId(), req.GetTotpCode(),
+		ctx, callerFrom(ctx), req.GetId(),
 	)
 	if err != nil {
 		return nil, mapError(err)

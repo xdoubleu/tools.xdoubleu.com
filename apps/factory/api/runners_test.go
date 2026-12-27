@@ -24,18 +24,18 @@ import (
 
 // fakeStepUp passes or fails the step-up check and remembers what it was given.
 type fakeStepUp struct {
-	err         error
-	token, code string
+	err   error
+	token string
 }
 
-func (f *fakeStepUp) VerifyCurrentFactor(_ context.Context, token, code string) error {
-	f.token, f.code = token, code
+func (f *fakeStepUp) RequireRecentSignIn(_ context.Context, token string) error {
+	f.token = token
 	return f.err
 }
 
 // stepUpReturning is a step-up check that fails with err (nil passes).
 func stepUpReturning(err error) *fakeStepUp {
-	return &fakeStepUp{err: err, token: "", code: ""}
+	return &fakeStepUp{err: err, token: ""}
 }
 
 func cleanRunners(t *testing.T) {
@@ -98,7 +98,7 @@ func createRunner(
 ) *factoryv1.CreateRunnerResponse {
 	t.Helper()
 	resp, err := env.admin.CreateRunner(signedIn(),
-		&factoryv1.CreateRunnerRequest{Name: name, TotpCode: "123456"})
+		&factoryv1.CreateRunnerRequest{Name: name})
 	require.NoError(t, err)
 	return resp
 }
@@ -126,7 +126,6 @@ func TestRunnerPairsHeartbeatsAndIsRevoked(t *testing.T) {
 	assert.Equal(t, "Home Mac", created.Runner.Name)
 	assert.Regexp(t, regexp.MustCompile(`^[0-9A-Z]{5}-[0-9A-Z]{5}$`), created.PairingCode)
 	assert.Equal(t, "session-jwt", stepUp.token)
-	assert.Equal(t, "123456", stepUp.code)
 	assert.Empty(t, created.Runner.PairedAt)
 	assert.False(t, created.Runner.Online)
 	expires, err := time.Parse(time.RFC3339, created.Runner.PairingExpiresAt)
@@ -231,12 +230,12 @@ func TestOnlyOneRunnerCanBeActive(t *testing.T) {
 	first := createRunner(t, env, "First")
 
 	_, err := env.admin.CreateRunner(signedIn(),
-		&factoryv1.CreateRunnerRequest{Name: "Second", TotpCode: "1"})
+		&factoryv1.CreateRunnerRequest{Name: "Second"})
 	assert.Equal(t, connect.CodeAlreadyExists, connect.CodeOf(err), "still pairing")
 
 	pair(t, env, first.PairingCode)
 	_, err = env.admin.CreateRunner(signedIn(),
-		&factoryv1.CreateRunnerRequest{Name: "Second", TotpCode: "1"})
+		&factoryv1.CreateRunnerRequest{Name: "Second"})
 	assert.Equal(t, connect.CodeAlreadyExists, connect.CodeOf(err), "paired")
 
 	_, err = env.admin.RevokeRunner(signedIn(),
@@ -342,7 +341,7 @@ func TestRunnerAdminCallsNeedAnAdminInABrowser(t *testing.T) {
 		_, err := env.admin.ListRunners(signedIn(), &factoryv1.ListRunnersRequest{})
 		assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err), name)
 		_, err = env.admin.CreateRunner(signedIn(),
-			&factoryv1.CreateRunnerRequest{Name: "x", TotpCode: "1"})
+			&factoryv1.CreateRunnerRequest{Name: "x"})
 		assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err), name)
 		_, err = env.admin.RevokeRunner(signedIn(),
 			&factoryv1.RevokeRunnerRequest{Id: "00000000-0000-0000-0000-000000000000"})
@@ -355,13 +354,14 @@ func TestCreatingARunnerNeedsAPassingStepUp(t *testing.T) {
 		err  error
 		want connect.Code
 	}{
-		"wrong code": {auth.ErrWrongCredential, connect.CodePermissionDenied},
-		"locked out": {auth.ErrTooManyAttempts, connect.CodeResourceExhausted},
-		"other":      {errors.New("db down"), connect.CodeInternal},
+		"signed in long ago": {
+			auth.ErrRecentSignInRequired, connect.CodeFailedPrecondition,
+		},
+		"other": {errors.New("db down"), connect.CodeInternal},
 	} {
 		env := browserRunnerEnv(t, factory.WithStepUp(stepUpReturning(tc.err)))
 		_, err := env.admin.CreateRunner(signedIn(),
-			&factoryv1.CreateRunnerRequest{Name: "x", TotpCode: "1"})
+			&factoryv1.CreateRunnerRequest{Name: "x"})
 		assert.Equal(t, tc.want, connect.CodeOf(err), name)
 		assert.Empty(t, listRunners(t, env), name+": nothing was created")
 	}
@@ -370,20 +370,20 @@ func TestCreatingARunnerNeedsAPassingStepUp(t *testing.T) {
 func TestCreatingARunnerNeedsASessionAndAConfiguredStepUp(t *testing.T) {
 	env := browserRunnerEnv(t)
 	_, err := env.admin.CreateRunner(context.Background(),
-		&factoryv1.CreateRunnerRequest{Name: "x", TotpCode: "1"})
+		&factoryv1.CreateRunnerRequest{Name: "x"})
 	assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err), "no cookie")
 
 	bare := newRunnerEnv(t, true, constants.ChannelBrowser)
 	_, err = bare.admin.CreateRunner(signedIn(),
-		&factoryv1.CreateRunnerRequest{Name: "x", TotpCode: "1"})
-	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err), "no step-up")
+		&factoryv1.CreateRunnerRequest{Name: "x"})
+	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err), "no step-up")
 }
 
 func TestRunnerNamesAndIDsAreValidated(t *testing.T) {
 	env := browserRunnerEnv(t)
 	for _, name := range []string{"", "  ", strings.Repeat("a", 81), "two\nlines"} {
 		_, err := env.admin.CreateRunner(signedIn(),
-			&factoryv1.CreateRunnerRequest{Name: name, TotpCode: "1"})
+			&factoryv1.CreateRunnerRequest{Name: name})
 		assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), name)
 	}
 
@@ -415,10 +415,10 @@ func TestARunnerTokenReachesNoTaskCalls(t *testing.T) {
 func TestABadNameIsRefusedBeforeTheStepUpCheck(t *testing.T) {
 	env := browserRunnerEnv(
 		t,
-		factory.WithStepUp(stepUpReturning(auth.ErrWrongCredential)),
+		factory.WithStepUp(stepUpReturning(auth.ErrRecentSignInRequired)),
 	)
 	_, err := env.admin.CreateRunner(signedIn(),
-		&factoryv1.CreateRunnerRequest{Name: "", TotpCode: "1"})
+		&factoryv1.CreateRunnerRequest{Name: ""})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
 

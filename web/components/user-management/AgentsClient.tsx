@@ -142,7 +142,7 @@ export default function AgentsClient() {
           title={`Rotate ${stepUp.account.name}'s secret`}
           description="You get a new secret. The old one keeps working for 24 hours, so you can swap it without downtime."
           submitLabel="Rotate"
-          run={(code) => rotate(stepUp.account.id, code)}
+          run={() => rotate(stepUp.account.id)}
           onClose={() => setStepUp(null)}
         />
       )}
@@ -151,7 +151,7 @@ export default function AgentsClient() {
           title={`Add ${stepUp.account.name} to your family`}
           description="It shares what your family shares, for the apps it holds. It leaves its own family."
           submitLabel="Add"
-          run={(code) => joinFamily(stepUp.account.id, code)}
+          run={() => joinFamily(stepUp.account.id)}
           onClose={() => setStepUp(null)}
         />
       )}

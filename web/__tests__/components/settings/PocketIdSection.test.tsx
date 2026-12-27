@@ -54,6 +54,18 @@ describe('PocketIdSection', () => {
     expect(mockSignOut).toHaveBeenCalled()
   })
 
+  it('asks a linked person for their passkey instead', async () => {
+    link({ linked: true, username: 'someone' })
+    mockUnlink.mockRejectedValue(new ConnectError('stale', Code.FailedPrecondition))
+    render(<PocketIdSection />)
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink' }))
+    expect(await screen.findByRole('link', { name: 'Confirm with passkey' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('confirm=1&next=%2Fsettings')
+    )
+    expect(screen.queryByRole('button', { name: 'Sign in again' })).not.toBeInTheDocument()
+  })
+
   it('shows what went wrong', async () => {
     mockBegin.mockRejectedValue(new ConnectError("Pocket ID can't be reached", Code.Unavailable))
     render(<PocketIdSection />)

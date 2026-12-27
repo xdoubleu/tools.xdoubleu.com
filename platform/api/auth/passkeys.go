@@ -31,9 +31,9 @@ const (
 	rpDisplayName             = "tools.xdoubleu.com"
 )
 
-// ErrRecentSignInRequired rejects adding or removing a passkey when the last
-// sign-in is older than passkeyRecentSignIn.
-var ErrRecentSignInRequired = errors.New("sign in again to manage passkeys")
+// ErrRecentSignInRequired rejects a risky action, such as adding a passkey, when
+// the last sign-in is older than passkeyRecentSignIn.
+var ErrRecentSignInRequired = errors.New("sign in again first")
 
 // ErrPasskeysUnavailable means WEB_URL gave no usable relying party.
 var ErrPasskeysUnavailable = errors.New("passkeys are not available")

@@ -113,7 +113,7 @@ describe('AgentDialog', () => {
     mockCreate.mockRejectedValueOnce(new ConnectError('no', Code.PermissionDenied))
     submit()
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "That code didn't work, or no authenticator is set up for your account."
+      'Only an admin can do this, in a browser.'
     )
 
     mockCreate.mockRejectedValueOnce(new ConnectError('gone', Code.Unauthenticated))
@@ -122,12 +122,6 @@ describe('AgentDialog', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Your session has expired. Sign in again.'
       )
-    )
-
-    mockCreate.mockRejectedValueOnce(new ConnectError('slow', Code.ResourceExhausted))
-    submit()
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts. Try again later.')
     )
 
     mockCreate.mockRejectedValueOnce(new ConnectError('name is bad', Code.InvalidArgument))

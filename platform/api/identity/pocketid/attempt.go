@@ -18,11 +18,20 @@ type Attempt struct {
 	Next string `json:"next,omitempty"`
 	// LinkUserID is set when the trip links an account instead of signing in.
 	LinkUserID string `json:"link_user_id,omitempty"`
+	// Confirm asks for the passkey again, even with an open Pocket ID session.
+	Confirm bool `json:"confirm,omitempty"`
 }
 
 // NewSignIn starts a sign-in that ends at next.
 func NewSignIn(next string) Attempt {
 	return newAttempt(next, "")
+}
+
+// NewConfirmation is NewSignIn that always asks for the passkey.
+func NewConfirmation(next string) Attempt {
+	a := newAttempt(next, "")
+	a.Confirm = true
+	return a
 }
 
 // NewLink starts linking a Pocket ID account to userID.
@@ -37,6 +46,7 @@ func newAttempt(next, linkUserID string) Attempt {
 		Verifier:   oauth2.GenerateVerifier(),
 		Next:       next,
 		LinkUserID: linkUserID,
+		Confirm:    false,
 	}
 }
 

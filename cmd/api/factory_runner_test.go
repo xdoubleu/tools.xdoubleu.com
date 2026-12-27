@@ -34,21 +34,26 @@ func resetRunners(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestFactoryRunner_PairsThroughTheRealStack uses a real TOTP-verified admin
-// session for the step-up and the real router, so a recovery code is what
-// authorises the pairing.
+// TestFactoryRunner_PairsThroughTheRealStack uses real admin sessions and the real
+// router, so a recent sign-in is what authorises the pairing.
 func TestFactoryRunner_PairsThroughTheRealStack(t *testing.T) {
 	resetRunners(t)
 	t.Cleanup(func() { resetRunners(t) })
 	admin := newAgentAdmin(t, domain.RoleAdmin)
 	adminClient, runnerClient := runnerClients(t)
 
-	_, err := adminClient.CreateRunner(admin.ctx(),
-		&factoryv1.CreateRunnerRequest{Name: "Home Mac", TotpCode: "000000"})
-	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err), "wrong code")
+	// The same admin, signed in an hour ago.
+	cookies, err := testApp.auth.OpenSession(
+		context.Background(), admin.userID, time.Now().Add(-time.Hour),
+	)
+	require.NoError(t, err)
+	_, err = adminClient.CreateRunner(
+		withCookies(context.Background(), *cookies[0]),
+		&factoryv1.CreateRunnerRequest{Name: "Home Mac"})
+	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 
 	created, err := adminClient.CreateRunner(admin.ctx(),
-		&factoryv1.CreateRunnerRequest{Name: "Home Mac", TotpCode: admin.nextCode()})
+		&factoryv1.CreateRunnerRequest{Name: "Home Mac"})
 	require.NoError(t, err)
 
 	// The runner has no session: it pairs with the code alone.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
+import { ConfirmWithPasskey } from '@/components/auth/ConfirmWithPasskey'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SettingsSection } from '@/components/ui/settings-section'
@@ -67,7 +68,8 @@ export function PocketIdSection() {
     >
       {error && <Alert tone="danger">{error}</Alert>}
       {loadError && <Alert tone="danger">Could not load your Pocket ID link.</Alert>}
-      {needsReauth && (
+      {needsReauth && data?.linked && <ConfirmWithPasskey next="/settings" />}
+      {needsReauth && !data?.linked && (
         <Alert tone="warn">
           <p>For safety, this needs a sign-in within the last 5 minutes.</p>
           <Button variant="secondary" size="sm" onClick={() => void reauthenticate()}>

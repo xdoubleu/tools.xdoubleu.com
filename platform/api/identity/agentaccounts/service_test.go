@@ -76,12 +76,12 @@ func (f *fakeAccounts) LeaveFamily(
 }
 
 type fakeStepUp struct {
-	err         error
-	token, code string
+	err   error
+	token string
 }
 
-func (f *fakeStepUp) VerifyCurrentFactor(_ context.Context, token, code string) error {
-	f.token, f.code = token, code
+func (f *fakeStepUp) RequireRecentSignIn(_ context.Context, token string) error {
+	f.token = token
 	return f.err
 }
 
@@ -147,11 +147,11 @@ func TestEveryUseCaseNeedsAnAdminInABrowser(t *testing.T) {
 			return err
 		},
 		"rotate": func(f *fixture, c agentaccounts.Caller) error {
-			_, _, err := f.svc.RotateSecret(context.Background(), c, id, "1")
+			_, _, err := f.svc.RotateSecret(context.Background(), c, id)
 			return err
 		},
 		"add to family": func(f *fixture, c agentaccounts.Caller) error {
-			_, err := f.svc.AddToFamily(context.Background(), c, id, "1")
+			_, err := f.svc.AddToFamily(context.Background(), c, id)
 			return err
 		},
 		"remove from family": func(f *fixture, c agentaccounts.Caller) error {
@@ -240,30 +240,29 @@ func TestCreateDoesNotNotifyWhenTheStoreFails(t *testing.T) {
 	assert.Empty(t, f.notify.events)
 }
 
-func TestRotateChecksTheStepUpWithTheSessionTokenAndCode(t *testing.T) {
+func TestRotateChecksTheStepUpWithTheSessionToken(t *testing.T) {
 	f := newFixture()
 
 	_, secret, err := f.svc.RotateSecret(
-		context.Background(), adminCaller(), uuid.NewString(), "654321",
+		context.Background(), adminCaller(), uuid.NewString(),
 	)
 
 	require.NoError(t, err)
 	assert.Equal(t, "new-secret", secret)
 	assert.Equal(t, "session", f.stepUp.token)
-	assert.Equal(t, "654321", f.stepUp.code)
 	assert.Equal(t, []string{"rotate"}, f.accounts.calls)
 }
 
 func TestAFailedStepUpStopsTheChange(t *testing.T) {
-	stepUpErr := agentaccounts.ErrWrongCredential
+	stepUpErr := agentaccounts.ErrSignInAgain
 	id := uuid.NewString()
 
 	f := newFixture()
 	f.stepUp.err = stepUpErr
-	_, _, err := f.svc.RotateSecret(context.Background(), adminCaller(), id, "1")
+	_, _, err := f.svc.RotateSecret(context.Background(), adminCaller(), id)
 	assert.ErrorIs(t, err, stepUpErr)
 
-	_, err = f.svc.AddToFamily(context.Background(), adminCaller(), id, "1")
+	_, err = f.svc.AddToFamily(context.Background(), adminCaller(), id)
 	assert.ErrorIs(t, err, stepUpErr)
 
 	assert.Empty(t, f.accounts.calls)
@@ -274,12 +273,12 @@ func TestAFailedStepUpStopsTheChange(t *testing.T) {
 func TestStepUpNeedsAValidIDAndASignedInSession(t *testing.T) {
 	f := newFixture()
 
-	_, _, err := f.svc.RotateSecret(context.Background(), adminCaller(), "nope", "1")
+	_, _, err := f.svc.RotateSecret(context.Background(), adminCaller(), "nope")
 	assert.ErrorIs(t, err, agentaccounts.ErrInvalidID)
 
 	noToken := adminCaller()
 	noToken.AccessToken = ""
-	_, err = f.svc.AddToFamily(context.Background(), noToken, uuid.NewString(), "1")
+	_, err = f.svc.AddToFamily(context.Background(), noToken, uuid.NewString())
 	assert.ErrorIs(t, err, agentaccounts.ErrNotSignedIn)
 
 	assert.Empty(t, f.stepUp.token)
@@ -291,7 +290,7 @@ func TestAddToFamilyUsesTheAdminsFamilyAndNotifies(t *testing.T) {
 	f.accounts.name = "family bot"
 
 	account, err := f.svc.AddToFamily(
-		context.Background(), adminCaller(), uuid.NewString(), "424242",
+		context.Background(), adminCaller(), uuid.NewString(),
 	)
 
 	require.NoError(t, err)
@@ -305,7 +304,7 @@ func TestAddToFamilyStopsWhenTheFamilyCantBeResolved(t *testing.T) {
 	f := newFixture()
 	f.families.err = errStore
 
-	_, err := f.svc.AddToFamily(context.Background(), adminCaller(), uuid.NewString(), "1")
+	_, err := f.svc.AddToFamily(context.Background(), adminCaller(), uuid.NewString())
 
 	assert.ErrorIs(t, err, errStore)
 	assert.Empty(t, f.accounts.calls)
@@ -316,7 +315,7 @@ func TestAddToFamilyDoesNotNotifyWhenJoiningFails(t *testing.T) {
 	f := newFixture()
 	f.accounts.err = errStore
 
-	_, err := f.svc.AddToFamily(context.Background(), adminCaller(), uuid.NewString(), "1")
+	_, err := f.svc.AddToFamily(context.Background(), adminCaller(), uuid.NewString())
 
 	assert.ErrorIs(t, err, errStore)
 	assert.Empty(t, f.notify.events)
@@ -342,7 +341,7 @@ func TestStoreErrorsPassThrough(t *testing.T) {
 	assert.ErrorIs(t, err, errStore)
 	_, err = f.svc.Revoke(context.Background(), adminCaller(), id)
 	assert.ErrorIs(t, err, errStore)
-	_, _, err = f.svc.RotateSecret(context.Background(), adminCaller(), id, "1")
+	_, _, err = f.svc.RotateSecret(context.Background(), adminCaller(), id)
 	assert.ErrorIs(t, err, errStore)
 	_, err = f.svc.RemoveFromFamily(context.Background(), adminCaller(), id)
 	assert.ErrorIs(t, err, errStore)

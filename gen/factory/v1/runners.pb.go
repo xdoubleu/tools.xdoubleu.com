@@ -227,11 +227,10 @@ func (x *ListRunnersResponse) GetRelease() string {
 }
 
 // Only one runner can be active at a time: revoke the current one first.
-// totp_code is the step-up check: a current TOTP or an unused recovery code.
+// Needs a sign-in within the last 5 minutes, or it fails with FAILED_PRECONDITION.
 type CreateRunnerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	TotpCode      string                 `protobuf:"bytes,2,opt,name=totp_code,json=totpCode,proto3" json:"totp_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -269,13 +268,6 @@ func (*CreateRunnerRequest) Descriptor() ([]byte, []int) {
 func (x *CreateRunnerRequest) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-func (x *CreateRunnerRequest) GetTotpCode() string {
-	if x != nil {
-		return x.TotpCode
 	}
 	return ""
 }
@@ -1811,10 +1803,9 @@ const file_factory_v1_runners_proto_rawDesc = "" +
 	"\x12ListRunnersRequest\"]\n" +
 	"\x13ListRunnersResponse\x12,\n" +
 	"\arunners\x18\x01 \x03(\v2\x12.factory.v1.RunnerR\arunners\x12\x18\n" +
-	"\arelease\x18\x02 \x01(\tR\arelease\"F\n" +
+	"\arelease\x18\x02 \x01(\tR\arelease\":\n" +
 	"\x13CreateRunnerRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
-	"\ttotp_code\x18\x02 \x01(\tR\btotpCode\"e\n" +
+	"\x04name\x18\x01 \x01(\tR\x04nameJ\x04\b\x02\x10\x03R\ttotp_code\"e\n" +
 	"\x14CreateRunnerResponse\x12*\n" +
 	"\x06runner\x18\x01 \x01(\v2\x12.factory.v1.RunnerR\x06runner\x12!\n" +
 	"\fpairing_code\x18\x02 \x01(\tR\vpairingCode\"%\n" +

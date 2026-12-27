@@ -150,8 +150,8 @@ describe('useAgentActions', () => {
     expect(await result.current.create('Reviewer')).toEqual({ clientSecret: 's3cret' })
     expect(client.createAgentAccount).toHaveBeenCalledWith({ name: 'Reviewer' })
 
-    expect(await result.current.rotate('a-1', '654321')).toEqual({ clientSecret: 'n3w' })
-    expect(client.rotateAgentAccountSecret).toHaveBeenCalledWith({ id: 'a-1', totpCode: '654321' })
+    expect(await result.current.rotate('a-1')).toEqual({ clientSecret: 'n3w' })
+    expect(client.rotateAgentAccountSecret).toHaveBeenCalledWith({ id: 'a-1' })
     expect(mockMutate).toHaveBeenCalledTimes(2)
     expect(mockMutate).toHaveBeenCalledWith('/user-management/agents')
   })
@@ -161,8 +161,8 @@ describe('useAgentActions', () => {
 
     await result.current.revoke('a-1')
     expect(client.revokeAgentAccount).toHaveBeenCalledWith({ id: 'a-1' })
-    await result.current.joinFamily('a-1', '123456')
-    expect(client.addAgentAccountToFamily).toHaveBeenCalledWith({ id: 'a-1', totpCode: '123456' })
+    await result.current.joinFamily('a-1')
+    expect(client.addAgentAccountToFamily).toHaveBeenCalledWith({ id: 'a-1' })
     await result.current.leaveFamily('a-1')
     expect(client.removeAgentAccountFromFamily).toHaveBeenCalledWith({ id: 'a-1' })
     expect(mockMutate).toHaveBeenCalledTimes(3)

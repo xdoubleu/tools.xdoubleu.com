@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { Code, ConnectError } from '@connectrpc/connect'
 import type { AgentAccount } from '@/lib/gen/factory/v1/agent_accounts_pb'
 import { Credentials, failureMessage } from '@/components/user-management/AgentDialog'
+import { ConfirmWithPasskey } from '@/components/auth/ConfirmWithPasskey'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,8 +14,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Field } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 
 type AgentStepUpDialogResult = { account?: AgentAccount; clientSecret: string }
 
@@ -21,12 +21,12 @@ interface Props {
   title: string
   description: string
   submitLabel: string
-  /** Runs the action with the code. A returned secret is shown once, then Done closes. */
-  run: (code: string) => Promise<AgentStepUpDialogResult | void>
+  /** Runs the action. A returned secret is shown once, then Done closes. */
+  run: () => Promise<AgentStepUpDialogResult | void>
   onClose: () => void
 }
 
-/** Authenticator-code sheet for an agent action that needs the step-up check. */
+/** Sheet for an agent action that needs a recent sign-in. */
 export default function AgentStepUpDialog({
   title,
   description,
@@ -34,21 +34,23 @@ export default function AgentStepUpDialog({
   run,
   onClose
 }: Props) {
-  const [code, setCode] = useState('')
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState('')
+  const [needsPasskey, setNeedsPasskey] = useState(false)
   const [issued, setIssued] = useState<AgentStepUpDialogResult | null>(null)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setPending(true)
     setFailure('')
+    setNeedsPasskey(false)
     try {
-      const result = await run(code.trim())
+      const result = await run()
       if (result) setIssued(result)
       else onClose()
     } catch (err) {
-      setFailure(failureMessage(err, "That didn't work. Try again."))
+      if (ConnectError.from(err).code === Code.FailedPrecondition) setNeedsPasskey(true)
+      else setFailure(failureMessage(err, "That didn't work. Try again."))
     }
     setPending(false)
   }
@@ -67,27 +69,13 @@ export default function AgentStepUpDialog({
           <Credentials created={issued} onDone={onClose} />
         ) : (
           <form className="space-y-4" onSubmit={(e) => void submit(e)}>
-            <Field
-              label="Authenticator code"
-              htmlFor="agent-step-up-code"
-              hint="A code from your authenticator app, or a recovery code."
-            >
-              <Input
-                id="agent-step-up-code"
-                value={code}
-                autoComplete="one-time-code"
-                autoCapitalize="none"
-                autoCorrect="off"
-                required
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </Field>
+            {needsPasskey && <ConfirmWithPasskey next="/user-management/agents" />}
             {failure && <Alert tone="danger">{failure}</Alert>}
             <DialogFooter>
               <Button type="button" variant="secondary" onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={pending || code.trim() === ''}>
+              <Button type="submit" disabled={pending}>
                 {pending ? 'Working…' : submitLabel}
               </Button>
             </DialogFooter>

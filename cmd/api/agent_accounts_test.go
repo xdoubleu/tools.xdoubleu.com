@@ -31,8 +31,6 @@ import (
 type agentAdmin struct {
 	userID  string
 	session http.Cookie
-	// recoveryCodes are single use: each step-up consumes one.
-	recoveryCodes []string
 }
 
 func newAgentAdmin(t *testing.T, role domain.Role) *agentAdmin {
@@ -55,23 +53,16 @@ func newAgentAdmin(t *testing.T, role domain.Role) *agentAdmin {
 	factorID, secret := enrollFactor(t, client, tokenCookie)
 	verifyCtx := withCookies(ctx, tokenCookie)
 	info, _ := connect.CallInfoForClientContext(verifyCtx)
-	resp, err := client.MFAEnrollVerify(verifyCtx, &authv1.MFAEnrollVerifyRequest{
+	_, err = client.MFAEnrollVerify(verifyCtx, &authv1.MFAEnrollVerifyRequest{
 		FactorId: factorID,
 		Code:     currentTOTPCode(t, secret),
 	})
 	require.NoError(t, err)
 
 	return &agentAdmin{
-		userID:        user.ID,
-		session:       sessionCookie(t, info.ResponseHeader()),
-		recoveryCodes: resp.RecoveryCodes,
+		userID:  user.ID,
+		session: sessionCookie(t, info.ResponseHeader()),
 	}
-}
-
-func (a *agentAdmin) nextCode() string {
-	code := a.recoveryCodes[0]
-	a.recoveryCodes = a.recoveryCodes[1:]
-	return code
 }
 
 func (a *agentAdmin) ctx() context.Context {

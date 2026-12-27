@@ -307,8 +307,8 @@ describe('useFactoryActions', () => {
   it('creates a runner, returning its one-time pairing code, and revokes one', async () => {
     const { result } = renderHook(() => useFactoryActions())
 
-    const created = await result.current.createRunner('Home Mac', '123456')
-    expect(mockClient.createRunner).toHaveBeenCalledWith({ name: 'Home Mac', totpCode: '123456' })
+    const created = await result.current.createRunner('Home Mac')
+    expect(mockClient.createRunner).toHaveBeenCalledWith({ name: 'Home Mac' })
     expect(created).toEqual({ pairingCode: 'ABCDE-FGHJK' })
 
     await result.current.revokeRunner('r-1')

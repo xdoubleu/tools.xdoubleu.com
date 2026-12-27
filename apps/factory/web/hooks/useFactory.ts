@@ -247,8 +247,8 @@ export function useFactoryActions() {
       await refresh()
     },
     /** Returns the new runner and its pairing code, which is shown once. */
-    createRunner: async (name: string, totpCode: string) => {
-      const created = await runnerClient.createRunner({ name, totpCode })
+    createRunner: async (name: string) => {
+      const created = await runnerClient.createRunner({ name })
       await refresh()
       return created
     },

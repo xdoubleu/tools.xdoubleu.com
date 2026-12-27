@@ -16,30 +16,23 @@ import (
 	"tools.xdoubleu.com/platform/api/slack"
 )
 
-// FactorChecker checks a TOTP or recovery code for a session.
-type FactorChecker interface {
-	VerifyCurrentFactor(ctx context.Context, accessToken, code string) error
+// RecentSignIn checks that a session's person signed in just now.
+type RecentSignIn interface {
+	RequireRecentSignIn(ctx context.Context, accessToken string) error
 }
 
-// StepUp is agentaccounts.StepUp over the auth service, translating its
-// lockout and wrong-code errors.
+// StepUp is agentaccounts.StepUp over the auth service, translating its refusal.
 type StepUp struct {
-	Auth FactorChecker
+	Auth RecentSignIn
 }
 
 var _ agentaccounts.StepUp = (*StepUp)(nil)
 
-// VerifyCurrentFactor checks the code for the session behind accessToken.
-func (s StepUp) VerifyCurrentFactor(
-	ctx context.Context,
-	accessToken, code string,
-) error {
-	err := s.Auth.VerifyCurrentFactor(ctx, accessToken, code)
-	switch {
-	case errors.Is(err, auth.ErrTooManyAttempts):
-		return translated{error: err, kind: agentaccounts.ErrTooManyAttempts}
-	case errors.Is(err, auth.ErrWrongCredential):
-		return translated{error: err, kind: agentaccounts.ErrWrongCredential}
+// RequireRecentSignIn checks the session behind accessToken.
+func (s StepUp) RequireRecentSignIn(ctx context.Context, accessToken string) error {
+	err := s.Auth.RequireRecentSignIn(ctx, accessToken)
+	if errors.Is(err, auth.ErrRecentSignInRequired) {
+		return translated{error: err, kind: agentaccounts.ErrSignInAgain}
 	}
 	return err
 }

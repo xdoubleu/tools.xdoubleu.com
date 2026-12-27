@@ -15,41 +15,27 @@ import (
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 )
 
-type factorChecker struct{ err error }
+type signInChecker struct{ err error }
 
-func (f factorChecker) VerifyCurrentFactor(context.Context, string, string) error {
+func (f signInChecker) RequireRecentSignIn(context.Context, string) error {
 	return f.err
 }
 
-func TestStepUpTranslatesAuthErrorsAndKeepsTheirMessage(t *testing.T) {
+func TestStepUpTranslatesTheRefusalAndKeepsItsMessage(t *testing.T) {
 	ctx := context.Background()
 
-	err := adapters.StepUp{Auth: factorChecker{err: auth.ErrTooManyAttempts}}.
-		VerifyCurrentFactor(ctx, "t", "1")
-	require.ErrorIs(t, err, agentaccounts.ErrTooManyAttempts)
-	require.ErrorIs(t, err, auth.ErrTooManyAttempts)
-	assert.Equal(t, auth.ErrTooManyAttempts.Error(), err.Error())
-	assert.NotErrorIs(t, err, agentaccounts.ErrWrongCredential)
-
-	err = adapters.StepUp{Auth: factorChecker{err: auth.ErrWrongCredential}}.
-		VerifyCurrentFactor(ctx, "t", "1")
-	assert.ErrorIs(t, err, agentaccounts.ErrWrongCredential)
-	assert.ErrorIs(t, err, auth.ErrWrongCredential)
+	err := adapters.StepUp{Auth: signInChecker{err: auth.ErrRecentSignInRequired}}.
+		RequireRecentSignIn(ctx, "t")
+	require.ErrorIs(t, err, agentaccounts.ErrSignInAgain)
+	require.ErrorIs(t, err, auth.ErrRecentSignInRequired)
+	assert.Equal(t, auth.ErrRecentSignInRequired.Error(), err.Error())
 
 	other := errors.New("db down")
-	err = adapters.StepUp{
-		Auth: factorChecker{err: other},
-	}.VerifyCurrentFactor(
-		ctx,
-		"t",
-		"1",
-	)
+	err = adapters.StepUp{Auth: signInChecker{err: other}}.RequireRecentSignIn(ctx, "t")
 	assert.Equal(t, other, err)
 
-	assert.NoError(
-		t,
-		adapters.StepUp{Auth: factorChecker{}}.VerifyCurrentFactor(ctx, "t", "1"),
-	)
+	assert.NoError(t,
+		adapters.StepUp{Auth: signInChecker{}}.RequireRecentSignIn(ctx, "t"))
 }
 
 func TestSlackNotifierEscapesTheName(t *testing.T) {

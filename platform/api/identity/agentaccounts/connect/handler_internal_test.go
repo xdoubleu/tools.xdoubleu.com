@@ -39,25 +39,25 @@ func userCtx(role domain.Role, channel string) context.Context {
 }
 
 func stepUpReturning(err error) *fakeStepUp {
-	return &fakeStepUp{err: err, token: "", code: "", calls: 0}
+	return &fakeStepUp{err: err, token: "", calls: 0}
 }
 
 type fakeStepUp struct {
-	err         error
-	token, code string
-	calls       int
+	err   error
+	token string
+	calls int
 }
 
-func (f *fakeStepUp) VerifyCurrentFactor(_ context.Context, token, code string) error {
+func (f *fakeStepUp) RequireRecentSignIn(_ context.Context, token string) error {
 	f.calls++
-	f.token, f.code = token, code
+	f.token = token
 	return f.err
 }
 
 // agentClient mounts the service for an admin authenticated through channel,
 // with a fake step-up check.
 func agentClient(
-	t *testing.T, channel string, stepUp adapters.FactorChecker,
+	t *testing.T, channel string, stepUp adapters.RecentSignIn,
 ) factoryv1connect.AgentAccountServiceClient {
 	t.Helper()
 	return agentClientNotifying(t, channel, stepUp, nil)
@@ -67,7 +67,7 @@ func agentClient(
 func agentClientNotifying(
 	t *testing.T,
 	channel string,
-	stepUp adapters.FactorChecker,
+	stepUp adapters.RecentSignIn,
 	notify func(context.Context, string),
 ) factoryv1connect.AgentAccountServiceClient {
 	t.Helper()
@@ -181,7 +181,7 @@ func TestEveryRPCNeedsAnAdminInABrowser(t *testing.T) {
 	_, err = c.RevokeAgentAccount(ctx, &factoryv1.RevokeAgentAccountRequest{Id: "x"})
 	assert.Equal(t, rpc.CodePermissionDenied, rpc.CodeOf(err))
 	_, err = c.RotateAgentAccountSecret(ctx,
-		&factoryv1.RotateAgentAccountSecretRequest{Id: "x", TotpCode: "1"})
+		&factoryv1.RotateAgentAccountSecretRequest{Id: "x"})
 	assert.Equal(t, rpc.CodePermissionDenied, rpc.CodeOf(err))
 	_, err = c.AddAgentAccountToFamily(ctx,
 		&factoryv1.AddAgentAccountToFamilyRequest{Id: "x"})
@@ -208,23 +208,23 @@ func TestAnAdminAddsAndRemovesAnAgentInTheirFamily(t *testing.T) {
 
 	added, err := c.AddAgentAccountToFamily(ctx,
 		&factoryv1.AddAgentAccountToFamilyRequest{
-			Id: created.Account.Id, TotpCode: "424242",
+			Id: created.Account.Id,
 		})
 	require.NoError(t, err)
 	assert.Equal(t, created.Account.Id, added.Account.Id)
-	assert.Equal(t, "424242", stepUp.code)
+	assert.Equal(t, 1, stepUp.calls)
 
 	_, err = c.AddAgentAccountToFamily(ctx,
-		&factoryv1.AddAgentAccountToFamilyRequest{Id: "nope", TotpCode: "1"})
+		&factoryv1.AddAgentAccountToFamilyRequest{Id: "nope"})
 	assert.Equal(t, rpc.CodeInvalidArgument, rpc.CodeOf(err))
 	_, err = c.AddAgentAccountToFamily(context.Background(),
 		&factoryv1.AddAgentAccountToFamilyRequest{Id: created.Account.Id})
 	assert.Equal(t, rpc.CodeUnauthenticated, rpc.CodeOf(err))
 	denied := agentClient(t, constants.ChannelBrowser,
-		stepUpReturning(auth.ErrWrongCredential))
+		stepUpReturning(auth.ErrRecentSignInRequired))
 	_, err = denied.AddAgentAccountToFamily(ctx,
 		&factoryv1.AddAgentAccountToFamilyRequest{Id: created.Account.Id})
-	assert.Equal(t, rpc.CodePermissionDenied, rpc.CodeOf(err))
+	assert.Equal(t, rpc.CodeFailedPrecondition, rpc.CodeOf(err))
 
 	removed, err := c.RemoveAgentAccountFromFamily(ctx,
 		&factoryv1.RemoveAgentAccountFromFamilyRequest{Id: created.Account.Id})
@@ -245,26 +245,26 @@ func TestRotatingASecretNeedsTheStepUpAndReturnsANewOne(t *testing.T) {
 
 	rotated, err := c.RotateAgentAccountSecret(ctx,
 		&factoryv1.RotateAgentAccountSecretRequest{
-			Id: created.Account.Id, TotpCode: "654321",
+			Id: created.Account.Id,
 		})
 	require.NoError(t, err)
 	assert.Equal(t, created.Account.Id, rotated.Account.Id)
 	assert.NotEmpty(t, rotated.ClientSecret)
 	assert.NotEqual(t, created.ClientSecret, rotated.ClientSecret)
-	assert.Equal(t, "654321", stepUp.code)
+	assert.Equal(t, 1, stepUp.calls)
 
 	_, err = c.RotateAgentAccountSecret(ctx,
-		&factoryv1.RotateAgentAccountSecretRequest{Id: "nope", TotpCode: "1"})
+		&factoryv1.RotateAgentAccountSecretRequest{Id: "nope"})
 	assert.Equal(t, rpc.CodeInvalidArgument, rpc.CodeOf(err))
 	_, err = c.RotateAgentAccountSecret(context.Background(),
-		&factoryv1.RotateAgentAccountSecretRequest{Id: created.Account.Id, TotpCode: "1"})
+		&factoryv1.RotateAgentAccountSecretRequest{Id: created.Account.Id})
 	assert.Equal(t, rpc.CodeUnauthenticated, rpc.CodeOf(err))
 
 	failing := agentClient(t, constants.ChannelBrowser,
-		stepUpReturning(auth.ErrWrongCredential))
+		stepUpReturning(auth.ErrRecentSignInRequired))
 	_, err = failing.RotateAgentAccountSecret(ctx,
-		&factoryv1.RotateAgentAccountSecretRequest{Id: created.Account.Id, TotpCode: "1"})
-	assert.Equal(t, rpc.CodePermissionDenied, rpc.CodeOf(err))
+		&factoryv1.RotateAgentAccountSecretRequest{Id: created.Account.Id})
+	assert.Equal(t, rpc.CodeFailedPrecondition, rpc.CodeOf(err))
 }
 
 func TestRevokeRejectsABadOrUnknownID(t *testing.T) {
@@ -302,10 +302,9 @@ func TestMapErrorGivesEachRefusalItsCode(t *testing.T) {
 		{agentaccounts.ErrNotSignedIn, rpc.CodeUnauthenticated},
 		{agentaccounts.ErrNotAdmin, rpc.CodePermissionDenied},
 		{agentaccounts.ErrNotBrowser, rpc.CodePermissionDenied},
-		{agentaccounts.ErrWrongCredential, rpc.CodePermissionDenied},
+		{agentaccounts.ErrSignInAgain, rpc.CodeFailedPrecondition},
 		{agentaccounts.ErrInvalidName, rpc.CodeInvalidArgument},
 		{agentaccounts.ErrInvalidID, rpc.CodeInvalidArgument},
-		{agentaccounts.ErrTooManyAttempts, rpc.CodeResourceExhausted},
 		{errors.New("db down"), rpc.CodeInternal},
 	}
 	for _, tc := range cases {

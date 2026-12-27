@@ -60,9 +60,13 @@ func (p *Provider) AuthURL(ctx context.Context, a pocketid.Attempt) (string, err
 	if err != nil {
 		return "", err
 	}
-	return p.config(provider).AuthCodeURL(
-		a.State, oidc.Nonce(a.Nonce), oauth2.S256ChallengeOption(a.Verifier),
-	), nil
+	options := []oauth2.AuthCodeOption{
+		oidc.Nonce(a.Nonce), oauth2.S256ChallengeOption(a.Verifier),
+	}
+	if a.Confirm {
+		options = append(options, oauth2.SetAuthURLParam("prompt", "login"))
+	}
+	return p.config(provider).AuthCodeURL(a.State, options...), nil
 }
 
 // Identify trades code for an ID token and checks its signature, issuer,
@@ -99,6 +103,7 @@ func (p *Provider) Identify(
 	var claims struct {
 		Username string   `json:"preferred_username"`
 		Groups   []string `json:"groups"`
+		AuthTime int64    `json:"auth_time"`
 	}
 	if err = idToken.Claims(&claims); err != nil {
 		return none, err
@@ -108,7 +113,9 @@ func (p *Provider) Identify(
 	}
 	return pocketid.Identity{
 		Subject: idToken.Subject, Username: claims.Username, Groups: claims.Groups,
-		Grant: grantFrom(token),
+		// Without the claim this is 1970, which is never recent.
+		SignedInAt: time.Unix(claims.AuthTime, 0),
+		Grant:      grantFrom(token),
 	}, nil
 }
 
@@ -190,7 +197,7 @@ func (p *Provider) userInfo(
 	}
 	return pocketid.Identity{
 		Subject: claims.Subject, Username: claims.Username, Groups: claims.Groups,
-		Grant: g,
+		SignedInAt: time.Time{}, Grant: g,
 	}, nil
 }
 

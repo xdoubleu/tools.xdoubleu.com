@@ -26,6 +26,7 @@ const (
 	resultUnknown  = "unknown"
 	resultFailed   = "failed"
 	resultParam    = "pocket_id"
+	confirmParam   = "confirm"
 	accessTokenKey = "accessToken"
 )
 
@@ -43,7 +44,10 @@ type Links interface {
 
 // Sessions opens and reads the app's own sessions.
 type Sessions interface {
-	OpenSession(ctx context.Context, userID string) ([]*http.Cookie, error)
+	// OpenSession opens a session for someone who signed in at signedInAt.
+	OpenSession(
+		ctx context.Context, userID string, signedInAt time.Time,
+	) ([]*http.Cookie, error)
 	SessionUserID(ctx context.Context, accessToken string) (string, error)
 }
 
@@ -74,11 +78,15 @@ func NewFlow(
 	}
 }
 
-// Start sends the browser to Pocket ID to sign in.
+// Start sends the browser to Pocket ID to sign in, or with confirm=1 to prove
+// again who they are.
 func (f *Flow) Start(w http.ResponseWriter, r *http.Request) {
-	location, cookie, err := f.begin(
-		r.Context(), NewSignIn(localPath(r.URL.Query().Get("next"))),
-	)
+	next := localPath(r.URL.Query().Get("next"))
+	attempt := NewSignIn(next)
+	if r.URL.Query().Get(confirmParam) == "1" {
+		attempt = NewConfirmation(next)
+	}
+	location, cookie, err := f.begin(r.Context(), attempt)
 	if err != nil {
 		f.logger.ErrorContext(r.Context(), "pocket id start failed",
 			slog.Any("error", err))
@@ -179,7 +187,7 @@ func (f *Flow) signIn(
 		err = f.watch.SignedIn(r.Context(), userID, who)
 	}
 	if err == nil {
-		cookies, err = f.sessions.OpenSession(r.Context(), userID)
+		cookies, err = f.sessions.OpenSession(r.Context(), userID, who.SignedInAt)
 	}
 	if err != nil {
 		f.logger.WarnContext(r.Context(), "pocket id session refused",

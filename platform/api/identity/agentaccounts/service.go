@@ -22,10 +22,8 @@ var (
 	ErrInvalidName = errors.New("name must be 1 to 80 printable characters")
 	ErrInvalidID   = errors.New("invalid id")
 	ErrNotSignedIn = errors.New("not signed in")
-	// ErrTooManyAttempts and ErrWrongCredential are what a StepUp reports for a
-	// locked-out or wrong code.
-	ErrTooManyAttempts = errors.New("too many attempts")
-	ErrWrongCredential = errors.New("wrong credential")
+	// ErrSignInAgain is what a StepUp reports for a sign-in that is too long ago.
+	ErrSignInAgain = errors.New("sign in again")
 )
 
 // Caller is who a request comes from, as the transport saw it. The zero UserID
@@ -49,10 +47,10 @@ type Accounts interface {
 	LeaveFamily(ctx context.Context, id uuid.UUID) (*Account, error)
 }
 
-// StepUp checks a TOTP or recovery code for the signed-in user's session. It
-// reports a locked-out or wrong code as ErrTooManyAttempts or ErrWrongCredential.
+// StepUp refuses a session whose person didn't sign in just now, with
+// ErrSignInAgain.
 type StepUp interface {
-	VerifyCurrentFactor(ctx context.Context, accessToken, code string) error
+	RequireRecentSignIn(ctx context.Context, accessToken string) error
 }
 
 // Families resolves a person's family, created as a family-of-one if needed.
@@ -155,9 +153,9 @@ func (s *Service) Revoke(ctx context.Context, c Caller, id string) (*Account, er
 
 // RotateSecret replaces an account's client secret after a step-up check.
 func (s *Service) RotateSecret(
-	ctx context.Context, c Caller, id, code string,
+	ctx context.Context, c Caller, id string,
 ) (*Account, string, error) {
-	accountID, err := s.stepUpFor(ctx, c, id, code)
+	accountID, err := s.stepUpFor(ctx, c, id)
 	if err != nil {
 		return nil, "", err
 	}
@@ -166,9 +164,9 @@ func (s *Service) RotateSecret(
 
 // AddToFamily puts an account in the admin's family after a step-up check.
 func (s *Service) AddToFamily(
-	ctx context.Context, c Caller, id, code string,
+	ctx context.Context, c Caller, id string,
 ) (*Account, error) {
-	accountID, err := s.stepUpFor(ctx, c, id, code)
+	accountID, err := s.stepUpFor(ctx, c, id)
 	if err != nil {
 		return nil, err
 	}
@@ -200,9 +198,9 @@ func (s *Service) RemoveFromFamily(
 	return s.accounts.LeaveFamily(ctx, accountID)
 }
 
-// stepUpFor checks the caller and id, then the code; it returns the account id.
+// stepUpFor checks the caller, id and last sign-in; it returns the account id.
 func (s *Service) stepUpFor(
-	ctx context.Context, c Caller, id, code string,
+	ctx context.Context, c Caller, id string,
 ) (uuid.UUID, error) {
 	if err := admin(c); err != nil {
 		return uuid.Nil, err
@@ -214,7 +212,7 @@ func (s *Service) stepUpFor(
 	if c.AccessToken == "" {
 		return uuid.Nil, ErrNotSignedIn
 	}
-	if err = s.stepUp.VerifyCurrentFactor(ctx, c.AccessToken, code); err != nil {
+	if err = s.stepUp.RequireRecentSignIn(ctx, c.AccessToken); err != nil {
 		return uuid.Nil, err
 	}
 	return accountID, nil

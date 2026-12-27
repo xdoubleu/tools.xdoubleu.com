@@ -25,36 +25,30 @@ beforeEach(() => {
 })
 
 describe('RunnerDialog', () => {
-  it('starts empty with Create off until a name and code are given', () => {
+  it('starts empty with Create off until a name is given', () => {
     render(<RunnerDialog onClose={vi.fn()} />)
     expect(screen.getByText('Pair a runner')).toBeInTheDocument()
     expect(
       screen.getByText('The runner is the daemon on your Mac that will run jobs.')
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Name')).toHaveValue('')
-    expect(screen.getByLabelText('Authenticator code')).toHaveValue('')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
     const button = screen.getByRole('button', { name: 'Create' })
     expect(button).toBeDisabled()
     fill('Name', 'Home Mac')
-    expect(button).toBeDisabled()
-    fill('Authenticator code', '   ')
-    expect(button).toBeDisabled()
-    fill('Authenticator code', '123456')
     expect(button).toBeEnabled()
     fill('Name', '  ')
     expect(button).toBeDisabled()
   })
 
-  it('creates the runner with the trimmed code and shows the pairing code once', async () => {
+  it('creates the runner and shows the pairing code once', async () => {
     const onClose = vi.fn()
     render(<RunnerDialog onClose={onClose} />)
     fill('Name', 'Home Mac')
-    fill('Authenticator code', ' 123456 ')
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))
 
-    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith('Home Mac', '123456'))
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith('Home Mac'))
     expect(await screen.findByText('Runner created')).toBeInTheDocument()
     expect(screen.getByText('Pair the Mac with this code.')).toBeInTheDocument()
     expect(screen.getByLabelText('Pairing code')).toHaveValue('ABCDE-FGHJK')
@@ -72,7 +66,6 @@ describe('RunnerDialog', () => {
     const onClose = vi.fn()
     render(<RunnerDialog onClose={onClose} />)
     fill('Name', 'Home Mac')
-    fill('Authenticator code', '1')
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     await screen.findByText('Runner created')
 
@@ -87,7 +80,6 @@ describe('RunnerDialog', () => {
     mockCreate.mockReturnValue(new Promise((resolve) => (finish = resolve)))
     render(<RunnerDialog onClose={vi.fn()} />)
     fill('Name', 'Home Mac')
-    fill('Authenticator code', '1')
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     expect(await screen.findByRole('button', { name: 'Creating…' })).toBeDisabled()
     finish(created)
@@ -98,7 +90,6 @@ describe('RunnerDialog', () => {
     const onClose = vi.fn()
     render(<RunnerDialog onClose={onClose} />)
     fill('Name', 'Home Mac')
-    fill('Authenticator code', '1')
     const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     const alertText = (text: string | RegExp) =>
       waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(text))
@@ -106,14 +97,6 @@ describe('RunnerDialog', () => {
     mockCreate.mockRejectedValueOnce(new ConnectError('gone', Code.Unauthenticated))
     submit()
     await alertText('Your session has expired. Sign in again.')
-
-    mockCreate.mockRejectedValueOnce(new ConnectError('no', Code.PermissionDenied))
-    submit()
-    await alertText("That code didn't work, or no authenticator is set up for your account.")
-
-    mockCreate.mockRejectedValueOnce(new ConnectError('slow', Code.ResourceExhausted))
-    submit()
-    await alertText('Too many attempts. Try again later.')
 
     mockCreate.mockRejectedValueOnce(new ConnectError('one', Code.AlreadyExists))
     submit()
@@ -131,12 +114,22 @@ describe('RunnerDialog', () => {
     expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled()
   })
 
+  it('asks for a passkey when the sign-in is too long ago', async () => {
+    mockCreate.mockRejectedValueOnce(new ConnectError('again', Code.FailedPrecondition))
+    render(<RunnerDialog onClose={vi.fn()} />)
+    fill('Name', 'Home Mac')
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+    expect(await screen.findByRole('link', { name: 'Confirm with passkey' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('confirm=1&next=%2Ffactory%2Frunners')
+    )
+  })
+
   it('hides an earlier failure while the next attempt is in flight', async () => {
     mockCreate.mockRejectedValueOnce(new Error('network'))
     let finish: (v: unknown) => void = () => undefined
     render(<RunnerDialog onClose={vi.fn()} />)
     fill('Name', 'Home Mac')
-    fill('Authenticator code', '1')
     fireEvent.click(screen.getByRole('button', { name: 'Create' }))
     await screen.findByRole('alert')
 

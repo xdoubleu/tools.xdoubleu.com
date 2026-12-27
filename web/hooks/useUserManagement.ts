@@ -52,13 +52,13 @@ export function useAgentActions() {
       await agents.revokeAgentAccount({ id })
       await refresh()
     },
-    rotate: async (id: string, totpCode: string) => {
-      const rotated = await agents.rotateAgentAccountSecret({ id, totpCode })
+    rotate: async (id: string) => {
+      const rotated = await agents.rotateAgentAccountSecret({ id })
       await refresh()
       return rotated
     },
-    joinFamily: async (id: string, totpCode: string) => {
-      await agents.addAgentAccountToFamily({ id, totpCode })
+    joinFamily: async (id: string) => {
+      await agents.addAgentAccountToFamily({ id })
       await refresh()
     },
     leaveFamily: async (id: string) => {

@@ -41,7 +41,10 @@ func (w *world) WhoIs(
 	w.mu.Lock()
 	w.asked++
 	delay, err, renew := w.delay, w.err, w.renew
-	who := Identity{Subject: w.subject, Username: "", Groups: w.groups, Grant: g}
+	who := Identity{
+		Subject: w.subject, Username: "", Groups: w.groups,
+		SignedInAt: time.Time{}, Grant: g,
+	}
 	w.mu.Unlock()
 	if renew {
 		next := Grant{AccessToken: "new", RefreshToken: "new", Expiry: time.Time{}}
@@ -114,7 +117,7 @@ func signedIn(t *testing.T) (*world, *Watch) {
 	)
 	watch := NewWatch(w, w, groups, logging.NewNopLogger())
 	require.NoError(t, watch.SignedIn(t.Context(), "u", Identity{
-		Subject: "s", Username: "", Groups: w.groups,
+		Subject: "s", Username: "", Groups: w.groups, SignedInAt: time.Now(),
 		Grant: Grant{AccessToken: "a", RefreshToken: "r", Expiry: time.Time{}},
 	}))
 	require.Equal(t, []string{"food"}, w.granted)
@@ -266,7 +269,7 @@ func TestAnUnreadableGrantClosesTheDoor(t *testing.T) {
 		w.storeErr = errDown
 		require.ErrorIs(t, watch.Confirm(t.Context(), "u"), errDown)
 		require.ErrorIs(t, watch.SignedIn(t.Context(), "u", Identity{
-			Subject: "s", Username: "", Groups: nil,
+			Subject: "s", Username: "", Groups: nil, SignedInAt: time.Now(),
 			Grant: Grant{AccessToken: "", RefreshToken: "", Expiry: time.Time{}},
 		}), errDown)
 	})
