@@ -29,7 +29,7 @@ async function loadPoll(visit: Visit, token: string): Promise<PublicPoll> {
 
 export async function loader(visit: LoaderFunctionArgs) {
   const { request, params } = visit
-  const poll = await loadPoll(visit, params.token ?? '')
+  const poll = await loadPoll(visit, String(params.token))
   const stored = await readVote(request)
   return {
     poll,
@@ -49,7 +49,7 @@ const MESSAGES: Partial<Record<Code, string>> = {
 
 export async function action(visit: ActionFunctionArgs) {
   const { request, params } = visit
-  const token = params.token ?? ''
+  const token = String(params.token)
   const form = await request.formData()
   const poll = await loadPoll(visit, token)
   const fields = readFields(form, poll.options)
