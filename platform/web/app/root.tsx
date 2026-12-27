@@ -37,7 +37,6 @@ export function Layout({ children }: LayoutProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <script src="/theme-init.js" />
         <script src="/time-zone.js" />
         <Meta />
@@ -72,6 +71,7 @@ export function ErrorBoundary() {
     <main className="py-6 pl-[var(--inset-left)] pr-[var(--inset-right)]">
       <PageContainer size="centered">
         <title>{title}</title>
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <PageHeader title={title} description={description} />
       </PageContainer>
     </main>

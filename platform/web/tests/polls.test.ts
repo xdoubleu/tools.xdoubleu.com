@@ -79,6 +79,15 @@ describe('the owner', () => {
     expect(res.headers.get('content-security-policy')).toContain("form-action 'self' https://id.")
   })
 
+  it.each(['/polls', '/polls/vote/tok'])('sees the icon of Polls itself on %s', async (path) => {
+    api.answers['GET /polls/shared/tok'] = poll
+    const html = await (await get(path)).text()
+    // Not the shared address: a browser holds on to the icon it once saw there.
+    expect(html).toMatch(/<link rel="icon" href="[^"]*polls\/web\/icon\.svg"/)
+    expect(html).toMatch(/<img src="[^"]*polls\/web\/icon\.svg"/)
+    expect(html).not.toContain('"/icon.svg"')
+  })
+
   it('sees which polls are open and which are closed', async () => {
     api.answers[LIST] = [summary, { ...summary, id: 'p2', closed: true }]
     const html = await (await get('/polls')).text()
