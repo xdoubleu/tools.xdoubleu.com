@@ -31,7 +31,7 @@ func asUser(role domain.Role) *domain.User {
 	return &domain.User{
 		ID: agentUserID, Email: "agent@agent.invalid", Role: role,
 		AppAccess: grants, WriteAccess: grants, PrincipalID: "",
-		HasMFA: false, DisplayName: "",
+		HasMFA: false, DisplayName: "", Program: false,
 	}
 }
 

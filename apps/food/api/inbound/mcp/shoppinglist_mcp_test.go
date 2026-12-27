@@ -73,6 +73,7 @@ func TestMCPReadTools(t *testing.T) {
 		ID: shoppinglistUserID, Email: "u@example.com", Role: domain.RoleUser,
 		AppAccess: []string{"food"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
+		Program:     false,
 	}
 	session := shoppinglistNewMCPSession(t, user)
 
@@ -107,6 +108,7 @@ func TestMCPReadToolsRejectBadInput(t *testing.T) {
 		ID: shoppinglistUserID, Email: "u@example.com", Role: domain.RoleUser,
 		AppAccess: []string{"food"}, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
+		Program:     false,
 	}
 	session := shoppinglistNewMCPSession(t, user)
 	for name, args := range map[string]map[string]any{

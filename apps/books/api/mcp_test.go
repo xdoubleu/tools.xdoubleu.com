@@ -24,6 +24,7 @@ func newBooksMCPSession(t *testing.T, role domain.Role) *mcp.ClientSession {
 		ID: userID, Email: "u@example.com", Role: role,
 		AppAccess: apps, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
+		Program:     false,
 	}
 	return newBooksMCPSessionAs(t, &user)
 }
@@ -261,6 +262,7 @@ func TestMCPTools_ServiceErrorsSurface(t *testing.T) {
 		AppAccess:   []string{"books", "books_admin"},
 		WriteAccess: nil, PrincipalID: "", HasMFA: false,
 		DisplayName: "",
+		Program:     false,
 	}
 	session := newBooksMCPSessionCtx(t, &user, true)
 	id := uuid.NewString()
