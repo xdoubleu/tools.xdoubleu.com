@@ -12,3 +12,7 @@ apis:
     root: apps/todos/api/openapi.yaml
     x-openapi-ts:
       output: apps/todos/web/lib/api.d.ts
+  family:
+    root: apps/family/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/family/web/lib/api.d.ts

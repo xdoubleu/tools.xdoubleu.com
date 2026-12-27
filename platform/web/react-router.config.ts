@@ -7,7 +7,8 @@ const config: Config = {
     'tools.xdoubleu.com',
     'polls.xdoubleu.com',
     'trains.xdoubleu.com',
-    'todos.xdoubleu.com'
+    'todos.xdoubleu.com',
+    'family.xdoubleu.com'
   ]
 }
 

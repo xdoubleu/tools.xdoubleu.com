@@ -168,6 +168,16 @@ linters:
               desc: apps never import each other
           allow:
             - tools.xdoubleu.com/apps/factory
+        app-family:
+          files:
+            - "**/apps/family/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
+              desc: apps never import each other
+          allow:
+            - tools.xdoubleu.com/apps/family
         app-feeds:
           files:
             - "**/apps/feeds/**"

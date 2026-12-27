@@ -7,7 +7,7 @@ export type Visit = Pick<LoaderFunctionArgs, 'request' | 'context'>
 
 // The API needs to know who is asking: its rate limits count per address, and the
 // gateway says who is signed in.
-const VISITOR = ['x-forwarded-for', 'x-user-id', 'x-user-groups']
+const VISITOR = ['x-forwarded-for', 'x-user-id', 'x-user-groups', 'x-user-email']
 
 function apiUrl(): string {
   const url = process.env.API_URL
@@ -54,4 +54,11 @@ export function answered<T>({ request }: Visit, { data, response }: Answer<T>): 
     default:
       throw new Error(`the API answered ${response.status}`)
   }
+}
+
+type Outcome = { response: Response }
+
+/** For a change whose answer the page doesn't need: like `answered`, when it was refused. */
+export function accepted(visit: Visit, { response }: Outcome) {
+  if (!response.ok) answered(visit, { response })
 }
