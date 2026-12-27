@@ -12,6 +12,7 @@ import (
 )
 
 func TestLoopReturnsWhenItsContextIsAlreadyDone(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -19,6 +20,7 @@ func TestLoopReturnsWhenItsContextIsAlreadyDone(t *testing.T) {
 }
 
 func TestAJobWhoseOutcomeDirectoryCannotBeMadeFails(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	// A clone that leaves a file where the outcome directory goes.
 	env.runner.Git.Run = func(

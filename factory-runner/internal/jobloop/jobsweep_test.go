@@ -29,6 +29,7 @@ func jobDir(t *testing.T, env *jobEnv, id, task string) string {
 }
 
 func TestJobDirsOfDoneTasksAndStaleUnmarkedOnesAreDeleted(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	done := jobDir(t, env, jobDone, doneTask)
 	open := jobDir(t, env, jobOpen, openTask)
@@ -49,6 +50,7 @@ func TestJobDirsOfDoneTasksAndStaleUnmarkedOnesAreDeleted(t *testing.T) {
 }
 
 func TestAFailedQuestionKeepsJobDirs(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	done := jobDir(t, env, jobDone, doneTask)
 	env.api.finishedErr = assert.AnError
@@ -59,6 +61,7 @@ func TestAFailedQuestionKeepsJobDirs(t *testing.T) {
 }
 
 func TestLoopSweepsJobDirsDaily(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	env.api.finished = []string{doneTask}
 	ctx, cancel := context.WithCancel(context.Background())

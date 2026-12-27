@@ -42,6 +42,7 @@ func rejectedAt(secs int64) string {
 }
 
 func TestAJobTheClaudeLimitStoppedIsReportedAsLimitedWithItsResetTime(t *testing.T) {
+	t.Parallel()
 	reset := time.Now().Add(2 * time.Hour).Unix()
 	// Without a session there is nothing to resume, so the limit ends the job.
 	env := newEnv(t, limitSandbox([]string{rejectedAt(reset)}, "", 1), newJob())
@@ -59,6 +60,7 @@ func TestAJobTheClaudeLimitStoppedIsReportedAsLimitedWithItsResetTime(t *testing
 }
 
 func TestALimitWithoutAResetTimeIsStillALimit(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, limitSandbox([]string{
 		`{"type":"result","is_error":true,"result":"Claude AI usage limit reached"}`,
 	}, "", 1), newJob())
@@ -73,6 +75,7 @@ func TestALimitWithoutAResetTimeIsStillALimit(t *testing.T) {
 }
 
 func TestACleanExitWithNoOutcomeAfterALimitIsStillLimited(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, limitSandbox([]string{rejectedAt(time.Now().Add(time.Hour).Unix())},
 		"", 0), newJob())
 
@@ -82,6 +85,7 @@ func TestACleanExitWithNoOutcomeAfterALimitIsStillLimited(t *testing.T) {
 }
 
 func TestARejectionTheAgentWorkedPastToAFinishedOutcomeIsNotAStop(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, limitSandbox([]string{rejectedAt(time.Now().Add(time.Hour).Unix())},
 		"Did it.\nPR title: Fix it", 0), newJob())
 
@@ -94,6 +98,7 @@ func TestARejectionTheAgentWorkedPastToAFinishedOutcomeIsNotAStop(t *testing.T) 
 }
 
 func TestAWarningOrAnOrdinaryFailureIsNotALimit(t *testing.T) {
+	t.Parallel()
 	warning := fmt.Sprintf(`{"type":"rate_limit_event","rate_limit_info":`+
 		`{"status":"allowed_warning","resetsAt":%d}}`, time.Now().Add(time.Hour).Unix())
 	env := newEnv(t, limitSandbox([]string{warning}, "", 1), newJob())
@@ -107,6 +112,7 @@ func TestAWarningOrAnOrdinaryFailureIsNotALimit(t *testing.T) {
 }
 
 func TestAnOpenCodeJobIsNeverReportedAsClaudeLimited(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	env := newEnv(t, limitSandbox([]string{rejectedAt(time.Now().Add(time.Hour).Unix())},
 		"", 1), job)
@@ -118,6 +124,7 @@ func TestAnOpenCodeJobIsNeverReportedAsClaudeLimited(t *testing.T) {
 }
 
 func TestALimitLineWithoutATrailingNewlineIsStillSeen(t *testing.T) {
+	t.Parallel()
 	reset := time.Now().Add(time.Hour).Unix()
 	env := newEnv(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		// The CLI's last line, cut off without a newline.
@@ -134,6 +141,7 @@ func TestALimitLineWithoutATrailingNewlineIsStillSeen(t *testing.T) {
 }
 
 func TestASandboxFailureIsNotHiddenBehindAnEarlierRejection(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		_, _ = io.WriteString(spec.Log, rejectedAt(time.Now().Add(time.Hour).Unix())+"\n")
 		return -1, errors.New("the VM died")
@@ -148,6 +156,7 @@ func TestASandboxFailureIsNotHiddenBehindAnEarlierRejection(t *testing.T) {
 }
 
 func TestAJobContinuingALimitedOneTakesOverItsUnpushedClone(t *testing.T) {
+	t.Parallel()
 	const firstID = "99999999-8888-7777-6666-555555555555"
 	first := newJob()
 	first.ID = firstID
@@ -177,6 +186,7 @@ func TestAJobContinuingALimitedOneTakesOverItsUnpushedClone(t *testing.T) {
 }
 
 func TestALimitContinuationRunsOnOpenCodeWithAFreshSession(t *testing.T) {
+	t.Parallel()
 	const claudeSession = "97bd675c-283d-4010-befa-d52272f84bef"
 	first := newJob()
 	first.ID = "99999999-8888-7777-6666-555555555555"

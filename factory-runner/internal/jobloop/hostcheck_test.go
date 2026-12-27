@@ -71,6 +71,7 @@ func (e *inspectEnv) inspect(t *testing.T, since string, secrets ...string) (
 }
 
 func TestInspectHandsBackTheReviewedBranch(t *testing.T) {
+	t.Parallel()
 	e := newInspectEnv(t)
 	e.commit(t, "b.txt", "b")
 
@@ -91,6 +92,7 @@ func TestInspectHandsBackTheReviewedBranch(t *testing.T) {
 }
 
 func TestInspectRefusesNoCommitsOrNoNetChange(t *testing.T) {
+	t.Parallel()
 	e := newInspectEnv(t)
 	_, err := e.inspect(t, "")
 	require.ErrorIs(t, err, jobloop.ErrHostCheck)
@@ -103,6 +105,7 @@ func TestInspectRefusesNoCommitsOrNoNetChange(t *testing.T) {
 }
 
 func TestInspectRefusesASecretInTheWorkEvenWhenRemoved(t *testing.T) {
+	t.Parallel()
 	e := newInspectEnv(t)
 	e.commit(t, "b.txt", leakedSecret)
 	e.commit(t, "b.txt", "clean")
@@ -117,6 +120,7 @@ func TestInspectRefusesASecretInTheWorkEvenWhenRemoved(t *testing.T) {
 }
 
 func TestInspectRefusesASecretInACommitMessage(t *testing.T) {
+	t.Parallel()
 	e := newInspectEnv(t)
 	e.commit(t, "b.txt", "b")
 	gitIn(t, e.clone, "commit", "--allow-empty", "-m", "uses "+leakedSecret)
@@ -127,6 +131,7 @@ func TestInspectRefusesASecretInACommitMessage(t *testing.T) {
 }
 
 func TestInspectWithSinceChecksOnlyTheJobsCommits(t *testing.T) {
+	t.Parallel()
 	e := newInspectEnv(t)
 	e.commit(t, "b.txt", "b")
 	since := revParse(t, e.clone)
@@ -156,6 +161,7 @@ func revParse(t *testing.T, dir string) string {
 }
 
 func TestInspectRefusesACloneWhoseGitDirIsNotPlain(t *testing.T) {
+	t.Parallel()
 	e := newInspectEnv(t)
 	e.commit(t, "b.txt", "b")
 	alt := filepath.Join(e.clone, ".git", "objects", "info", "alternates")
@@ -169,6 +175,7 @@ func TestInspectRefusesACloneWhoseGitDirIsNotPlain(t *testing.T) {
 }
 
 func TestInspectRefusesABranchTheCloneLacks(t *testing.T) {
+	t.Parallel()
 	e := newInspectEnv(t)
 	_, err := e.g.Inspect(
 		context.Background(), "o", "n", "main", "agent/missing", "job1", e.clone, "", nil,

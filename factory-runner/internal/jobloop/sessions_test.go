@@ -57,6 +57,7 @@ func sessionDirs(t *testing.T, dir string, names ...string) string {
 }
 
 func TestSessionsOfDoneTasksAreDeletedAndTheRestKept(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	api := lister([]string{doneTask}, nil)
 	root := sessionDirs(t, dir, doneTask, openTask, "not-a-task")
@@ -73,6 +74,7 @@ func TestSessionsOfDoneTasksAreDeletedAndTheRestKept(t *testing.T) {
 }
 
 func TestTheServerCannotNameADirectoryItWasNotAsked(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	root := sessionDirs(t, dir, openTask, "keep")
 	api := lister([]string{"keep", "../keep", otherTask, openTask + "/projects"}, nil)
@@ -84,6 +86,7 @@ func TestTheServerCannotNameADirectoryItWasNotAsked(t *testing.T) {
 }
 
 func TestNoSessionsMeansNoQuestion(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	api := lister(nil, nil)
 	clean(dir, api)
@@ -95,6 +98,7 @@ func TestNoSessionsMeansNoQuestion(t *testing.T) {
 }
 
 func TestAFailedQuestionDeletesNothing(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	root := sessionDirs(t, dir, doneTask)
 
@@ -104,6 +108,7 @@ func TestAFailedQuestionDeletesNothing(t *testing.T) {
 }
 
 func TestManySessionsAreAskedAboutInBatchesOf500(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	names := make([]string, 501)
 	for i := range names {
@@ -120,6 +125,7 @@ func TestManySessionsAreAskedAboutInBatchesOf500(t *testing.T) {
 }
 
 func TestASessionWithReadOnlyFilesIsDeleted(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	root := sessionDirs(t, dir, doneTask)
 	mod := filepath.Join(root, doneTask, "gomodcache", "example.com", "m@v1")

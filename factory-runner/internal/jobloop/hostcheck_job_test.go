@@ -38,6 +38,7 @@ func finish(t *testing.T, env *jobEnv) completion {
 }
 
 func TestAJobWithNoCommitsIsNotPublished(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("Thought about it.", func(string) {}), newJob())
 	got := finish(t, env)
 	assert.False(t, got.succeeded)
@@ -46,6 +47,7 @@ func TestAJobWithNoCommitsIsNotPublished(t *testing.T) {
 }
 
 func TestAJobThatTouchesWorkflowsIsPublished(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		commitFile(clone, ".github/workflows/ci.yml", "on: push")
 	}), newJob())
@@ -53,6 +55,7 @@ func TestAJobThatTouchesWorkflowsIsPublished(t *testing.T) {
 }
 
 func TestASecretInTheWorkIsNotPublishedAndNotRepeated(t *testing.T) {
+	t.Parallel()
 	cases := map[string]func(clone string){
 		"in a file": func(clone string) { commitFile(clone, "a.txt", "key="+leakedSecret) },
 		"committed then removed": func(clone string) {
@@ -78,6 +81,7 @@ func TestASecretInTheWorkIsNotPublishedAndNotRepeated(t *testing.T) {
 }
 
 func TestTheDeviceTokenIsAlwaysASecretAndShortValuesAreIgnored(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		commitFile(clone, "a.txt", "tok-device-12345")
 	}), newJob())
@@ -92,6 +96,7 @@ func TestTheDeviceTokenIsAlwaysASecretAndShortValuesAreIgnored(t *testing.T) {
 }
 
 func TestASecretInTheOutcomeIsNotReported(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("my key is "+leakedSecret, func(clone string) {
 		commitFile(clone, "a.txt", "clean")
 	}), newJob())
@@ -103,6 +108,7 @@ func TestASecretInTheOutcomeIsNotReported(t *testing.T) {
 }
 
 func TestACloneWhoseGitDirIsAPointerIsRefused(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		commitFile(clone, "a.txt", "x")
 		_ = os.RemoveAll(filepath.Join(clone, ".git"))
@@ -114,6 +120,7 @@ func TestACloneWhoseGitDirIsAPointerIsRefused(t *testing.T) {
 }
 
 func TestACloneThatBorrowsObjectsIsRefused(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		commitFile(clone, "a.txt", "x")
 		_ = os.WriteFile(
@@ -126,6 +133,7 @@ func TestACloneThatBorrowsObjectsIsRefused(t *testing.T) {
 }
 
 func TestAJobThatLeftItsBranchIsNotPublished(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		cmd := exec.Command("git", "checkout", "-q", "-B", "elsewhere")
 		cmd.Dir = clone
@@ -141,6 +149,7 @@ func TestAJobThatLeftItsBranchIsNotPublished(t *testing.T) {
 }
 
 func TestARejectedJobLeavesNothingInTheMirrorOrTheReviewDir(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		commitFile(clone, "a.txt", leakedSecret)
 	}), newJob())
@@ -160,6 +169,7 @@ func TestARejectedJobLeavesNothingInTheMirrorOrTheReviewDir(t *testing.T) {
 }
 
 func TestASecretInAnAuthorNameOrAMergeIsFound(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		cmd := exec.Command("git", "-c", "user.name="+leakedSecret, "-c", "user.email=a@x.io",
 			"commit", "-q", "--allow-empty", "-m", "hello")
@@ -196,6 +206,7 @@ func TestASecretInAnAuthorNameOrAMergeIsFound(t *testing.T) {
 }
 
 func TestCommitsThatChangeNothingAreNotPublished(t *testing.T) {
+	t.Parallel()
 	empty := func(clone string) {
 		cmd := exec.Command("git", "-c", "user.name=a", "-c", "user.email=a@x.io",
 			"commit", "-q", "--allow-empty", "-m", "nothing")
@@ -218,6 +229,7 @@ func TestCommitsThatChangeNothingAreNotPublished(t *testing.T) {
 }
 
 func TestACloneWithASymlinkedObjectsDirIsRefused(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, agentDoes("done", func(clone string) {
 		commitFile(clone, "a.txt", "x")
 		objects := filepath.Join(clone, ".git", "objects")

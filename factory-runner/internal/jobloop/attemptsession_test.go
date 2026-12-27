@@ -96,6 +96,7 @@ func sessionEnv(
 }
 
 func TestAClaudeAttemptRunsInWardcaseOnTheJobsCloneAndBranch(t *testing.T) {
+	t.Parallel()
 	env, fake := sessionEnv(t, jobloop.OnLimitWait, "", newJob())
 
 	_, err := env.runner.Next(context.Background())
@@ -114,6 +115,7 @@ func TestAClaudeAttemptRunsInWardcaseOnTheJobsCloneAndBranch(t *testing.T) {
 }
 
 func TestWaitMeansOverflowOffAndFallbackMeansAutoOnTheConfiguredModel(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		policy, model, overflow, fallback, openCode string
 	}{
@@ -136,6 +138,7 @@ func TestWaitMeansOverflowOffAndFallbackMeansAutoOnTheConfiguredModel(t *testing
 }
 
 func TestOnLimitRoutinesFallsBackForRoutinesOnly(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		job      *jobloop.ClaimedJob
 		overflow string
@@ -154,6 +157,7 @@ func TestOnLimitRoutinesFallsBackForRoutinesOnly(t *testing.T) {
 }
 
 func TestAReplyResumesItsSessionAndNeverFallsBack(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	job.ResumeSessionID = "sess-1"
 	env, fake := sessionEnv(t, jobloop.OnLimitFallback, "m/x", job)
@@ -168,6 +172,7 @@ func TestAReplyResumesItsSessionAndNeverFallsBack(t *testing.T) {
 }
 
 func TestTheOpenRouterKeyReachesWardcaseOnlyAsAHostSecret(t *testing.T) {
+	t.Parallel()
 	env, fake := sessionEnv(t, jobloop.OnLimitFallback, "m/x", newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -188,6 +193,7 @@ func TestTheOpenRouterKeyReachesWardcaseOnlyAsAHostSecret(t *testing.T) {
 }
 
 func TestAUsageLimitWardcaseReportsStillRequeuesTheJob(t *testing.T) {
+	t.Parallel()
 	env, fake := sessionEnv(t, jobloop.OnLimitWait, "", newJob())
 	fake.act = func(opts session.Options, _ session.Request) session.Result {
 		_, _ = io.WriteString(opts.Out, rejectedAt(4102444800)+"\n")
@@ -205,6 +211,7 @@ func TestAUsageLimitWardcaseReportsStillRequeuesTheJob(t *testing.T) {
 }
 
 func TestAContinuedSessionFinishesTheJobWithoutALimit(t *testing.T) {
+	t.Parallel()
 	env, fake := sessionEnv(t, jobloop.OnLimitFallback, "m/x", newJob())
 	finish := finishes(t)
 	fake.act = func(opts session.Options, req session.Request) session.Result {
@@ -223,6 +230,7 @@ func TestAContinuedSessionFinishesTheJobWithoutALimit(t *testing.T) {
 }
 
 func TestAnOpenCodeJobStaysInItsOwnVMSession(t *testing.T) {
+	t.Parallel()
 	env, fake := sessionEnv(t, jobloop.OnLimitWait, "", newJob())
 	env.runner.Harness = jobloop.OpenCode{Model: "vendor/model", Provider: ""}
 	_, err := env.runner.Next(context.Background())
@@ -273,6 +281,7 @@ func TestAnUnreadableDeviceConfigRunsTheAttemptWithoutMarketplaces(t *testing.T)
 }
 
 func TestAJobWithBoardCredentialsGetsTheBoardInItsSession(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	job.MCPClientID, job.MCPClientSecret = "agent-1", "board-secret-value"
 	env, fake := sessionEnv(t, jobloop.OnLimitWait, "", job)
@@ -286,6 +295,7 @@ func TestAJobWithBoardCredentialsGetsTheBoardInItsSession(t *testing.T) {
 }
 
 func TestAJobWithoutBoardCredentialsGetsNoBoardInItsSession(t *testing.T) {
+	t.Parallel()
 	env, fake := sessionEnv(t, jobloop.OnLimitWait, "", newJob())
 
 	_, err := env.runner.Next(context.Background())
@@ -344,6 +354,7 @@ func TestARoutineRunsWithoutCredentialsWhenTheDeviceConfigIsUnreadable(t *testin
 }
 
 func TestASessionNamesTheRepoItsSandboxClones(t *testing.T) {
+	t.Parallel()
 	env, fake := sessionEnv(t, jobloop.OnLimitWait, "", newJob())
 
 	_, err := env.runner.Next(context.Background())

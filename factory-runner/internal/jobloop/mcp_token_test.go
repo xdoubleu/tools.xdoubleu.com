@@ -65,6 +65,7 @@ func (a *authServer) source(now func() time.Time) *jobloop.MCPTokenSource {
 }
 
 func TestTheJobsTokenIsMintedOnceAndReusedUntilNearExpiry(t *testing.T) {
+	t.Parallel()
 	a := newAuthServer(t)
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	src := a.source(func() time.Time { return now })
@@ -90,6 +91,7 @@ func TestTheJobsTokenIsMintedOnceAndReusedUntilNearExpiry(t *testing.T) {
 }
 
 func TestATokenWithoutALifetimeIsRefreshedAfterFiveMinutes(t *testing.T) {
+	t.Parallel()
 	a := newAuthServer(t)
 	a.expiresIn = 0
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -108,6 +110,7 @@ func TestATokenWithoutALifetimeIsRefreshedAfterFiveMinutes(t *testing.T) {
 }
 
 func TestAFailedMintReportsOnlyTheStatus(t *testing.T) {
+	t.Parallel()
 	a := newAuthServer(t)
 	a.status = http.StatusUnauthorized
 	_, err := a.source(nil).Token(context.Background())
@@ -117,6 +120,7 @@ func TestAFailedMintReportsOnlyTheStatus(t *testing.T) {
 }
 
 func TestAJobWithoutABoardAccountCannotGetAToken(t *testing.T) {
+	t.Parallel()
 	a := newAuthServer(t)
 	src := a.source(nil)
 	src.ClientID = ""
@@ -126,6 +130,7 @@ func TestAJobWithoutABoardAccountCannotGetAToken(t *testing.T) {
 }
 
 func TestBrokenDiscoveryAndTokenAnswersAreErrors(t *testing.T) {
+	t.Parallel()
 	for name, handler := range map[string]http.HandlerFunc{
 		"no metadata": func(w http.ResponseWriter, _ *http.Request) {
 			http.NotFound(w, nil)
@@ -166,6 +171,7 @@ func TestBrokenDiscoveryAndTokenAnswersAreErrors(t *testing.T) {
 }
 
 func TestAnUnreachableServerIsAnError(t *testing.T) {
+	t.Parallel()
 	src := &jobloop.MCPTokenSource{
 		ServerURL: "http://127.0.0.1:1", ClientID: "a", ClientSecret: "b",
 		HTTP: nil, Now: nil,

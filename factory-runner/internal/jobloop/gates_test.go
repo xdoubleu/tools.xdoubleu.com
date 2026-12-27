@@ -16,6 +16,7 @@ import (
 const gatesConfig = `{"dod":{"commands":["make lint"]}}`
 
 func TestGatesComeFromTheRepoConfig(t *testing.T) {
+	t.Parallel()
 	assert.Equal(t, []string{"make ci"},
 		jobloop.ParseGatesForTest(`{"dod":{"commands":["make ci"]}}`))
 	assert.Empty(t, jobloop.ParseGatesForTest(`{"areas":[]}`))
@@ -23,6 +24,7 @@ func TestGatesComeFromTheRepoConfig(t *testing.T) {
 }
 
 func TestAFailingHostGateGoesBackToTheAgentBeforeAnyPush(t *testing.T) {
+	t.Parallel()
 	agentN, gateN := 0, 0
 	p := newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		if len(spec.Command) > 1 && spec.Command[0] == "bash" {
@@ -70,6 +72,7 @@ func TestAFailingHostGateGoesBackToTheAgentBeforeAnyPush(t *testing.T) {
 }
 
 func TestGateWhyKeepsTheEndOfTheOutput(t *testing.T) {
+	t.Parallel()
 	excerpt := "du: cannot access gc-socket: Operation not supported\n" +
 		strings.Repeat("noise\n", 200) + "make: *** [lint/docs] Error 1"
 
@@ -84,6 +87,7 @@ func TestGateWhyKeepsTheEndOfTheOutput(t *testing.T) {
 }
 
 func TestGateExcerptKeepsTheFailingPackage(t *testing.T) {
+	t.Parallel()
 	var b strings.Builder
 	b.WriteString("go test ./...\n")
 	for i := range 120 {
@@ -116,12 +120,14 @@ func TestGateExcerptKeepsTheFailingPackage(t *testing.T) {
 }
 
 func TestGateExcerptTruncatesToTheLimit(t *testing.T) {
+	t.Parallel()
 	got := jobloop.GateExcerptForTest(strings.Repeat("panic: boom\n", 100), 100)
 	assert.LessOrEqual(t, len(got), 100)
 	assert.Contains(t, got, "panic: boom")
 }
 
 func TestAGateMeetingAGoneVMHandsTheJobBackWithoutAnAttempt(t *testing.T) {
+	t.Parallel()
 	for _, line := range []string{
 		"get failed: container wardcase-d633d952875b not found",
 		"wardcase: cannot lock /nix",

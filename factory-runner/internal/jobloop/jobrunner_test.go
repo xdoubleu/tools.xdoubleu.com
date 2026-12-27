@@ -354,6 +354,7 @@ func newEnv(
 }
 
 func TestAJobRunsInACloneOnItsBranchAndReportsItsOutcome(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.\nPR title: Fix it", 0), newJob())
 	activity := newCountingActivity()
 	env.runner.Activity = activity
@@ -397,6 +398,7 @@ func TestAJobRunsInACloneOnItsBranchAndReportsItsOutcome(t *testing.T) {
 }
 
 func TestACleanExitWithoutAnOutcomeFileIsAFailure(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -406,6 +408,7 @@ func TestACleanExitWithoutAnOutcomeFileIsAFailure(t *testing.T) {
 }
 
 func TestTheRunnerRefusesWhatItsOwnRulesForbid(t *testing.T) {
+	t.Parallel()
 	mutate := map[string]func(*jobloop.ClaimedJob){
 		"a malformed repo":        func(j *jobloop.ClaimedJob) { j.RepoOwner = "-evil" },
 		"a branch outside agent/": func(j *jobloop.ClaimedJob) { j.Branch = "main" },
@@ -436,6 +439,7 @@ func TestTheRunnerRefusesWhatItsOwnRulesForbid(t *testing.T) {
 }
 
 func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		run  func(context.Context, jobloop.SandboxSpec) (int, error)
 		want string
@@ -463,6 +467,7 @@ func TestFailuresAreReportedWithTheReasonAndWhatTheAgentWrote(t *testing.T) {
 }
 
 func TestAJobPastItsTimeLimitIsStopped(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	job.TimeLimitMinutes = 1
 	env := newEnv(t, func(ctx context.Context, _ jobloop.SandboxSpec) (int, error) {
@@ -479,6 +484,7 @@ func TestAJobPastItsTimeLimitIsStopped(t *testing.T) {
 }
 
 func TestCheckInsCarryTheSessionAndAStopEndsTheJob(t *testing.T) {
+	t.Parallel()
 	var env *jobEnv
 	env = newEnv(t, func(ctx context.Context, spec jobloop.SandboxSpec) (int, error) {
 		_, _ = io.WriteString(spec.Log, `{"session_id":"sess-1"}`+"\n")
@@ -505,6 +511,7 @@ func TestCheckInsCarryTheSessionAndAStopEndsTheJob(t *testing.T) {
 }
 
 func TestShuttingDownStillReportsTheJob(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
 	env := newEnv(t, func(c context.Context, _ jobloop.SandboxSpec) (int, error) {
 		cancel()
@@ -519,6 +526,7 @@ func TestShuttingDownStillReportsTheJob(t *testing.T) {
 }
 
 func TestACloneThatCannotBeMadeFailsTheJob(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("x", 0), newJob())
 	env.runner.Git.RemoteURL = func(string, string) string {
 		return filepath.Join(env.dir, "nope.git")
@@ -532,6 +540,7 @@ func TestACloneThatCannotBeMadeFailsTheJob(t *testing.T) {
 }
 
 func TestTheMirrorIsUpdatedForTheNextJob(t *testing.T) {
+	t.Parallel()
 	first := newJob()
 	second := newJob()
 	second.ID = "99999999-2222-3333-4444-555555555555"
@@ -556,6 +565,7 @@ func TestTheMirrorIsUpdatedForTheNextJob(t *testing.T) {
 }
 
 func TestACloneDoesNotShareObjectsWithTheMirror(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -569,6 +579,7 @@ func TestACloneDoesNotShareObjectsWithTheMirror(t *testing.T) {
 }
 
 func TestLoopRunsJobsUntilItsContextEnds(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithCancel(context.Background())
 	second := newJob()
 	second.ID = "99999999-2222-3333-4444-555555555555"
@@ -587,6 +598,7 @@ func TestLoopRunsJobsUntilItsContextEnds(t *testing.T) {
 }
 
 func TestLoopCleansStaleSessionsBeforeItClaims(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	root := jobSessionDirs(t, env, doneTask)
 	env.api.finished = []string{doneTask}
@@ -599,6 +611,7 @@ func TestLoopCleansStaleSessionsBeforeItClaims(t *testing.T) {
 }
 
 func TestLoopBacksOffOnErrorsAndEndsWhenRevoked(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	env.api.claimErr = errors.New("offline")
 	ctx, cancel := context.WithCancel(context.Background())
@@ -619,6 +632,7 @@ func TestLoopBacksOffOnErrorsAndEndsWhenRevoked(t *testing.T) {
 }
 
 func TestLoopStopsQuietlyWhenCancelledDuringAClaim(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -634,6 +648,7 @@ func TestLoopStopsQuietlyWhenCancelledDuringAClaim(t *testing.T) {
 }
 
 func TestLoopWaitsOutAFastEmptyClaim(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0))
 	ctx, cancel := context.WithCancel(context.Background())
 	var slept []time.Duration
@@ -650,6 +665,7 @@ func TestLoopWaitsOutAFastEmptyClaim(t *testing.T) {
 }
 
 func TestTheOutcomeIsOnlyReadFromARegularFileUpToItsCap(t *testing.T) {
+	t.Parallel()
 	secret := filepath.Join(t.TempDir(), "secret")
 	require.NoError(t, os.WriteFile(secret, []byte("host secret"), 0o600))
 
@@ -677,6 +693,7 @@ func TestTheOutcomeIsOnlyReadFromARegularFileUpToItsCap(t *testing.T) {
 }
 
 func TestATimeoutNamesTheLimitThatApplied(t *testing.T) {
+	t.Parallel()
 	hang := func(ctx context.Context, _ jobloop.SandboxSpec) (int, error) {
 		<-ctx.Done()
 		return 0, ctx.Err()
@@ -690,6 +707,7 @@ func TestATimeoutNamesTheLimitThatApplied(t *testing.T) {
 }
 
 func TestTheServerCannotStretchTheTimeLimit(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	job.TimeLimitMinutes = 1 << 40
 	var deadline time.Time
@@ -705,6 +723,7 @@ func TestTheServerCannotStretchTheTimeLimit(t *testing.T) {
 }
 
 func TestAJobClaimedAgainKeepsItsUnpushedCloneAndClearsTheRest(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob(), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -723,6 +742,7 @@ func TestAJobClaimedAgainKeepsItsUnpushedCloneAndClearsTheRest(t *testing.T) {
 }
 
 func TestABrokenMirrorIsReplaced(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	// An interrupted first clone leaves a directory that is no repository.
 	broken := filepath.Join(env.dir, "mirrors", "xdoubleu", "tools.xdoubleu.com.git")
@@ -734,6 +754,7 @@ func TestABrokenMirrorIsReplaced(t *testing.T) {
 }
 
 func TestAJobWithoutARepoLimitGetsTheDefault(t *testing.T) {
+	t.Parallel()
 	job := newJob()
 	job.TimeLimitMinutes = 0
 	var deadline time.Time
@@ -771,6 +792,7 @@ func ranFirstJob(t *testing.T, env *jobEnv) {
 }
 
 func TestEveryJobGetsItsTasksSessionDirectory(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -788,6 +810,7 @@ func TestEveryJobGetsItsTasksSessionDirectory(t *testing.T) {
 }
 
 func TestAReplyResumesTheSessionOnTheTasksBranch(t *testing.T) {
+	t.Parallel()
 	var runs int
 	env := newEnv(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,
@@ -826,6 +849,7 @@ func TestAReplyResumesTheSessionOnTheTasksBranch(t *testing.T) {
 }
 
 func TestAResumeThatAddsNoCommitPublishesTheBranchsEarlierWork(t *testing.T) {
+	t.Parallel()
 	var runs int
 	env := newEnv(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,
@@ -851,6 +875,7 @@ func TestAResumeThatAddsNoCommitPublishesTheBranchsEarlierWork(t *testing.T) {
 }
 
 func TestAResumeThatAddsNoCommitToABranchWithoutWorkIsNotPublishable(t *testing.T) {
+	t.Parallel()
 	var runs int
 	env := newEnv(t, func(
 		_ context.Context, spec jobloop.SandboxSpec,
@@ -878,6 +903,7 @@ func TestAResumeThatAddsNoCommitToABranchWithoutWorkIsNotPublishable(t *testing.
 }
 
 func TestAReplyThatRewritesTheBranchIsRefused(t *testing.T) {
+	t.Parallel()
 	var runs int
 	env := newEnv(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,
@@ -925,6 +951,7 @@ func writesOpenCode(
 }
 
 func TestAnOpenCodeJobRunsTheOpenCodeCommandAndReportsItsSession(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
 	env.runner.Harness = jobloop.OpenCode{Model: "vendor/model", Provider: ""}
 	_, err := env.runner.Next(context.Background())
@@ -943,6 +970,7 @@ func TestAnOpenCodeJobRunsTheOpenCodeCommandAndReportsItsSession(t *testing.T) {
 }
 
 func TestAnOpenCodeModePicksTheHarnessAtEachClaim(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
 	env.runner.Mode = func() string { return jobloop.ModeOpenCode }
 	env.runner.HarnessFor = func(*jobloop.ClaimedJob) jobloop.Harness {
@@ -958,6 +986,7 @@ func TestAnOpenCodeModePicksTheHarnessAtEachClaim(t *testing.T) {
 }
 
 func TestAnOpenCodeModeWithoutAModelClaimsNothing(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writesOpenCode("Did it."), openCodeJob())
 	env.runner.Mode = func() string { return jobloop.ModeOpenCode }
 	env.runner.HarnessFor = func(*jobloop.ClaimedJob) jobloop.Harness {
@@ -969,6 +998,7 @@ func TestAnOpenCodeModeWithoutAModelClaimsNothing(t *testing.T) {
 }
 
 func TestAnOpenCodeReplyResumesItsSession(t *testing.T) {
+	t.Parallel()
 	var runs int
 	env := newEnv(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,
@@ -1005,6 +1035,7 @@ func TestAnOpenCodeReplyResumesItsSession(t *testing.T) {
 }
 
 func TestAClaudeCodeJobStillRunsClaudeCode(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -1014,6 +1045,7 @@ func TestAClaudeCodeJobStillRunsClaudeCode(t *testing.T) {
 }
 
 func TestLoopClaimsNothingWhileStopped(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := true
@@ -1035,6 +1067,7 @@ func TestLoopClaimsNothingWhileStopped(t *testing.T) {
 }
 
 func TestTheMacsModeDecidesTheHarnessNotTheJob(t *testing.T) {
+	t.Parallel()
 	job := openCodeJob()
 	env := newEnv(t, writes("ok", 0), job)
 	env.runner.Mode = func() string { return jobloop.ModeClaude }
@@ -1047,6 +1080,7 @@ func TestTheMacsModeDecidesTheHarnessNotTheJob(t *testing.T) {
 }
 
 func TestModeOffRefusesEveryJob(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("ok", 0), newJob())
 	env.runner.Mode = func() string { return jobloop.ModeOff }
 
@@ -1058,6 +1092,7 @@ func TestModeOffRefusesEveryJob(t *testing.T) {
 }
 
 func TestAReplyOfAnotherHarnessContinuesOnItsBranch(t *testing.T) {
+	t.Parallel()
 	var runs int
 	env := newEnv(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,
@@ -1093,6 +1128,7 @@ func TestAReplyOfAnotherHarnessContinuesOnItsBranch(t *testing.T) {
 }
 
 func TestARerunTaskWithAPushedBranchContinuesFromIt(t *testing.T) {
+	t.Parallel()
 	var runs int
 	env := newEnv(t, func(
 		ctx context.Context, spec jobloop.SandboxSpec,

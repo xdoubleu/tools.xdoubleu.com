@@ -74,6 +74,7 @@ func failedStatus(
 const jobPath = "/o/r/actions/runs/9/job/55"
 
 func TestAFailedActionsJobBringsTheLogUpToItsFirstError(t *testing.T) {
+	t.Parallel()
 	log := readFixture(t, "actions_job_failed.log.gz")
 	st := failedStatus(t, jobPath, log, http.StatusOK)
 
@@ -88,6 +89,7 @@ func TestAFailedActionsJobBringsTheLogUpToItsFirstError(t *testing.T) {
 }
 
 func TestALogWithoutAnErrorKeepsItsEnd(t *testing.T) {
+	t.Parallel()
 	log := strings.Repeat("2026-01-02T03:04:05.0000000Z \x1b[31mnoise\x1b[0m\n", 600) +
 		"2026-01-02T03:04:05.0000000Z last line\n"
 	got := failedStatus(t, jobPath, log, http.StatusOK).Failed[0].Excerpt
@@ -96,6 +98,7 @@ func TestALogWithoutAnErrorKeepsItsEnd(t *testing.T) {
 }
 
 func TestNoLogIsNotAFailure(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		path   string
 		status int

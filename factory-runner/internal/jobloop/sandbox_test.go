@@ -12,6 +12,7 @@ import (
 )
 
 func TestAJobProxyReplacesTheSandboxsOwnAndTheEnvFileIsInAStableOrder(t *testing.T) {
+	t.Parallel()
 	var envBody string
 	exec := newExecScript(routesAnswer)
 	exec.onExec = func(argv []string, _ string) {
@@ -55,6 +56,7 @@ func TestAJobProxyReplacesTheSandboxsOwnAndTheEnvFileIsInAStableOrder(t *testing
 }
 
 func TestTheSandboxOwnsTheVariablesThatSayWhereItsProxyIs(t *testing.T) {
+	t.Parallel()
 	for _, key := range []string{"WARDCASE_GATEWAY", "WARDCASE_PROXY"} {
 		exec := newExecScript(routesAnswer)
 		s := spec(t, io.Discard)
