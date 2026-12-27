@@ -78,7 +78,7 @@ apps/<app>/api/
 
 - The API is plain HTTP: an address per thing, GET to read, POST, PUT and DELETE to change, and the matching status codes. The frontend can then rely on what browsers do by default.
 - The Go routes are the contract. An OpenAPI description is generated from them, and the web's types from that; neither is written by hand.
-- A route is open to its app's group unless it names an exception, next to its method and address ([access](platform/engineering.md#constraints)).
+- A route is for its app's admins until it is opened to users or made public, next to its method and address ([access](platform/engineering.md#constraints)).
 
 ## Data
 

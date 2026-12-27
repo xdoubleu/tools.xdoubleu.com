@@ -8,7 +8,8 @@ How Platform is built, and the technical decisions behind it.
 - An app is one group in Pocket ID for people, and one read and one write permission for clients acting for a person or as an agent. A missing group or permission means no access.
 - Groups are narrow: managing what an app's users share, or setting the factory to work, is a group beside the app's own. Administering the platform opens no app.
 - Pocket ID is the gatekeeper, and an app does the bare minimum about access. One shared gate stands in front of every app; an app has no sign-in, session or token code and can't add a route or MCP tool around the gate.
-- Forgetting something leaves it closed: without a word from the app, only its own group gets in. An app names only the exceptions, a public route or one for a narrower group. Whose data someone may see stays a rule in the app.
+- Forgetting something leaves it closed: a route or MCP tool is for the app's admins until it is opened to its users or made public. In an app without admins it is then open to nobody. Whose data someone may see stays a rule in the app.
+- Each app sets its users group and, if it has one, its admins group in one place; nothing else repeats their names.
 - A session is Pocket ID's: an app's cookie only points to it, and signing out of Pocket ID signs out of every app.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
 - A token alone is not proof of access: the platform asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, the last answer holds for minutes, then access closes.
