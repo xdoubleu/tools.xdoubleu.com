@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	fmtamount "tools.xdoubleu.com/apps/food/api/inbound/amount"
@@ -37,37 +36,35 @@ type shoppinglistTools struct {
 
 // RegisterShoppingList exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller's family (stores: the caller's own).
-func RegisterShoppingList(srv *mcp.Server, shopping *services.ShoppingService) {
+func RegisterShoppingList(add *mcptools.Tools, shopping *services.ShoppingService) {
 	h := &shoppinglistTools{shopping: shopping}
 
-	mcptools.AddReadTool(srv, appName, "food_get_custom_list",
+	mcptools.AddReadTool(add, "food_get_custom_list",
 		"The custom (manually added) shopping-list items.", h.getCustomList)
 	mcptools.AddReadTool(
-		srv,
-		appName,
+		add,
 		"food_get_meal_plan_export_items",
 		"Aggregated shopping items for a meal plan.",
 		h.getMealPlanExportItems,
 	)
 	mcptools.AddReadTool(
-		srv,
-		appName,
+		add,
 		"food_get_plan_ingredient_groups",
 		"The recipe/ingredient groups available to exclude for a plan.",
 		h.getPlanIngredientGroups,
 	)
-	mcptools.AddReadTool(srv, appName, "food_list_categories",
+	mcptools.AddReadTool(add, "food_list_categories",
 		"The family's shopping categories.", h.listCategories)
-	mcptools.AddReadTool(srv, appName, "food_list_stores",
+	mcptools.AddReadTool(add, "food_list_stores",
 		"The caller's own stores.", h.listStores)
-	mcptools.AddReadTool(srv, appName, "food_get_store_categories",
+	mcptools.AddReadTool(add, "food_get_store_categories",
 		"A store's categories in walk-through order.", h.getStoreCategories)
-	mcptools.AddReadTool(srv, appName, "food_list_item_names",
+	mcptools.AddReadTool(add, "food_list_item_names",
 		"The known item-name catalog, their category mapping and merges.",
 		h.listItemNames)
-	mcptools.AddReadTool(srv, appName, "food_list_item_categories",
+	mcptools.AddReadTool(add, "food_list_item_categories",
 		"The item-name to category assignments.", h.listItemCategories)
-	mcptools.AddReadTool(srv, appName, "food_list_ingredient_units",
+	mcptools.AddReadTool(add, "food_list_ingredient_units",
 		"Units the family's recipes use per (merged) ingredient name.",
 		h.listIngredientUnits)
 }

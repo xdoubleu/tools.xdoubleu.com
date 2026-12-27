@@ -8,7 +8,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/factory/api/inbound/boardmcp"
@@ -22,30 +21,20 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-// mcpAppName is the app whose grant the factory_ tools need.
-const mcpAppName = "factory"
-
 // Register exposes the board to agent accounts. The tools act as the agent,
 // which may move a task into Ready; the move is recorded as a comment.
-func Register(srv *mcp.Server, svc *services.Services) {
-	boardmcp.Register(srv, svc, auth{},
+func Register(add *mcptools.Tools, svc *services.Services) {
+	boardmcp.Register(add, svc, auth{},
 		presenter{Presenter: present.Presenter{Labels: svc.Accounts}})
 }
 
-// auth gates a call on the factory grant and maps the account to a board actor.
+// auth maps the account to a board actor.
 type auth struct{}
 
-func (auth) Actor(ctx context.Context, write bool) (domain.Actor, error) {
+func (auth) Actor(ctx context.Context) (domain.Actor, error) {
 	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil || user.Role == shareddomain.RoleService {
 		return domain.Actor{}, errors.New("this tool is for people and agent accounts only")
-	}
-	gate := mcptools.RequireAppAccess
-	if write {
-		gate = mcptools.RequireAppWrite
-	}
-	if err := gate(ctx, mcpAppName); err != nil {
-		return domain.Actor{}, err
 	}
 	if user.Role != shareddomain.RoleAgent {
 		return domain.Actor{

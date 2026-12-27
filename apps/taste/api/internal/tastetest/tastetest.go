@@ -29,12 +29,14 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/kit/api/openrouter"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/consumption"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
+	"tools.xdoubleu.com/platform/api/mcptools"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -474,7 +476,7 @@ func NewMCPUser(
 		sources...,
 	)
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	a.RegisterMCPTools(srv)
+	a.RegisterMCPTools(mcptools.NewTools(srv, access.Of("taste")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only ID and AppAccess matter for the gates

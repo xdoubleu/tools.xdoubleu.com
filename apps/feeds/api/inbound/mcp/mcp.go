@@ -8,7 +8,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/feeds/api/inbound/protomap"
@@ -21,8 +20,6 @@ import (
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
-
-const mcpAppName = "feeds"
 
 type mcpListCuratedArgs struct {
 	Limit  int32 `json:"limit,omitempty"  jsonschema:"page size, 0 for default (10)"`
@@ -40,32 +37,32 @@ type mcpListItemsArgs struct {
 
 // Register exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller.
-func Register(srv *mcp.Server, feeds *services.FeedService, logger *slog.Logger) {
+func Register(add *mcptools.Tools, feeds *services.FeedService, logger *slog.Logger) {
 	t := tools{feeds: feeds, logger: logger}
 
-	mcptools.AddReadTool(srv, mcpAppName, "feeds_list_feeds",
+	mcptools.AddReadTool(add, "feeds_list_feeds",
 		"The user's RSS/Atom and email-newsletter feed subscriptions.",
 		t.mcpListFeeds)
-	mcptools.AddReadTool(srv, mcpAppName, "feeds_list_items",
+	mcptools.AddReadTool(add, "feeds_list_items",
 		"Items ingested by any of the user's feeds, or with filtered_only "+
 			"the ones filter rules hide. Article bodies are omitted — use "+
 			"feeds_get_item for one item's content.",
 		t.mcpListItems)
-	mcptools.AddReadTool(srv, mcpAppName, "feeds_get_item",
+	mcptools.AddReadTool(add, "feeds_get_item",
 		"One feed item including its extracted article body.", t.mcpGetItem)
-	mcptools.AddReadTool(srv, mcpAppName, "feeds_list_filter_rules",
+	mcptools.AddReadTool(add, "feeds_list_filter_rules",
 		"The user's rules hiding feed items by category or title, each with "+
 			"how many items it filtered.", t.mcpListFilterRules)
-	mcptools.AddReadTool(srv, mcpAppName, "feeds_get_filter_rule_suggestions",
+	mcptools.AddReadTool(add, "feeds_get_filter_rule_suggestions",
 		"Feed categories the user rarely reads (at least 10 items in the last "+
 			"90 days, at most 10% read), not yet covered by a rule or "+
 			"dismissed, as candidate category filter rules.",
 		t.mcpGetFilterRuleSuggestions)
-	mcptools.AddReadTool(srv, mcpAppName, "feeds_list_curated",
+	mcptools.AddReadTool(add, "feeds_list_curated",
 		"The user's curated feed: unread items ranked from their open, read "+
 			"and dismiss signals, each with source, summary and why it ranks.",
 		t.mcpListCurated)
-	mcptools.AddReadTool(srv, mcpAppName, "feeds_get_drop_suggestions",
+	mcptools.AddReadTool(add, "feeds_get_drop_suggestions",
 		"Feeds the user rarely engages with, not yet dismissed, as candidates "+
 			"to unsubscribe from.", t.mcpGetDropSuggestions)
 }

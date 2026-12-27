@@ -14,7 +14,9 @@ import (
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 func recipesNewMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSession {
@@ -23,7 +25,7 @@ func recipesNewMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSessi
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	testApp.RegisterMCPTools(srv)
+	testApp.RegisterMCPTools(mcptools.NewTools(srv, access.Of("food")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,

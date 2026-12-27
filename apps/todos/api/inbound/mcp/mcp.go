@@ -7,7 +7,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
@@ -20,8 +19,6 @@ import (
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
-
-const mcpAppName = "todos"
 
 //nolint:gochecknoglobals // read-only lookup
 var views = map[string]domain.View{
@@ -81,30 +78,30 @@ type tools struct {
 }
 
 // Register exposes the app's read and write tools, scoped to the caller.
-func Register(srv *mcp.Server, svc *services.TodosService) {
+func Register(add *mcptools.Tools, svc *services.TodosService) {
 	t := &tools{todos: svc}
 
-	mcptools.AddReadTool(srv, mcpAppName, "todos_list_tasks",
+	mcptools.AddReadTool(add, "todos_list_tasks",
 		"The user's tasks with subtasks. Without a view, every open task; view "+
 			"narrows to inbox, today (due today or overdue), upcoming or done.",
 		t.listTasks)
-	mcptools.AddReadTool(srv, mcpAppName, "todos_get_task",
+	mcptools.AddReadTool(add, "todos_get_task",
 		"A single task with its subtasks.", t.getTask)
-	mcptools.AddReadTool(srv, mcpAppName, "todos_list_projects",
+	mcptools.AddReadTool(add, "todos_list_projects",
 		"The user's task projects.", t.listProjects)
-	mcptools.AddReadTool(srv, mcpAppName, "todos_list_labels",
+	mcptools.AddReadTool(add, "todos_list_labels",
 		"The user's task labels.", t.listLabels)
 
 	// Writes, behind the agent write grant.
-	mcptools.AddWriteTool(srv, mcpAppName, "todos_add_task",
+	mcptools.AddWriteTool(add, "todos_add_task",
 		"Add a task. Without a project it lands in the Inbox. Project and "+
 			"label ids come from todos_list_projects and todos_list_labels.",
 		t.addTask)
-	mcptools.AddWriteTool(srv, mcpAppName, "todos_complete_task",
+	mcptools.AddWriteTool(add, "todos_complete_task",
 		"Complete a task, or with reopen mark it open again. Completing an "+
 			"already completed task keeps its first completion time.",
 		t.completeTask)
-	mcptools.AddWriteTool(srv, mcpAppName, "todos_update_task",
+	mcptools.AddWriteTool(add, "todos_update_task",
 		"Change a task's title, notes, project, due date, priority or labels. "+
 			"Only the fields passed change.", t.updateTask)
 }

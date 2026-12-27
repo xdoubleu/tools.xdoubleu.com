@@ -11,7 +11,9 @@ import (
 
 	bookmodels "tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 func newBooksMCPSession(t *testing.T, role domain.Role) *mcp.ClientSession {
@@ -39,7 +41,7 @@ func newBooksMCPSessionCtx(
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	testApp.RegisterMCPTools(srv)
+	testApp.RegisterMCPTools(mcptools.NewTools(srv, access.Of("books")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,

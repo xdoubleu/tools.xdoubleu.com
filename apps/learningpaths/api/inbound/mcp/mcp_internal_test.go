@@ -8,6 +8,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 //nolint:exhaustruct // zero values are the point of these tests
@@ -115,5 +118,9 @@ func TestMCPAuthoringGuide_ResourceExistsAndReads(t *testing.T) {
 func TestMCPAuthoringGuide_RegisteredOnServer(t *testing.T) {
 	//nolint:exhaustruct // Name/Version identify the server; nothing else matters here
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test"}, nil)
-	require.NotPanics(t, func() { registerAuthoringGuideResource(srv) })
+	require.NotPanics(t, func() {
+		registerAuthoringGuideResource(
+			mcptools.NewTools(srv, access.Of("learningpaths")).Users(),
+		)
+	})
 }

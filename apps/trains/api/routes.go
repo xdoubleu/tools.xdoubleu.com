@@ -4,12 +4,12 @@ import (
 	"fmt"
 
 	connectv2 "connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	trainsmcp "tools.xdoubleu.com/apps/trains/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/trains/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 // Routes registers trains.v1.TrainService for the users of trains, plus the
@@ -29,6 +29,6 @@ func (a *Trains) Routes(prefix string, r *gate.Router) {
 
 // RegisterMCPTools exposes the trains read RPCs, which are public timetable
 // data for any caller with trains access.
-func (a *Trains) RegisterMCPTools(srv *mcp.Server) {
-	trainsmcp.Register(srv, a.Services)
+func (a *Trains) RegisterMCPTools(t *mcptools.Tools) {
+	trainsmcp.Register(t.Users(), a.Services)
 }

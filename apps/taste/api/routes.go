@@ -2,12 +2,12 @@ package taste
 
 import (
 	connectv2 "connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	tastemcp "tools.xdoubleu.com/apps/taste/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/taste/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/taste/v1/tastev1connect"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 func (a *Taste) Routes(_ string, r *gate.Router) {
@@ -25,6 +25,6 @@ func (a *Taste) handler() *rpc.Handler {
 
 // RegisterMCPTools exposes the consumption log and its stats, scoped to the
 // caller.
-func (a *Taste) RegisterMCPTools(srv *mcp.Server) {
-	tastemcp.Register(srv, a.services)
+func (a *Taste) RegisterMCPTools(t *mcptools.Tools) {
+	tastemcp.Register(t.Users(), a.services)
 }

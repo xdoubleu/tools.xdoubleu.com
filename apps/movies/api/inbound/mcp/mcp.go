@@ -5,7 +5,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/movies/api/inbound/protomap"
@@ -18,8 +17,6 @@ import (
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
-
-const mcpAppName = "movies"
 
 //nolint:lll // struct tags can't wrap
 type mcpSearchArgs struct {
@@ -55,44 +52,44 @@ type tools struct {
 }
 
 // Register exposes the app's read and write tools, scoped to the caller.
-func Register(srv *mcp.Server, svc *services.MovieService) {
+func Register(add *mcptools.Tools, svc *services.MovieService) {
 	h := &tools{movies: svc}
 
-	mcptools.AddReadTool(srv, mcpAppName, "movies_search_titles",
+	mcptools.AddReadTool(add, "movies_search_titles",
 		"Search TMDB for movies and series. Results already in the user's "+
 			"backlog carry their status.", h.mcpSearchTitles)
-	mcptools.AddReadTool(srv, mcpAppName, "movies_list_backlog",
+	mcptools.AddReadTool(add, "movies_list_backlog",
 		"The user's movies & series backlog (or, with shared, the family's shared "+
 			"one) with status, rating, watch dates and has_new_season and "+
 			"on_my_services. Page with limit/offset while has_more is true.",
 		h.mcpListBacklog)
-	mcptools.AddReadTool(srv, mcpAppName, "movies_get_title",
+	mcptools.AddReadTool(add, "movies_get_title",
 		"A single backlog entry including the TMDB overview, seasons and where "+
 			"to watch in Belgium (providers by offer type, data by JustWatch).", h.mcpGetTitle)
-	mcptools.AddReadTool(srv, mcpAppName, "movies_get_settings",
+	mcptools.AddReadTool(add, "movies_get_settings",
 		"The user's streaming services as TMDB provider IDs, used by the "+
 			"on_my_services filter and flag.", h.mcpGetSettings)
-	mcptools.AddReadTool(srv, mcpAppName, "movies_get_stats",
+	mcptools.AddReadTool(add, "movies_get_stats",
 		"The user's (or, with shared, the family's shared) watching stats: dated "+
 			"watches per month (last 12, "+
 			"Europe/Brussels), top genres, rating distribution and totals.",
 		h.mcpGetStats)
 
 	// Writes, behind the agent write grant.
-	mcptools.AddWriteTool(srv, mcpAppName, "movies_add_title",
+	mcptools.AddWriteTool(add, "movies_add_title",
 		"Add a movie or series to the backlog (or, with shared, the family's "+
 			"shared one) by tmdb_id and media_type; movies_search_titles returns "+
 			"both, and results already in the backlog carry their status. Adding "+
 			"a title that is already there creates no duplicate: it returns the "+
 			"existing entry and changes its status, rating or watch date only "+
 			"when passed. New titles start as want.", h.mcpAddTitle)
-	mcptools.AddWriteTool(srv, mcpAppName, "movies_update_title",
+	mcptools.AddWriteTool(add, "movies_update_title",
 		"Change a backlog entry's status (want, watching, watched, dropped), "+
 			"rating (1-5, 0 clears) or watch date, or tick/untick a series "+
 			"season. The id comes from movies_list_backlog. Watched sets the "+
 			"status and records a watch dated now unless watched_at is given.",
 		h.mcpUpdateTitle)
-	mcptools.AddWriteTool(srv, mcpAppName, "movies_remove_title",
+	mcptools.AddWriteTool(add, "movies_remove_title",
 		"Remove an entry from the backlog, including its rating and watch "+
 			"dates. The id comes from movies_list_backlog.", h.mcpRemoveTitle)
 }

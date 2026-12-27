@@ -13,7 +13,9 @@ import (
 
 	factory "tools.xdoubleu.com/apps/factory/api"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 const agentUserID = "9b7c3f0e-52d6-4f1c-8a58-1f4e2d7b6a11"
@@ -50,7 +52,7 @@ func mcpSessionOn(
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	app.RegisterMCPTools(srv)
+	app.RegisterMCPTools(mcptools.NewTools(srv, access.Of("factory")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			ctx = context.WithValue(ctx, constants.UserContextKey, *user)

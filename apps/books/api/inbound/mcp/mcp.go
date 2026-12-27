@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
@@ -20,8 +19,6 @@ import (
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
-
-const mcpAppName = "books"
 
 type mcpProgressArgs struct {
 	DateStart string `json:"date_start,omitempty" jsonschema:"window start (YYYY-MM-DD)"`
@@ -78,7 +75,7 @@ type tools struct {
 // server. Every tool returns the calling user's own library data; the catalog
 // tools need an admin.
 func Register(
-	srv *mcp.Server,
+	add *mcptools.Tools,
 	svc *services.Services,
 	coverBaseURL string,
 ) {
@@ -90,72 +87,72 @@ func Register(
 		catalog:      svc.Catalog,
 		coverBaseURL: coverBaseURL,
 	}
-	registerReadingLibraryTools(srv, t)
-	registerReadingCatalogTools(srv, t)
+	registerReadingLibraryTools(add, t)
+	registerReadingCatalogTools(add, t)
 }
 
 func caller(ctx context.Context) *shareddomain.User {
 	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 }
 
-func registerReadingLibraryTools(srv *mcp.Server, h *tools) {
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_library",
+func registerReadingLibraryTools(add *mcptools.Tools, h *tools) {
+	mcptools.AddReadTool(add.Users(), "books_get_library",
 		"The user's full library: reading/wishlist/finished shelves, with each "+
 			"book's formats and read suggestion (pdf for iPad/laptop when "+
 			"figure-heavy, else epub for phone/Kobo).",
 		h.mcpGetLibrary)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_books_progress",
+	mcptools.AddReadTool(add.Users(), "books_get_books_progress",
 		"Reading-progress graph data over a date window.", h.mcpGetBooksProgress)
-	mcptools.AddReadTool(srv, mcpAppName, "books_search_library",
+	mcptools.AddReadTool(add.Users(), "books_search_library",
 		"Search the user's library by text.", h.mcpSearchLibrary)
-	mcptools.AddReadTool(srv, mcpAppName, "books_search_external",
+	mcptools.AddReadTool(add.Users(), "books_search_external",
 		"Search external metadata providers for a book.", h.mcpSearchExternal)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_external_book",
+	mcptools.AddReadTool(add.Users(), "books_get_external_book",
 		"Fetch one external provider's metadata for a book.",
 		h.mcpGetExternalBook)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_reading_state",
+	mcptools.AddReadTool(add.Users(), "books_get_reading_state",
 		"The latest reading position for a book: percent, neutral position "+
 			"(href+offset, page, or both for a PDF-sourced book), when it was "+
 			"read, and for a physical copy its page and the sentence there.",
 		h.mcpGetReadingState)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_series",
+	mcptools.AddReadTool(add.Users(), "books_get_series",
 		"A series' volumes in order: the user's books plus Hardcover volumes "+
 			"they don't have.", h.mcpGetSeries)
-	mcptools.AddReadTool(srv, mcpAppName, "books_compare_series_sources",
+	mcptools.AddReadTool(add.Users(), "books_compare_series_sources",
 		"How Wikidata's series for the user's books compare with Hardcover's "+
 			"(the one shown): counts and books per bucket agree, disagree, "+
 			"hardcover_only (feeds Wikidata contributions) and wikidata_only.",
 		h.mcpCompareSeriesSources)
 }
 
-func registerReadingCatalogTools(srv *mcp.Server, h *tools) {
-	mcptools.AddReadTool(srv, mcpAppName, "books_list_resync_proposals",
+func registerReadingCatalogTools(add *mcptools.Tools, h *tools) {
+	mcptools.AddReadTool(add, "books_list_resync_proposals",
 		"Catalog books that differ from an external source (resync wizard).",
 		h.mcpListResyncProposals)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_book_sources",
+	mcptools.AddReadTool(add, "books_get_book_sources",
 		"Live-fetch one book's candidates from every configured source.",
 		h.mcpGetBookSources)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_source_stats",
+	mcptools.AddReadTool(add, "books_get_source_stats",
 		"Per-source metadata coverage over the whole catalog, plus how Wikidata's "+
 			"series compare with Hardcover's (counts, as books_compare_series_sources).",
 		h.mcpGetSourceStats)
-	mcptools.AddReadTool(srv, mcpAppName, "books_list_books_in_exact_sources",
+	mcptools.AddReadTool(add, "books_list_books_in_exact_sources",
 		"Catalog books found by exactly the given set of sources.",
 		h.mcpListBooksInExactSources)
-	mcptools.AddReadTool(srv, mcpAppName, "books_find_duplicates",
+	mcptools.AddReadTool(add, "books_find_duplicates",
 		"Groups of library entries judged to be the same book.",
 		h.mcpFindDuplicates)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_book_file",
+	mcptools.AddReadTool(add.Users(), "books_get_book_file",
 		"A time-limited download URL for a book's file.", h.mcpGetBookFile)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_kepub_status",
+	mcptools.AddReadTool(add.Users(), "books_get_kepub_status",
 		"Whether a book has EPUB/PDF and its KEPUB conversion status.",
 		h.mcpGetKEPUBStatus)
-	mcptools.AddReadTool(srv, mcpAppName, "books_list_kobo_devices",
+	mcptools.AddReadTool(add.Users(), "books_list_kobo_devices",
 		"The user's registered Kobo devices.", h.mcpListKoboDevices)
-	mcptools.AddReadTool(srv, mcpAppName, "books_get_kobo_device_logs",
+	mcptools.AddReadTool(add.Users(), "books_get_kobo_device_logs",
 		"Captured request/response logs for a Kobo device.",
 		h.mcpGetKoboDeviceLogs)
-	mcptools.AddReadTool(srv, mcpAppName, "books_list_kobo_store_books",
+	mcptools.AddReadTool(add.Users(), "books_list_kobo_store_books",
 		"Kobo store (bol.com) books seen through the user's Kobo: library "+
 			"match, ownership, and the last reading state mirrored from the "+
 			"Kobo with its outcome.", h.mcpListKoboStoreBooks)
@@ -319,9 +316,6 @@ func (h *tools) mcpGetBookSources(
 	ctx context.Context, args mcpBookSourcesArgs,
 ) (proto.Message, error) {
 	user := caller(ctx)
-	if err := services.RequireAdmin(user); err != nil {
-		return nil, protomap.MapError(err)
-	}
 	bookID, err := protomap.ParseBookID(args.BookID)
 	if err != nil {
 		return nil, err

@@ -4,12 +4,12 @@ import (
 	"fmt"
 
 	connectv2 "connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	lpmcp "tools.xdoubleu.com/apps/learningpaths/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/learningpaths/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 func (a *LearningPaths) Routes(prefix string, r *gate.Router) {
@@ -33,6 +33,6 @@ func (a *LearningPaths) Routes(prefix string, r *gate.Router) {
 
 // RegisterMCPTools exposes four read and three write tools on the combined
 // apps MCP server.
-func (a *LearningPaths) RegisterMCPTools(srv *mcp.Server) {
-	lpmcp.Register(srv, a.services.LearningPaths, a.services.Todoist)
+func (a *LearningPaths) RegisterMCPTools(t *mcptools.Tools) {
+	lpmcp.Register(t.Users(), a.services.LearningPaths, a.services.Todoist)
 }
