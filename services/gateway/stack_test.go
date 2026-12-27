@@ -33,6 +33,8 @@ type stack struct {
 	pocketID, gateway, secondStep, app string
 	// People: owner and member are in the group for Polls, outsider isn't.
 	owner, member, outsider, group string
+	// How Polls is started.
+	pollsOptions []string
 }
 
 func docker(t *testing.T, args ...string) string {
@@ -95,8 +97,11 @@ func startStack(t *testing.T) *stack {
 
 	secret, readKey := s.fillPocketID(t)
 	gatewayKey := random(t)
-	s.run(t, "polls", id+"-polls", "-p", "127.0.0.1::8000", "-e", "ENV=test",
-		"-e", "DB_DSN="+dsn+"polls", "-e", "GATEWAY_KEY="+gatewayKey)
+	s.pollsOptions = []string{
+		"-p", "127.0.0.1::8000", "-e", "ENV=test",
+		"-e", "DB_DSN=" + dsn + "polls", "-e", "GATEWAY_KEY=" + gatewayKey,
+	}
+	s.run(t, "polls", id+"-polls", s.pollsOptions...)
 	s.app = s.port(t, "polls", "8000")
 	s.run(t, "gateway", id+"-gateway",
 		"-p", "127.0.0.1::3000", "-p", "127.0.0.1::3001",
@@ -113,9 +118,22 @@ func startStack(t *testing.T) *stack {
 	return s
 }
 
+// deployPolls replaces Polls as Kamal does: the new one starts next to the old one,
+// which then goes.
+func (s *stack) deployPolls(t *testing.T) {
+	t.Helper()
+	s.run(t, "polls-next", s.name("polls"),
+		append([]string{"--network-alias", "polls"}, s.pollsOptions...)...)
+	s.app = s.port(t, "polls-next", "8000")
+	s.healthy(t, s.app)
+	docker(t, "stop", s.name("polls"))
+}
+
 // remove prints what the containers said when a test failed, and cleans up.
 func (s *stack) remove(t *testing.T) {
-	for _, name := range []string{"gateway", "polls", "pocket-id", "postgres"} {
+	for _, name := range []string{
+		"gateway", "polls-next", "polls", "pocket-id", "postgres",
+	} {
 		if t.Failed() {
 			out, _ := exec.Command(
 				"docker", "logs", "--tail", "40", s.name(name)).CombinedOutput()
