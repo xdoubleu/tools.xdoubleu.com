@@ -16,4 +16,4 @@ A small app beside Pocket ID that knows who belongs together, and nothing else.
 ## Direction
 
 - Built before or together with Food, the first app that shares.
-- While the apps are one build, the answer comes through one Go interface. It becomes a call over the network when an app moves to its own build.
+- An app gets the answer over the network once it runs in its own container. Until then it comes through one Go interface.

@@ -7,30 +7,30 @@ How Platform is built, and the technical decisions behind it.
 - Identity is always on. Pocket ID owns sign-in, app permissions and agent clients; the platform checks its tokens and links them to its own user records.
 - An app is one group in Pocket ID for people, and one read and one write permission for clients acting for a person or as an agent. A missing group or permission means no access.
 - Groups are narrow: managing what an app's users share, or setting the factory to work, is a group beside the app's own. Administering the platform opens no app.
-- Pocket ID is the gatekeeper, and an app does the bare minimum about access. One shared gate stands in front of every app; an app has no sign-in, session or token code and can't add a route or MCP tool around the gate.
+- Pocket ID is the gatekeeper, and an app does nothing about it. One open source gateway stands in front of every app: it signs people in, checks their groups and tells the app who it is. An app has no sign-in, session, token or key code, and answers only what came through the gateway.
 - Forgetting something leaves it closed: a route or MCP tool is for the app's admins until it is opened to its users or made public. In an app without admins it is then open to nobody. Whose data someone may see stays a rule in the app.
 - Each app sets its users group and, if it has one, its admins group in one place; nothing else repeats their names.
 - An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists.
 - Pocket ID's groups and clients are applied from this repo on merge, with the groups taken from that same place. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way.
-- The platform's own pages, such as accounts and monitoring, are behind the same gate as the apps.
-- A session is Pocket ID's: an app's cookie only points to it, and signing out of Pocket ID signs out of every app. The web server has no session code: it passes the browser's cookie on, and the API checks it.
+- The platform's own pages, such as Connections, are behind the same gateway as the apps.
+- The gateway's settings are files in this repo.
+- A session is Pocket ID's: signing out of Pocket ID signs out of every app. Only the gateway handles its cookie.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
-- A token alone is not proof of access: the platform asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, the last answer holds for minutes, then access closes.
-- A device that can't sign in uses a personal Pocket ID API key that can only read its owner's own account.
+- A token alone is not proof of access: the gateway asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, the last answer holds for minutes, then access closes.
+- A device that can't sign in, such as a Kobo or a calendar, uses a personal Pocket ID API key that can only read its owner's own account. Pocket ID hands it out and checks it, asked by the gateway; the app never sees the key.
 - The platform keeps every connection to another service, and renews its tokens. An app asks for the connection it needs, of this person or of the platform; it has no connect flow and no token table of its own.
 - That dependency goes one way: an app knows Connections, Connections knows no app. An app without the connection it needs, or that can't reach Connections, says so and keeps the rest working.
 - Risky actions, such as adding a runner, ask for the passkey again through Pocket ID.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
 - One app is one group, however many navigation entries it has.
 - Every app has its own hostname and its own Pocket ID client, open only to its group. An existing app moves once, when it is reworked, because moving loses the installed icon, the session and unsent offline changes. Its old address sends people on.
-- One MCP address serves every app. What a client may reach there comes from Pocket ID, not from a list of tools per client.
+- One MCP address serves everything on the server: the gateway sends each request to the right app's own MCP server and shows only the tools of the apps someone may use. A new service is added there, never to each client. What a client may reach there comes from Pocket ID, not from a list of tools per client.
 - MCP clients identify themselves with a metadata document, and only approved ones get in.
 - Other repos of the owner join by registering with the board and monitoring, never by importing platform code. Each keeps its own sign-in.
 
 ## Not
 
-- An app switch or per-app deploys: every app ships in one build.
-- A separate API gateway, as long as the apps are one server: the gate already is the one place every request passes.
+- A gateway of our own: this is what open source gateways are for.
 
 ## Direction
 
@@ -45,7 +45,7 @@ So nothing here is tried again without a new reason.
 
 - Kubernetes: the cluster's own footprint eats the box, for one operator.
 - Module federation or a package per app: runtime and versioning cost for one consumer.
-- A second service for the platform tier: migration isolation already bounds the blast radius.
+- All apps in one server: a change to one app then ships and can break all of them.
 - River for the job queue: checked, and it did not fit.
 - Raising the write timeout: every handler would hang longer on a stalled dependency, and the cut would still be silent.
 
@@ -54,7 +54,7 @@ So nothing here is tried again without a new reason.
 - An authorization server of our own: a large, security-critical part to maintain for what Pocket ID does.
 - Grants of our own beside identity-provider groups: two permission systems to keep in sync.
 - Family as an identity-provider group: only an admin manages groups, and a key that lets the platform change them could hand out admin rights.
-- A separate policy engine such as OPA: a second language and its own files for one server, while one gate with a closed default covers the need.
+- A separate policy engine such as OPA: a second language and its own files, while the gateway's own rules with a closed default cover the need.
 - Pocket ID for connections to other services: it only tells apps who someone is, and keeps no tokens of other services.
 - Nango for those connections: another service to run and secure, for three connections.
 - Copying groups over SCIM: a removed group would count only minutes later.
