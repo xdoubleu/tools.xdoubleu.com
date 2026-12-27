@@ -343,6 +343,7 @@ func TestARoutineNamesCredentialsItCouldNotGet(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			env := newEnv(t, outcomeOnly("Ran."), newRoutineJob())
 			env.runner.Credentials = creds
 			env.runner.Proxy = proxyOK

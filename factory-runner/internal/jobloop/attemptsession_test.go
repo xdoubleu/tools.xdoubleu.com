@@ -126,6 +126,7 @@ func TestWaitMeansOverflowOffAndFallbackMeansAutoOnTheConfiguredModel(t *testing
 		"fallback no model": {jobloop.OnLimitFallback, "", session.OverflowOff, "", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			env, fake := sessionEnv(t, tc.policy, tc.model, newJob())
 			_, err := env.runner.Next(context.Background())
 			require.NoError(t, err)
@@ -147,6 +148,7 @@ func TestOnLimitRoutinesFallsBackForRoutinesOnly(t *testing.T) {
 		"a task":    {newJob(), session.OverflowOff},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			env, fake := sessionEnv(t, jobloop.OnLimitRoutines, "m/x", tc.job)
 			_, err := env.runner.Next(context.Background())
 			require.NoError(t, err)

@@ -71,6 +71,7 @@ func TestCIIsPendingUntilCiPassHasFinished(t *testing.T) {
 			`"status":"completed","conclusion":"success"}]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			c := githubServing(t, openPull, runs, "[]")
 			st, err := c.PullRequestStatus(context.Background(), "tok", pullRefOf())
 			require.NoError(t, err)

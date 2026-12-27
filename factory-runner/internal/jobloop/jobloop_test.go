@@ -562,6 +562,7 @@ func TestAnEmptyDiffWithoutAMergedPullRequestIsStillRetried(t *testing.T) {
 		"none merged": nil, "lookup failed": errors.New("status 502"),
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			p := newPublishing(t, attempts(
 				agentEmptyCommit("Nothing"+passAll),
 				agentRuns("Something"+passAll, true),

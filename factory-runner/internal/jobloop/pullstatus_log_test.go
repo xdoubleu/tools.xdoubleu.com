@@ -107,6 +107,7 @@ func TestNoLogIsNotAFailure(t *testing.T) {
 		"not an Actions job":     {"/o/r/runs/9", http.StatusOK},
 	} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			got := failedStatus(t, tc.path, "never read", tc.status).Failed[0].Excerpt
 			assert.Contains(t, got, "Test failed")
 			assert.Contains(t, got, "log could not be read")
