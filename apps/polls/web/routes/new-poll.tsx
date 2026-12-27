@@ -6,6 +6,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs
 } from 'react-router'
+import { AppFrame } from '@platform/components/AppFrame'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { answered } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
@@ -14,8 +15,8 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { polls } from '../app'
 import { pollsApi } from '../lib/api.server'
 import { EMPTY_POLL, MAX_OPTIONS, newPoll, readPollFields, withMoreDates } from '../lib/newPoll'
 
@@ -47,12 +48,9 @@ export default function NewPollPage() {
   const { fields, error } = useActionData<typeof action>() ?? { fields: EMPTY_POLL, error: '' }
 
   return (
-    <PageContainer size="form">
+    <AppFrame app={polls} current="/polls/new">
       <title>New poll</title>
-      <PageHeader
-        title="New poll"
-        breadcrumb={[{ label: 'Polls', href: '/polls' }, { label: 'New poll' }]}
-      />
+      <PageHeader title="New poll" description="Pick a few dates, then share the link." />
       <form method="post" className="space-y-4">
         <Field label="Title" htmlFor="title">
           <Input
@@ -109,6 +107,6 @@ export default function NewPollPage() {
           )}
         </div>
       </form>
-    </PageContainer>
+    </AppFrame>
   )
 }

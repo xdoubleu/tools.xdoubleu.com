@@ -6,13 +6,15 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs
 } from 'react-router'
+import { AppFrame } from '@platform/components/AppFrame'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { answered, type Visit } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
-import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import ResultsGrid, { TallyTable } from '../components/ResultsGrid'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { polls } from '../app'
+import { Results } from '../components/Results'
 import { VoteFormFields } from '../components/VoteFormFields'
 import { pollsApi, type Schemas } from '../lib/api.server'
 import { completeAnswers, readFields, voteFields, type VoteFields } from '../lib/voteForm'
@@ -84,7 +86,7 @@ export default function SharedPollPage() {
   const failed = useActionData<typeof action>()
 
   return (
-    <PageContainer size="form">
+    <AppFrame app={polls} guest>
       <title>{poll.title}</title>
       <PageHeader
         title={poll.title}
@@ -105,25 +107,20 @@ export default function SharedPollPage() {
             timeZone={timeZone}
           />
         )}
-        {poll.hideParticipants ? (
-          <TallyTable
-            options={poll.options}
-            tallies={poll.tallies}
-            winners={poll.winners}
-            timeZone={timeZone}
-          />
-        ) : (
-          poll.votes.length > 0 && (
-            <ResultsGrid
+        {(poll.hideParticipants || poll.votes.length > 0) && (
+          <section className="space-y-3">
+            <SectionHeading>{poll.closed ? 'Result' : 'Answers so far'}</SectionHeading>
+            <Results
               options={poll.options}
               votes={poll.votes}
+              tallies={poll.hideParticipants ? poll.tallies : undefined}
               winners={poll.winners}
               timeZone={timeZone}
             />
-          )
+          </section>
         )}
         <TimeZoneNote timeZone={timeZone} />
       </div>
-    </PageContainer>
+    </AppFrame>
   )
 }

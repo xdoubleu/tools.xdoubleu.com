@@ -76,6 +76,12 @@ describe('shared poll page', () => {
     expect(html).toContain(`in the ${zone} time zone`)
   })
 
+  it('has no menu: a voter may have no account', async () => {
+    const html = await (await get(page)).text()
+    expect(html).not.toContain('<nav')
+    expect(html).not.toContain('/sign-out')
+  })
+
   it('passes the visitor on to the API', async () => {
     const visitor = {
       'x-forwarded-for': '203.0.113.7',

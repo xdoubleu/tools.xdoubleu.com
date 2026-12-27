@@ -92,6 +92,35 @@ const RadioGroupItem = forwardRef<HTMLInputElement, RadioGroupItemProps>(
 
 RadioGroupItem.displayName = 'RadioGroupItem'
 
+/**
+ * One option of a `RadioGroup` as a large button, for answering many short questions on a
+ * phone. `className` styles the button; use `has-checked:` for the chosen one.
+ */
+function RadioGroupButton({ value, label, className, ...props }: RadioGroupItemProps) {
+  const ctx = useRadioGroup()
+  return (
+    <label
+      className={cn(
+        'relative flex min-h-12 flex-1 cursor-pointer select-none items-center justify-center rounded-xl border border-border bg-surface text-sm font-medium transition-colors hover:bg-hover has-focus-visible:ring-2 has-focus-visible:ring-accent',
+        className
+      )}
+    >
+      {/* Over the whole button, so the browser's "choose one" message points at it. */}
+      <input
+        type="radio"
+        name={ctx.name}
+        value={value}
+        {...(ctx.onChange
+          ? { checked: ctx.value === value, onChange: () => ctx.onChange?.(value) }
+          : { defaultChecked: ctx.defaultValue === value })}
+        className="absolute inset-0 cursor-pointer opacity-0"
+        {...props}
+      />
+      {label}
+    </label>
+  )
+}
+
 type RadioProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>
 
 /** A bare styled radio for call sites that supply their own label and layout. */
@@ -101,5 +130,5 @@ const Radio = forwardRef<HTMLInputElement, RadioProps>(({ className, ...props },
 
 Radio.displayName = 'Radio'
 
-export { RadioGroup, RadioGroupItem, Radio }
+export { RadioGroup, RadioGroupItem, RadioGroupButton, Radio }
 export type { RadioGroupProps, RadioGroupItemProps, RadioProps }

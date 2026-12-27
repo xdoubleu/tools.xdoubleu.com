@@ -6,19 +6,22 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs
 } from 'react-router'
+import { AppFrame } from '@platform/components/AppFrame'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { answered } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { fromInput, showDateTime, toInput } from '@platform/lib/times'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Link } from '@/components/ui/link'
-import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
-import ResultsGrid from '../components/ResultsGrid'
+import { pluralize } from '@/lib/format'
+import { polls } from '../app'
+import { Results } from '../components/Results'
 import { pollsApi } from '../lib/api.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
@@ -93,40 +96,45 @@ export default function PollPage() {
   const failed = useActionData<typeof action>()
 
   return (
-    <PageContainer size="wide">
+    <AppFrame app={polls}>
       <title>{poll.title}</title>
       <PageHeader
         title={poll.title}
-        breadcrumb={[{ label: 'Polls', href: '/polls' }, { label: poll.title }]}
+        description={poll.closed ? 'Closed' : pluralize(poll.votes.length, 'vote')}
       />
-      <div className="space-y-6">
-        <Field label="Link to share" htmlFor="share-link">
-          <Input id="share-link" value={shareUrl} readOnly />
-        </Field>
-        <Button asChild variant="secondary">
-          <Link href={shareUrl}>Open the voting page</Link>
-        </Button>
+      <div className="space-y-8">
         {failed && <Alert tone="danger">{failed.error}</Alert>}
-        {poll.closed ? (
+        {poll.closed && (
           <Alert tone="info">
             This poll is closed, so no more votes can be added.
             {poll.closesAt && ` Deadline: ${showDateTime(poll.closesAt, timeZone)}.`}
           </Alert>
-        ) : (
-          <DeadlineForm deadline={deadline} />
         )}
         {poll.votes.length === 0 ? (
           <EmptyState>No votes yet. Share the link to collect some.</EmptyState>
         ) : (
-          <ResultsGrid
+          <Results
             options={poll.options}
             votes={poll.votes}
             winners={poll.winners}
             timeZone={timeZone}
           />
         )}
+        <Card className="space-y-3">
+          <Field label="Link to share" htmlFor="share-link">
+            <Input id="share-link" value={shareUrl} readOnly />
+          </Field>
+          <Button asChild variant="secondary">
+            <Link href={shareUrl}>Open the voting page</Link>
+          </Button>
+        </Card>
+        {!poll.closed && (
+          <Card>
+            <DeadlineForm deadline={deadline} />
+          </Card>
+        )}
         <TimeZoneNote timeZone={timeZone} />
       </div>
-    </PageContainer>
+    </AppFrame>
   )
 }

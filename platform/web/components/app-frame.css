@@ -1,0 +1,42 @@
+/* What every app with a frame shares: cream paper and black ink, like the engraved
+ * icons. An app's own theme.css gives its colour:
+ *   --brand-rgb       the bar, the same as the icon's background
+ *   --brand-ink-rgb   the text on it
+ *   --brand-deep-rgb  buttons in the dark theme; white text has to be readable on it */
+:root:has([data-app]) {
+  --bg-rgb: 250 245 234;
+  --surface-rgb: 255 253 248;
+  --card-rgb: 255 253 248;
+  --hover-rgb: 240 231 211;
+  --fg-rgb: 28 23 16;
+  --muted-rgb: 107 94 72;
+  --subtle-rgb: 78 68 50;
+  --border-rgb: 224 212 186;
+  --input-rgb: 255 255 255;
+  --input-border-rgb: 176 160 128;
+  --input-text-rgb: 28 23 16;
+  --accent-rgb: 28 23 16;
+  --accent-hover-rgb: 68 57 40;
+  --success-rgb: 43 122 62;
+}
+
+:root[data-theme='dark']:has([data-app]) {
+  --bg-rgb: 20 17 12;
+  --surface-rgb: 34 29 21;
+  --card-rgb: 34 29 21;
+  --hover-rgb: 52 45 33;
+  --fg-rgb: 246 239 224;
+  --muted-rgb: 173 160 134;
+  --subtle-rgb: 201 189 164;
+  --border-rgb: 66 57 42;
+  --input-rgb: 45 39 28;
+  --input-border-rgb: 98 86 64;
+  --input-text-rgb: 246 239 224;
+  --accent-rgb: var(--brand-deep-rgb);
+  --accent-hover-rgb: var(--brand-deep-rgb);
+  --success-rgb: 88 178 108;
+}
+
+[data-app] :is(h1, h2, .app-name) {
+  font-family: ui-serif, 'Iowan Old Style', Georgia, serif;
+}
