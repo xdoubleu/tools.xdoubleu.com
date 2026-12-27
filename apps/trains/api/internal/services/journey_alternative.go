@@ -110,9 +110,8 @@ func missedConnection(
 	}
 
 	name := stopNameAt(legs[i], refs[i].AlightStopID)
-	clock := departureClock(legs[i+1], refs[i+1].BoardStopID, depDelay, dep)
 	return journeyBreak{
-		reason:       missedConnectionReason(clock, name, arr.Add(gap).Sub(dep)),
+		reason:       missedConnectionReason(name, arr.Add(gap).Sub(dep)),
 		fromStopID:   refs[i].AlightStopID,
 		fromStopName: name,
 		at:           arr,
@@ -193,17 +192,6 @@ func departureDelayAt(leg domain.LegDetail, stopID string) int {
 	return *sd.DepartureDelay
 }
 
-// departureClock is the overlay's scheduled departure plus live delay,
-// falling back to the LegRef-derived instant.
-func departureClock(
-	leg domain.LegDetail, stopID string, depDelay int, fallback time.Time,
-) time.Time {
-	if sd, ok := stopDetailAt(leg, stopID); ok && sd.ScheduledDeparture != nil {
-		return sd.ScheduledDeparture.Add(time.Duration(depDelay) * time.Second)
-	}
-	return fallback
-}
-
 func stopDetailAt(leg domain.LegDetail, stopID string) (domain.StopDetail, bool) {
 	for _, sd := range leg.Stops {
 		if sd.StopID == stopID {
@@ -248,10 +236,9 @@ func brokenLegReason(
 	}
 }
 
-func missedConnectionReason(dep time.Time, station string, by time.Duration) string {
+func missedConnectionReason(station string, by time.Duration) string {
 	return fmt.Sprintf(
-		"You'll miss the %s at %s by %s",
-		dep.In(brusselsLoc).Format("15:04"), station, humanizeDuration(by),
+		"You'll miss the connection at %s by %s", station, humanizeDuration(by),
 	)
 }
 

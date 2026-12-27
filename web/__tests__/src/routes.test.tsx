@@ -82,6 +82,10 @@ describe('serverPageRoutes', () => {
     expect(res.headers.get('Location')).toBe(url)
     expect(res.headers.get('X-Remix-Reload-Document')).toBe('true')
   })
+
+  it('leaves an app alone that still has its old pages here', () => {
+    expect(serverPageRoutes.map((route) => route.path)).not.toContain('/trains/*')
+  })
 })
 
 describe('router', () => {

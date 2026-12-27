@@ -1,4 +1,4 @@
-import { fromInput, showDate, showDateTime, toInput } from '../lib/times'
+import { fromInput, showDate, showDateTime, showTime, toInput } from '../lib/times'
 
 describe('times', () => {
   it('keeps no time empty', () => {
@@ -15,6 +15,7 @@ describe('times', () => {
     expect(toInput(instant, zone)).toBe(input)
     expect(fromInput(input, zone)).toBe(instant)
     expect(showDateTime(instant, zone)).toBe(shown)
+    expect(shown).toContain(`, ${showTime(instant, zone)}`)
   })
 
   it('takes the day from the visitor’s calendar', () => {

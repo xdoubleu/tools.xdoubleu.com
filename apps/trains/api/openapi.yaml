@@ -1,0 +1,472 @@
+components:
+  schemas:
+    Alert:
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+        title:
+          type: string
+      required:
+        - title
+        - description
+      type: object
+    Alternative:
+      additionalProperties: false
+      properties:
+        fromStation:
+          type: string
+        journey:
+          $ref: "#/components/schemas/Journey"
+        reason:
+          type: string
+      required:
+        - reason
+        - fromStation
+      type: object
+    ChangedCommuteBody:
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        position:
+          format: int64
+          type: integer
+      required:
+        - label
+        - position
+      type: object
+    Commute:
+      additionalProperties: false
+      properties:
+        destination:
+          $ref: "#/components/schemas/Station"
+        id:
+          type: string
+        label:
+          type: string
+        origin:
+          $ref: "#/components/schemas/Station"
+        position:
+          format: int64
+          type: integer
+      required:
+        - id
+        - label
+        - origin
+        - destination
+        - position
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    Journey:
+      additionalProperties: false
+      properties:
+        arrivalAt:
+          format: date-time
+          type: string
+        departureAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        legs:
+          items:
+            $ref: "#/components/schemas/Leg"
+          type: array
+        transfers:
+          format: int64
+          type: integer
+      required:
+        - id
+        - departureAt
+        - arrivalAt
+        - transfers
+        - legs
+      type: object
+    JourneyDetail:
+      additionalProperties: false
+      properties:
+        alternative:
+          $ref: "#/components/schemas/Alternative"
+        arrivalAt:
+          format: date-time
+          type: string
+        departureAt:
+          format: date-time
+          type: string
+        legs:
+          items:
+            $ref: "#/components/schemas/LiveLeg"
+          type: array
+      required:
+        - departureAt
+        - arrivalAt
+        - legs
+      type: object
+    Leg:
+      additionalProperties: false
+      properties:
+        alightPlatform:
+          type: string
+        alightStation:
+          type: string
+        alightTime:
+          format: date-time
+          type: string
+        boardPlatform:
+          type: string
+        boardStation:
+          type: string
+        boardTime:
+          format: date-time
+          type: string
+        headsign:
+          type: string
+        train:
+          type: string
+      required:
+        - train
+        - headsign
+        - boardStation
+        - boardPlatform
+        - boardTime
+        - alightStation
+        - alightPlatform
+        - alightTime
+      type: object
+    LiveLeg:
+      additionalProperties: false
+      properties:
+        alerts:
+          items:
+            $ref: "#/components/schemas/Alert"
+          type: array
+        cancelled:
+          type: boolean
+        headsign:
+          type: string
+        stops:
+          items:
+            $ref: "#/components/schemas/Stop"
+          type: array
+        train:
+          type: string
+      required:
+        - train
+        - headsign
+        - cancelled
+        - stops
+        - alerts
+      type: object
+    NewCommuteBody:
+      additionalProperties: false
+      properties:
+        destinationId:
+          type: string
+        label:
+          type: string
+        originId:
+          type: string
+      required:
+        - label
+        - originId
+        - destinationId
+      type: object
+    Station:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      type: object
+    Stop:
+      additionalProperties: false
+      properties:
+        arrivalAt:
+          format: date-time
+          type: string
+        delaySeconds:
+          format: int64
+          type: integer
+        departureAt:
+          format: date-time
+          type: string
+        platform:
+          type: string
+        station:
+          type: string
+        status:
+          enum:
+            - on_time
+            - delayed
+            - skipped
+            - cancelled
+            - unknown
+          type: string
+      required:
+        - station
+        - platform
+        - status
+        - delaySeconds
+      type: object
+info:
+  title: Trains
+  version: "1"
+openapi: 3.1.0
+paths:
+  /trains/commutes:
+    get:
+      operationId: list-trains-commutes
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Commute"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List trains commutes
+    post:
+      operationId: post-trains-commutes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewCommuteBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Commute"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post trains commutes
+  /trains/commutes/{id}:
+    delete:
+      operationId: delete-trains-commutes-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete trains commutes by ID
+    put:
+      operationId: put-trains-commutes-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangedCommuteBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Commute"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put trains commutes by ID
+  /trains/journeys:
+    get:
+      operationId: list-trains-journeys
+      parameters:
+        - explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: time
+          schema:
+            format: date-time
+            type: string
+        - explode: false
+          in: query
+          name: arriveBy
+          schema:
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Journey"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List trains journeys
+  /trains/journeys/{id}:
+    get:
+      operationId: get-trains-journeys-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JourneyDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get trains journeys by ID
+  /trains/stations:
+    get:
+      operationId: list-trains-stations
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Station"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List trains stations
+  /trains/stations/meant:
+    get:
+      operationId: list-trains-stations-meant
+      parameters:
+        - description: A station's id or (part of) its name
+          explode: false
+          in: query
+          name: text
+          required: true
+          schema:
+            description: A station's id or (part of) its name
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Station"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List trains stations meant

@@ -32,19 +32,6 @@ func ParseSearchTime(raw string) (time.Time, error) {
 // arrival still makes its connection.
 const minTransferSeconds = 180
 
-// brusselsLoc is the timezone passengers read times in.
-//
-//nolint:gochecknoglobals //fixed timezone
-var brusselsLoc = mustLoadLocation("Europe/Brussels")
-
-func mustLoadLocation(name string) *time.Location {
-	loc, err := time.LoadLocation(name)
-	if err != nil {
-		return time.UTC
-	}
-	return loc
-}
-
 // JourneyService answers SearchJourneys from iRail's connections.
 type JourneyService struct {
 	client   Railway

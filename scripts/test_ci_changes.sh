@@ -71,8 +71,10 @@ rm apps/polls/web/icon.svg
 
 # An app with a program and deploy config of its own leaves the old server alone,
 # and the other way round; what they share ships both.
-mkdir -p cmd/{api,polls,trains,wiring} apps/{polls,trains,books} config
-echo x | tee cmd/{api,polls,trains,wiring}/main.go apps/{polls,trains,books}/README.md config/deploy.{api,app}.yml >/dev/null
+mkdir -p cmd/{api,polls,trains,todos,wiring} apps/{polls,trains,todos,books} config services/gateway
+printf -- '- name: polls\n- name: trains\n' >services/gateway/config.yaml
+printf 'import "tools.xdoubleu.com/apps/todos/api"\n' >cmd/api/apps.go
+echo x | tee cmd/{api,polls,trains,todos,wiring}/main.go apps/{polls,trains,todos,books}/README.md config/deploy.{api,app}.yml >/dev/null
 git add . && git commit -qm apps
 on_base() { scripts/ci_changes.sh HEAD | grep -xF "$1" >/dev/null || fail "expected $1 for $f"; }
 for f in apps/polls/api/a.go apps/polls/web/a.tsx cmd/polls/main.go; do
@@ -85,6 +87,10 @@ for f in apps/polls/api/a_test.go apps/books/api/a.go; do
 	on_base 'apps=[]'
 	git clean -qfd && git checkout -q .
 done
+# One that is being written: not deployed yet, and the old server still has it.
+f=apps/todos/api/a.go; mkdir -p apps/todos/api && echo y >$f
+on_base 'apps=[]'; on_base deployable=true; on_base shared_api=true
+git clean -qfd
 f=platform/api/a.go; mkdir -p platform/api && echo y >$f
 on_base 'apps=["polls","trains"]'; on_base deployable=true
 git clean -qfd
