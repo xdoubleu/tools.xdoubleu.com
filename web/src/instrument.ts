@@ -1,8 +1,6 @@
 import * as Sentry from '@sentry/react'
 import { reactRouterBrowserTracingIntegration } from '@sentry/react/react-router'
-import posthog from 'posthog-js'
-import { getSentryDsn, getRelease, getPostHogKey, getPostHogHost } from '@/lib/env'
-import { scrubPostHogEvent } from '@/lib/scrubUrl'
+import { getSentryDsn, getRelease } from '@/lib/env'
 
 Sentry.init({
   dsn: getSentryDsn(),
@@ -27,21 +25,3 @@ Sentry.init({
     graphQL: { document: false, variables: false }
   }
 })
-
-// PostHog analytics + session replay for every family member, no consent
-// gate. No key (local dev) leaves it uninitialized.
-const postHogKey = getPostHogKey()
-if (postHogKey) {
-  posthog.init(postHogKey, {
-    api_host: getPostHogHost(),
-    person_profiles: 'identified_only',
-    capture_pageview: 'history_change',
-    capture_pageleave: true,
-    autocapture: true,
-    capture_dead_clicks: true,
-    // Native Web Vitals ($web_vitals: LCP/INP/CLS/FCP per $pathname and device).
-    capture_performance: { web_vitals: true },
-    // Replay and autocapture skip `.ph-no-capture` (MFA secrets, recovery codes).
-    before_send: scrubPostHogEvent
-  })
-}
