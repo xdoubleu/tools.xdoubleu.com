@@ -48,6 +48,9 @@ async function votedCookie() {
   return res.headers.get('set-cookie')?.split(';')[0] ?? ''
 }
 
+/** What a browser hands an offline script. */
+type WorkerEvent = { waitUntil: (work: Promise<unknown>) => void }
+
 describe('shared poll page', () => {
   it('sends the whole page as HTML, with no script but the theme and the time zone', async () => {
     const res = await get(page)
@@ -187,5 +190,32 @@ describe('shared poll page', () => {
   it('is healthy without the API', async () => {
     expect((await get('http://localhost/healthz')).status).toBe(200)
     expect(api.calls).toHaveLength(0)
+  })
+
+  it('has the old offline script of this address remove itself', async () => {
+    const response = await get('http://localhost/sw.js')
+    expect(response.headers.get('content-type')).toBe('text/javascript')
+    const script = await response.text()
+
+    const handlers: Record<string, (event: WorkerEvent) => void> = {}
+    const removed: string[] = []
+    const self = {
+      addEventListener: (name: string, handler: (event: WorkerEvent) => void) =>
+        (handlers[name] = handler),
+      skipWaiting: () => removed.push('waiting'),
+      registration: { unregister: () => Promise.resolve(removed.push('script')) }
+    }
+    const caches = {
+      keys: () => Promise.resolve(['a', 'b']),
+      delete: (key: string) => Promise.resolve(removed.push(key))
+    }
+    new Function('self', 'caches', script)(self, caches)
+    let done: Promise<unknown> = Promise.resolve()
+    const event = { waitUntil: (p: Promise<unknown>) => (done = p) }
+    handlers.install(event)
+    handlers.activate(event)
+    await done
+    expect(removed).toEqual(['waiting', 'a', 'b', 'script'])
+    expect(handlers.fetch).toBeUndefined()
   })
 })

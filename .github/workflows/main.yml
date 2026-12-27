@@ -711,19 +711,6 @@ jobs:
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
-      # The old site leads to Polls from here on, so nobody votes there any more.
-      - name: Move the existing polls
-        if: steps.version.outputs.api != 'skip'
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-        run: |
-          bundle exec kamal app stop -c config/deploy.pages.yml
-          # A copy of the whole database first, only the first time.
-          ssh "deploy@$KAMAL_SERVER_IP" 'umask 077 && { [ -e before-polls.dump ] || { docker exec postgres-postgres-1 pg_dump -U postgres -Fc postgres >before-polls.tmp && mv before-polls.tmp before-polls.dump; }; }'
-          ssh "deploy@$KAMAL_SERVER_IP" docker exec -i postgres-postgres-1 psql -U postgres -q <scripts/copy_polls.sql
-
       # Tells Sentry the release is live, which resolves issues whose linked
       # commit says `Fixes <SHORT-ID>`. Best effort: the deploy is
       # already done.
