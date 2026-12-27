@@ -60,6 +60,17 @@ env:
     S3_DISABLE_DEFAULT_INTEGRITY_CHECKS: true
     TRUSTED_PLATFORM: CF-Connecting-IP
     ANALYTICS_DISABLED: true
+    # Pocket ID's own settings. One that is listed here is locked on its settings
+    # page; the others can still be changed there. It doesn't start with a wrong value.
+    HOME_PAGE_URL: /settings/apps
+    ALLOW_USER_SIGNUPS: disabled
+    ALLOW_OWN_ACCOUNT_EDIT: true
+    REQUIRE_USER_EMAIL: true
+    EMAIL_VERIFICATION: disabled
+    # A passkey, or a passkey on another device, and no code by mail.
+    EMAIL_LOGIN_CODES: disabled
+    EMAIL_LOGIN_CODES_FOR_ADMINS: false
+    DEVICE_LOGIN_ENABLED: true
     # The only programs that may ask to act for someone without being listed as a
     # client: the Claude apps and Claude Code.
     CIMD_URL_ALLOWLIST: '["https://claude.ai/oauth/mcp-oauth-client-metadata","https://claude.ai/oauth/claude-code-client-metadata"]'
