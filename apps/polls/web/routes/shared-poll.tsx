@@ -19,6 +19,7 @@ import { VoteFormFields } from '../components/VoteFormFields'
 import { pollsApi, type Schemas } from '../lib/api.server'
 import { completeAnswers, readFields, voteFields, type VoteFields } from '../lib/voteForm'
 import { readVote, voteCookie } from '../lib/voteCookie.server'
+import { votingPage } from '../lib/votes'
 
 async function loadPoll(visit: Visit, token: string): Promise<Schemas['SharedPoll']> {
   const answer = await pollsApi(visit).GET('/polls/shared/{token}', { params: { path: { token } } })
@@ -58,7 +59,7 @@ export async function action(visit: ActionFunctionArgs) {
 
   const api = pollsApi(visit)
   const stored = await readVote(request)
-  const back = `/polls/vote/${encodeURIComponent(token)}?saved`
+  const back = `${votingPage(token)}?saved`
   const body = { name: fields.name, answers }
   if (stored) {
     const path = { token, id: stored.voteId }

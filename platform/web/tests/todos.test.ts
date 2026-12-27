@@ -1,6 +1,6 @@
-import { createRequestHandler } from 'react-router'
 import { addDays } from '../../../apps/todos/web/lib/format'
 import { FakeApi } from './fakeApi'
+import { pagesOf } from './pages'
 
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
@@ -67,7 +67,7 @@ const sent = (what: string) => api.calls.filter((c) => c.what === what).map((c) 
 
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
-  handle = createRequestHandler(await import('virtual:react-router/server-build'), 'production')
+  handle = await pagesOf('todos')
 }, 60_000)
 
 afterAll(() => api.stop())
@@ -94,10 +94,10 @@ beforeEach(() => {
 
 describe('a list of tasks', () => {
   it.each([
-    ['/todos', 'Inbox'],
-    ['/todos/today', 'Today'],
-    ['/todos/project/p1', 'Home'],
-    ['/todos/label/l1', 'errand']
+    ['/', 'Inbox'],
+    ['/today', 'Today'],
+    ['/project/p1', 'Home'],
+    ['/label/l1', 'errand']
   ])('is on %s, called %s', async (path, title) => {
     const html = await page(path)
     expect(html).toMatch(new RegExp(`<h1[^>]*>${title}</h1>`))
@@ -108,34 +108,34 @@ describe('a list of tasks', () => {
   })
 
   it('asks as the visitor, for the day it is where they are', async () => {
-    const html = await page('/todos/today')
+    const html = await page('/today')
     const asked = api.calls.find((c) => c.what === list('view=today'))
     expect(asked?.headers['x-user-id']).toBe('u1')
     expect(html).toContain('by the clock in Europe/Brussels')
   })
 
   it('shows the way when it is empty', async () => {
-    const html = await page('/todos/upcoming')
+    const html = await page('/upcoming')
     expect(html).toContain('Nothing here.')
-    expect(html).toMatch(/<a [^>]*href="\/todos\/new"[^>]*>Add a task/)
+    expect(html).toMatch(/<a [^>]*href="\/new"[^>]*>Add a task/)
   })
 
   it('does not exist for an unknown project', async () => {
-    expect((await get('/todos/project/other')).status).toBe(404)
-    expect((await get('/todos/label/other')).status).toBe(404)
+    expect((await get('/project/other')).status).toBe(404)
+    expect((await get('/label/other')).status).toBe(404)
   })
 
   it('has a menu that shows where they are, and the icon of Todos', async () => {
-    const html = await page('/todos/today')
-    expect(html).toMatch(/<a href="\/todos\/today" aria-current="page"/)
+    const html = await page('/today')
+    expect(html).toMatch(/<a href="\/today" aria-current="page"/)
     expect(html).toMatch(/<link rel="icon" href="[^"]*todos\/web\/icon\.svg"/)
   })
 })
 
 describe('completing a task', () => {
   it('is one button, which needs no script', async () => {
-    const html = await page('/todos/today')
-    expect(html).toMatch(/<form[^>]* action="\/todos\/today" method="post"/)
+    const html = await page('/today')
+    expect(html).toMatch(/<form[^>]* action="\/today" method="post"/)
     expect(html).toMatch(/<button[^>]* value="complete" aria-label="Complete Buy milk"/)
     // The task to land on is the next one, or for the last the one before.
     const anchors = [...html.matchAll(/name="anchor" value="([^"]*)"/g)].map((m) => m[1])
@@ -144,94 +144,94 @@ describe('completing a task', () => {
   })
 
   it('goes back to the same place in the list, and offers to undo it', async () => {
-    const res = await post('/todos/today', { intent: 'complete', id: 't1', anchor: 'task-t2' })
+    const res = await post('/today', { intent: 'complete', id: 't1', anchor: 'task-t2' })
     expect(sent(DONE)).toEqual([{ done: true }])
-    expect(leadsTo(res)).toBe('/todos/today?done=t1#task-t2')
+    expect(leadsTo(res)).toBe('/today?done=t1#task-t2')
 
     api.answers[TASK] = { ...milk, done: true }
-    const html = await page('/todos/today?done=t1')
+    const html = await page('/today?done=t1')
     expect(html).toContain('Completed “Buy milk”')
     expect(html).toMatch(/value="reopen"[^>]*>Undo/)
   })
 
   it('leaves the place to the script when that cleared the field', async () => {
-    const res = await post('/todos', { intent: 'complete', id: 't1', anchor: '' })
-    expect(leadsTo(res)).toBe('/todos?done=t1')
+    const res = await post('/', { intent: 'complete', id: 't1', anchor: '' })
+    expect(leadsTo(res)).toBe('/?done=t1')
   })
 
   it('can be undone, after which the notice is gone', async () => {
-    const res = await post('/todos', { intent: 'reopen', id: 't1', anchor: 'task-t1' })
+    const res = await post('/', { intent: 'reopen', id: 't1', anchor: 'task-t1' })
     expect(sent(DONE)).toEqual([{ done: false }])
-    expect(leadsTo(res)).toBe('/todos#task-t1')
-    expect(await page('/todos?done=t1')).not.toContain('Undo')
+    expect(leadsTo(res)).toBe('/#task-t1')
+    expect(await page('/?done=t1')).not.toContain('Undo')
   })
 
   it('only follows an anchor that is one', async () => {
-    const res = await post('/todos', { intent: 'reopen', id: 't1', anchor: 'x" y' })
-    expect(leadsTo(res)).toBe('/todos')
+    const res = await post('/', { intent: 'reopen', id: 't1', anchor: 'x" y' })
+    expect(leadsTo(res)).toBe('/')
   })
 })
 
 describe('moving a task to tomorrow', () => {
   it('changes only its day, and can be undone', async () => {
-    const res = await post('/todos/project/p1', { intent: 'tomorrow', id: 't1', anchor: '' })
+    const res = await post('/project/p1', { intent: 'tomorrow', id: 't1', anchor: '' })
     expect(sent(SAVE)).toEqual([{ ...fields, dueDate: tomorrow }])
-    expect(leadsTo(res)).toBe(`/todos/project/p1?moved=t1&from=${milk.dueDate}`)
+    expect(leadsTo(res)).toBe(`/project/p1?moved=t1&from=${milk.dueDate}`)
 
     api.answers[TASK] = { ...milk, dueDate: tomorrow }
-    const html = await page(`/todos?moved=t1&from=${milk.dueDate}`)
+    const html = await page(`/?moved=t1&from=${milk.dueDate}`)
     expect(html).toContain('Moved “Buy milk” to tomorrow')
     expect(html).toContain(`name="due" value="${milk.dueDate}"`)
     expect(html).toMatch(/value="plan"[^>]*>Undo/)
 
-    await post('/todos', { intent: 'plan', id: 't1', due: milk.dueDate })
+    await post('/', { intent: 'plan', id: 't1', due: milk.dueDate })
     expect(sent(SAVE)[1]).toEqual(fields)
   })
 
   it('remembers that it had no day', async () => {
     api.answers[TASK] = { ...milk, dueDate: undefined }
-    const res = await post('/todos', { intent: 'tomorrow', id: 't1' })
-    expect(leadsTo(res)).toBe('/todos?moved=t1&from=')
-    await post('/todos', { intent: 'plan', id: 't1', due: '' })
+    const res = await post('/', { intent: 'tomorrow', id: 't1' })
+    expect(leadsTo(res)).toBe('/?moved=t1&from=')
+    await post('/', { intent: 'plan', id: 't1', due: '' })
     expect(sent(SAVE)[1]).not.toHaveProperty('dueDate')
   })
 
   it('says nothing about a task planned otherwise since', async () => {
-    expect(await page('/todos?moved=t1&from=')).not.toContain('Undo')
+    expect(await page('/?moved=t1&from=')).not.toContain('Undo')
   })
 
   it('is not offered for a task that is due tomorrow', async () => {
     api.answers[list('view=inbox')] = [{ ...call, dueDate: tomorrow, labelIds: [] }]
-    const html = await page('/todos')
+    const html = await page('/')
     expect(html).toContain('Tomorrow · Home')
     expect(html).not.toContain('value="tomorrow"')
   })
 })
 
 describe('a button that does not exist', () => {
-  it.each(['/todos', '/todos/task/t1'])('is refused on %s', async (path) => {
+  it.each(['/', '/task/t1'])('is refused on %s', async (path) => {
     expect((await post(path, { intent: 'nope' })).status).toBe(400)
   })
 })
 
 describe('adding a task', () => {
   it('goes back to the list they came from', async () => {
-    const html = await (await get('/todos/new', { Referer: `${site}/todos/today?done=t1` })).text()
-    expect(html).toContain('name="back" value="/todos/today"')
+    const html = await (await get('/new', { Referer: `${site}/today?done=t1` })).text()
+    expect(html).toContain('name="back" value="/today"')
     expect(html).toContain('in Europe/Brussels')
 
-    const res = await post('/todos/new', { line: ' Pay rent p1 ', back: '/todos/today' })
+    const res = await post('/new', { line: ' Pay rent p1 ', back: '/today' })
     expect(sent(ADD)).toEqual([{ text: 'Pay rent p1', today }])
-    expect(leadsTo(res)).toBe('/todos/today')
+    expect(leadsTo(res)).toBe('/today')
   })
 
   it.each(['', 'https://evil.test/todos/new', 'nonsense'])(
     'goes to the Inbox after coming from "%s"',
     async (Referer) => {
-      const html = await (await get('/todos/new', { Referer })).text()
-      expect(html).toContain('name="back" value="/todos"')
-      const res = await post('/todos/new', { line: 'x', back: Referer })
-      expect(leadsTo(res)).toBe('/todos')
+      const html = await (await get('/new', { Referer })).text()
+      expect(html).toContain('name="back" value="/"')
+      const res = await post('/new', { line: 'x', back: Referer })
+      expect(leadsTo(res)).toBe('/')
     }
   )
 
@@ -246,9 +246,7 @@ describe('adding a task', () => {
       recur: 'every thursday'
     }
     const line = 'Pay rent #home'
-    const html = await (
-      await post('/todos/new', { line, back: '/todos/today', intent: 'preview' })
-    ).text()
+    const html = await (await post('/new', { line, back: '/today', intent: 'preview' })).text()
     for (const part of [
       '#home',
       '@bills',
@@ -260,35 +258,35 @@ describe('adding a task', () => {
       expect(html).toContain(`>${part}</span>`)
     }
     expect(html).toContain('value="Pay rent #home"')
-    expect(html).toContain('name="back" value="/todos/today"')
+    expect(html).toContain('name="back" value="/today"')
     expect(sent(ADD)).toEqual([])
   })
 
   it('previews a line with only shortcuts', async () => {
     api.answers[PREVIEW] = { title: '', labels: [], priority: 0 }
-    const res = await post('/todos/new', { line: 'p4', intent: 'preview' })
+    const res = await post('/new', { line: 'p4', intent: 'preview' })
     expect(await res.text()).toContain('Still needs a title')
   })
 
   it('says what is wrong, keeping what was typed', async () => {
-    expect((await post('/todos/new', { line: ' ' })).status).toBe(400)
+    expect((await post('/new', { line: ' ' })).status).toBe(400)
     api.failures[ADD] = 422
-    const res = await post('/todos/new', { line: '#home' })
+    const res = await post('/new', { line: '#home' })
     expect(res.status).toBe(400)
     const html = await res.text()
     expect(html).toContain('It needs a title')
     expect(html).toContain('value="#home"')
     api.failures[ADD] = 500
-    expect((await post('/todos/new', { line: 'x' })).status).toBe(500)
+    expect((await post('/new', { line: 'x' })).status).toBe(500)
   })
 })
 
 describe('one task', () => {
-  const path = '/todos/task/t1?from=%2Ftodos%2Ftoday'
+  const path = '/task/t1?from=%2Ftoday'
 
   it('shows everything about it', async () => {
     const html = await page(path)
-    expect(html).toMatch(/<a [^>]*href="\/todos\/today"[^>]*>Today<\/a>/)
+    expect(html).toMatch(/<a [^>]*href="\/today"[^>]*>Today<\/a>/)
     expect(html).toContain('2 litres</textarea>')
     expect(html).toMatch(/<option value="p1" selected=""/)
     expect(html).toMatch(/<option value="4" selected=""/)
@@ -300,8 +298,8 @@ describe('one task', () => {
   })
 
   it('leads back to the Inbox when it is unclear where they came from', async () => {
-    const html = await page('/todos/task/t1?from=https://evil.test')
-    expect(html).toMatch(/<a [^>]*href="\/todos"[^>]*>Inbox<\/a>/)
+    const html = await page('/task/t1?from=https://evil.test')
+    expect(html).toMatch(/<a [^>]*href="\/"[^>]*>Inbox<\/a>/)
   })
 
   it('is saved as a whole, and then back to the list', async () => {
@@ -319,7 +317,7 @@ describe('one task', () => {
     expect(sent(SAVE)).toEqual([
       { title: 'Buy oat milk', dueDate: '2030-01-02', priority: 2, labelIds: ['l1', 'l2'] }
     ])
-    expect(leadsTo(res)).toBe('/todos/today#task-t1')
+    expect(leadsTo(res)).toBe('/today#task-t1')
   })
 
   it('says why it was not saved, keeping what was filled in', async () => {
@@ -336,7 +334,7 @@ describe('one task', () => {
     expect(await page(path)).toMatch(/<details>.*Delete task….*value="delete".*<\/details>/s)
     const res = await post(path, { intent: 'delete' })
     expect(sent('DELETE /todos/tasks/t1')).toHaveLength(1)
-    expect(leadsTo(res)).toBe('/todos/today')
+    expect(leadsTo(res)).toBe('/today')
   })
 
   it('gets, completes, reopens and loses subtasks', async () => {
@@ -368,9 +366,9 @@ describe('one task', () => {
 
 describe('projects and labels', () => {
   it('are listed, each with a link and its own form', async () => {
-    const html = await page('/todos/lists')
-    expect(html).toContain('href="/todos/project/p1"')
-    expect(html).toContain('href="/todos/label/l1"')
+    const html = await page('/lists')
+    expect(html).toContain('href="/project/p1"')
+    expect(html).toContain('href="/label/l1"')
     expect(html).toContain('aria-label="Edit Home"')
     expect(html).toContain('Its tasks move to the Inbox.')
   })
@@ -378,7 +376,7 @@ describe('projects and labels', () => {
   it('show how to start without any', async () => {
     api.answers[PROJECTS] = []
     api.answers[LABELS] = []
-    const html = await page('/todos/lists')
+    const html = await page('/lists')
     expect(html).toContain('No projects yet.')
     expect(html).toContain('No labels yet.')
   })
@@ -387,17 +385,17 @@ describe('projects and labels', () => {
     ['project', 'projects'],
     ['label', 'labels']
   ])('a %s is added, renamed and deleted', async (kind, all) => {
-    const added = await post('/todos/lists', { kind, intent: 'add', name: 'Work' })
-    expect(leadsTo(added)).toBe('/todos/lists')
+    const added = await post('/lists', { kind, intent: 'add', name: 'Work' })
+    expect(leadsTo(added)).toBe('/lists')
     expect(sent(`POST /todos/${all}`)).toEqual([{ name: 'Work', color: '' }])
-    await post('/todos/lists', { kind, intent: 'rename', id: 'x', name: 'Job', color: 'red' })
+    await post('/lists', { kind, intent: 'rename', id: 'x', name: 'Job', color: 'red' })
     expect(sent(`PUT /todos/${all}/x`)).toEqual([{ name: 'Job', color: 'red' }])
-    await post('/todos/lists', { kind, intent: 'delete', id: 'x' })
+    await post('/lists', { kind, intent: 'delete', id: 'x' })
     expect(sent(`DELETE /todos/${all}/x`)).toHaveLength(1)
   })
 
   it('say what is wrong with a name', async () => {
-    const add = (name: string) => post('/todos/lists', { kind: 'label', intent: 'add', name })
+    const add = (name: string) => post('/lists', { kind: 'label', intent: 'add', name })
     expect(await (await add('')).text()).toContain('Give the label a name.')
     api.failures['POST /todos/labels'] = 409
     const taken = await add('Home')
@@ -409,7 +407,7 @@ describe('projects and labels', () => {
 })
 
 describe('someone else', () => {
-  it.each(['/todos', '/todos/lists', '/todos/new', '/todos/task/t1', '/todos/project/p1'])(
+  it.each(['/', '/lists', '/new', '/task/t1', '/project/p1'])(
     'without access is told so on %s',
     async (path) => {
       for (const what of Object.keys(api.answers)) api.failures[what] = 403
@@ -421,8 +419,8 @@ describe('someone else', () => {
 
   it('finds no task that is not theirs', async () => {
     api.failures[TASK] = 404
-    expect((await get('/todos/task/t1')).status).toBe(404)
+    expect((await get('/task/t1')).status).toBe(404)
     api.failures[DONE] = 404
-    expect((await post('/todos', { intent: 'complete', id: 't1' })).status).toBe(404)
+    expect((await post('/', { intent: 'complete', id: 't1' })).status).toBe(404)
   })
 })

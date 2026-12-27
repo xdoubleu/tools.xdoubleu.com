@@ -8,5 +8,5 @@ export const action = changeTask
 
 export default function UpcomingPage() {
   const data = useLoaderData<typeof loader>()
-  return <TaskList title="Upcoming" path="/todos/upcoming" data={data} />
+  return <TaskList title="Upcoming" path="/upcoming" data={data} />
 }

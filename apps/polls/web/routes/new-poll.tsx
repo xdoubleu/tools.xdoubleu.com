@@ -40,7 +40,7 @@ export async function action(visit: ActionFunctionArgs) {
       400
     )
   }
-  return redirect(`/polls/${answered(visit, answer).id}`)
+  return redirect(`/${answered(visit, answer).id}`)
 }
 
 export default function NewPollPage() {
@@ -48,7 +48,7 @@ export default function NewPollPage() {
   const { fields, error } = useActionData<typeof action>() ?? { fields: EMPTY_POLL, error: '' }
 
   return (
-    <AppFrame app={polls} current="/polls/new">
+    <AppFrame app={polls} current="/new">
       <title>New poll</title>
       <PageHeader title="New poll" description="Pick a few dates, then share the link." />
       <form method="post" className="space-y-4">

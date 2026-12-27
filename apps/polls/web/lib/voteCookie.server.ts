@@ -1,5 +1,5 @@
 import { createCookie } from 'react-router'
-import { type StoredVote } from './votes'
+import { votingPage, type StoredVote } from './votes'
 
 const YEAR = 365 * 24 * 60 * 60
 
@@ -20,5 +20,13 @@ export async function readVote(request: Request): Promise<StoredVote | null> {
 }
 
 export function voteCookie(token: string, vote: StoredVote): Promise<string> {
-  return cookie.serialize(vote, { path: `/polls/vote/${encodeURIComponent(token)}` })
+  return cookie.serialize(vote, { path: votingPage(token) })
+}
+
+/** For a vote from before the voting page moved: the browser keeps it for the new address. */
+export async function movedVote(request: Request, token: string): Promise<string[]> {
+  const vote = await readVote(request)
+  if (!vote) return []
+  const old = { path: `/polls${votingPage(token)}`, maxAge: 0 }
+  return [await voteCookie(token, vote), await cookie.serialize('', old)]
 }

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/klauspost/compress/zstd"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -105,6 +106,16 @@ func (b *browser) get(t *testing.T, address string) page {
 	return b.do(t, http.MethodGet, address, nil)
 }
 
+// asksEverywhere checks that only voting is public, and nothing that looks like it.
+func (b *browser) asksEverywhere(t *testing.T) {
+	t.Helper()
+	for _, path := range []string{
+		"/new", "/polls", "/polls/new", "/voted", "/vote/../new",
+	} {
+		assert.True(t, b.get(t, pollsURL+path).asksToSignIn(), path)
+	}
+}
+
 func (b *browser) post(t *testing.T, address string, form url.Values) page {
 	t.Helper()
 	return b.do(t, http.MethodPost, address, form)
@@ -128,14 +139,14 @@ func (s *stack) signedIn(t *testing.T, person string) *browser {
 }
 
 var (
-	pollPage  = regexp.MustCompile(`/polls/[0-9a-f-]{36}$`)
-	shareLink = regexp.MustCompile(`/polls/vote/[A-Za-z0-9_-]+`)
+	pollPage  = regexp.MustCompile(`/[0-9a-f-]{36}$`)
+	shareLink = regexp.MustCompile(`/vote/[A-Za-z0-9_-]+`)
 )
 
 // create sends the form for a new poll and returns the poll's address.
 func (b *browser) create(t *testing.T) string {
 	t.Helper()
-	got := b.post(t, pollsURL+"/polls/new", url.Values{
+	got := b.post(t, pollsURL+"/new", url.Values{
 		"title": {"Dinner"}, "date": {"2099-01-01T19:00"}, "intent": {"create"},
 	})
 	require.Equal(t, http.StatusOK, got.status, got.url)

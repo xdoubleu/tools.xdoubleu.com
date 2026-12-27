@@ -22,7 +22,7 @@ const config: KnipConfig = {
       ]
     },
     'apps/*/web': {
-      entry: ['pages/**/page.tsx', 'routes/**/*.tsx', '**/*.test.{ts,tsx}'],
+      entry: ['pages/**/page.tsx', 'routes/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
       project: ['**/*.{ts,tsx}'],
       paths: { '@/*': ['../../../web/*'], '@platform/*': ['../../../platform/web/*'] }
     },

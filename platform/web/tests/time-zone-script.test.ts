@@ -19,7 +19,7 @@ function visit(cookies: string[], protocol = 'https:', keeps = true) {
   }
   const location = {
     protocol,
-    pathname: '/polls/p1',
+    pathname: '/p1',
     search: '?saved',
     replace: (url: string) => reloads.push(url)
   }
@@ -36,7 +36,7 @@ describe('time-zone.js', () => {
   it('tells the time zone on the first visit, and asks for the page once more', () => {
     const { set, reloads } = visit(['a=b'])
     expect(set).toEqual([`${cookie}; path=/; max-age=31536000; samesite=lax; secure`])
-    expect(reloads).toEqual(['/polls/p1?saved'])
+    expect(reloads).toEqual(['/p1?saved'])
   })
 
   it('does nothing when the server knows it', () => {

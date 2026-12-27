@@ -7,7 +7,7 @@ const script = readFileSync(file, 'utf8')
 const KEY = 'keep-place'
 
 /** Opens a page with the script, scrolled down 300 pixels; returns what it did. */
-function open(kept: Map<string, string>, pathname = '/todos') {
+function open(kept: Map<string, string>, pathname = '/') {
   const scrolls: number[] = []
   const submits: ((event: object) => void)[] = []
   const document = {
@@ -45,8 +45,8 @@ describe('keep-place.js', () => {
   })
 
   it('does nothing on another page', () => {
-    const kept = new Map([[KEY, JSON.stringify({ path: '/todos', y: 300 })]])
-    expect(open(kept, '/todos/today').scrolls).toEqual([])
+    const kept = new Map([[KEY, JSON.stringify({ path: '/', y: 300 })]])
+    expect(open(kept, '/today').scrolls).toEqual([])
     expect(kept.size).toBe(0)
   })
 

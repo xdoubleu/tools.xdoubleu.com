@@ -1,6 +1,6 @@
 import type { Schemas } from './api.server'
 
-export const journeyHref = (id: string) => `/trains/${encodeURIComponent(id)}`
+export const journeyHref = (id: string) => `/${encodeURIComponent(id)}`
 
 /** "1h 5m" between two instants. */
 export function duration(from: string, to: string): string {

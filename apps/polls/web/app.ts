@@ -6,6 +6,6 @@ export const polls: FramedApp = {
   id: 'polls',
   name: 'Polls',
   icon,
-  pages: [{ href: '/polls', label: 'My polls' }],
-  action: { href: '/polls/new', label: 'New poll' }
+  pages: [{ href: '/', label: 'My polls' }],
+  action: { href: '/new', label: 'New poll' }
 }

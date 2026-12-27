@@ -22,7 +22,7 @@ function TagRow({ kind, tag, deleteNote }: TagRowProps) {
   return (
     <GroupedListItem className="py-0">
       <Link
-        href={`/todos/${kind}/${tag.id}`}
+        href={`/${kind}/${tag.id}`}
         className="flex min-h-11 min-w-0 flex-1 items-center break-words font-medium"
       >
         {tag.name}

@@ -23,13 +23,17 @@ import { pluralize } from '@/lib/format'
 import { polls } from '../app'
 import { Results } from '../components/Results'
 import { pollsApi } from '../lib/api.server'
+import { votingPage } from '../lib/votes'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const { request, params } = visit
   const timeZone = visitorTimeZone(request)
   const path = { id: params.id ?? '' }
-  const poll = answered(visit, await pollsApi(visit).GET('/polls/{id}', { params: { path } }))
-  const shareUrl = new URL(`/polls/vote/${encodeURIComponent(poll.shareToken)}`, request.url)
+  const answer = await pollsApi(visit).GET('/polls/{id}', { params: { path } })
+  // An address that can't be a poll's is one that doesn't exist.
+  if (answer.response.status === 422) throw new Response(null, { status: 404 })
+  const poll = answered(visit, answer)
+  const shareUrl = new URL(votingPage(poll.shareToken), request.url)
   // TLS ends at the proxy, so the server itself is asked over http.
   if (process.env.NODE_ENV === 'production') shareUrl.protocol = 'https:'
   return {
@@ -54,7 +58,7 @@ export async function action(visit: ActionFunctionArgs) {
   const path = { id: visit.params.id ?? '' }
   const form = await visit.request.formData()
   const api = pollsApi(visit)
-  const back = () => redirect(`/polls/${encodeURIComponent(path.id)}`)
+  const back = () => redirect(`/${encodeURIComponent(path.id)}`)
   if (form.get('intent') === 'close') {
     answered(visit, await api.PUT('/polls/{id}/closed', { params: { path } }))
     return back()

@@ -62,7 +62,7 @@ export default function NewTaskPage() {
   const attempt: Attempt = useActionData<typeof action>() ?? { line: '', back }
 
   return (
-    <AppFrame app={todos} current="/todos/new">
+    <AppFrame app={todos} current="/new">
       <title>Add task</title>
       <PageHeader title="Add task" />
       <form method="post" className="space-y-4">

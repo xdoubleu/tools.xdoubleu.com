@@ -149,7 +149,7 @@ export default function PlanPage() {
   const failed = useActionData<typeof action>()
 
   return (
-    <AppFrame app={trains} current="/trains">
+    <AppFrame app={trains} current="/">
       <title>Trains</title>
       <PageHeader title="Plan a journey" />
       <div className="space-y-8">

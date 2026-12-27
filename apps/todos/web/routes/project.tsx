@@ -12,8 +12,8 @@ export default function ProjectPage() {
   return (
     <TaskList
       title={name}
-      breadcrumb={[{ label: 'Lists', href: '/todos/lists' }, { label: name }]}
-      path={`/todos/project/${id}`}
+      breadcrumb={[{ label: 'Lists', href: '/lists' }, { label: name }]}
+      path={`/project/${id}`}
       data={list}
     />
   )

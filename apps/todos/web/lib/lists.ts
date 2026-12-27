@@ -3,12 +3,12 @@ export interface ListLink {
   label: string
 }
 
-const INBOX: ListLink = { href: '/todos', label: 'Inbox' }
+const INBOX: ListLink = { href: '/', label: 'Inbox' }
 
 const LISTS: ListLink[] = [
   INBOX,
-  { href: '/todos/today', label: 'Today' },
-  { href: '/todos/upcoming', label: 'Upcoming' }
+  { href: '/today', label: 'Today' },
+  { href: '/upcoming', label: 'Upcoming' }
 ]
 
 /**
@@ -16,7 +16,7 @@ const LISTS: ListLink[] = [
  * browser, so anything that is no list leads to the Inbox.
  */
 export function listAt(path: string): ListLink {
-  const tag = /^\/todos\/(project|label)\/[\w-]+$/.exec(path)
+  const tag = /^\/(project|label)\/[\w-]+$/.exec(path)
   if (tag) return { href: path, label: tag[1] === 'project' ? 'Project' : 'Label' }
   return LISTS.find((list) => list.href === path) ?? INBOX
 }

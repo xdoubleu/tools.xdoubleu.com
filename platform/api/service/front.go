@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"slices"
+	"strings"
 
 	"github.com/justinas/alice"
 
@@ -16,7 +18,7 @@ import (
 const KeyHeader = "X-Gateway-Key"
 
 // front passes requests on to the pages, but only the gateway's.
-func front(app, key string, pages *url.URL, logger *slog.Logger) http.Handler {
+func front(key string, pages *url.URL, logger *slog.Logger) http.Handler {
 	//nolint:exhaustruct // the defaults are fine
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
@@ -43,8 +45,10 @@ func front(app, key string, pages *url.URL, logger *slog.Logger) http.Handler {
 			http.Error(w, "only through the gateway", http.StatusForbidden)
 			return
 		}
-		if r.URL.Path == "/" {
-			http.Redirect(w, r, "/"+app, http.StatusFound)
+		// The gateway judged the address as written; the page server would go up a
+		// folder for "%2e%2e", out of a public one.
+		if slices.Contains(strings.Split(r.URL.Path, "/"), "..") {
+			http.NotFound(w, r)
 			return
 		}
 		proxy.ServeHTTP(w, r)

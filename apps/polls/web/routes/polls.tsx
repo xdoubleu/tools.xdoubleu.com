@@ -22,7 +22,7 @@ export async function loader(visit: LoaderFunctionArgs) {
 function NewPollLink() {
   return (
     <Button asChild>
-      <Link href="/polls/new">New poll</Link>
+      <Link href="/new">New poll</Link>
     </Button>
   )
 }
@@ -31,7 +31,7 @@ export default function PollsPage() {
   const { polls, timeZone } = useLoaderData<typeof loader>()
 
   return (
-    <AppFrame app={app} current="/polls">
+    <AppFrame app={app} current="/">
       <title>Polls</title>
       <PageHeader
         title="My polls"
@@ -46,7 +46,7 @@ export default function PollsPage() {
           {polls.map((poll) => (
             <li key={poll.id}>
               <LinkCard
-                href={`/polls/${poll.id}`}
+                href={`/${poll.id}`}
                 linkClassName="flex items-center justify-between gap-4"
               >
                 <span className="min-w-0">

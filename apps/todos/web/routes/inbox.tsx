@@ -8,5 +8,5 @@ export const action = changeTask
 
 export default function InboxPage() {
   const data = useLoaderData<typeof loader>()
-  return <TaskList title="Inbox" path="/todos" data={data} />
+  return <TaskList title="Inbox" path="/" data={data} />
 }
