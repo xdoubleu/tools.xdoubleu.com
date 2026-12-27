@@ -2,12 +2,12 @@ package todos
 
 import (
 	connectv2 "connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	todosmcp "tools.xdoubleu.com/apps/todos/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/todos/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 func (a *Todos) Routes(_ string, r *gate.Router) {
@@ -20,6 +20,6 @@ func (a *Todos) Routes(_ string, r *gate.Router) {
 }
 
 // RegisterMCPTools exposes the app's read and write tools, scoped to the caller.
-func (a *Todos) RegisterMCPTools(srv *mcp.Server) {
-	todosmcp.Register(srv, a.services.Todos)
+func (a *Todos) RegisterMCPTools(t *mcptools.Tools) {
+	todosmcp.Register(t.Users(), a.services.Todos)
 }

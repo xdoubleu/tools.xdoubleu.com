@@ -15,7 +15,7 @@ import (
 func (t *tools) listRoutines(
 	ctx context.Context, _ noArgs,
 ) (proto.Message, error) {
-	if _, err := t.auth.Actor(ctx, false); err != nil {
+	if _, err := t.auth.Actor(ctx); err != nil {
 		return nil, err
 	}
 	list, err := t.svc.Board.ListRoutines(ctx)
@@ -28,7 +28,7 @@ func (t *tools) listRoutines(
 func (t *tools) setRoutine(
 	ctx context.Context, args setRoutineArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -49,7 +49,7 @@ func (t *tools) setRoutine(
 func (t *tools) deleteRoutine(
 	ctx context.Context, args deleteRoutineArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (t *tools) deleteRoutine(
 func (t *tools) runRoutine(
 	ctx context.Context, args runRoutineArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -82,8 +82,8 @@ func (t *tools) runRoutine(
 }
 
 // jobUser is the id of the agent account calling a job-scoped tool.
-func (t *tools) jobUser(ctx context.Context, write bool) (uuid.UUID, error) {
-	actor, err := t.auth.Actor(ctx, write)
+func (t *tools) jobUser(ctx context.Context) (uuid.UUID, error) {
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -97,7 +97,7 @@ func (t *tools) jobUser(ctx context.Context, write bool) (uuid.UUID, error) {
 func (t *tools) jobAlert(
 	ctx context.Context, _ noArgs,
 ) (proto.Message, error) {
-	userID, err := t.jobUser(ctx, false)
+	userID, err := t.jobUser(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func (t *tools) jobAlert(
 func (t *tools) jobProgress(
 	ctx context.Context, args progressArgs,
 ) (proto.Message, error) {
-	userID, err := t.jobUser(ctx, true)
+	userID, err := t.jobUser(ctx)
 	if err != nil {
 		return nil, err
 	}

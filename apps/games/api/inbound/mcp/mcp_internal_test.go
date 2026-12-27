@@ -14,6 +14,7 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/config"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
@@ -112,5 +113,6 @@ func TestGetWikidataGaps(t *testing.T) {
 //nolint:exhaustruct // only name and version matter
 func TestRegister(t *testing.T) {
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	assert.NotPanics(t, func() { Register(srv, nil) })
+	tools := mcptools.NewTools(srv, access.Of("games"))
+	assert.NotPanics(t, func() { Register(tools.Users(), nil) })
 }

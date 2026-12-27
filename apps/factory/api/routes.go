@@ -2,13 +2,13 @@ package factory
 
 import (
 	connectv2 "connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	fmcp "tools.xdoubleu.com/apps/factory/api/inbound/mcp"
 	fconnect "tools.xdoubleu.com/apps/factory/api/inbound/rpc"
 	fhttp "tools.xdoubleu.com/apps/factory/api/inbound/web"
 	"tools.xdoubleu.com/apps/factory/api/inbound/webhook"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 func (a *Factory) Routes(prefix string, r *gate.Router) {
@@ -47,6 +47,6 @@ func (a *Factory) Routes(prefix string, r *gate.Router) {
 }
 
 // RegisterMCPTools exposes the board to agent accounts.
-func (a *Factory) RegisterMCPTools(srv *mcp.Server) {
-	fmcp.Register(srv, a.services)
+func (a *Factory) RegisterMCPTools(t *mcptools.Tools) {
+	fmcp.Register(t.Users(), a.services)
 }

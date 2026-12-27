@@ -15,7 +15,9 @@ import (
 
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 type mcpUser struct {
@@ -23,16 +25,16 @@ type mcpUser struct {
 	session *mcp.ClientSession
 }
 
-// newMCPUser serves the app's tools as uid; access lists the apps uid may use.
-func newMCPUser(t *testing.T, uid string, access ...string) mcpUser {
+// newMCPUser serves the app's tools as uid; apps lists what uid may use.
+func newMCPUser(t *testing.T, uid string, apps ...string) mcpUser {
 	t.Helper()
 	ctx := t.Context()
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	testApp.RegisterMCPTools(srv)
+	testApp.RegisterMCPTools(mcptools.NewTools(srv, access.Of("learningpaths")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			user := shareddomain.User{ID: uid, AppAccess: access}
+			user := shareddomain.User{ID: uid, AppAccess: apps}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

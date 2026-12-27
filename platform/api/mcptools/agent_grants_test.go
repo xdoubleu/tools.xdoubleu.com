@@ -226,20 +226,6 @@ func ctxWith(u *domain.User) context.Context {
 	return ctx
 }
 
-func TestRequireAgentAdmitsOnlyAnAgentAccount(t *testing.T) {
-	assert.NoError(t, mcptools.RequireAgent(ctxWith(user(domain.RoleAgent))))
-	for name, u := range map[string]*domain.User{
-		"admin":   user(domain.RoleAdmin),
-		"user":    user(domain.RoleUser),
-		"service": user(domain.RoleService),
-		"nobody":  nil,
-	} {
-		err := mcptools.RequireAgent(ctxWith(u))
-		require.Error(t, err, name)
-		assert.Contains(t, err.Error(), "agent accounts only", name)
-	}
-}
-
 func TestWriteNeedsTheWriteLevelForAnAgentAndAnyAccessForAPerson(t *testing.T) {
 	granted := func(role domain.Role, access, write []string) *domain.User {
 		u := user(role)

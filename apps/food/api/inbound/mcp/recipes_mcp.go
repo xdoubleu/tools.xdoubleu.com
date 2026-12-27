@@ -5,7 +5,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
@@ -16,9 +15,6 @@ import (
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
-
-// appName is the grant every food tool needs.
-const appName = "food"
 
 type mcpListRecipesArgs struct {
 	Limit  int32 `json:"limit,omitempty"  jsonschema:"max recipes, default 50"`
@@ -38,7 +34,7 @@ type recipesTools struct {
 // RegisterRecipes exposes the app's read RPCs, a video-text fetch and
 // draft-preserving create/update write tools, scoped to the caller's family.
 func RegisterRecipes(
-	srv *mcp.Server,
+	add *mcptools.Tools,
 	recipes *services.RecipeService,
 	videos *services.VideoService,
 ) {
@@ -47,19 +43,19 @@ func RegisterRecipes(
 		videos:  videos,
 	}
 
-	mcptools.AddReadTool(srv, appName, "food_list_recipes",
+	mcptools.AddReadTool(add, "food_list_recipes",
 		"Recipes in the user's family recipe book, sorted by name. "+
 			"Summaries only: instructions and ingredients are omitted, use "+
 			"food_get_recipe for those. "+
 			"Page with limit/offset while has_more is true.", h.mcpListRecipes)
-	mcptools.AddReadTool(srv, appName, "food_get_recipe",
+	mcptools.AddReadTool(add, "food_get_recipe",
 		"A single recipe with its ingredients scaled to the requested servings.",
 		h.mcpGetRecipe)
-	mcptools.AddWriteTool(srv, appName, "food_create_recipe",
+	mcptools.AddWriteTool(add, "food_create_recipe",
 		mcpCreateRecipeDescription, h.mcpCreateRecipe)
-	mcptools.AddWriteTool(srv, appName, "food_update_recipe",
+	mcptools.AddWriteTool(add, "food_update_recipe",
 		mcpUpdateRecipeDescription, h.mcpUpdateRecipe)
-	mcptools.AddReadTool(srv, appName, "food_fetch_video",
+	mcptools.AddReadTool(add, "food_fetch_video",
 		mcpFetchVideoDescription, h.mcpFetchVideo)
 }
 

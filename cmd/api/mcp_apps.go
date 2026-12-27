@@ -5,7 +5,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"tools.xdoubleu.com/platform/api/access"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
+	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/obs"
 )
 
@@ -44,7 +46,7 @@ func (app *Application) newAppsMCPServer() *mcp.Server {
 	srv := platformmcp.NewServer(app.logger, appsMCPServerName)
 	for _, a := range app.services() {
 		if provider, ok := a.(MCPToolProvider); ok {
-			provider.RegisterMCPTools(srv)
+			provider.RegisterMCPTools(mcptools.NewTools(srv, access.Of(a.GetName())))
 		}
 	}
 	obs.RegisterMCPTools(srv, app.obsDeps())

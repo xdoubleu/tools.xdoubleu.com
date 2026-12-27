@@ -2,7 +2,6 @@ package food
 
 import (
 	connectv2 "connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	mealplansical "tools.xdoubleu.com/apps/food/api/inbound/ical"
 	foodmcp "tools.xdoubleu.com/apps/food/api/inbound/mcp"
@@ -11,6 +10,7 @@ import (
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 // Routes mounts every subject for the users of food.
@@ -35,8 +35,8 @@ func (a *Food) Routes(_ string, r *gate.Router) {
 }
 
 // RegisterMCPTools exposes the subjects' tools, scoped to the caller's family.
-func (a *Food) RegisterMCPTools(srv *mcp.Server) {
-	foodmcp.RegisterRecipes(srv, a.services.Recipes, a.services.Videos)
-	foodmcp.RegisterMealPlans(srv, a.services.Plans)
-	foodmcp.RegisterShoppingList(srv, a.services.Shopping)
+func (a *Food) RegisterMCPTools(t *mcptools.Tools) {
+	foodmcp.RegisterRecipes(t.Users(), a.services.Recipes, a.services.Videos)
+	foodmcp.RegisterMealPlans(t.Users(), a.services.Plans)
+	foodmcp.RegisterShoppingList(t.Users(), a.services.Shopping)
 }

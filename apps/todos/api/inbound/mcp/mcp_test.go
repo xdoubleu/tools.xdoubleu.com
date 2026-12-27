@@ -15,7 +15,9 @@ import (
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
 	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 // mcpSession serves the app's tools as the test user, holding the todos app.
@@ -25,7 +27,7 @@ func mcpSession(t *testing.T, apps []string) *mcp.ClientSession {
 	todostest.Clean(t, testDB)
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	testApp.RegisterMCPTools(srv)
+	testApp.RegisterMCPTools(mcptools.NewTools(srv, access.Of("todos")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			user := shareddomain.User{ID: userID, AppAccess: apps}

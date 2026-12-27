@@ -1,5 +1,5 @@
-// Package mcptools holds shared MCP building blocks: the per-app access gate,
-// read and write tool registrars, and the proto-to-JSON result marshaler.
+// Package mcptools holds shared MCP building blocks: the gate in front of every
+// app's tools and the proto-to-JSON result marshaler.
 package mcptools
 
 import (
@@ -55,103 +55,6 @@ func RequireAppWrite(ctx context.Context, appName string) error {
 		connect.CodePermissionDenied,
 		"write access to "+appName+" required",
 	)
-}
-
-// RequireAgent admits only an agent account, not an admin or a user: agents
-// never act as a person, so a person's session gets no agent-only tool.
-func RequireAgent(ctx context.Context) error {
-	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
-	if user != nil && user.Role == domain.RoleAgent {
-		return nil
-	}
-	return connect.NewError(
-		connect.CodePermissionDenied,
-		"this tool is for agent accounts only",
-	)
-}
-
-// AddReadTool registers a read-only tool with the app-access gate and JSON
-// result marshaling.
-func AddReadTool[In any](
-	srv *mcp.Server,
-	appName, name, description string,
-	produce func(context.Context, In) (proto.Message, error),
-) {
-	addTool(srv, name, description, produce, func(ctx context.Context) error {
-		return RequireAppAccess(ctx, appName)
-	})
-}
-
-// AddAgentReadTool registers a read-only tool for agent accounts and people
-// that hold the app.
-func AddAgentReadTool[In any](
-	srv *mcp.Server,
-	appName, name, description string,
-	produce func(context.Context, In) (proto.Message, error),
-) {
-	addTool(srv, name, description, produce, agentGate(appName, RequireAppAccess))
-}
-
-// AddAgentWriteTool registers a mutating tool for agent accounts and people
-// with write access to the app. Like AddWriteTool, each app's mutating tools need a
-// justification.
-func AddAgentWriteTool[In any](
-	srv *mcp.Server,
-	appName, name, description string,
-	produce func(context.Context, In) (proto.Message, error),
-) {
-	addTool(srv, name, description, produce, agentGate(appName, RequireAppWrite))
-}
-
-func agentGate(
-	appName string, app func(context.Context, string) error,
-) func(context.Context) error {
-	return func(ctx context.Context) error {
-		user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
-		if user == nil || user.Role == domain.RoleService {
-			return connect.NewError(
-				connect.CodePermissionDenied,
-				"this tool is for people and agent accounts only",
-			)
-		}
-		return app(ctx, appName)
-	}
-}
-
-// AddWriteTool registers a mutating tool behind RequireAppWrite. An app's
-// mutating tools are opt-in and need a real justification.
-func AddWriteTool[In any](
-	srv *mcp.Server,
-	appName, name, description string,
-	produce func(context.Context, In) (proto.Message, error),
-) {
-	addTool(srv, name, description, produce, func(ctx context.Context) error {
-		return RequireAppWrite(ctx, appName)
-	})
-}
-
-func addTool[In any](
-	srv *mcp.Server,
-	name, description string,
-	produce func(context.Context, In) (proto.Message, error),
-	gate func(context.Context) error,
-) {
-	//nolint:exhaustruct // name/description are the only fields tools need
-	mcp.AddTool(srv, &mcp.Tool{Name: name, Description: description},
-		func(
-			ctx context.Context,
-			_ *mcp.CallToolRequest,
-			args In,
-		) (*mcp.CallToolResult, any, error) {
-			if err := gate(ctx); err != nil {
-				return nil, nil, err
-			}
-			msg, err := produce(ctx, args)
-			if err != nil {
-				return nil, nil, err
-			}
-			return Result(msg)
-		})
 }
 
 // Unwrap adapts a Connect handler's (*connect.Response[T], error) into

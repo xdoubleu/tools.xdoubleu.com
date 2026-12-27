@@ -10,7 +10,9 @@ import (
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 func newMCPSession(t *testing.T, user *shareddomain.User) *mcp.ClientSession {
@@ -19,7 +21,7 @@ func newMCPSession(t *testing.T, user *shareddomain.User) *mcp.ClientSession {
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	feedstest.App.RegisterMCPTools(srv)
+	feedstest.App.RegisterMCPTools(mcptools.NewTools(srv, access.Of("feeds")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,

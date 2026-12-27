@@ -6,7 +6,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
@@ -31,16 +30,16 @@ type mcpSuggestArgs struct {
 
 // RegisterMealPlans exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller's family.
-func RegisterMealPlans(srv *mcp.Server, plans *services.PlanService) {
+func RegisterMealPlans(add *mcptools.Tools, plans *services.PlanService) {
 	h := &mealplansTools{plans: plans}
 
-	mcptools.AddReadTool(srv, appName, "food_list_plans",
+	mcptools.AddReadTool(add, "food_list_plans",
 		"The meal plans in the user's family; a user with none gets a default plan.",
 		h.listPlans)
-	mcptools.AddReadTool(srv, appName, "food_get_plan",
+	mcptools.AddReadTool(add, "food_get_plan",
 		"A single meal plan's week of meals; recipe meals carry recipe_ref {id, name}.",
 		h.getPlan)
-	mcptools.AddReadTool(srv, appName, "food_suggest_recipes",
+	mcptools.AddReadTool(add, "food_suggest_recipes",
 		"Recipe suggestions for a given plan slot.", h.suggestRecipes)
 }
 

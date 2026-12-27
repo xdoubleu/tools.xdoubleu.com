@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 
 	"connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
@@ -51,17 +50,17 @@ type tools struct {
 
 // Register exposes the trains read RPCs on the apps MCP server. The timetable
 // is public, so every caller with trains access gets the same rows.
-func Register(srv *mcp.Server, svc *services.Services) {
+func Register(add *mcptools.Tools, svc *services.Services) {
 	h := &tools{svc: svc}
 
-	mcptools.AddReadTool(srv, mcpAppName, "trains_search_stations",
+	mcptools.AddReadTool(add, "trains_search_stations",
 		"Stations matching a query, each with its Dutch, French and English "+
 			"name — the names the /trains pickers search and display.",
 		h.mcpSearchStations)
-	mcptools.AddReadTool(srv, mcpAppName, "trains_search_journeys",
+	mcptools.AddReadTool(add, "trains_search_journeys",
 		"Journeys between two stops around a time, as the /trains route "+
 			"overview computes them.", h.mcpSearchJourneys)
-	mcptools.AddReadTool(srv, mcpAppName, "trains_get_journey_detail",
+	mcptools.AddReadTool(add, "trains_get_journey_detail",
 		"The full live state of one previously-searched journey — every stop "+
 			"of every boarded train with its scheduled time, live delay/"+
 			"cancellation status and platform. This is what "+
@@ -69,7 +68,7 @@ func Register(srv *mcp.Server, svc *services.Services) {
 			"ever reports the current state, never what it looked like "+
 			"earlier.",
 		h.mcpGetJourneyDetail)
-	mcptools.AddReadTool(srv, mcpAppName, "trains_get_irail_diagnostic",
+	mcptools.AddReadTool(add, "trains_get_irail_diagnostic",
 		"iRail request health: total requests, 429s, failures and the most "+
 			"recent errors since the process started. With a vehicle_id "+
 			"(e.g. IC530), also iRail's raw response for that train today — "+

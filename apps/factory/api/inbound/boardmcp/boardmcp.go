@@ -20,9 +20,17 @@ import (
 
 // Auth says who a tool call is.
 type Auth interface {
-	// Actor is the caller as a board actor, or an error when it may not use the
-	// tool; write is set for a tool that changes the board.
-	Actor(ctx context.Context, write bool) (domain.Actor, error)
+	// Actor is the caller as a board actor, or an error when it can't be one.
+	Actor(ctx context.Context) (domain.Actor, error)
+}
+
+// Host puts the gate in front of a tool: check refuses who may not use it, and
+// write is set for a tool that changes the board.
+type Host interface {
+	Add(
+		name string, write bool,
+		register func(srv *mcp.Server, check func(context.Context) error),
+	)
 }
 
 // Presenter shapes results as the host's protos and errors as its transport's.
@@ -54,15 +62,35 @@ type tools struct {
 
 type argsFunc[In any] func(context.Context, In) (proto.Message, error)
 
+func read[In any](host Host, name, description string, produce argsFunc[In]) {
+	add(host, false, name, description, produce)
+}
+
+func write[In any](host Host, name, description string, produce argsFunc[In]) {
+	add(host, true, name, description, produce)
+}
+
 // add registers a tool whose handler produces a proto result.
 func add[In any](
-	srv *mcp.Server, name, description string, produce argsFunc[In],
+	host Host, write bool, name, description string, produce argsFunc[In],
+) {
+	host.Add(name, write, func(srv *mcp.Server, check func(context.Context) error) {
+		addTo(srv, check, name, description, produce)
+	})
+}
+
+func addTo[In any](
+	srv *mcp.Server, check func(context.Context) error,
+	name, description string, produce argsFunc[In],
 ) {
 	//nolint:exhaustruct // name/description are the only fields tools need
 	mcp.AddTool(srv, &mcp.Tool{Name: name, Description: description},
 		func(
 			ctx context.Context, _ *mcp.CallToolRequest, args In,
 		) (*mcp.CallToolResult, any, error) {
+			if err := check(ctx); err != nil {
+				return nil, nil, err
+			}
 			msg, err := produce(ctx, args)
 			if err != nil {
 				return nil, nil, err
@@ -106,10 +134,10 @@ func (t *tools) resolveRepo(ctx context.Context, ref string) (uuid.UUID, error) 
 	return uuid.Nil, errors.New("unknown repo")
 }
 
-// Register adds the factory_ tools to srv.
+// Register adds the factory_ tools to host.
 func Register(
-	srv *mcp.Server, svc *services.Services, auth Auth, present Presenter,
+	host Host, svc *services.Services, auth Auth, present Presenter,
 ) {
 	t := &tools{svc: svc, auth: auth, present: present}
-	t.register(srv)
+	t.register(host)
 }

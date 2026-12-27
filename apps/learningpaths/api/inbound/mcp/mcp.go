@@ -20,10 +20,8 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-const mcpAppName = "learningpaths"
-
 // Unlike other apps, learningpaths exposes mutating MCP tools. They go
-// through RequireAppWrite and derive userID from context, never from a tool
+// through AddWriteTool and derive userID from context, never from a tool
 // argument.
 
 type mcpListPathsArgs struct {
@@ -105,42 +103,41 @@ type tools struct {
 // Register exposes four read and three write tools on the combined apps MCP
 // server. The write tools call the same service methods as their RPCs.
 func Register(
-	srv *mcp.Server,
+	add *mcptools.Tools,
 	paths *services.LearningPathService,
 	todoist *services.TodoistService,
 ) {
 	h := &tools{paths: paths, todoist: todoist}
 
-	mcptools.AddReadTool(srv, mcpAppName, "learningpaths_get_todoist_status",
+	mcptools.AddReadTool(add, "learningpaths_get_todoist_status",
 		"A path's Todoist reminder state as stored (no Todoist call): connection, "+
 			"requested scope and whether it needs a reconnect, the user's shared "+
 			"project id, and the active module's items with their task ids.",
 		h.mcpGetTodoistStatus)
-	mcptools.AddReadTool(srv, mcpAppName, "learningpaths_list_paths",
+	mcptools.AddReadTool(add, "learningpaths_list_paths",
 		"All learning paths owned by the calling user.", h.mcpListPaths)
-	mcptools.AddReadTool(srv, mcpAppName, "learningpaths_get_path",
+	mcptools.AddReadTool(add, "learningpaths_get_path",
 		"A single learning path with its modules, items, and resources.",
 		h.mcpGetPath)
-	mcptools.AddReadTool(srv, mcpAppName, "learningpaths_get_progress",
+	mcptools.AddReadTool(add, "learningpaths_get_progress",
 		"Completion counts for a learning path, overall and per module.",
 		h.mcpGetProgress)
 
-	mcptools.AddWriteTool(srv, mcpAppName, "learningpaths_create_path",
+	mcptools.AddWriteTool(add, "learningpaths_create_path",
 		mcpCreatePathDescription, h.mcpCreatePath)
-	mcptools.AddWriteTool(srv, mcpAppName, "learningpaths_update_path",
+	mcptools.AddWriteTool(add, "learningpaths_update_path",
 		mcpUpdatePathDescription, h.mcpUpdatePath)
-	mcptools.AddWriteTool(srv, mcpAppName, "learningpaths_record_progress",
+	mcptools.AddWriteTool(add, "learningpaths_record_progress",
 		mcpRecordProgressDescription, h.mcpRecordProgress)
 
-	registerAuthoringGuideResource(srv)
+	registerAuthoringGuideResource(add)
 }
 
 // registerAuthoringGuideResource serves the authoring guidebook as the
-// learningpaths://authoring-guide resource. It holds no user data, so no
-// app-access gate applies.
-func registerAuthoringGuideResource(srv *mcp.Server) {
+// learningpaths://authoring-guide resource.
+func registerAuthoringGuideResource(add *mcptools.Tools) {
 	//nolint:exhaustruct // name/URI/MIMEType/i18n are the fields this resource needs
-	srv.AddResource(&mcp.Resource{
+	add.AddResource(&mcp.Resource{
 		Name:     "Learning paths authoring guide",
 		URI:      authoringGuideURI,
 		MIMEType: authoringGuideMIME,

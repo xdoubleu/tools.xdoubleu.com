@@ -5,7 +5,6 @@ import (
 	"context"
 
 	"connectrpc.com/connect/v2"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/games/api/inbound/protomap"
@@ -18,8 +17,6 @@ import (
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
-
-const mcpAppName = "games"
 
 type gameIDArgs struct {
 	GameID int32 `json:"game_id" jsonschema:"games-app game id"`
@@ -41,36 +38,36 @@ type tools struct{ s *services.Services }
 
 // Register exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller.
-func Register(srv *mcp.Server, svc *services.Services) {
+func Register(add *mcptools.Tools, svc *services.Services) {
 	t := tools{s: svc}
 
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_steam",
+	mcptools.AddReadTool(add, "games_get_steam",
 		"Steam backlog overview: not-started/in-progress/completed games, "+
 			"backlog size, completion-rate progress (current_rate skips "+
 			"not-started games, real_rate counts them as 0%), and the delisted games "+
 			"absent from every list (in_completion_average says which of "+
 			"those still count towards the rate).", t.mcpGetSteam)
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_steam_game",
+	mcptools.AddReadTool(add, "games_get_steam_game",
 		"A single Steam game with its achievements.", t.mcpGetSteamGame)
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_steam_distribution",
+	mcptools.AddReadTool(add, "games_get_steam_distribution",
 		"Games in one completion-rate distribution bucket.",
 		t.mcpGetSteamDistribution)
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_recently_active_games",
+	mcptools.AddReadTool(add, "games_get_recently_active_games",
 		"Games with recently unlocked achievements.",
 		t.mcpGetRecentlyActiveGames)
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_wishlist",
+	mcptools.AddReadTool(add, "games_get_wishlist",
 		"The user's synced Steam wishlist, highest priority first.",
 		t.mcpGetWishlist)
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_series",
+	mcptools.AddReadTool(add, "games_get_series",
 		"The user's owned games grouped by Wikidata series (P179), each "+
 			"ordered by position, with played and completed counts.",
 		t.mcpGetSeries)
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_wikidata_gaps",
+	mcptools.AddReadTool(add, "games_get_wikidata_gaps",
 		"Library games the weekly Wikidata sync found lacking: gap is no_item "+
 			"(no Wikidata item), no_series (item without a series) or "+
 			"no_position (series without a position). Games not yet synced "+
 			"are not listed.", t.mcpGetWikidataGaps)
-	mcptools.AddReadTool(srv, mcpAppName, "games_get_integrations",
+	mcptools.AddReadTool(add, "games_get_integrations",
 		"The user's games-app integration settings (Steam user id).",
 		t.mcpGetIntegrations)
 }

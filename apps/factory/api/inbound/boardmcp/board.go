@@ -14,7 +14,7 @@ import (
 func (t *tools) listRepos(
 	ctx context.Context, _ noArgs,
 ) (proto.Message, error) {
-	if _, err := t.auth.Actor(ctx, false); err != nil {
+	if _, err := t.auth.Actor(ctx); err != nil {
 		return nil, err
 	}
 	repos, err := t.svc.Repos.List(ctx)
@@ -27,7 +27,7 @@ func (t *tools) listRepos(
 func (t *tools) listTasks(
 	ctx context.Context, args listTasksArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, false)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func (t *tools) listTasks(
 func (t *tools) getTask(
 	ctx context.Context, args taskArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, false)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (t *tools) getTask(
 func (t *tools) getJob(
 	ctx context.Context, args jobArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, false)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func (t *tools) getJob(
 func (t *tools) jobStats(
 	ctx context.Context, args jobStatsArgs,
 ) (proto.Message, error) {
-	if _, err := t.auth.Actor(ctx, false); err != nil {
+	if _, err := t.auth.Actor(ctx); err != nil {
 		return nil, err
 	}
 	st, err := t.svc.Jobs.Stats(ctx, args.Days)
@@ -134,7 +134,7 @@ func rate(green, red int) any {
 func (t *tools) createTask(
 	ctx context.Context, args createTaskArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +164,7 @@ func (t *tools) createTask(
 func (t *tools) commentTask(
 	ctx context.Context, args commentArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +178,7 @@ func (t *tools) commentTask(
 func (t *tools) moveTask(
 	ctx context.Context, args moveArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -200,7 +200,7 @@ func (t *tools) moveTask(
 func (t *tools) updateTask(
 	ctx context.Context, args updateArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -229,7 +229,7 @@ func (t *tools) updateTask(
 func (t *tools) moveTasks(
 	ctx context.Context, args moveManyArgs,
 ) (proto.Message, error) {
-	actor, err := t.auth.Actor(ctx, true)
+	actor, err := t.auth.Actor(ctx)
 	if err != nil {
 		return nil, err
 	}

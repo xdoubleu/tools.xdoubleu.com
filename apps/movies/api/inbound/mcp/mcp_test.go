@@ -17,7 +17,9 @@ import (
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
 	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
 // writeTMDB serves one movie and one two-season series.
@@ -76,7 +78,7 @@ func newMCPUser(t *testing.T, uid string, client services.Catalog) mcpUser {
 	require.NoError(t, err)
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	newApp(uid, client).RegisterMCPTools(srv)
+	newApp(uid, client).RegisterMCPTools(mcptools.NewTools(srv, access.Of("movies")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only ID and AppAccess matter for the gate

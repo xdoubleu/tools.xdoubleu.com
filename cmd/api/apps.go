@@ -9,7 +9,6 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	books "tools.xdoubleu.com/apps/books/api"
 	factory "tools.xdoubleu.com/apps/factory/api"
@@ -66,7 +65,7 @@ type WorkersStarter interface {
 // MCPToolProvider is optionally implemented by apps exposing tools on
 // /apps/mcp.
 type MCPToolProvider interface {
-	RegisterMCPTools(srv *mcp.Server)
+	RegisterMCPTools(t *mcptools.Tools)
 }
 
 func NewApps(
