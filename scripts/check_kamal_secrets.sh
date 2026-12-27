@@ -4,7 +4,7 @@
 #
 #   1. config/deploy.<svc>.yml -> env.secret:           (what Kamal injects)
 #   2. .kamal/secrets                                    (shell script Kamal resolves each name from)
-#   3. .github/workflows/main.yml     -> the
+#   3. .github/workflows/*.yml        -> the
 #      "Deploy <svc> via Kamal" step's env: block        (maps a repo Secret into that script's env)
 #
 # Otherwise a name added to (1) only passes every PR check and fails at
@@ -16,7 +16,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 secrets_file="$root/.kamal/secrets"
-workflow="$root/.github/workflows/main.yml"
+workflows="$root/.github/workflows"
 
 status=0
 
@@ -42,7 +42,7 @@ extract_workflow_env_keys() {
 		instep && /^        env:[[:space:]]*$/ { inenv = 1; next }
 		instep && /^        run:/ { exit }
 		inenv && /^          [A-Z0-9_]+:/ { k = $1; sub(/:$/, "", k); print k }
-	' "$workflow" | sort -u
+	' "$workflows"/*.yml | sort -u
 }
 
 in_list() { grep -qxF "$1" <<<"$2"; }
@@ -58,7 +58,7 @@ check_service() {
 		status=1; return
 	fi
 	if [ -z "$env_keys" ]; then
-		echo "ERROR: no env: keys parsed from the 'Deploy $svc via Kamal' step in $workflow — parser or file layout changed" >&2
+		echo "ERROR: no env: keys parsed from the 'Deploy $svc via Kamal' step in $workflows — parser or file layout changed" >&2
 		status=1; return
 	fi
 
@@ -69,7 +69,7 @@ check_service() {
 			status=1
 		fi
 		if ! in_list "$name" "$env_keys"; then
-			echo "ERROR: $config lists secret '$name' in env.secret: but the 'Deploy $svc via Kamal' step in main.yml never puts it in env: (add '$name: \${{ secrets.$name }}')" >&2
+			echo "ERROR: $config lists secret '$name' in env.secret: but the 'Deploy $svc via Kamal' step never puts it in env: (add '$name: \${{ secrets.$name }}')" >&2
 			status=1
 		fi
 	done <<<"$cfg_secrets"
