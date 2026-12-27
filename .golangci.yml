@@ -147,12 +147,41 @@ linters:
           deny:
             - pkg: tools.xdoubleu.com/apps
               desc: platform may import only kit, never apps
+        # Go itself keeps an app out of another's internal packages; this is the rest.
+        apps-apart:
+          files:
+            - "**/apps/**"
+            - "!**/*_test.go"
+            # Test helpers.
+            - "!**/apps/*/api/**/*test/**"
+          deny:
+            - pkg: tools.xdoubleu.com/apps/books/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/factory/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/feeds/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/food/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/games/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/learningpaths/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/movies/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/polls/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/taste/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/todos/api$
+              desc: apps never import each other
+            - pkg: tools.xdoubleu.com/apps/trains/api$
+              desc: apps never import each other
         # Hexagonal apps: adapters reach
         # persistence only through services; services stay transport-free.
         # Globs cover every app, so a new app is checked from its first commit.
-        # depguard cannot glob an import path, so the ban on internal/repositories
-        # in adapters and in an app's root package lives in
-        # scripts/check_hexagonal.sh (make lint/hexagonal).
+        # depguard cannot glob an import path, so what an app's own layers may use of
+        # each other is under forbidigo.
         hexagonal-adapters:
           files:
             - "**/apps/*/connect/**"
@@ -330,7 +359,19 @@ linters:
             - pkg: net/http
               desc: repositories return domain errors, not HTTP errors
     forbidigo:
+      # Needed for the packages below, which are the layers of an app. Where each
+      # may be used is under exclusions, by message.
+      analyze-types: true
       forbid:
+        - pattern: .
+          pkg: ^tools\.xdoubleu\.com/(apps|platform)/(.+/)?(connect|inbound/rpc)$
+          msg: MCP tools call services, never a Connect package
+        - pattern: .
+          pkg: ^tools\.xdoubleu\.com/apps/[^/]+/api/internal/([a-z]+/)?outbound(/|$)
+          msg: only app.go wires outbound packages
+        - pattern: .
+          pkg: ^tools\.xdoubleu\.com/apps/[^/]+/api/inbound(/|$)
+          msg: internal packages never use inbound ones
         - pattern: ^(fmt\.Print(|f|ln)|print|println)$
         - pattern: ^connect\.NewServer$
           msg: mount Connect services with app.MountConnect, which applies ScrubInternalErrors
@@ -440,6 +481,22 @@ linters:
           - forbidigo
         path: (platform/api/app/mount|_test)\.go
         text: connect\.NewServer
+      - linters:
+          - forbidigo
+        path-except: (^|/)mcp/
+        text: MCP tools call services
+      - linters:
+          - forbidigo
+        path: (^apps/[^/]+/api/app|_test)\.go$|/outbound/|/[a-z]+test/
+        text: only app\.go wires outbound
+      - linters:
+          - forbidigo
+        path-except: ^apps/[^/]+/api/internal/
+        text: internal packages never use inbound
+      - linters:
+          - forbidigo
+        path: _test\.go$
+        text: (MCP tools call services|internal packages never use)
       - linters:
           - godot
         source: (noinspection|TODO)
