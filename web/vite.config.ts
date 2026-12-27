@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -6,6 +6,10 @@ import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import pages from '../config/pages.json' with { type: 'json' }
 import { serviceWorkerScript } from './lib/offline/serviceWorker.ts'
+
+// An app that still has its old pages here keeps working offline.
+const hasOldPages = (file: string) =>
+  existsSync(path.resolve(import.meta.dirname, '..', path.dirname(file), '../pages'))
 
 // The api serves /env.js in production (cmd/api/spa.go); the dev server
 // serves the same window.__ENV__ from the shell environment or .env files.
@@ -51,7 +55,7 @@ function serviceWorkerPlugin(publicDir: string): Plugin {
         type: 'asset',
         fileName: 'sw.js',
         source: serviceWorkerScript('__OFFLINE_ENABLED__', precache, [
-          ...new Set(pages.map((page) => page.prefix))
+          ...new Set(pages.filter((page) => !hasOldPages(page.file)).map((page) => page.prefix))
         ])
       })
     }

@@ -53,9 +53,15 @@ export const redirectRoutes: RouteObject[] = [
   { path: 'recipes', loader: () => redirect('/recipes/list') }
 ]
 
+// An app that still has its old pages here keeps its addresses.
+const hasOldPages = (file: string) =>
+  Object.keys(appPages).some((old) => old.startsWith(`../../${file.split('/routes/')[0]}/pages/`))
+
 // Pages the page server renders (config/pages.json): the browser has to load them.
 export const serverPageRoutes: RouteObject[] = [
-  ...new Set(serverPages.map((page) => `${page.prefix}/*`))
+  ...new Set(
+    serverPages.filter((page) => !hasOldPages(page.file)).map((page) => `${page.prefix}/*`)
+  )
 ].map((path) => ({ path, loader: ({ request }) => redirectDocument(request.url) }))
 
 export const router = wrapCreateBrowserRouter(createBrowserRouter)([

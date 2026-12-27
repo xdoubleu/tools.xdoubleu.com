@@ -11,10 +11,14 @@ export function showDate(instant: string, timeZone: string): string {
   return formatDate(onClock(instant, timeZone).toPlainDate().toString())
 }
 
+/** "14:30" on the visitor's clock. */
+export function showTime(instant: string, timeZone: string): string {
+  return onClock(instant, timeZone).toPlainTime().toString({ smallestUnit: 'minute' })
+}
+
 /** "11 Nov 2026, 14:30" on the visitor's clock. */
 export function showDateTime(instant: string, timeZone: string): string {
-  const time = onClock(instant, timeZone).toPlainTime().toString({ smallestUnit: 'minute' })
-  return `${showDate(instant, timeZone)}, ${time}`
+  return `${showDate(instant, timeZone)}, ${showTime(instant, timeZone)}`
 }
 
 /** An instant as the value of a datetime-local input; empty stays empty. */
