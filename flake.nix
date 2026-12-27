@@ -110,6 +110,7 @@
           goTools.protoc-gen-connect-go
           pkgs.golangci-lint
           pkgs.gci
+          pkgs.actionlint
           pkgs.gosec
           pkgs.golines
           pkgs.govulncheck
