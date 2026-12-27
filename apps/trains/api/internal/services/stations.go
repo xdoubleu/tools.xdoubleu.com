@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -49,6 +50,44 @@ func (s *StationsService) SearchStations(
 		return nil, err
 	}
 	return matchStations(list, query), nil
+}
+
+// All returns every station, sorted by Dutch name.
+func (s *StationsService) All(ctx context.Context) ([]domain.Station, error) {
+	list, _, err := s.load(ctx)
+	return list, err
+}
+
+// Meant returns the stations text can stand for: the one with that id or exactly
+// that name, or else what SearchStations finds.
+func (s *StationsService) Meant(
+	ctx context.Context, text string,
+) ([]domain.Station, error) {
+	list, byID, err := s.load(ctx)
+	if err != nil {
+		return nil, err
+	}
+	text = strings.TrimSpace(text)
+	if st, ok := byID[text]; ok {
+		return []domain.Station{st}, nil
+	}
+	var named []domain.Station
+	for _, st := range list {
+		if text != "" && hasName(st, text) {
+			named = append(named, st)
+		}
+	}
+	if len(named) > 0 {
+		return named, nil
+	}
+	return matchStations(list, text), nil
+}
+
+func hasName(st domain.Station, name string) bool {
+	return slices.ContainsFunc(
+		[]string{st.DisplayName, st.NameNL, st.NameFR, st.NameEN},
+		func(own string) bool { return strings.EqualFold(own, name) },
+	)
 }
 
 // ByID returns the station with the given UIC id.
