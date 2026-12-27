@@ -31,8 +31,18 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 	require.Equal(t, 3000, config.Binds[0].Port)
 
 	public := map[string][]string{}
-	for _, r := range config.Binds[0].Listeners[0].Routes {
-		if _, asks := r.Policies["oidc"]; asks {
+	var routes []route
+	for _, listener := range config.Binds[0].Listeners {
+		routes = append(routes, listener.Routes...)
+	}
+	for _, r := range routes {
+		_, person := r.Policies["oidc"]
+		_, program := r.Policies["mcpAuthentication"]
+		if program {
+			assert.Contains(t, r.Policies, "extAuthz", r.Name)
+			assert.Contains(t, r.Policies, "authorization", r.Name)
+		}
+		if person || program {
 			continue
 		}
 		for _, match := range r.Matches {

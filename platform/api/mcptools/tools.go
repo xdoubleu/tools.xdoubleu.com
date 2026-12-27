@@ -22,8 +22,11 @@ type Tools struct {
 	added    *[]Tool
 }
 
-// Tool is one tool and the group that may use it.
-type Tool struct{ Name, Open string }
+// Tool is one tool, the group that may use it, and whether it changes something.
+type Tool struct {
+	Name, Open string
+	Write      bool
+}
 
 // NewTools returns the tools of the app that groups open.
 func NewTools(srv *mcp.Server, groups access.Groups) *Tools {
@@ -71,21 +74,21 @@ func (t *Tools) Add(
 	name string, write bool,
 	register func(srv *mcp.Server, check func(context.Context) error),
 ) {
-	t.list(name)
+	t.list(name, write)
 	register(t.srv, func(ctx context.Context) error { return t.check(ctx, write) })
 }
 
-func (t *Tools) list(name string) {
+func (t *Tools) list(name string, write bool) {
 	open := t.group()
 	if open == "" {
 		open = "nobody"
 	}
-	*t.added = append(*t.added, Tool{Name: name, Open: open})
+	*t.added = append(*t.added, Tool{Name: name, Open: open, Write: write})
 }
 
 // AddResource adds a document programs can read.
 func (t *Tools) AddResource(resource *mcp.Resource, read mcp.ResourceHandler) {
-	t.list(resource.URI)
+	t.list(resource.URI, false)
 	t.srv.AddResource(resource, func(
 		ctx context.Context, req *mcp.ReadResourceRequest,
 	) (*mcp.ReadResourceResult, error) {
@@ -117,7 +120,7 @@ func addTool[In any](
 	t *Tools, write bool, name, description string,
 	produce func(context.Context, In) (proto.Message, error),
 ) {
-	t.list(name)
+	t.list(name, write)
 	//nolint:exhaustruct // name/description are the only fields tools need
 	mcp.AddTool(t.srv, &mcp.Tool{Name: name, Description: description},
 		func(

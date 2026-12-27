@@ -28,7 +28,7 @@ builder:
   dockerfile: services/gateway/Dockerfile
 
 proxy:
-  host: polls.xdoubleu.com
+  hosts: [polls.xdoubleu.com, mcp.xdoubleu.com]
   ssl:
     certificate_pem: ORIGIN_CERT_PEM
     private_key_pem: ORIGIN_KEY_PEM
@@ -52,6 +52,13 @@ env:
     POLLS_URL: https://polls.xdoubleu.com
     POLLS_HOST: polls.xdoubleu.com
     POLLS_ADDRESS: polls:8000
+    MCP_URL: https://mcp.xdoubleu.com
+    MCP_HOST: mcp.xdoubleu.com
+    # The old server, which still has the tools of every app.
+    MCP_ADDRESS: tools-api:8000
+    # What a program can ask for, the same list as Pocket ID's (pocket-id/main.tf).
+    # It lands between quotes in config.yaml, hence the ones in between.
+    MCP_SCOPES: '<%= JSON.parse(File.read("platform/api/access/mcp.json")).flat_map { |app, rights| rights.map { |right| "#{app}:#{right}" } }.join('", "') %>'
   secret:
     # Encrypts the sign-in cookies; replacing it asks everyone to sign in again.
     - OIDC_COOKIE_SECRET:GATEWAY_COOKIE_SECRET
@@ -59,3 +66,4 @@ env:
     - POCKET_ID_READ_KEY
     - POLLS_CLIENT_SECRET
     - POLLS_GATEWAY_KEY
+    - MCP_GATEWAY_KEY
