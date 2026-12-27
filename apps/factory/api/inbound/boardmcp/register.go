@@ -23,17 +23,16 @@ func (t *tools) register(host Host) {
 			"trend with the first-CI-green rate, and the pull requests whose first "+
 			"settled CI run was red. The retro ranks these.", t.jobStats)
 	write(host, "factory_create_task",
-		"Create a task for a repo in the status given (backlog or ready). Without "+
-			"one, an agent's task labelled bug, factory-retro or routine-found "+
-			"starts in Ready; anyone else's starts in Backlog. A task job's task is "+
-			"filed in Backlog with the labels given; a title starting "+
+		"Create a task for a repo in the status given: backlog, the default, "+
+			"or ready, which only an admin may use, not an agent. In a "+
+			"task job, a title starting "+
 			"\"Sandbox:\" files a sandbox report instead.", t.createTask)
 	write(host, "factory_comment_task",
 		"Add a comment to a task, as this agent.", t.commentTask)
 	write(host, "factory_move_task",
-		"Move a task to another column ("+statusNames+"). Moving into ready "+
-			"re-queues a task you unblocked yourself; the move is recorded "+
-			"with your name.", t.moveTask)
+		"Move a task to another column ("+statusNames+"). Ready starts work, "+
+			"so only an admin may move a task there, not an agent; the "+
+			"move is recorded with your name.", t.moveTask)
 	write(host, "factory_update_task",
 		"Change a task's title, body, priority or labels (add_labels and "+
 			"remove_labels). Fields left out stay as they are. It never changes "+

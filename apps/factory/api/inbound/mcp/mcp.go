@@ -22,7 +22,7 @@ import (
 )
 
 // Register exposes the board to agent accounts. The tools act as the agent,
-// which may move a task into Ready; the move is recorded as a comment.
+// which may do everything but move a task into Ready.
 func Register(add *mcptools.Tools, svc *services.Services) {
 	boardmcp.Register(add, svc, auth{},
 		presenter{Presenter: present.Presenter{Labels: svc.Accounts}})

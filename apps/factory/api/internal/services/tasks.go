@@ -3,8 +3,6 @@ package services
 import (
 	"context"
 	"errors"
-	"fmt"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -46,8 +44,8 @@ type TaskInput struct {
 	Body     string
 	Priority domain.Priority
 	Labels   []string
-	// Status is the start column on create, Backlog or Ready; "" lets the labels
-	// decide (see startsReady). Update ignores it.
+	// Status is the start column on create, Backlog (the default) or Ready. Update
+	// ignores it.
 	Status domain.Status
 }
 
@@ -157,7 +155,7 @@ func (s *TaskService) Create(
 	if err != nil {
 		return nil, err
 	}
-	task, err := s.repo.Create(ctx, domain.Task{
+	return s.repo.Create(ctx, domain.Task{
 		ID:            uuid.Nil,
 		Number:        0,
 		RepoID:        repoID,
@@ -182,30 +180,14 @@ func (s *TaskService) Create(
 		Wait:          nil,
 		Signals:       nil,
 	}, actor)
-	if err != nil || status != domain.StatusReady || actor.Kind != domain.ActorAgent {
-		return task, err
-	}
-	// Ready is the approval to start work, so the board shows which agent gave it.
-	if _, err = s.repo.AddComment(
-		ctx, task.ID, actor.String(), "Created in Ready by "+actor.String(),
-	); err != nil {
-		return nil, err
-	}
-	return task, nil
 }
 
 // startColumn is the column a new task starts in: the one asked for, Backlog or
-// Ready, else Ready when startsReady, else Backlog. Ready takes the same checks
-// as a move there.
+// Ready, else Backlog. Ready takes the same checks as a move there.
 func startColumn(actor domain.Actor, in TaskInput) (domain.Status, error) {
 	switch in.Status {
-	case "":
-		if startsReady(actor, in) {
-			return domain.StatusReady, nil
-		}
+	case "", domain.StatusBacklog:
 		return domain.StatusBacklog, nil
-	case domain.StatusBacklog:
-		return in.Status, nil
 	case domain.StatusReady:
 		if err := checkMove(actor, in.Status); err != nil {
 			return "", err
@@ -218,29 +200,6 @@ func startColumn(actor domain.Actor, in TaskInput) (domain.Status, error) {
 		domain.StatusNeedsYou, domain.StatusTesting, domain.StatusDone:
 	}
 	return "", badRequest("a task starts in backlog or ready")
-}
-
-// startsReady reports whether an agent's new task skips Backlog: it carries a
-// defect (bug), factory-retro or routine-found label and its text is renderable. Of the
-// runner's tasks only sandbox ones do, so the next job gets a fixed sandbox.
-func startsReady(actor domain.Actor, in TaskInput) bool {
-	if actor.Kind != domain.ActorAgent {
-		return false
-	}
-	runner := strings.HasPrefix(actor.ID, "runner:")
-	if runner && !domain.HasLabel(in.Labels, SandboxLabel) {
-		return false
-	}
-	return isFinding(in.Labels) && checkRenderable(in.Title, in.Body) == nil
-}
-
-// isFinding reports whether labels mark a task as a finding (a bug, a retro
-// finding or a routine's find) rather than a plan.
-func isFinding(labels []string) bool {
-	return slices.ContainsFunc(labels, func(l string) bool {
-		return strings.EqualFold(l, "bug") || strings.EqualFold(l, retroLabel) ||
-			strings.EqualFold(l, routineFoundLabel)
-	})
 }
 
 // Update replaces a task's title, body, priority and labels.
@@ -288,14 +247,13 @@ func (s *TaskService) Update(
 	}, actor)
 }
 
-// checkMove rejects an unknown column, and Ready for anyone but an agent
-// account or an admin.
+// checkMove rejects an unknown column, and Ready for anyone but an admin.
 func checkMove(actor domain.Actor, status domain.Status) error {
 	if !status.Valid() {
 		return badRequest("invalid status")
 	}
 	if status == domain.StatusReady && !actor.CanMoveToReady() {
-		return forbidden("only an agent or an admin can mark a task Ready")
+		return forbidden("only an admin can mark a task Ready, not an agent")
 	}
 	return nil
 }
@@ -437,27 +395,6 @@ func ClearOwnerWait(ctx context.Context, store TaskStore, id uuid.UUID) error {
 		return err
 	}
 	return store.ClearWait(ctx, id)
-}
-
-// hasNoSlices reports whether no task is yet "Part of" the numbered one. The list
-// carries no bodies, so only the tasks naming it are read.
-func (s *TaskService) hasNoSlices(ctx context.Context, number int64) (bool, error) {
-	marker := fmt.Sprintf("(T-%d).", number)
-	named, err := s.repo.List(ctx, marker)
-	if err != nil {
-		return false, err
-	}
-	for i := range named {
-		task, getErr := s.repo.Get(ctx, named[i].ID)
-		if getErr != nil {
-			return false, getErr
-		}
-		first, _, _ := strings.Cut(task.Body, "\n")
-		if strings.HasPrefix(first, "Part of ") && strings.Contains(first, marker) {
-			return false, nil
-		}
-	}
-	return true, nil
 }
 
 // moveStage moves a task to a column and ends its wait: the store keeps a wait

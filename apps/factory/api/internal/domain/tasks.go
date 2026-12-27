@@ -98,10 +98,10 @@ func (a Actor) IsHuman() bool {
 	return a.Kind == ActorHuman
 }
 
-// CanMoveToReady reports whether the actor may mark a task Ready: an agent
-// account (its factory grant) or an admin, on any channel.
+// CanMoveToReady reports whether the actor may mark a task Ready, which starts
+// work on it: a person who is an admin, on any channel, never an agent.
 func (a Actor) CanMoveToReady() bool {
-	return a.Kind == ActorAgent || a.Admin
+	return a.Kind == ActorHuman && a.Admin
 }
 
 // IsBrowserAdmin reports whether the actor is a human admin in a browser
@@ -112,9 +112,9 @@ func (a Actor) IsBrowserAdmin() bool {
 }
 
 // CanManageRoutines reports whether the actor may create, change, run, stop and delete
-// routines: whoever may mark a task Ready.
+// routines: an agent account (its factory grant) or an admin.
 func (a Actor) CanManageRoutines() bool {
-	return a.CanMoveToReady()
+	return a.Kind == ActorAgent || a.Admin
 }
 
 // TaskFilter narrows a task listing; every empty field keeps all tasks.

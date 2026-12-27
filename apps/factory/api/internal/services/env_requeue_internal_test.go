@@ -140,9 +140,6 @@ func TestOnlyAHumanMoveOutOfNeedsYouResetsTheFaultCount(t *testing.T) {
 	}{
 		"human from needs you": {domain.StatusNeedsYou, human, true},
 		"human from backlog":   {domain.StatusBacklog, human, false},
-		"agent from needs you": {
-			domain.StatusNeedsYou, domain.Actor{Kind: domain.ActorAgent, ID: "a"}, false,
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			tasks := &movingTasks{from: tc.from}

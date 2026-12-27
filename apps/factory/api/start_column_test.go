@@ -32,21 +32,15 @@ func TestAgentTasksAreCreatedInTheirStartColumn(t *testing.T) {
 		return status
 	}
 
-	// A routine's finding is created in Ready.
+	// A routine's finding waits for the owner like any other task.
 	found, err := create(map[string]any{
 		"title": "routine finding", "labels": []string{"routine-found"},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "ready", column(found))
-	var comment string
-	require.NoError(t, testDB.QueryRow(context.Background(),
-		`SELECT body FROM factory.task_comments WHERE task_id = $1`,
-		taskKey(t, found)).Scan(&comment))
-	assert.Contains(t, comment, "Created in Ready by agent:")
+	assert.Equal(t, "backlog", column(found))
 
-	asked, err := create(map[string]any{"title": "plain, asked ready", "status": "ready"})
-	require.NoError(t, err)
-	assert.Equal(t, "ready", column(asked))
+	_, err = create(map[string]any{"title": "plain, asked ready", "status": "ready"})
+	require.Error(t, err, "only the owner starts work")
 
 	kept, err := create(map[string]any{
 		"title": "bug kept back", "labels": []string{"bug"}, "status": "backlog",

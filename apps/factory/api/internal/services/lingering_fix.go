@@ -180,7 +180,7 @@ func newLingeringTask(
 			" at head " + p.HeadSHA + " and the repair job queued for it left it " +
 			"so. Fix it by hand or close it.\n\n" + repairRules(" `"+p.Branch+"`") +
 			"\n\n(" + key + ")",
-		Status: domain.StatusReady, Priority: domain.PriorityP2,
+		Status: domain.StatusBacklog, Priority: domain.PriorityP2,
 		Labels: []string{routineFoundLabel}, CreatedBy: "",
 		CreatedAt: time.Time{}, UpdatedAt: time.Time{}, CommentCount: 0,
 		PRURL: "", PRState: "", PRCI: "", PRReview: "", PRMergeable: "",
