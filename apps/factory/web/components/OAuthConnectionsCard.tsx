@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { useAsyncAction } from '@/hooks/useAsyncAction'
 import { Alert } from '@/components/ui/alert'
-import { useDisconnectOAuthConnection } from '@/hooks/useMonitoring'
+import { useDisconnectOAuthConnection } from '../hooks/useConnections'
 import type { ListOAuthConnectionsResponse } from '@/lib/gen/observability/v1/observability_pb'
 import { formatDateTime } from '@/lib/dates'
 import { getApiUrl } from '@/lib/env'
-import ProviderConfigDialog from '@/components/monitoring/ProviderConfigDialog'
+import ProviderConfigDialog from './ProviderConfigDialog'
 
 const PROVIDER_LABELS: Record<string, string> = {
   github: 'GitHub',
@@ -41,7 +41,7 @@ export default function OAuthConnectionsCard({
   return (
     <SectionCard
       title="Integrations"
-      description="Connect GitHub and Sentry via OAuth so this dashboard can read their data."
+      description="Connect GitHub and Sentry via OAuth so the factory can read their data."
     >
       {error && (
         <Alert tone="danger" className="mb-3">
@@ -98,7 +98,7 @@ export default function OAuthConnectionsCard({
           if (!open) setDisconnecting(null)
         }}
         title={`Disconnect ${disconnecting ? (PROVIDER_LABELS[disconnecting] ?? disconnecting) : ''}?`}
-        description="This dashboard stops reading its data until you connect it again."
+        description="The factory stops reading its data until you connect it again."
         confirmLabel="Disconnect"
         pendingLabel="Disconnecting…"
         destructive

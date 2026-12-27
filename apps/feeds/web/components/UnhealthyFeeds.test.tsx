@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import UnhealthyFeeds from '@/components/monitoring/UnhealthyFeeds'
+import UnhealthyFeeds from './UnhealthyFeeds'
 
 const mockUseCurrentUser = vi.fn()
 const mockUseUnhealthyFeeds = vi.fn()
@@ -7,7 +7,7 @@ const mockUseUnhealthyFeeds = vi.fn()
 vi.mock('@/hooks/useAuth', () => ({
   useCurrentUser: () => mockUseCurrentUser()
 }))
-vi.mock('../../../../apps/feeds/web/hooks/useFeeds', () => ({
+vi.mock('../hooks/useFeeds', () => ({
   useUnhealthyFeeds: (enabled: boolean) => mockUseUnhealthyFeeds(enabled)
 }))
 

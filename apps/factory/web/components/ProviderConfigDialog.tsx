@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useProviderOptions, useSetProviderConfig } from '@/hooks/useMonitoring'
-import type { ProviderConfigInput } from '@/hooks/useMonitoring'
+import { useProviderOptions, useSetProviderConfig } from '../hooks/useConnections'
+import type { ProviderConfigInput } from '../hooks/useConnections'
 import {
   Dialog,
   DialogContent,

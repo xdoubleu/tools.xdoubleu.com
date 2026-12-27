@@ -208,7 +208,7 @@ groups:
       summary: Sentry unresolved issues can't be read
       description: The issue-signal collector couldn't fetch unresolved Sentry issues (Sentry not connected
         or configured, or the API failing), so IssueSentryUnresolved is blind. See the api logs for "failed
-        to list unresolved Sentry issues"; check /monitoring/connections.
+        to list unresolved Sentry issues"; check /factory/connections.
   - alert: IssueSecurityAlerts
     expr: sum(github_open_security_alerts) > 0
     labels:
@@ -227,7 +227,7 @@ groups:
       summary: GitHub security alerts can't be read
       description: The issue-signal collector couldn't fetch security alerts (GitHub not connected, or
         a 401/403 from a missing scope or permission), so IssueSecurityAlerts is blind. See the api logs
-        for "failed to list security alerts"; reconnect GitHub on /monitoring/connections.
+        for "failed to list security alerts"; reconnect GitHub on /factory/connections.
   - alert: IssueMainCIRed
     expr: max(github_workflow_run_failed{branch="main"}) > 0
     for: 5m

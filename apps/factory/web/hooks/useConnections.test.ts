@@ -16,13 +16,13 @@ vi.mock('@/lib/gen/observability/v1/observability_pb', () => ({
 
 import useSWR, { mutate } from 'swr'
 import { createServiceClient } from '@/lib/client'
-import type { ProviderConfigInput } from '@/hooks/useMonitoring'
+import type { ProviderConfigInput } from './useConnections'
 import {
   useOAuthConnections,
   useDisconnectOAuthConnection,
   useProviderOptions,
   useSetProviderConfig
-} from '@/hooks/useMonitoring'
+} from './useConnections'
 
 const mockUseSWR = vi.mocked(useSWR)
 const mockMutate = vi.mocked(mutate)

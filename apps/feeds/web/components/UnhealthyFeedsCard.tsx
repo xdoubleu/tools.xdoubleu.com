@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button'
 import type { GetUnhealthyFeedsResponse } from '@/lib/gen/feeds/v1/feeds_pb'
 import { formatCount } from '@/lib/observability'
 
-type FeedsCardProps = { data?: GetUnhealthyFeedsResponse }
+type UnhealthyFeedsCardProps = { data?: GetUnhealthyFeedsResponse }
 
-export default function FeedsCard({ data }: FeedsCardProps) {
+export default function UnhealthyFeedsCard({ data }: UnhealthyFeedsCardProps) {
   const feeds = data?.feeds ?? []
 
   return (

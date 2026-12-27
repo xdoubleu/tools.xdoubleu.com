@@ -1,6 +1,6 @@
 import { useCurrentUser } from '@/hooks/useAuth'
-import { useUnhealthyFeeds } from '../../../apps/feeds/web/hooks/useFeeds'
-import FeedsCard from './FeedsCard'
+import { useUnhealthyFeeds } from '../hooks/useFeeds'
+import UnhealthyFeedsCard from './UnhealthyFeedsCard'
 
 // Admin-only RPC (covers every user's feeds).
 export default function UnhealthyFeeds() {
@@ -10,9 +10,5 @@ export default function UnhealthyFeeds() {
 
   if (!isAdmin) return null
 
-  return (
-    <div className="mb-6">
-      <FeedsCard data={unhealthyFeeds.data} />
-    </div>
-  )
+  return <UnhealthyFeedsCard data={unhealthyFeeds.data} />
 }

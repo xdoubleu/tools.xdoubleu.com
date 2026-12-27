@@ -84,10 +84,9 @@ describe('sections', () => {
         {
           label: 'Config',
           href: '/factory/runners',
-          also: ['/factory/routines', '/factory/repos']
+          also: ['/factory/routines', '/factory/repos', '/factory/connections']
         }
       ],
-      monitoring: [{ label: 'Connections', href: '/monitoring/connections' }],
       movies: [
         { label: 'Backlog', href: '/movies' },
         { label: 'Stats', href: '/movies/stats' }
@@ -119,8 +118,7 @@ describe('appForPath', () => {
     ['/books/library', 'books'],
     ['/games/123', 'games'],
     ['/games/stats', 'games'],
-    ['/monitoring/connections', 'monitoring'],
-    ['/monitoring/issues', 'monitoring'],
+    ['/factory/connections', 'factory'],
     ['/settings', 'settings']
   ])('maps %s to %s', (path, id) => {
     expect(appForPath(path)?.id).toBe(id)

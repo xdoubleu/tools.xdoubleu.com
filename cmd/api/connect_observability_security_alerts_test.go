@@ -60,7 +60,7 @@ func TestObservabilityGetSecurityAlerts_Denied_NamesMissingScope(t *testing.T) {
 	assert.Empty(t, resp.Alerts)
 	assert.Contains(t, resp.Error, "security_events")
 	assert.Contains(t, resp.Error, `"read:project,repo"`)
-	assert.Contains(t, resp.Error, "/monitoring/connections")
+	assert.Contains(t, resp.Error, "/factory/connections")
 	assert.Contains(t, resp.Error, "Resource not accessible by integration")
 }
 

@@ -1,5 +1,4 @@
 import {
-  Activity,
   CalendarDays,
   ChefHat,
   Clapperboard,
@@ -222,22 +221,11 @@ export const APPS: AppEntry[] = [
       {
         label: 'Config',
         href: '/factory/runners',
-        also: ['/factory/routines', '/factory/repos']
+        also: ['/factory/routines', '/factory/repos', '/factory/connections']
       }
     ],
     group: 'Admin',
     icon: Factory,
-    adminOnly: true
-  },
-  {
-    id: 'monitoring',
-    label: 'Monitoring',
-    href: '/monitoring/connections',
-    description: 'Provider connections',
-    base: '/monitoring',
-    sections: [{ label: 'Connections', href: '/monitoring/connections' }],
-    group: 'Admin',
-    icon: Activity,
     adminOnly: true
   }
 ]
@@ -324,5 +312,6 @@ export function resolvePins(user: AppViewer): AppEntry[] {
 export const FACTORY_CONFIG_PAGES = [
   { label: 'Runner', href: '/factory/runners' },
   { label: 'Routines', href: '/factory/routines' },
-  { label: 'Repos', href: '/factory/repos' }
+  { label: 'Repos', href: '/factory/repos' },
+  { label: 'Connections', href: '/factory/connections' }
 ]
