@@ -12,6 +12,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
 type migrationApp struct {
@@ -26,10 +28,11 @@ func (a *migrationApp) ApplyMigrations(context.Context, *pgxpool.Pool) error {
 	return a.err
 }
 
-func (a *migrationApp) Routes(prefix string, mux *http.ServeMux) {
-	mux.HandleFunc("/"+prefix+"/", func(w http.ResponseWriter, _ *http.Request) {
+func (a *migrationApp) Routes(prefix string, r *gate.Router) {
+	answer := func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
-	})
+	}
+	r.Public("test").HandleFunc("/"+prefix+"/", answer)
 }
 
 func TestApplyMigrationsDisablesFailedAppAndDependents(t *testing.T) {
@@ -45,7 +48,7 @@ func TestApplyMigrationsDisablesFailedAppAndDependents(t *testing.T) {
 	require.ErrorContains(t, disabled["feeds"], "dependency books")
 
 	mux := http.NewServeMux()
-	apps.Without(disabled).Routes(mux)
+	apps.Without(disabled).Routes(mux, testApp.logger, testApp.auth)
 	disabled.Mount(mux)
 
 	for path, want := range map[string]int{
@@ -94,7 +97,7 @@ func TestPlatformMigrationFailureIsFatal(t *testing.T) {
 func TestPlatformRoutesAndServices(t *testing.T) {
 	platform := Platform{&migrationApp{App: nil, name: "factory", err: nil}}
 	mux := http.NewServeMux()
-	platform.Routes(mux)
+	platform.Routes(mux, testApp.logger, testApp.auth)
 
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/factory/x", nil))

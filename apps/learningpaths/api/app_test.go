@@ -20,6 +20,7 @@ import (
 	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/config"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -116,7 +117,7 @@ func TestMain(m *testing.M) {
 }
 
 func getRoutes() http.Handler {
-	return testhelper.BuildMux(testApp)
+	return gatetest.BuildMux(testApp)
 }
 
 func TestGetDisplayName(t *testing.T) {

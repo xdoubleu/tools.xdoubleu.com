@@ -15,6 +15,7 @@ import (
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -57,7 +58,7 @@ func newAdminBooksTestClient(t *testing.T) booksTestClient {
 			KoboStoreBaseURL: "",
 		},
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(adminApp))
+	ts := httptest.NewServer(gatetest.BuildMux(adminApp))
 	t.Cleanup(ts.Close)
 	return newBooksClientFor(ts.URL, connecthttp.WithHTTPGet())
 }

@@ -54,6 +54,14 @@ func (m *MockedAuthService) withUser(r *http.Request) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, m.mockUser())
 }
 
+// mockApps is every app, so a test only has to choose between user and admin.
+func mockApps() []string {
+	return []string{
+		"books", "factory", "feeds", "food", "games", "learningpaths", "movies",
+		"polls", "taste", "todos", "trains",
+	}
+}
+
 func (m *MockedAuthService) mockUser() domain.User {
 	role := domain.RoleUser
 	if m.isAdmin {
@@ -63,8 +71,8 @@ func (m *MockedAuthService) mockUser() domain.User {
 		ID:          m.userID,
 		Email:       mockUserEmail,
 		Role:        role,
-		AppAccess:   []string{"backlog", "watchparty", "recipes"},
-		WriteAccess: []string{"backlog", "watchparty", "recipes"},
+		AppAccess:   mockApps(),
+		WriteAccess: mockApps(),
 		PrincipalID: "",
 		HasMFA:      false,
 		DisplayName: "",

@@ -2,7 +2,6 @@ package learningpaths
 
 import (
 	"fmt"
-	"net/http"
 
 	connectv2 "connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -10,34 +9,25 @@ import (
 	lpmcp "tools.xdoubleu.com/apps/learningpaths/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/learningpaths/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
-func (a *LearningPaths) Routes(prefix string, mux *http.ServeMux) {
-	iapp.MountConnect(
-		mux,
-		a.Logger,
-		func(next http.HandlerFunc) http.HandlerFunc {
-			return a.services.Auth.AppAccess(prefix, next)
-		},
-		func(s *connectv2.Server) {
-			learningpathsv1connect.RegisterLearningPathsServiceHandler(
-				s,
-				rpc.NewHandler(a.services.LearningPaths),
-			)
-			learningpathsv1connect.RegisterTodoistServiceHandler(
-				s,
-				rpc.NewTodoistHandler(a.services.Todoist),
-			)
-		},
-	)
+func (a *LearningPaths) Routes(prefix string, r *gate.Router) {
+	r.Users().Connect(func(s *connectv2.Server) {
+		learningpathsv1connect.RegisterLearningPathsServiceHandler(
+			s,
+			rpc.NewHandler(a.services.LearningPaths),
+		)
+		learningpathsv1connect.RegisterTodoistServiceHandler(
+			s,
+			rpc.NewTodoistHandler(a.services.Todoist),
+		)
+	})
 
-	// The Todoist OAuth callback is a plain HTTP redirect, not ConnectRPC. It
-	// needs only Auth.Access: the CSRF state, minted by the AppAccess-gated
-	// ConnectTodoist, carries the identity.
-	mux.HandleFunc(
+	// The Todoist OAuth callback is a plain HTTP redirect, not ConnectRPC.
+	r.Users().HandleFunc(
 		fmt.Sprintf("GET /%s/oauth/todoist/callback", prefix),
-		a.services.Auth.Access(a.todoistOAuthCallbackRoute()),
+		a.todoistOAuthCallbackRoute(),
 	)
 }
 

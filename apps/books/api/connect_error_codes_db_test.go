@@ -15,8 +15,8 @@ import (
 	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // newBrokenDBClient serves books over a DB where every books-schema
@@ -39,7 +39,7 @@ func newBrokenDBClient(t *testing.T, authService auth.Service) booksTestClient {
 			PublicAPIBaseURL: "",
 		},
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 	return newBooksClientFor(ts.URL, connecthttp.WithHTTPGet())
 }

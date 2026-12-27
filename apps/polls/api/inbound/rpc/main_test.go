@@ -8,7 +8,7 @@ import (
 	polls "tools.xdoubleu.com/apps/polls/api"
 	"tools.xdoubleu.com/apps/polls/api/internal/pollstest"
 	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 //nolint:gochecknoglobals //needed for tests
@@ -25,5 +25,5 @@ func TestMain(m *testing.M) {
 }
 
 func getRoutes() http.Handler {
-	return testhelper.BuildMux(testApp)
+	return gatetest.BuildMux(testApp)
 }

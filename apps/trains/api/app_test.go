@@ -2,7 +2,6 @@ package trains_test
 
 import (
 	"context"
-	"net/http"
 	"os"
 	"testing"
 
@@ -13,6 +12,7 @@ import (
 	"tools.xdoubleu.com/apps/trains/api/internal/trainstest"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -39,6 +39,6 @@ func TestNewAndStart(t *testing.T) {
 		sharedmocks.NewMockedAuthService(trainstest.UserID),
 		logging.NewNopLogger(), testhelper.NewTestConfig(), testDB,
 	)
-	a.Routes("trains", http.NewServeMux())
+	gatetest.BuildMux(a)
 	require.NoError(t, a.Start())
 }

@@ -15,7 +15,7 @@ GET /books/api/book/{bookId}/webpub/manifest.json: 401, 403
 GET /books/api/book/{bookId}/webpub/positions.json: 401, 403
 GET /books/api/book/{bookId}/webpub/res/{path...}: 401, 403
 GET /books/api/cover/{bookId}: 400, 400
-GET /books/api/progress: 401, 426
+GET /books/api/progress: 401, 403
 GET /books/kobo/{token}/v1/initialization: 403, 403
 GET /books/kobo/{token}/v1/library/sync: 403, 403
 GET /books/kobo/{token}/v1/library/{revisionId}/file: 403, 403
@@ -24,9 +24,9 @@ GET /books/kobo/{token}/v1/library/{revisionId}/state: 403, 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: 403, 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: 403, 403
 GET /feeds/email/unsubscribe: 400, 400
-GET /games/api/progress: 401, 426
+GET /games/api/progress: 401, 403
 GET /health: 200, 200
-GET /learningpaths/oauth/todoist/callback: 401, 302
+GET /learningpaths/oauth/todoist/callback: 401, 403
 GET /mealplans/ical/: 404, 404
 GET /metrics: 200, 200
 GET /oauth2/authorize: 302, 302

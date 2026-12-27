@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 type Scope int
 
 const (
@@ -33,4 +35,16 @@ type User struct {
 	PrincipalID string `json:"principal_id"`
 	HasMFA      bool   `json:"has_mfa"`
 	DisplayName string `json:"display_name"`
+}
+
+// CanUse reports whether u is in group, the users of an app. Without a group
+// there is nothing to get into.
+func (u User) CanUse(group string) bool {
+	return group != "" &&
+		(u.Role == RoleAdmin || slices.Contains(u.AppAccess, group))
+}
+
+// CanManage reports whether u is in group, the admins of an app.
+func (u User) CanManage(group string) bool {
+	return group != "" && u.Role == RoleAdmin
 }

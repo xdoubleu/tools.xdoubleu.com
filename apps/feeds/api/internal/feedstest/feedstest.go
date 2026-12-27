@@ -29,6 +29,7 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/account"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -101,7 +102,7 @@ func EnsureGlobalAppUsers(db postgres.DB) {
 }
 
 func GetRoutes() http.Handler {
-	return testhelper.BuildMux(App)
+	return gatetest.BuildMux(App)
 }
 
 // emailWebhookSecret is built at runtime so secret scanners don't flag a

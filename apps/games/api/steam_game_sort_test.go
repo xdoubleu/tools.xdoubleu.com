@@ -16,8 +16,8 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // twoAchievementsMock returns two achievements, only one with a global
@@ -63,7 +63,7 @@ func TestConnectGetSteamGame_SortBranches(t *testing.T) {
 			`DELETE FROM games.integrations WHERE user_id = $1`, isolatedUser)
 	})
 
-	ts := httptest.NewServer(testhelper.BuildMux(app2))
+	ts := httptest.NewServer(gatetest.BuildMux(app2))
 	t.Cleanup(ts.Close)
 	client := gamesv1connect.NewGamesServiceClient(
 		connect.NewClient(connecthttp.NewTransport(
@@ -120,7 +120,7 @@ func TestConnectRefreshSteamGame_SortBranches(t *testing.T) {
 			`DELETE FROM games.user_integrations WHERE user_id = $1`, isolatedUser)
 	})
 
-	ts := httptest.NewServer(testhelper.BuildMux(app2))
+	ts := httptest.NewServer(gatetest.BuildMux(app2))
 	t.Cleanup(ts.Close)
 	client := gamesv1connect.NewGamesServiceClient(
 		connect.NewClient(connecthttp.NewTransport(
@@ -175,7 +175,7 @@ func TestConnectRefreshSteamGame_AllSortBranches(t *testing.T) {
 			`DELETE FROM games.user_integrations WHERE user_id = $1`, isolatedUser)
 	})
 
-	ts := httptest.NewServer(testhelper.BuildMux(app2))
+	ts := httptest.NewServer(gatetest.BuildMux(app2))
 	t.Cleanup(ts.Close)
 	client := gamesv1connect.NewGamesServiceClient(
 		connect.NewClient(connecthttp.NewTransport(
@@ -217,7 +217,7 @@ func TestConnectRefreshSteamGame_SyncError(t *testing.T) {
 		app2.TestSeeds().Services.Steam.SyncUser(t.Context(), isolatedUser),
 	)
 
-	ts := httptest.NewServer(testhelper.BuildMux(app2))
+	ts := httptest.NewServer(gatetest.BuildMux(app2))
 	t.Cleanup(ts.Close)
 	client := gamesv1connect.NewGamesServiceClient(
 		connect.NewClient(connecthttp.NewTransport(

@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -55,7 +56,7 @@ func newDailyEmailEnv(t *testing.T) *dailyEmailEnv {
 		notif,
 		feedstest.AppUsersRepo,
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(app))
+	ts := httptest.NewServer(gatetest.BuildMux(app))
 	t.Cleanup(ts.Close)
 	return &dailyEmailEnv{app: app, mailSrv: mailSrv, notif: notif, server: ts}
 }

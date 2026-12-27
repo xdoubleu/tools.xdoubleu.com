@@ -1,8 +1,6 @@
 package feeds
 
 import (
-	"net/http"
-
 	connectv2 "connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -10,29 +8,22 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/inbound/rpc"
 	"tools.xdoubleu.com/apps/feeds/api/inbound/web"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
-func (a *Feeds) Routes(prefix string, mux *http.ServeMux) {
-	iapp.MountConnect(
-		mux,
-		a.Logger,
-		func(next http.HandlerFunc) http.HandlerFunc {
-			return a.Services.Auth.AppAccess(prefix, next)
-		},
-		func(s *connectv2.Server) {
-			feedsv1connect.RegisterFeedServiceHandler(s, a.connectHandler())
-		},
-	)
+func (a *Feeds) Routes(prefix string, r *gate.Router) {
+	r.Users().Connect(func(s *connectv2.Server) {
+		feedsv1connect.RegisterFeedServiceHandler(s, a.connectHandler())
+	})
 
 	web.NewHandler(
 		a.Services.Feeds,
 		a.Logger,
 		a.Config.EmailInboundSecret,
 		a.Config.ResendAPIKey != "",
-	).Routes(prefix, mux)
+	).Routes(prefix, r)
 
-	web.NewUnsubscribeHandler(a.Services.Email, a.Logger).Routes(prefix, mux)
+	web.NewUnsubscribeHandler(a.Services.Email, a.Logger).Routes(prefix, r)
 }
 
 // RegisterMCPTools exposes the app's read-only RPCs as MCP tools, scoped to

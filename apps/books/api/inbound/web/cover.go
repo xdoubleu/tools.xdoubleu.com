@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // coverCtxTimeout bounds the whole cover read path below the server's 10s
@@ -17,9 +18,9 @@ import (
 // coverFetchTimeout covers only the external fetch.
 const coverCtxTimeout = 8 * time.Second
 
-// coverRoutes mounts the public, CDN-cacheable cover proxy; no auth.
-func (app *Handlers) coverRoutes(prefix string, mux *http.ServeMux) {
-	mux.HandleFunc(
+// coverRoutes mounts the public, CDN-cacheable cover proxy.
+func (app *Handlers) coverRoutes(prefix string, r *gate.Router) {
+	r.Public("covers are cached by the CDN").HandleFunc(
 		"GET /"+prefix+"/api/cover/{bookId}",
 		app.coverHandler,
 	)

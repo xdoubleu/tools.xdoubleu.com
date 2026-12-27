@@ -1,0 +1,46 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/platform/api/gate"
+)
+
+const accessSnapshotPath = "testdata/access.golden"
+
+// TestAccessSnapshot pins who may use each address of each app, and that no
+// address was left for admins an app doesn't have. UPDATE_WIRING_SNAPSHOT=1
+// rewrites the golden file.
+func TestAccessSnapshot(t *testing.T) {
+	mux := http.NewServeMux()
+	routes := slices.Concat(
+		testApp.platform.Routes(mux, testApp.logger, testApp.auth),
+		testApp.apps.Routes(mux, testApp.logger, testApp.auth),
+	)
+	slices.SortFunc(routes, func(a, b gate.Route) int {
+		return strings.Compare(a.Pattern, b.Pattern)
+	})
+	var b strings.Builder
+	b.WriteString("# address: the group that gets in, or who else does\n")
+	for _, route := range routes {
+		assert.NotEqual(t, "nobody", route.Open,
+			"%s: open it to the app's users, or give the app admins", route.Pattern)
+		fmt.Fprintf(&b, "%s: %s\n", route.Pattern, route.Open)
+	}
+	got := b.String()
+	if os.Getenv("UPDATE_WIRING_SNAPSHOT") != "" {
+		require.NoError(t, os.WriteFile(accessSnapshotPath, []byte(got), 0o600))
+	}
+
+	want, err := os.ReadFile(accessSnapshotPath)
+	require.NoError(t, err)
+	assert.Equal(t, string(want), got)
+}
