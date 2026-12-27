@@ -1,6 +1,11 @@
 # The gateway (agentgateway) in front of the apps. It signs people in with Pocket
 # ID and tells an app who they are; an app never sees a sign-in itself. The
 # variables come from config/deploy.gateway.yml. gateway_test.go tests this file.
+config:
+  dns:
+    # An app gets a new address with every deploy. Remembering the old one, as the
+    # gateway does by default, makes the app unreachable for minutes.
+    maxTtl: 0s
 frontendPolicies:
   accessLog:
     # Addresses hold the links to polls, and whoever has one gets in.

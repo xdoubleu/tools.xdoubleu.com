@@ -96,6 +96,11 @@ func TestGateway(t *testing.T) {
 		member.post(t, pollsURL+"/sign-out", nil)
 		assert.True(t, member.get(t, list).asksToSignIn())
 	})
+	t.Run("a deploy of the app doesn't interrupt it", func(t *testing.T) {
+		require.True(t, owner.get(t, list).inside())
+		s.deployPolls(t)
+		assert.True(t, owner.get(t, list).inside())
+	})
 	t.Run("signing out of Pocket ID signs out here", func(t *testing.T) {
 		s.admin(t, http.MethodDelete, "users/"+s.owner+"/sessions", nil)
 		require.Eventually(t, func() bool {
