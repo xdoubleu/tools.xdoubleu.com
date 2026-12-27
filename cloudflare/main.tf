@@ -1,0 +1,119 @@
+# The VPN: what an enrolled device reaches on the server, and who may enroll one.
+locals {
+  pocket_id     = one([for p in data.cloudflare_zero_trust_access_identity_providers.all.result : p.id if p.name == "Pocket ID"])
+  enrollment_id = one([for a in data.cloudflare_zero_trust_access_applications.all.result : a.id if a.type == "warp"])
+}
+
+# Pocket ID was added as identity provider by hand, so its client secret stays
+# out of the state.
+data "cloudflare_zero_trust_access_identity_providers" "all" {
+  account_id = var.account_id
+}
+
+data "cloudflare_zero_trust_access_applications" "all" {
+  account_id = var.account_id
+}
+
+data "cloudflare_zero_trust_organization" "this" {
+  account_id = var.account_id
+}
+
+# Made by hand, so its key never enters the state; the key is the
+# CLOUDFLARED_TUNNEL_TOKEN secret (tunnel-setup.sh).
+data "cloudflare_zero_trust_tunnel_cloudflared" "server" {
+  account_id = var.account_id
+  filter = {
+    name       = "server"
+    is_deleted = false
+  }
+}
+
+# The server's own address, so SSH and deploys use the same one with the VPN on.
+resource "cloudflare_zero_trust_tunnel_cloudflared_route" "server" {
+  account_id = var.account_id
+  network    = "${var.server_ip}/32"
+  tunnel_id  = data.cloudflare_zero_trust_tunnel_cloudflared.server.tunnel_id
+  comment    = "SSH to the server"
+}
+
+# Of the server only SSH, which still asks for a key of its own. A program's
+# device has no user, so a page that isn't for everyone here needs a rule that
+# asks for one.
+resource "cloudflare_zero_trust_gateway_policy" "ssh" {
+  account_id = var.account_id
+  name       = "SSH to the server"
+  action     = "allow"
+  enabled    = true
+  filters    = ["l4"]
+  precedence = 1000
+  traffic    = "net.dst.ip == ${var.server_ip} and net.dst.port == 22"
+}
+
+resource "cloudflare_zero_trust_gateway_policy" "nothing_else" {
+  account_id = var.account_id
+  name       = "Nothing else on the server"
+  action     = "block"
+  enabled    = true
+  filters    = ["l4"]
+  precedence = 2000
+  traffic    = "net.dst.ip == ${var.server_ip}"
+}
+
+# Pocket ID admits only its group; the claim, set on that same group, refuses
+# everyone else here too if the client is ever opened to all users.
+resource "cloudflare_zero_trust_access_policy" "enroll" {
+  account_id = var.account_id
+  name       = "Pocket ID group cloudflare_one"
+  decision   = "allow"
+  include    = [{ login_method = { id = local.pocket_id } }]
+  require = [{
+    oidc = {
+      identity_provider_id = local.pocket_id
+      claim_name           = "cloudflare_one"
+      claim_value          = "member"
+    }
+  }]
+}
+
+import {
+  to = cloudflare_zero_trust_access_application.enrollment
+  id = "accounts/${var.account_id}/${local.enrollment_id}"
+}
+
+resource "cloudflare_zero_trust_access_application" "enrollment" {
+  account_id                = var.account_id
+  type                      = "warp"
+  name                      = "Device enrollment"
+  allowed_idps              = [local.pocket_id]
+  auto_redirect_to_identity = true
+  policies                  = [{ id = cloudflare_zero_trust_access_policy.enroll.id, precedence = 1 }]
+}
+
+import {
+  to = cloudflare_zero_trust_device_settings.this
+  id = var.account_id
+}
+
+# UDP carries the DNS lookups of private names.
+resource "cloudflare_zero_trust_device_settings" "this" {
+  account_id                = var.account_id
+  gateway_proxy_enabled     = true
+  gateway_udp_proxy_enabled = true
+}
+
+import {
+  to = cloudflare_zero_trust_device_default_profile.this
+  id = var.account_id
+}
+
+# Only this goes through the VPN; everything else leaves the device as usual.
+resource "cloudflare_zero_trust_device_default_profile" "this" {
+  account_id = var.account_id
+  include = [
+    { address = "${var.server_ip}/32", description = "The server" },
+    { address = "172.64.128.0/20", description = "Private names (IPv4)" },
+    { address = "2606:4700:0cf1:4000::/64", description = "Private names (IPv6)" },
+    { host = "id.xdoubleu.com", description = "Sign-in" },
+    { host = data.cloudflare_zero_trust_organization.this.auth_domain, description = "Sign-in" },
+  ]
+}
