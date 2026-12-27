@@ -40,7 +40,8 @@ describe('redirectRoutes', () => {
     ['/feeds/curated', '/feeds'],
     ['/feeds/settings', '/feeds'],
     ['/feeds/stats', '/feeds'],
-    ['/feeds/health', '/monitoring/connections'],
+    ['/feeds/health', '/feeds'],
+    ['/monitoring/connections', '/connections'],
     ['/feeds/expired', '/feeds'],
     ['/feeds/filtered', '/feeds'],
     ['/learningpaths', '/learningpaths/list'],
@@ -55,6 +56,7 @@ describe('redirectRoutes', () => {
 
   it.each([
     ['/feeds/settings', '?sheet=settings'],
+    ['/feeds/health', '?sheet=settings'],
     ['/feeds/stats', '?sheet=manage'],
     ['/feeds/expired', '?sheet=hidden'],
     ['/feeds/filtered?feed=f-1', '?sheet=hidden&feed=f-1']

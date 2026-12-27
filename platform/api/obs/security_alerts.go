@@ -26,7 +26,7 @@ func (h *obsConnectHandler) securityAlertsError(
 		!oauthconn.HasScopes(conn.GrantedScope, []string{securityEventsScope}) {
 		return fmt.Sprintf(
 			"GitHub denied access to security alerts: the connection's granted "+
-				"scope %q lacks %s; reconnect GitHub on /monitoring/connections "+
+				"scope %q lacks %s; reconnect GitHub on /connections "+
 				"to grant it (%v)",
 			conn.GrantedScope, securityEventsScope, err,
 		)

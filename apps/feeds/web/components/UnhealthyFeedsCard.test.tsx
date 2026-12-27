@@ -1,17 +1,17 @@
 import { create } from '@bufbuild/protobuf'
 import { render, screen } from '@testing-library/react'
 import { GetUnhealthyFeedsResponseSchema } from '@/lib/gen/feeds/v1/feeds_pb'
-import FeedsCard from '@/components/monitoring/FeedsCard'
+import UnhealthyFeedsCard from './UnhealthyFeedsCard'
 
-describe('FeedsCard', () => {
+describe('UnhealthyFeedsCard', () => {
   it('shows a loading state without data', () => {
-    render(<FeedsCard data={undefined} />)
+    render(<UnhealthyFeedsCard data={undefined} />)
     expect(screen.getByText('Loading…')).toBeInTheDocument()
   })
 
   it('shows an all-healthy message when there are no unhealthy feeds', () => {
     const data = create(GetUnhealthyFeedsResponseSchema, { feeds: [] })
-    render(<FeedsCard data={data} />)
+    render(<UnhealthyFeedsCard data={data} />)
     expect(screen.getByText('All feeds are healthy.')).toBeInTheDocument()
   })
 
@@ -27,7 +27,7 @@ describe('FeedsCard', () => {
       ]
     })
 
-    render(<FeedsCard data={data} />)
+    render(<UnhealthyFeedsCard data={data} />)
     expect(screen.getByText('Broken Feed')).toBeInTheDocument()
     expect(screen.getByText('timeout fetching feed')).toBeInTheDocument()
     expect(screen.getByText('5 failure(s)')).toBeInTheDocument()

@@ -7,8 +7,8 @@ const SHARED_FOLDERS = ['ui', 'notifications', 'gen', 'oauth2as', 'offline']
 
 // hooks/ is flat, so each hook is assigned here; a hook in no domain is shared.
 const DOMAIN_HOOKS = {
+  connections: ['useConnections'],
   family: ['useFamily'],
-  monitoring: ['useMonitoring'],
   'user-management': ['useUserManagement']
 }
 const SHARED_HOOKS = [
@@ -34,13 +34,12 @@ const SHARED_HOOKS = [
 
 // The only cross-domain edges, importer → imported. Each follows the api:
 // shoppinglist reads mealplans, which reads recipes; learningpaths resolves
-// books and feeds; monitoring shows the admin-only unhealthy feeds; books' stats page shows the feeds widget, mirroring the
+// books and feeds; books' stats page shows the feeds widget, mirroring the
 // api's books reading view; the oauth consent page delegates to agent accounts.
 // Shared code (outside any domain) may import every domain.
 const ALLOWED_EDGES = {
   books: ['feeds'],
   learningpaths: ['books', 'feeds'],
-  monitoring: ['feeds'],
   oauth: ['user-management']
 }
 const UNRESTRICTED_IMPORTERS = []

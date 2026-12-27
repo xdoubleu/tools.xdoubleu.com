@@ -5,6 +5,8 @@ import FeedFilterRulesCard from './FeedFilterRulesCard'
 import FeedHiddenItemsClient from './FeedHiddenItemsClient'
 import FeedManager from './FeedManager'
 import FeedRuleSuggestionsCard from './FeedRuleSuggestionsCard'
+import FeedsNotificationSettingsCard from './FeedsNotificationSettingsCard'
+import UnhealthyFeeds from './UnhealthyFeeds'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -90,7 +92,7 @@ export default function FeedsHeader() {
             <DialogClose />
           </DialogHeader>
           <DialogDescription className="sr-only">
-            Filter rules and the daily email.
+            Filter rules, emails and feeds that fail.
           </DialogDescription>
           <SettingsSections>
             <div className="space-y-4">
@@ -98,6 +100,8 @@ export default function FeedsHeader() {
               <FeedRuleSuggestionsCard />
             </div>
             <FeedDailyEmailCard />
+            <UnhealthyFeeds />
+            <FeedsNotificationSettingsCard />
           </SettingsSections>
         </DialogContent>
       </Dialog>

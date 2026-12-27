@@ -1,5 +1,4 @@
 import {
-  Activity,
   CalendarDays,
   ChefHat,
   Clapperboard,
@@ -9,6 +8,7 @@ import {
   ListTodo,
   BookOpen,
   type LucideIcon,
+  Plug,
   Rss,
   Settings,
   ShieldCheck,
@@ -212,6 +212,15 @@ export const APPS: AppEntry[] = [
     adminOnly: true
   },
   {
+    id: 'connections',
+    label: 'Connections',
+    href: '/connections',
+    description: 'Accounts at other services, such as GitHub and Sentry',
+    group: 'Admin',
+    icon: Plug,
+    adminOnly: true
+  },
+  {
     id: 'factory',
     label: 'Factory',
     href: '/factory',
@@ -227,17 +236,6 @@ export const APPS: AppEntry[] = [
     ],
     group: 'Admin',
     icon: Factory,
-    adminOnly: true
-  },
-  {
-    id: 'monitoring',
-    label: 'Monitoring',
-    href: '/monitoring/connections',
-    description: 'Provider connections',
-    base: '/monitoring',
-    sections: [{ label: 'Connections', href: '/monitoring/connections' }],
-    group: 'Admin',
-    icon: Activity,
     adminOnly: true
   }
 ]

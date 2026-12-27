@@ -2,11 +2,11 @@ import type React from 'react'
 import { create } from '@bufbuild/protobuf'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { ListOAuthConnectionsResponseSchema } from '@/lib/gen/observability/v1/observability_pb'
-import OAuthConnectionsCard from '@/components/monitoring/OAuthConnectionsCard'
+import OAuthConnectionsCard from '@/components/connections/OAuthConnectionsCard'
 
 const mockDisconnect = vi.fn()
 
-vi.mock('@/hooks/useMonitoring', () => ({
+vi.mock('@/hooks/useConnections', () => ({
   useDisconnectOAuthConnection: () => mockDisconnect
 }))
 
@@ -16,7 +16,7 @@ type ProviderConfigDialogProps = {
   onOpenChange: (open: boolean) => void
 }
 
-vi.mock('@/components/monitoring/ProviderConfigDialog', () => ({
+vi.mock('@/components/connections/ProviderConfigDialog', () => ({
   __esModule: true,
   default: ({ provider, open, onOpenChange }: ProviderConfigDialogProps) =>
     open ? (

@@ -6,6 +6,8 @@ vi.mock('./FeedManager', () => stub('feed-manager'))
 vi.mock('./FeedFilterRulesCard', () => stub('filter-rules'))
 vi.mock('./FeedRuleSuggestionsCard', () => stub('rule-suggestions'))
 vi.mock('./FeedDailyEmailCard', () => stub('daily-email'))
+vi.mock('./UnhealthyFeeds', () => stub('unhealthy-feeds'))
+vi.mock('./FeedsNotificationSettingsCard', () => stub('admin-emails'))
 vi.mock('./FeedBookmarkedItemsClient', () => stub('bookmarked'))
 
 type FeedHiddenItemsClientProps = { initialFeedId?: string }
@@ -59,11 +61,17 @@ describe('FeedsHeader', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('shows filter rules, suggestions and the daily email in settings', () => {
+  it('shows every feed setting in settings', () => {
     at('sheet=settings')
     render(<FeedsHeader />)
     expect(screen.getByRole('dialog', { name: 'Feed settings' })).toBeInTheDocument()
-    for (const id of ['filter-rules', 'rule-suggestions', 'daily-email']) {
+    for (const id of [
+      'filter-rules',
+      'rule-suggestions',
+      'daily-email',
+      'unhealthy-feeds',
+      'admin-emails'
+    ]) {
       expect(screen.getByTestId(id)).toBeInTheDocument()
     }
   })
