@@ -52,6 +52,7 @@ func TestMain(m *testing.M) {
 	cfg := testhelper.NewTestConfig()
 	// A fixed key so OAuth tests use the real AES-GCM sealer.
 	cfg.EncryptionKey = base64.StdEncoding.EncodeToString(make([]byte, 32))
+	cfg.NotifyEmailTo = "admin@example.com"
 
 	postgresDB, err := newDBPool(logging.NewNopLogger(), cfg.DBDsn, cfg.DBMaxConns)
 	if err != nil {

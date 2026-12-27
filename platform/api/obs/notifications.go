@@ -21,10 +21,12 @@ func (h *obsConnectHandler) GetNotificationSettings(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
+	resp.AdminEmail = h.deps.Config.NotifyEmailTo
 	return resp, nil
 }
 
-// notificationSettings is shared by the Connect handler and MCP tool.
+// notificationSettings is shared by the Connect handler and MCP tool, which
+// agents may use too: it leaves out the admin's address.
 func (h *obsConnectHandler) notificationSettings(
 	ctx context.Context,
 ) (*observabilityv1.GetNotificationSettingsResponse, error) {
@@ -43,7 +45,7 @@ func (h *obsConnectHandler) notificationSettings(
 
 	return &observabilityv1.GetNotificationSettingsResponse{
 		Settings:   protoSettings,
-		AdminEmail: h.deps.Config.NotifyEmailTo,
+		AdminEmail: "",
 	}, nil
 }
 
