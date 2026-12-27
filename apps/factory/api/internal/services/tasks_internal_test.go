@@ -129,7 +129,8 @@ func TestCheckMove(t *testing.T) {
 	}
 
 	assert.NoError(t, checkMove(human, domain.StatusReady))
-	assert.NoError(t, checkMove(agent, domain.StatusReady))
+	assert.Equal(t, http.StatusForbidden, status(t, checkMove(agent, domain.StatusReady)))
+	assert.NoError(t, checkMove(agent, domain.StatusTesting))
 	assert.NoError(t, checkMove(mcp, domain.StatusReady))
 	person := mcp
 	person.Admin = false

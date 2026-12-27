@@ -46,12 +46,12 @@ func TestABlockedJobFilesASandboxTaskAndARepeatCommentsOnIt(t *testing.T) {
 	found := sandboxTasks(t, env, title)
 	require.Len(t, found, 1)
 	assert.Equal(t, title, found[0].Title)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, found[0].Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, found[0].Status)
 	assert.Equal(t, factoryv1.TaskPriority_TASK_PRIORITY_P1, found[0].Priority)
 	got := env.task(t, found[0].Id)
 	comments := withoutPickupNotes(got.Comments)
-	require.Len(t, comments, 2, "the Ready move and the repeat")
-	assert.Contains(t, comments[1].Body, problem)
+	require.Len(t, comments, 1, "the repeat")
+	assert.Contains(t, comments[0].Body, problem)
 
 	// A job that is not blocked files nothing.
 	task := env.newTask(t, "more work")
@@ -92,9 +92,9 @@ func TestAJobAccountReportsToTheSandboxBoardOnly(t *testing.T) {
 	found := sandboxTasks(t, env, title)
 	require.Len(t, found, 1)
 	assert.Equal(t, []string{"factory-sandbox", "bug"}, found[0].Labels)
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, env.task(t, id).Task.Status)
-	// The Ready move comment plus the repeat.
-	assert.Len(t, env.task(t, id).Comments, 2)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, env.task(t, id).Task.Status)
+	// The repeat.
+	assert.Len(t, env.task(t, id).Comments, 1)
 
 	// It sees and comments on the sandbox task, not on other people's.
 	list, err := callTool(t, session, "factory_list_tasks", map[string]any{})
@@ -111,7 +111,7 @@ func TestAJobAccountReportsToTheSandboxBoardOnly(t *testing.T) {
 	_, err = callTool(t, session, "factory_comment_task",
 		map[string]any{"task_id": id, "body": "More detail."})
 	require.NoError(t, err)
-	assert.Len(t, env.task(t, id).Comments, 3)
+	assert.Len(t, env.task(t, id).Comments, 2)
 	_, err = callTool(t, session, "factory_comment_task",
 		map[string]any{"task_id": other.Id, "body": "Nope."})
 	require.Error(t, err)
@@ -130,7 +130,7 @@ func TestASandboxTaskBlockedByItsOwnGapDoesNotLoop(t *testing.T) {
 	found := sandboxTasks(t, env, title)
 	require.Len(t, found, 1)
 	sandbox := found[0]
-	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_READY, sandbox.Status)
+	assert.Equal(t, factoryv1.TaskStatus_TASK_STATUS_BACKLOG, sandbox.Status)
 
 	// The sandbox task's own job hits the same gap.
 	env.run(t, sandbox.Id)

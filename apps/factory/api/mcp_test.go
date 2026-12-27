@@ -277,7 +277,7 @@ func TestAgentFilesCommentsAndMovesATask(t *testing.T) {
 	require.NoError(t, err)
 	id := str(t, created, "task", "id")
 	assert.Equal(t, "Fix flaky test", str(t, created, "task", "title"))
-	assert.Equal(t, "TASK_STATUS_READY", str(t, created, "task", "status"))
+	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, created, "task", "status"))
 	assert.Equal(t, "TASK_PRIORITY_P1", str(t, created, "task", "priority"))
 	assert.Equal(t, "agent:"+agentUserID, str(t, created, "task", "createdBy"))
 	assert.Equal(t, repoID, str(t, created, "task", "repoId"))
@@ -294,9 +294,9 @@ func TestAgentFilesCommentsAndMovesATask(t *testing.T) {
 	got, err := callTool(t, session, "factory_get_task", map[string]any{"id": id})
 	require.NoError(t, err)
 	assert.Equal(t, "details", str(t, got, "task", "body"))
-	assert.Len(t, at(t, got, "comments"), 2)
-	assert.Equal(t, "agent:"+agentUserID, str(t, got, "comments", 1, "author"))
-	assert.Equal(t, "On it", str(t, got, "comments", 1, "body"))
+	assert.Len(t, at(t, got, "comments"), 1)
+	assert.Equal(t, "agent:"+agentUserID, str(t, got, "comments", 0, "author"))
+	assert.Equal(t, "On it", str(t, got, "comments", 0, "body"))
 	assert.Regexp(t, `^T-[0-9]+$`, id)
 
 	for _, ref := range []string{strings.TrimPrefix(id, "T-")} {
@@ -306,7 +306,7 @@ func TestAgentFilesCommentsAndMovesATask(t *testing.T) {
 	}
 }
 
-func TestAgentMovesATaskToReadyAndIsRecorded(t *testing.T) {
+func TestAnAgentCannotMoveATaskToReady(t *testing.T) {
 	browserClient(t)
 	session := mcpSessionAs(t, asUser(domain.RoleAgent))
 	created, err := callTool(t, session, "factory_create_task", map[string]any{
@@ -317,16 +317,17 @@ func TestAgentMovesATaskToReadyAndIsRecorded(t *testing.T) {
 
 	_, err = callTool(t, session, "factory_move_task",
 		map[string]any{"id": id, "status": "ready"})
-	require.NoError(t, err)
+	require.Error(t, err)
+	many, err := callTool(t, session, "factory_move_tasks",
+		map[string]any{"ids": []string{id}, "status": "ready"})
+	require.NoError(t, err, "a bulk move reports a refusal per task")
+	assert.Empty(t, many["moved"])
+	assert.Len(t, many["failed"], 1)
 
-	var status, comment string
+	var status string
 	require.NoError(t, testDB.QueryRow(context.Background(),
 		`SELECT status FROM factory.tasks WHERE id = $1`, taskKey(t, id)).Scan(&status))
-	assert.Equal(t, "ready", status)
-	require.NoError(t, testDB.QueryRow(context.Background(),
-		`SELECT body FROM factory.task_comments WHERE task_id = $1`,
-		taskKey(t, id)).Scan(&comment))
-	assert.Contains(t, comment, "Moved to Ready by agent:")
+	assert.Equal(t, "backlog", status)
 }
 
 func TestAgentCreatesEnablesAndRunsARoutineAndIsRecorded(t *testing.T) {
@@ -608,7 +609,7 @@ func TestPeopleWithTheGrantUseTheBoardTools(t *testing.T) {
 		map[string]any{"id": id, "status": "in_review"})
 	require.NoError(t, err)
 
-	// Ready and routines need the admin role or an agent account.
+	// Ready needs the admin role; routines that or an agent account.
 	_, err = callTool(t, session, "factory_move_task",
 		map[string]any{"id": id, "status": "ready"})
 	assert.Error(t, err)

@@ -347,13 +347,13 @@ func TestAJobAccountSeesAndActsOnItsOwnTaskOnly(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, "my task", env.task(t, mine.Id).Task.Title)
 
-	// It can file new tasks straight into Ready, as a sandbox bug.
+	// It can file a sandbox bug, which waits for the owner.
 	made, err := callTool(t, session, "factory_create_task", map[string]any{
 		"repo_id": seededRepoID(t), "title": "Sandbox: follow-up",
 		"body": "Found on the way.",
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "TASK_STATUS_READY", str(t, made, "task", "status"))
+	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, made, "task", "status"))
 
 	// With labels or a status of its own it files what it asked for, in Backlog.
 	made, err = callTool(t, session, "factory_create_task", map[string]any{
@@ -439,7 +439,7 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 		PrincipalID: "", HasMFA: false, DisplayName: "",
 	})
 
-	// It reads and comments across the board and files a routine-found task in Ready...
+	// It reads and comments across the board and files a routine-found task, in Backlog...
 	list, err := callTool(t, session, "factory_list_tasks", map[string]any{})
 	require.NoError(t, err)
 	tasks, ok := list["tasks"].([]any)
@@ -457,7 +457,7 @@ func TestARoutineJobGetsAnAccountWithoutATaskScope(t *testing.T) {
 		"repo_id": seededRepoID(t), "title": "Found by the sweep",
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "TASK_STATUS_READY", str(t, made, "task", "status"))
+	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, made, "task", "status"))
 	taskJSON, ok := made["task"].(map[string]any)
 	require.True(t, ok)
 	labels, ok := taskJSON["labels"].([]any)
@@ -591,29 +591,22 @@ func TestAJobSlicesItsTaskWithInheritedLabelsAndDependencies(t *testing.T) {
 
 	first, err := slice("slice one", "ready")
 	require.NoError(t, err)
-	assert.Equal(t, "TASK_STATUS_READY", str(t, first, "task", "status"))
+	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, first, "task", "status"))
 	firstTask, ok := first["task"].(map[string]any)
 	require.True(t, ok)
 	assert.ElementsMatch(t, []any{"epic:big", "web"}, firstTask["labels"])
 
-	// A slice filed without a status still starts in Ready, never Backlog.
-	unset, err := slice("slice unset", "", str(t, first, "task", "id"))
+	second, err := slice("slice two", "", str(t, first, "task", "id"))
 	require.NoError(t, err)
-	assert.Equal(t, "TASK_STATUS_READY", str(t, unset, "task", "status"))
-
-	// A later Ready slice needs its dependency.
-	_, err = slice("slice two", "ready")
-	require.Error(t, err)
-	second, err := slice("slice two", "ready", str(t, first, "task", "id"))
-	require.NoError(t, err)
-	assert.Equal(t, "TASK_STATUS_READY", str(t, second, "task", "status"))
+	assert.Equal(t, "TASK_STATUS_BACKLOG", str(t, second, "task", "status"))
 	body := env.task(t, str(t, second, "task", "id")).Task.Body
 	assert.Contains(t, body, "Depends on: "+str(t, first, "task", "id"))
 
-	// Pickup passes it by until the first slice is merged.
+	// Once the owner moves it to Ready, pickup still passes it by until the first
+	// slice is merged.
 	_, err = testDB.Exec(context.Background(),
-		`UPDATE factory.tasks SET status = 'backlog' WHERE number = $1`,
-		taskNumber(t, str(t, first, "task", "id")))
+		`UPDATE factory.tasks SET status = 'ready' WHERE number = $1`,
+		taskNumber(t, str(t, second, "task", "id")))
 	require.NoError(t, err)
 	_, err = env.runner.CompleteJob(bearer(env.token), &factoryv1.CompleteJobRequest{
 		JobId: claimed.Id, Succeeded: false, Outcome: "Split into slices.",

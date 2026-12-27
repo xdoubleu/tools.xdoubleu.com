@@ -183,8 +183,9 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`result in docs/product or docs/engineering and commit it, and post the ` +
 	`comment as well. ` +
 	`When the only thing that blocked a task is fixed (your sandbox fix ` +
-	`shipped, or the task it waited on landed), move it to Ready yourself ` +
-	`with factory_move_task and say why; Needs you is only for decisions a ` +
+	`shipped, or the task it waited on landed), say so with ` +
+	`factory_comment_task; only the owner moves a card to Ready. ` +
+	`Needs you is only for decisions a ` +
 	`person must make. A task parked while a new job image ships, or while its ` +
 	`sandbox-fix PR merges, resumes on its own. ` +
 	`Before coding, check the task fits one job: a migration plus new RPCs ` +

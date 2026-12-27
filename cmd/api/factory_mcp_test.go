@@ -65,9 +65,9 @@ func toolNames(t *testing.T, session *mcp.ClientSession) []string {
 	return names
 }
 
-// TestFactoryMCP_AgentWorksTheBoardAndMarksReady drives the tools through
+// TestFactoryMCP_AgentWorksTheBoardButNeverMarksReady drives the tools through
 // a real agent account: the token endpoint, /apps/mcp and the board.
-func TestFactoryMCP_AgentWorksTheBoardAndMarksReady(t *testing.T) {
+func TestFactoryMCP_AgentWorksTheBoardButNeverMarksReady(t *testing.T) {
 	admin := newAgentAdmin(t, domain.RoleAdmin)
 	created := createAgent(t, admin, "board agent")
 	token, status := agentToken(t, created.Account.ClientId, created.ClientSecret)
@@ -96,7 +96,7 @@ func TestFactoryMCP_AgentWorksTheBoardAndMarksReady(t *testing.T) {
 
 	_, err = callAgentTool(t, session, "factory_move_task",
 		map[string]any{"id": id, "status": "ready"})
-	require.NoError(t, err)
+	require.Error(t, err, "only the owner starts work")
 
 	moved, err := callAgentTool(t, session, "factory_move_task",
 		map[string]any{"id": id, "status": "in_review"})

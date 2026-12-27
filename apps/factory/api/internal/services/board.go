@@ -279,7 +279,7 @@ func (b *BoardService) CreateTask(
 		return task, repErr
 	}
 	if sc.confined() {
-		in.Status = jobStartStatus(in)
+		in.Status = domain.StatusBacklog
 	}
 	if in.Labels, err = b.tagRoutineFound(ctx, actor, in); err != nil {
 		return nil, err
@@ -297,16 +297,6 @@ func jobCanSee(t *domain.Task) bool {
 	return IsSandboxTask(t) || domain.HasLabel(t.Labels, retroLabel)
 }
 
-// jobStartStatus is the column a task filed by a job starts in. A job files what
-// it asks for but can't approve work, so Backlog; a finding (bug, retro finding,
-// routine find) is the exception, left to start in Ready like any other agent's.
-func jobStartStatus(in TaskInput) domain.Status {
-	if isFinding(in.Labels) {
-		return ""
-	}
-	return domain.StatusBacklog
-}
-
 // isSandboxReport tells a job's sandbox-gap report (titled "Sandbox: ...", or
 // labelled factory-sandbox) from any other task it files.
 func isSandboxReport(in TaskInput) bool {
@@ -319,8 +309,8 @@ func isSandboxReport(in TaskInput) bool {
 var foundByRoutine = regexp.MustCompile("(?i)found by the `?[a-z0-9-]+`? routine")
 
 // tagRoutineFound adds routine-found to the labels of an agent's task when the
-// agent runs a routine's job, or the body says a routine found it, so it starts
-// in Ready and skips Testing after its fix merges whatever the agent passed in.
+// agent runs a routine's job, or the body says a routine found it, so it
+// skips Testing after its fix merges whatever the agent passed in.
 func (b *BoardService) tagRoutineFound(
 	ctx context.Context,
 	actor domain.Actor,
@@ -671,7 +661,7 @@ func (b *BoardService) routineActor(
 }
 
 // sliceDropped is the labels a slice never inherits or takes from its caller: the
-// ones that start work in Ready or on the maintenance track, and the epic marker
+// ones that put work on the maintenance track, and the epic marker
 // that makes pickup skip a task.
 func sliceDropped() []string {
 	return []string{
@@ -681,9 +671,8 @@ func sliceDropped() []string {
 
 // CreateSlice files a slice of the job's own task. The slice inherits the parent's
 // labels and gets a "Part of" line and, when dependsOn names tasks, a "Depends on"
-// line pickup reads. It always starts in Ready, since the parent waits on its
-// slices and a Backlog slice would never run; that needs the Depends on line, or
-// the slice being the first of the parent.
+// line pickup reads. It starts in Backlog like any agent's task; the parent waits
+// until the owner has moved its slices to Ready and they are merged.
 func (b *BoardService) CreateSlice(
 	ctx context.Context,
 	actor domain.Actor,
@@ -706,17 +695,7 @@ func (b *BoardService) CreateSlice(
 	if err != nil {
 		return nil, err
 	}
-	in.Status = domain.StatusReady
-	if len(numbers) == 0 {
-		first, firstErr := b.tasks.hasNoSlices(ctx, parent.Number)
-		if firstErr != nil {
-			return nil, firstErr
-		}
-		if !first {
-			return nil, badRequest(
-				"a slice starts in Ready only with depends_on, unless it is the first slice")
-		}
-	}
+	in.Status = domain.StatusBacklog
 	in.Body = sliceBody(in.Body, parent.Title, parent.Number, numbers)
 	return b.tasks.Create(ctx, actor, parent.RepoID, in)
 }

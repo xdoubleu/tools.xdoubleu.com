@@ -28,8 +28,7 @@ func IsSandboxTask(t *domain.Task) bool {
 
 // ReportSandbox files a sandbox problem: it comments on the open task the title
 // names (T-n), else the repo's open sandbox task with the same or a close title,
-// else creates one in Ready at P1, so it is claimed ahead of other work. created
-// is false for a repeat.
+// else creates one in Backlog at P1. created is false for a repeat.
 func (s *TaskService) ReportSandbox(
 	ctx context.Context,
 	actor domain.Actor,

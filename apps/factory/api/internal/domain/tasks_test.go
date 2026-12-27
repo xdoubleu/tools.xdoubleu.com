@@ -108,7 +108,10 @@ func TestReadyAndRoutinesFollowThePermissionNotTheChannel(t *testing.T) {
 		Admin:   false,
 		Via:     "",
 	}
-	assert.True(t, agent.CanMoveToReady())
+	assert.False(t, agent.CanMoveToReady())
+	agent.Admin = true
+	assert.False(t, agent.CanMoveToReady(), "never an agent, whatever it holds")
+	agent.Admin = false
 	assert.True(t, agent.CanManageRoutines())
 
 	person := adminOverMCP
