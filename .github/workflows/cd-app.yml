@@ -1,7 +1,7 @@
 name: CD App Workflow
 
 # Deploys one app that has a container of its own, after ci-app.yml. A new app
-# needs two secrets, <APP>_DB_PASSWORD and <APP>_GATEWAY_KEY; nothing here.
+# needs two secrets, <APP>_DB_PASSWORD and <APP>_GATEWAY_KEY, named in the last step.
 on:
   workflow_call:
     inputs:
@@ -61,11 +61,14 @@ jobs:
           RELEASE: ${{ github.sha }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
-          DB_PASSWORD: ${{ secrets[format('{0}_DB_PASSWORD', inputs.app)] }}
-          DB_DSN: postgres://${{ inputs.app }}:${{ secrets[format('{0}_DB_PASSWORD', inputs.app)] }}@postgres:5432/${{ inputs.app }}
-          GATEWAY_KEY: ${{ secrets[format('{0}_GATEWAY_KEY', inputs.app)] }}
+          # Each app's keys by name: looked up by the app's name, every secret of the
+          # repository would go to the runner.
+          DB_DSN: postgres://${{ inputs.app }}:${{ inputs.app == 'polls' && secrets.POLLS_DB_PASSWORD || '' }}@postgres:5432/${{ inputs.app }}
+          GATEWAY_KEY: ${{ inputs.app == 'polls' && secrets.POLLS_GATEWAY_KEY || '' }}
         run: |
-          : "${DB_PASSWORD:?${APP^^}_DB_PASSWORD is not set in GitHub}"
-          : "${GATEWAY_KEY:?${APP^^}_GATEWAY_KEY is not set in GitHub}"
+          DB_PASSWORD=${DB_DSN#"postgres://$APP:"}
+          export DB_PASSWORD=${DB_PASSWORD%"@postgres:5432/$APP"}
+          : "${DB_PASSWORD:?${APP^^}_DB_PASSWORD is not in this step, or not set in GitHub}"
+          : "${GATEWAY_KEY:?${APP^^}_GATEWAY_KEY is not in this step, or not set in GitHub}"
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
           bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
