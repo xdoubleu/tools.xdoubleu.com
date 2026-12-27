@@ -84,7 +84,7 @@ apps/<app>/api/
 
 ## Data
 
-- An app reads and writes only its own tables. What it needs from another app it declares as a port, and gets through that app's API. If the other app is down, the rest keeps working.
+- An app reads and writes only its own tables, and signs in to the database as a user that can reach nothing else. What it needs from another app it declares as a port, and gets through that app's API. If the other app is down, the rest keeps working.
 - Apps that need each other's tables are one app.
 
 ## Web
