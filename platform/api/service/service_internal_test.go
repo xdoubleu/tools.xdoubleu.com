@@ -1,0 +1,207 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/testhelper"
+)
+
+var testKey = strings.Repeat("k", minKeyLength) //nolint:gochecknoglobals // constant
+
+func send(h http.Handler, method, path string, header ...string) *http.Response {
+	r := httptest.NewRequest(method, "https://polls.test"+path, http.NoBody)
+	for i := 0; i < len(header); i += 2 {
+		r.Header.Set(header[i], header[i+1])
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	return rec.Result()
+}
+
+func TestItDoesNotStartWithoutAStrongKeyOrDatabase(t *testing.T) {
+	read := func(key, dsn string) error {
+		_, err := readSettings(func(name string) string {
+			return map[string]string{"GATEWAY_KEY": key, "DB_DSN": dsn}[name]
+		})
+		return err
+	}
+	require.NoError(t, read(testKey, "dsn"))
+	require.ErrorIs(t, read("", "dsn"), errWeakKey)
+	require.ErrorIs(t, read("short", "dsn"), errWeakKey)
+	require.ErrorIs(t, read(testKey, ""), errNoDatabase)
+}
+
+// pagesServer remembers the last request that came through.
+func pagesServer(t *testing.T) (*url.URL, func() *http.Request) {
+	t.Helper()
+	var last *http.Request
+	server := httptest.NewServer(http.HandlerFunc(
+		func(_ http.ResponseWriter, r *http.Request) { last = r },
+	))
+	t.Cleanup(server.Close)
+	address, err := url.Parse(server.URL)
+	require.NoError(t, err)
+	return address, func() *http.Request { return last }
+}
+
+func TestOnlyTheGatewayGetsThrough(t *testing.T) {
+	pages, last := pagesServer(t)
+	h := front("polls", testKey, pages, logging.NewNopLogger())
+
+	for _, key := range []string{"", "wrong", testKey + "x"} {
+		res := send(h, http.MethodGet, "/polls", KeyHeader, key)
+		assert.Equal(t, http.StatusForbidden, res.StatusCode, key)
+	}
+	assert.Nil(t, last())
+
+	res := send(h, http.MethodGet, "/polls", KeyHeader, testKey)
+	assert.Equal(t, http.StatusOK, res.StatusCode)
+}
+
+func TestWhatThePagesHear(t *testing.T) {
+	pages, last := pagesServer(t)
+	h := front("polls", testKey, pages, logging.NewNopLogger())
+
+	send(h, http.MethodPost, "/polls/new", KeyHeader, testKey,
+		userHeader, "u1", groupsHeader, "polls", "X-Forwarded-For", "203.0.113.7")
+	got := last()
+	assert.Equal(t, "/polls/new", got.URL.Path)
+	assert.Equal(t, "polls.test", got.Host)
+	assert.Equal(t, "u1", got.Header.Get(userHeader))
+	assert.Equal(t, "polls", got.Header.Get(groupsHeader))
+	assert.Equal(t, []string{"203.0.113.7"}, got.Header["X-Forwarded-For"])
+	assert.Empty(t, got.Header.Get(KeyHeader))
+}
+
+func TestTheRootLeadsToTheAppAndHealthNeedsNoKey(t *testing.T) {
+	pages, last := pagesServer(t)
+	h := front("polls", testKey, pages, logging.NewNopLogger())
+
+	res := send(h, http.MethodGet, "/", KeyHeader, testKey)
+	assert.Equal(t, "/polls", res.Header.Get("Location"))
+	assert.Equal(t, http.StatusOK,
+		send(h, http.MethodGet, "/healthz").StatusCode)
+	assert.Equal(t, "/healthz", last().URL.Path)
+
+	pages.Host = "127.0.0.1:1"
+	assert.Equal(t, http.StatusBadGateway,
+		send(h, http.MethodGet, "/healthz").StatusCode)
+}
+
+type testApp struct{}
+
+func (testApp) ApplyMigrations(context.Context, *pgxpool.Pool) error { return nil }
+func (testApp) Shutdown(context.Context) error                       { return nil }
+func (testApp) Routes(_ string, r *gate.Router) {
+	r.Users().HandleFunc("GET /mine", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "yours")
+	})
+}
+
+func TestTheGatewaySaysWhoGetsIn(t *testing.T) {
+	h, err := apiHandler("polls", testApp{}, logging.NewNopLogger())
+	require.NoError(t, err)
+
+	for want, header := range map[int][]string{
+		http.StatusOK:           {userHeader, "u1", groupsHeader, "books,polls"},
+		http.StatusForbidden:    {userHeader, "u1", groupsHeader, "books,polls_admin"},
+		http.StatusUnauthorized: {groupsHeader, "polls"},
+	} {
+		res := send(h, http.MethodGet, "/mine", header...)
+		assert.Equal(t, want, res.StatusCode, header)
+	}
+}
+
+func TestPages(t *testing.T) {
+	// A page server that stops by itself takes the container with it.
+	require.ErrorIs(t, runPages(t.Context(), []string{"true"}), errPagesStopped)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	stopped := make(chan error, 1)
+	go func() { stopped <- runPages(ctx, []string{"sleep", "60"}) }()
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+	select {
+	case err := <-stopped:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the page server did not stop")
+	}
+}
+
+type brokenApp struct{ testApp }
+
+func (brokenApp) ApplyMigrations(context.Context, *pgxpool.Pool) error {
+	return errors.ErrUnsupported
+}
+
+func TestRunStopsWhenItCannotStart(t *testing.T) {
+	started := false
+	start := func(context.Context, *slog.Logger, *pgxpool.Pool) App {
+		started = true
+		return brokenApp{testApp{}}
+	}
+	t.Setenv("DB_DSN", testhelper.NewTestConfig().DBDsn)
+	t.Setenv("SENTRY_DSN", "")
+	t.Setenv("ENV", "test")
+
+	t.Setenv("GATEWAY_KEY", "short")
+	require.ErrorIs(t, Run("polls", start), errWeakKey)
+	assert.False(t, started)
+
+	t.Setenv("GATEWAY_KEY", testKey)
+	require.ErrorIs(t, Run("polls", start), errors.ErrUnsupported)
+}
+
+func TestRunServesUntilItIsStopped(t *testing.T) {
+	set := settings{
+		env: "test", release: "", sentryDSN: "", gatewayKey: testKey,
+		dsn: testhelper.NewTestConfig().DBDsn,
+	}
+	start := func(context.Context, *slog.Logger, *pgxpool.Pool) App {
+		return testApp{}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	stopped := make(chan error, 1)
+	go func() { stopped <- run(ctx, "polls", set, start, []string{"sleep", "60"}) }()
+
+	answers := func(url string, want int) func() bool {
+		return func() bool {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+			require.NoError(t, err)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				return false
+			}
+			defer res.Body.Close()
+			return res.StatusCode == want
+		}
+	}
+	const within, every = 10 * time.Second, 50 * time.Millisecond
+	// From outside only the gateway gets in; the API is there for the pages.
+	require.Eventually(t, answers(
+		"http://127.0.0.1"+address+"/polls", http.StatusForbidden,
+	), within, every)
+	require.Eventually(t, answers(
+		"http://"+apiAddress+"/mine", http.StatusUnauthorized,
+	), within, every)
+
+	cancel()
+	require.NoError(t, <-stopped)
+}

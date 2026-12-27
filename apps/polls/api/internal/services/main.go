@@ -16,7 +16,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/polls/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/auth"
 )
 
 const (
@@ -70,12 +69,11 @@ type Repository interface {
 }
 
 type Services struct {
-	Auth  auth.Service
 	Polls *PollsService
 }
 
-func New(repo Repository, authService auth.Service) *Services {
-	return &Services{Auth: authService, Polls: NewPollsService(repo)}
+func New(repo Repository) *Services {
+	return &Services{Polls: NewPollsService(repo)}
 }
 
 type PollsService struct {

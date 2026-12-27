@@ -1,0 +1,158 @@
+// Package service runs one app on its own, behind the gateway. The gateway signs
+// visitors in; the app only hears who they are. The app's pages come from a Node
+// server in the same container, which is the only one that reaches the app's API.
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/getsentry/sentry-go"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/justinas/alice"
+	"golang.org/x/sync/errgroup"
+
+	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/kit/api/sentrytools"
+	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/communication/httptools"
+	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/middleware"
+	"tools.xdoubleu.com/platform/api/observability"
+)
+
+const (
+	address      = ":8000"
+	apiAddress   = "127.0.0.1:8001"
+	pagesAddress = "127.0.0.1:3000"
+
+	dbMaxConns       = 5
+	dbMaxIdleTime    = "15m"
+	dbTimeoutSeconds = 10
+	dbRetrySleep     = 2 * time.Second
+	dbMaxRetry       = 20 * time.Second
+
+	maxBodyBytes    = 1 << 20
+	readTimeout     = 5 * time.Second
+	writeTimeout    = 10 * time.Second
+	shutdownTimeout = 10 * time.Second
+	flushTimeout    = 2 * time.Second
+)
+
+// App is what an app brings along.
+type App interface {
+	ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error
+	Routes(prefix string, r *gate.Router)
+	Shutdown(ctx context.Context) error
+}
+
+// Run serves the app called name until the container is asked to stop. pages is
+// the command that starts its page server.
+func Run(
+	name string,
+	start func(context.Context, *slog.Logger, *pgxpool.Pool) App,
+	pages ...string,
+) error {
+	set, err := readSettings(os.Getenv)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(
+		context.Background(), syscall.SIGTERM, os.Interrupt,
+	)
+	defer stop()
+	return run(ctx, name, set, start, pages)
+}
+
+func run(
+	ctx context.Context,
+	name string,
+	set settings,
+	start func(context.Context, *slog.Logger, *pgxpool.Pool) App,
+	pages []string,
+) error {
+	err := startSentry(set)
+	if err != nil {
+		return err
+	}
+	defer sentry.Flush(flushTimeout)
+	logger := slog.New(sentrytools.NewLogHandler(
+		set.env, slog.NewTextHandler(os.Stdout, nil),
+	))
+
+	db, err := postgres.Connect(
+		logger, set.dsn, dbMaxConns, dbMaxIdleTime,
+		dbTimeoutSeconds, dbRetrySleep, dbMaxRetry,
+	)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	app := start(ctx, logger, db)
+	if err = app.ApplyMigrations(ctx, db); err != nil {
+		return fmt.Errorf("migrations: %w", err)
+	}
+	api, err := apiHandler(name, app, logger)
+	if err != nil {
+		return err
+	}
+
+	tasks, ctx := errgroup.WithContext(ctx)
+	tasks.Go(func() error { return runPages(ctx, pages) })
+	for addr, handler := range map[string]http.Handler{
+		apiAddress: api,
+		address:    front(name, set.gatewayKey, pagesURL(), logger),
+	} {
+		tasks.Go(func() error {
+			return httptools.Serve(
+				ctx, logger, newServer(addr, handler), set.env, shutdownTimeout,
+			)
+		})
+	}
+	return errors.Join(tasks.Wait(), app.Shutdown(context.WithoutCancel(ctx)))
+}
+
+func apiHandler(name string, app App, logger *slog.Logger) (http.Handler, error) {
+	mux := http.NewServeMux()
+	app.Routes(name, gate.New(mux, logger, Visitor{}, access.Of(name)))
+	report, err := sentrytools.Middleware()
+	if err != nil {
+		return nil, err
+	}
+	return alice.New(middleware.Minimal(logger)...).
+		Append(report, middleware.MaxBodyBytes(maxBodyBytes)).Then(mux), nil
+}
+
+func newServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:         addr,
+		Handler:      handler,
+		IdleTimeout:  time.Minute,
+		ReadTimeout:  readTimeout,
+		WriteTimeout: writeTimeout,
+	}
+}
+
+func startSentry(set settings) error {
+	_, err := sentrytools.Init(set.env, sentry.ClientOptions{
+		Dsn:                   set.sentryDSN,
+		Environment:           set.env,
+		Release:               set.release,
+		BeforeSend:            observability.ScrubSentryEvent,
+		BeforeSendTransaction: observability.ScrubSentryEvent,
+	})
+	return err
+}
+
+func pagesURL() *url.URL {
+	return &url.URL{Scheme: "http", Host: pagesAddress}
+}

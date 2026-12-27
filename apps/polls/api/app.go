@@ -34,7 +34,7 @@ func New(
 	a := &Polls{
 		Base: app.NewBase(ctx, authService, logger, cfg),
 	}
-	a.services = services.New(pollsdb.New(db), authService)
+	a.services = services.New(pollsdb.New(db))
 
 	return a
 }

@@ -126,7 +126,7 @@ check flake flake nix . make flake/build
 check lint/workflows flake actionlint . make lint/workflows
 
 # builds
-check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api . && docker build -f platform/web/Dockerfile -t ci-local-pages .'
+check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api . && docker build -f platform/web/Dockerfile --target pages -t ci-local-pages . && docker build -f platform/web/Dockerfile --target app --build-arg APP=polls -t ci-local-polls .'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 
