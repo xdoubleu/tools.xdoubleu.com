@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs'
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http'
 import path from 'node:path'
 
-type Json = Record<string, unknown>
-type Call = { method: string; body: unknown; headers: IncomingHttpHeaders }
-type Failure = { code: string }
+/** What was asked, such as "GET /polls". */
+type Call = { what: string; body: unknown; headers: IncomingHttpHeaders }
 
 /** The path of the API's address on the server, from the deploy config. */
 function deployedPath(): string {
@@ -14,11 +13,12 @@ function deployedPath(): string {
   return new URL(url[1]).pathname.replace(/\/$/, '')
 }
 
-/** Stands in for the API, which is only under /api: answers Connect's JSON calls by method name and records them. */
+/** Stands in for the API, which is only under /api: answers by method and address, and records the calls. */
 export class FakeApi {
   calls: Call[] = []
-  answers: Record<string, Json> = {}
-  failures: Record<string, Failure | undefined> = {}
+  answers: Record<string, unknown> = {}
+  /** The status an address refuses with. */
+  failures: Record<string, number | undefined> = {}
   /** Sent with every answer, as when the API renews a session. */
   setCookies: string[] = []
   private server: Server = createServer((req, res) => {
@@ -29,14 +29,12 @@ export class FakeApi {
         res.writeHead(405).end()
         return
       }
-      const method = req.url.split('/').pop() ?? ''
-      this.calls.push({ method, body: JSON.parse(raw), headers: req.headers })
-      const failure = this.failures[method]
-      res.writeHead(failure ? 400 : 200, {
-        'Content-Type': 'application/json',
-        'Set-Cookie': this.setCookies
-      })
-      res.end(JSON.stringify(failure ?? this.answers[method] ?? {}))
+      const what = `${req.method} ${req.url.slice('/api'.length)}`
+      this.calls.push({ what, body: raw ? JSON.parse(raw) : undefined, headers: req.headers })
+      const answer = this.answers[what]
+      const status = this.failures[what] ?? (answer === undefined ? 204 : 200)
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Set-Cookie': this.setCookies })
+      res.end(status === 204 ? undefined : JSON.stringify(status === 200 ? answer : { status }))
     })
   })
 

@@ -1,4 +1,3 @@
-import { Code, ConnectError } from '@connectrpc/connect'
 import {
   data,
   redirect,
@@ -8,7 +7,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
-import { apiClient, showRefusal } from '@platform/lib/api.server'
+import { answered } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { fromInput, showDateTime, toInput } from '@platform/lib/times'
 import { Alert } from '@/components/ui/alert'
@@ -19,51 +18,53 @@ import { Link } from '@/components/ui/link'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
-import { PollsService } from '@/lib/gen/polls/v1/polls_pb'
 import ResultsGrid from '../components/ResultsGrid'
+import { pollsApi } from '../lib/api.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const { request, params } = visit
   const timeZone = visitorTimeZone(request)
-  const { poll } = await apiClient(PollsService, visit)
-    .getPoll({ id: params.id ?? '' })
-    .catch(showRefusal(visit))
-  if (!poll) throw new Error('the API sent no poll')
+  const path = { id: params.id ?? '' }
+  const poll = answered(visit, await pollsApi(visit).GET('/polls/{id}', { params: { path } }))
   const shareUrl = new URL(`/polls/vote/${encodeURIComponent(poll.shareToken)}`, request.url)
   // TLS ends at the proxy, so the server itself is asked over http.
   if (process.env.NODE_ENV === 'production') shareUrl.protocol = 'https:'
   return {
     poll,
     shareUrl: shareUrl.href,
-    deadline: toInput(poll.closesAt, timeZone),
+    deadline: toInput(poll.closesAt ?? '', timeZone),
     timeZone
   }
 }
 
-export async function action(visit: ActionFunctionArgs) {
-  const id = visit.params.id ?? ''
-  const form = await visit.request.formData()
-  const client = apiClient(PollsService, visit)
+/** The deadline from the form: undefined for none, null when it is not a date. */
+function readDeadline(form: FormData, timeZone: string): string | undefined | null {
+  const deadline = form.get('deadline')
   try {
-    if (form.get('intent') === 'close') {
-      await client.closePoll({ id })
-    } else {
-      const deadline = form.get('deadline')
-      await client.setDeadline({
-        id,
-        closesAt: fromInput(
-          typeof deadline === 'string' ? deadline : '',
-          visitorTimeZone(visit.request)
-        )
-      })
-    }
-    return redirect(`/polls/${encodeURIComponent(id)}`)
-  } catch (error) {
-    const refused =
-      error instanceof RangeError || ConnectError.from(error).code === Code.InvalidArgument
-    if (!refused) showRefusal(visit)(error)
-    return data({ error: 'Could not save the deadline. It must be in the future.' }, 400)
+    return fromInput(typeof deadline === 'string' ? deadline : '', timeZone) || undefined
+  } catch {
+    return null
   }
+}
+
+export async function action(visit: ActionFunctionArgs) {
+  const path = { id: visit.params.id ?? '' }
+  const form = await visit.request.formData()
+  const api = pollsApi(visit)
+  const back = () => redirect(`/polls/${encodeURIComponent(path.id)}`)
+  if (form.get('intent') === 'close') {
+    answered(visit, await api.PUT('/polls/{id}/closed', { params: { path } }))
+    return back()
+  }
+
+  const refused = () =>
+    data({ error: 'Could not save the deadline. It must be in the future.' }, 400)
+  const closesAt = readDeadline(form, visitorTimeZone(visit.request))
+  if (closesAt === null) return refused()
+  const answer = await api.PUT('/polls/{id}/deadline', { params: { path }, body: { closesAt } })
+  if (answer.response.status === 422) return refused()
+  answered(visit, answer)
+  return back()
 }
 
 type DeadlineFormProps = { deadline: string }
@@ -120,7 +121,7 @@ export default function PollPage() {
           <ResultsGrid
             options={poll.options}
             votes={poll.votes}
-            winners={poll.winnerOptionIds}
+            winners={poll.winners}
             timeZone={timeZone}
           />
         )}

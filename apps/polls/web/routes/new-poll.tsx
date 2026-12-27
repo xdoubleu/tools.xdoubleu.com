@@ -1,4 +1,3 @@
-import { Code, ConnectError } from '@connectrpc/connect'
 import {
   data,
   redirect,
@@ -8,7 +7,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
-import { apiClient, showRefusal } from '@platform/lib/api.server'
+import { answered } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -17,12 +16,12 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { PollsService } from '@/lib/gen/polls/v1/polls_pb'
+import { pollsApi } from '../lib/api.server'
 import { EMPTY_POLL, MAX_OPTIONS, newPoll, readPollFields, withMoreDates } from '../lib/newPoll'
 
 /** Asks for the polls only to send someone without access away before they fill in the form. */
 export async function loader(visit: LoaderFunctionArgs) {
-  await apiClient(PollsService, visit).listPolls({}).catch(showRefusal(visit))
+  answered(visit, await pollsApi(visit).GET('/polls'))
   return { timeZone: visitorTimeZone(visit.request) }
 }
 
@@ -33,16 +32,14 @@ export async function action(visit: ActionFunctionArgs) {
 
   const poll = newPoll(fields, visitorTimeZone(visit.request))
   if ('error' in poll) return data({ fields, error: poll.error }, 400)
-  try {
-    const created = await apiClient(PollsService, visit).createPoll(poll)
-    return redirect(`/polls/${created.poll?.id ?? ''}`)
-  } catch (error) {
-    if (ConnectError.from(error).code !== Code.InvalidArgument) showRefusal(visit)(error)
+  const answer = await pollsApi(visit).POST('/polls', { body: poll })
+  if (answer.response.status === 422) {
     return data(
       { fields, error: 'Could not create the poll. A deadline must be in the future.' },
       400
     )
   }
+  return redirect(`/polls/${answered(visit, answer).id}`)
 }
 
 export default function NewPollPage() {

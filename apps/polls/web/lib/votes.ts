@@ -1,4 +1,6 @@
-import { Answer } from '@/lib/gen/polls/v1/polls_pb'
+import type { Schemas } from './api.server'
+
+export type Answer = Schemas['VoteAnswer']['answer']
 
 /** What a browser keeps of its own vote; the secret is the only way to edit it. */
 export interface StoredVote {
@@ -7,25 +9,18 @@ export interface StoredVote {
 }
 
 export const ANSWERS = [
-  { value: Answer.YES, label: 'Yes' },
-  { value: Answer.MAYBE, label: 'Maybe' },
-  { value: Answer.NO, label: 'No' }
+  { value: 'yes', label: 'Yes' },
+  { value: 'maybe', label: 'Maybe' },
+  { value: 'no', label: 'No' }
 ] as const
 
-type CountAnswersVoteAnswer = { optionId: string; answer: Answer }
+type Votes = Pick<Schemas['Vote'], 'answers'>[]
 
-type CountAnswersVote = { answers: CountAnswersVoteAnswer[] }
-
-export function countAnswers(
-  votes: CountAnswersVote[],
-  optionId: string
-): Record<'yes' | 'maybe' | 'no', number> {
+export function countAnswers(votes: Votes, optionId: string): Record<Answer, number> {
   const counts = { yes: 0, maybe: 0, no: 0 }
   for (const vote of votes) {
-    const a = vote.answers.find((x) => x.optionId === optionId)?.answer
-    if (a === Answer.YES) counts.yes++
-    else if (a === Answer.MAYBE) counts.maybe++
-    else if (a === Answer.NO) counts.no++
+    const answer = vote.answers.find((a) => a.optionId === optionId)?.answer
+    if (answer) counts[answer]++
   }
   return counts
 }

@@ -17,6 +17,9 @@ GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/imag
 GET /games/api/progress: games
 GET /learningpaths/oauth/todoist/callback: learningpaths
 GET /mealplans/ical/: public: the link holds a secret
+GET /polls: polls
+GET /polls/shared/{token}: public: the link holds a secret
+GET /polls/{id}: polls
 GET /trains/api/journeys/live: trains
 POST /access.v1.AccessService/: tools_admin
 POST /access.v1.AccessService/DeactivateUser: tools_admin
@@ -280,16 +283,8 @@ POST /observability.v1.ObservabilityService/GetWorkflowRuns: tools_admin
 POST /observability.v1.ObservabilityService/ResolveSentryIssue: tools_admin
 POST /observability.v1.ObservabilityService/TriggerStorageScan: tools_admin
 POST /observability.v1.ObservabilityService/UpdateNotificationSettings: tools_admin
-POST /polls.v1.PollsService/: polls
-POST /polls.v1.PollsService/ClosePoll: polls
-POST /polls.v1.PollsService/CreatePoll: polls
-POST /polls.v1.PollsService/GetPoll: polls
-POST /polls.v1.PollsService/ListPolls: polls
-POST /polls.v1.PollsService/SetDeadline: polls
-POST /polls.v1.PublicPollsService/: public: the link holds a secret
-POST /polls.v1.PublicPollsService/CastVote: public: the link holds a secret
-POST /polls.v1.PublicPollsService/GetSharedPoll: public: the link holds a secret
-POST /polls.v1.PublicPollsService/UpdateVote: public: the link holds a secret
+POST /polls: polls
+POST /polls/shared/{token}/votes: public: the link holds a secret
 POST /recipes.v1.RecipesService/: food
 POST /recipes.v1.RecipesService/CreateRecipe: food
 POST /recipes.v1.RecipesService/DeleteRecipe: food
@@ -366,6 +361,9 @@ POST /trains.v1.TrainService/SearchJourneys: trains
 POST /trains.v1.TrainService/SearchStations: trains
 POST /trains.v1.TrainService/UpdateSavedCommute: trains
 PUT /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
+PUT /polls/shared/{token}/votes/{id}: public: the link holds a secret
+PUT /polls/{id}/closed: polls
+PUT /polls/{id}/deadline: polls
 MCP factory_list_repos: factory
 MCP factory_list_tasks: factory
 MCP factory_get_task: factory

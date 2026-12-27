@@ -1,4 +1,5 @@
 import { fromInput } from '@platform/lib/times'
+import type { Schemas } from './api.server'
 
 export const MAX_OPTIONS = 40
 const MORE = 3
@@ -7,13 +8,6 @@ const MORE = 3
 export interface PollFields {
   title: string
   dates: string[]
-  closesAt: string
-  hideParticipants: boolean
-}
-
-type NewPoll = {
-  title: string
-  optionStartsAt: string[]
   closesAt: string
   hideParticipants: boolean
 }
@@ -44,20 +38,20 @@ export function readPollFields(form: FormData): PollFields {
 }
 
 /** The poll to create, or what is wrong with the form. Empty dates don't count. */
-export function newPoll(fields: PollFields, timeZone: string): NewPoll | Invalid {
+export function newPoll(fields: PollFields, timeZone: string): Schemas['NewPollBody'] | Invalid {
   const { title, dates, hideParticipants } = fields
   const filled = dates.filter((date) => date !== '')
   if (!title) return { error: 'Give the poll a title.' }
   if (filled.length === 0) return { error: 'Add at least one date and time.' }
   try {
-    const optionStartsAt = filled.map((date) => fromInput(date, timeZone))
-    if (new Set(optionStartsAt).size !== optionStartsAt.length) {
+    const options = filled.map((date) => fromInput(date, timeZone))
+    if (new Set(options).size !== options.length) {
       return { error: 'Each date must be different.' }
     }
     return {
       title,
-      optionStartsAt,
-      closesAt: fromInput(fields.closesAt, timeZone),
+      options,
+      closesAt: fromInput(fields.closesAt, timeZone) || undefined,
       hideParticipants
     }
   } catch {

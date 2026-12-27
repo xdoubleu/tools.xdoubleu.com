@@ -1,4 +1,4 @@
-package rpc_test
+package http_test
 
 import (
 	"net/http"

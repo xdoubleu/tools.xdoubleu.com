@@ -6,7 +6,7 @@ describe('newPoll', () => {
   it('leaves out empty dates and keeps the rest as instants', () => {
     expect(newPoll({ ...filled, closesAt: '2030-01-01T12:00' }, 'Europe/London')).toEqual({
       title: 'Dinner',
-      optionStartsAt: ['2030-01-05T19:00:00Z'],
+      options: ['2030-01-05T19:00:00Z'],
       closesAt: '2030-01-01T12:00:00Z',
       hideParticipants: false
     })

@@ -1,6 +1,6 @@
 import { CalendarCheck } from 'lucide-react'
 import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
-import { apiClient, showRefusal } from '@platform/lib/api.server'
+import { answered } from '@platform/lib/api.server'
 import { showDate } from '@platform/lib/times'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Button } from '@/components/ui/button'
@@ -11,10 +11,10 @@ import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
 import { pluralize } from '@/lib/format'
-import { PollsService } from '@/lib/gen/polls/v1/polls_pb'
+import { pollsApi } from '../lib/api.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const { polls } = await apiClient(PollsService, visit).listPolls({}).catch(showRefusal(visit))
+  const polls = answered(visit, await pollsApi(visit).GET('/polls'))
   return { polls, timeZone: visitorTimeZone(visit.request) }
 }
 

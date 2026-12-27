@@ -1,0 +1,480 @@
+components:
+  schemas:
+    Ballot:
+      additionalProperties: false
+      properties:
+        answers:
+          items:
+            $ref: "#/components/schemas/VoteAnswer"
+          type: array
+        name:
+          type: string
+      required:
+        - name
+        - answers
+      type: object
+    CastVote:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        secret:
+          type: string
+      required:
+        - id
+        - secret
+      type: object
+    ChangedVoteBody:
+      additionalProperties: false
+      properties:
+        answers:
+          items:
+            $ref: "#/components/schemas/VoteAnswer"
+          type: array
+        name:
+          type: string
+        secret:
+          type: string
+      required:
+        - secret
+        - name
+        - answers
+      type: object
+    DeadlineBody:
+      additionalProperties: false
+      properties:
+        closesAt:
+          format: date-time
+          type: string
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    NewPollBody:
+      additionalProperties: false
+      properties:
+        closesAt:
+          format: date-time
+          type: string
+        hideParticipants:
+          type: boolean
+        options:
+          items:
+            format: date-time
+            type: string
+          type: array
+        title:
+          type: string
+      required:
+        - title
+        - options
+      type: object
+    Option:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        startsAt:
+          format: date-time
+          type: string
+      required:
+        - id
+        - startsAt
+      type: object
+    Poll:
+      additionalProperties: false
+      properties:
+        closed:
+          type: boolean
+        closesAt:
+          format: date-time
+          type: string
+        hideParticipants:
+          type: boolean
+        id:
+          type: string
+        options:
+          items:
+            $ref: "#/components/schemas/Option"
+          type: array
+        shareToken:
+          type: string
+        title:
+          type: string
+        votes:
+          items:
+            $ref: "#/components/schemas/Vote"
+          type: array
+        winners:
+          items:
+            type: string
+          type: array
+      required:
+        - id
+        - title
+        - shareToken
+        - options
+        - votes
+        - hideParticipants
+        - closed
+        - winners
+      type: object
+    PollSummary:
+      additionalProperties: false
+      properties:
+        closed:
+          type: boolean
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        title:
+          type: string
+        voteCount:
+          format: int64
+          type: integer
+      required:
+        - id
+        - title
+        - voteCount
+        - createdAt
+        - closed
+      type: object
+    SharedPoll:
+      additionalProperties: false
+      properties:
+        closed:
+          type: boolean
+        hideParticipants:
+          type: boolean
+        options:
+          items:
+            $ref: "#/components/schemas/Option"
+          type: array
+        tallies:
+          items:
+            $ref: "#/components/schemas/Tally"
+          type: array
+        title:
+          type: string
+        votes:
+          items:
+            $ref: "#/components/schemas/Vote"
+          type: array
+        winners:
+          items:
+            type: string
+          type: array
+      required:
+        - title
+        - options
+        - votes
+        - hideParticipants
+        - tallies
+        - closed
+        - winners
+      type: object
+    Tally:
+      additionalProperties: false
+      properties:
+        maybe:
+          format: int64
+          type: integer
+        "no":
+          format: int64
+          type: integer
+        optionId:
+          type: string
+        "yes":
+          format: int64
+          type: integer
+      required:
+        - optionId
+        - "yes"
+        - maybe
+        - "no"
+      type: object
+    Vote:
+      additionalProperties: false
+      properties:
+        answers:
+          items:
+            $ref: "#/components/schemas/VoteAnswer"
+          type: array
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - answers
+      type: object
+    VoteAnswer:
+      additionalProperties: false
+      properties:
+        answer:
+          enum:
+            - "yes"
+            - maybe
+            - "no"
+          type: string
+        optionId:
+          type: string
+      required:
+        - optionId
+        - answer
+      type: object
+info:
+  title: Polls
+  version: "1"
+openapi: 3.1.0
+paths:
+  /polls:
+    get:
+      operationId: list-polls
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/PollSummary"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List polls
+    post:
+      operationId: post-polls
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewPollBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post polls
+  /polls/shared/{token}:
+    get:
+      operationId: get-polls-shared-by-token
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SharedPoll"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get polls shared by token
+  /polls/shared/{token}/votes:
+    post:
+      operationId: post-polls-shared-by-token-votes
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Ballot"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CastVote"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post polls shared by token votes
+  /polls/shared/{token}/votes/{id}:
+    put:
+      operationId: put-polls-shared-by-token-votes-by-id
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangedVoteBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put polls shared by token votes by ID
+  /polls/{id}:
+    get:
+      operationId: get-polls-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get polls by ID
+  /polls/{id}/closed:
+    put:
+      operationId: put-polls-by-id-closed
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put polls by ID closed
+  /polls/{id}/deadline:
+    put:
+      operationId: put-polls-by-id-deadline
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeadlineBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put polls by ID deadline

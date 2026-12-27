@@ -33,6 +33,7 @@ export default [
       '**/public',
       '**/coverage',
       '**/lib/gen/**',
+      'apps/*/web/lib/api.d.ts',
       '**/.stryker-tmp',
       '**/reports'
     ]

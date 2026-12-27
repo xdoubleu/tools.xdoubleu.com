@@ -6,25 +6,21 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs
 } from 'react-router'
-import { Code, ConnectError } from '@connectrpc/connect'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
-import { apiClient, showRefusal, type Visit } from '@platform/lib/api.server'
+import { answered, type Visit } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { PublicPollsService, type PublicPoll } from '@/lib/gen/polls/v1/polls_pb'
 import ResultsGrid, { TallyTable } from '../components/ResultsGrid'
 import { VoteFormFields } from '../components/VoteFormFields'
-import { completeAnswers, readFields, voteFields } from '../lib/voteForm'
+import { pollsApi, type Schemas } from '../lib/api.server'
+import { completeAnswers, readFields, voteFields, type VoteFields } from '../lib/voteForm'
 import { readVote, voteCookie } from '../lib/voteCookie.server'
 
-async function loadPoll(visit: Visit, token: string): Promise<PublicPoll> {
-  const { poll } = await apiClient(PublicPollsService, visit)
-    .getSharedPoll({ token })
-    .catch(showRefusal(visit))
-  if (!poll) throw new Error('the API sent no poll')
-  return poll
+async function loadPoll(visit: Visit, token: string): Promise<Schemas['SharedPoll']> {
+  const answer = await pollsApi(visit).GET('/polls/shared/{token}', { params: { path: { token } } })
+  return answered(visit, answer)
 }
 
 export async function loader(visit: LoaderFunctionArgs) {
@@ -41,10 +37,10 @@ export async function loader(visit: LoaderFunctionArgs) {
 }
 
 // What the visitor can do something about; anything else is a real error.
-const MESSAGES: Partial<Record<Code, string>> = {
-  [Code.InvalidArgument]: 'Could not save your vote. Check your name and answers.',
-  [Code.FailedPrecondition]: 'This poll closed in the meantime, so your vote was not saved.',
-  [Code.ResourceExhausted]: 'This poll takes no more votes right now. Try again in a minute.'
+const MESSAGES: Record<number, string | undefined> = {
+  409: 'This poll closed in the meantime or is full, so your vote was not saved.',
+  422: 'Could not save your vote. Check your name and answers.',
+  429: 'This poll takes no more votes right now. Try again in a minute.'
 }
 
 export async function action(visit: ActionFunctionArgs) {
@@ -58,24 +54,29 @@ export async function action(visit: ActionFunctionArgs) {
     return data({ fields, error: 'Fill in your name and an answer for every option.' }, 400)
   }
 
-  const client = apiClient(PublicPollsService, visit)
+  const api = pollsApi(visit)
   const stored = await readVote(request)
   const back = `/polls/vote/${encodeURIComponent(token)}?saved`
-  try {
-    if (stored) {
-      const { voteId, secret: voteSecret } = stored
-      await client.updateVote({ token, voteId, voteSecret, name: fields.name, answers })
-      return redirect(back)
-    }
-    const { vote, voteSecret } = await client.castVote({ token, name: fields.name, answers })
-    if (!vote) throw new Error('the API sent no vote')
-    const cookie = await voteCookie(token, { voteId: vote.id, secret: voteSecret })
-    return redirect(back, { headers: { 'Set-Cookie': cookie } })
-  } catch (err) {
-    const error = MESSAGES[ConnectError.from(err).code]
-    if (!error) throw err
-    return data({ fields, error }, 400)
+  const body = { name: fields.name, answers }
+  if (stored) {
+    const path = { token, id: stored.voteId }
+    const changed = await api.PUT('/polls/shared/{token}/votes/{id}', {
+      params: { path },
+      body: { ...body, secret: stored.secret }
+    })
+    if (changed.response.ok) return redirect(back)
+    return refused(fields, changed.response)
   }
+  const cast = await api.POST('/polls/shared/{token}/votes', { params: { path: { token } }, body })
+  if (!cast.data) return refused(fields, cast.response)
+  const cookie = await voteCookie(token, { voteId: cast.data.id, secret: cast.data.secret })
+  return redirect(back, { headers: { 'Set-Cookie': cookie } })
+}
+
+function refused(fields: VoteFields, { status }: Response) {
+  const error = MESSAGES[status]
+  if (!error) throw new Error(`the API answered ${status}`)
+  return data({ fields, error }, 400)
 }
 
 export default function SharedPollPage() {
@@ -108,7 +109,7 @@ export default function SharedPollPage() {
           <TallyTable
             options={poll.options}
             tallies={poll.tallies}
-            winners={poll.winnerOptionIds}
+            winners={poll.winners}
             timeZone={timeZone}
           />
         ) : (
@@ -116,7 +117,7 @@ export default function SharedPollPage() {
             <ResultsGrid
               options={poll.options}
               votes={poll.votes}
-              winners={poll.winnerOptionIds}
+              winners={poll.winners}
               timeZone={timeZone}
             />
           )

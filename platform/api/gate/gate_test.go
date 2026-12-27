@@ -9,7 +9,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/gen/polls/v1/pollsv1connect"
+	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/access"
@@ -105,16 +105,16 @@ func TestAnAppWithoutGroupsIsClosed(t *testing.T) {
 }
 
 func TestConnectIsForAdminsExceptWhatIsNamed(t *testing.T) {
-	const listed = pollsv1connect.PollsServiceListPollsProcedure
-	const other = pollsv1connect.PollsServiceClosePollProcedure
+	const listed = trainsv1connect.TrainServiceSearchStationsProcedure
+	const other = trainsv1connect.TrainServiceListSavedCommutesProcedure
 	mux := http.NewServeMux()
 	r := gate.New(
 		mux, logging.NewNopLogger(),
 		signedInAs{person(domain.RoleUser, "books")}, booksGroups(),
 	)
 	r.Connect(func(s *connect.Server) {
-		pollsv1connect.RegisterPollsServiceHandler(
-			s, pollsv1connect.UnimplementedPollsServiceHandler{},
+		trainsv1connect.RegisterTrainServiceHandler(
+			s, trainsv1connect.UnimplementedTrainServiceHandler{},
 		)
 	}, listed)
 
