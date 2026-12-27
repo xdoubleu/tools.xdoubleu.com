@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
 import type { CreateRunnerResponse } from '@/lib/gen/factory/v1/runners_pb'
 import { useFactoryActions } from '../hooks/useFactory'
-import { ConfirmWithPasskey } from '@/components/auth/ConfirmWithPasskey'
+import { ConfirmWithPasskey } from '@/components/ConfirmWithPasskey'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {

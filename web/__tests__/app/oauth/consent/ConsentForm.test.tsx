@@ -130,12 +130,12 @@ describe('ConsentForm', () => {
   })
 
   it('shows why creating the agent failed', async () => {
-    mockCreate.mockRejectedValue(new ConnectError('nope', Code.ResourceExhausted))
+    mockCreate.mockRejectedValue(new ConnectError('nope', Code.PermissionDenied))
     renderDelegating()
     fireEvent.click(screen.getByLabelText('Delegate to a new agent'))
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
 
-    await waitFor(() => expect(screen.getByText(/Too many attempts/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Only an admin/)).toBeInTheDocument())
     expect(decideAuthorization).not.toHaveBeenCalled()
   })
 

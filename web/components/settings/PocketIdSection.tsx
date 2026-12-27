@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { ConfirmWithPasskey } from '@/components/auth/ConfirmWithPasskey'
+import { ConfirmWithPasskey } from '@/components/ConfirmWithPasskey'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { SettingsSection } from '@/components/ui/settings-section'
