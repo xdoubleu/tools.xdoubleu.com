@@ -17,8 +17,8 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // hangingObjectStore blocks Exists until the context is cancelled.
@@ -159,7 +159,7 @@ func TestCoverHandler_Hit(t *testing.T) {
 		"image/jpeg",
 	))
 
-	mux := testhelper.BuildMux(app)
+	mux := gatetest.BuildMux(app)
 	req := httptest.NewRequest(
 		http.MethodGet,
 		"/books/api/cover/"+ub.BookID.String(),
@@ -178,7 +178,7 @@ func TestCoverHandler_NotFound(t *testing.T) {
 	app, _ := buildCoverApp(t)
 	ub := addTestBook(t, "CoverHandlerMissingBook")
 
-	mux := testhelper.BuildMux(app)
+	mux := gatetest.BuildMux(app)
 	req := httptest.NewRequest(
 		http.MethodGet,
 		"/books/api/cover/"+ub.BookID.String(),
@@ -222,7 +222,7 @@ func TestCoverHandler_HangingObjectStoreFailsFast(t *testing.T) {
 		clients,
 	)
 
-	mux := testhelper.BuildMux(app)
+	mux := gatetest.BuildMux(app)
 	req := httptest.NewRequest(
 		http.MethodGet,
 		"/books/api/cover/"+ub.BookID.String(),

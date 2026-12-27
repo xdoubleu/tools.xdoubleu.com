@@ -16,6 +16,7 @@ import (
 	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -54,10 +55,7 @@ func NewApp(t *testing.T, db postgres.DB) *trains.Trains {
 // NewClient serves a new app's RPCs and returns a client for them.
 func NewClient(t *testing.T, db postgres.DB) trainsv1connect.TrainServiceClient {
 	t.Helper()
-	mux := http.NewServeMux()
-	a := NewApp(t, db)
-	a.Routes(a.GetName(), mux)
-	ts := httptest.NewServer(mux)
+	ts := httptest.NewServer(gatetest.BuildMux(NewApp(t, db)))
 	t.Cleanup(ts.Close)
 	return trainsv1connect.NewTrainServiceClient(
 		connect.NewClient(connecthttp.NewTransport(

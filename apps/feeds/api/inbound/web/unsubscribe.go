@@ -5,6 +5,8 @@ import (
 	"html"
 	"log/slog"
 	"net/http"
+
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // unsubscriber opts out the user owning a daily email's token.
@@ -27,9 +29,10 @@ func NewUnsubscribeHandler(
 	return &UnsubscribeHandler{email: email, logger: logger}
 }
 
-func (h *UnsubscribeHandler) Routes(prefix string, mux *http.ServeMux) {
-	mux.HandleFunc("GET /"+prefix+"/email/unsubscribe", h.confirm)
-	mux.HandleFunc("POST /"+prefix+"/email/unsubscribe", h.unsubscribe)
+func (h *UnsubscribeHandler) Routes(prefix string, r *gate.Router) {
+	link := r.Public("the link holds a secret")
+	link.HandleFunc("GET /"+prefix+"/email/unsubscribe", h.confirm)
+	link.HandleFunc("POST /"+prefix+"/email/unsubscribe", h.unsubscribe)
 }
 
 func writePage(w http.ResponseWriter, status int, body string) {

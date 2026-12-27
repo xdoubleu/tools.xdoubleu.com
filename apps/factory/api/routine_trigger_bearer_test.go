@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 // alertmanagerBody is an Alertmanager v4 webhook payload.
@@ -42,7 +42,7 @@ const alertmanagerBody = `{
 
 func postBearer(t *testing.T, env jobEnv, authorization string) int {
 	t.Helper()
-	ts := httptest.NewServer(testhelper.BuildMux(env.app))
+	ts := httptest.NewServer(gatetest.BuildMux(env.app))
 	t.Cleanup(ts.Close)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
 		ts.URL+"/factory/routine-trigger", strings.NewReader(alertmanagerBody))

@@ -15,50 +15,52 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
 	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // koboRoutes mounts the Kobo sync protocol under /{prefix}/kobo/{token}/. The
 // token is a bearer secret in the device's api_endpoint, SHA-256 hashed before
-// lookup; AppAccess is not used. Unhandled paths are proxied to the real Kobo
-// store so firmware updates, purchases and auth keep working. The protocol
-// itself lives in books/kobo; these handlers authenticate, parse and write.
-func (app *Handlers) koboRoutes(prefix string, mux *http.ServeMux) {
+// lookup. Unhandled paths are proxied to the real Kobo store so firmware
+// updates, purchases and auth keep working. The protocol itself lives in
+// books/kobo; these handlers authenticate, parse and write.
+func (app *Handlers) koboRoutes(prefix string, r *gate.Router) {
+	device := r.Public("the link holds the device's secret")
 	base := "/" + prefix + "/kobo/{token}"
 	// The device fetches initialization with GET; serving POST too is harmless.
-	mux.HandleFunc(
+	device.HandleFunc(
 		"GET "+base+"/v1/initialization", app.koboLogged(app.koboInitHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"POST "+base+"/v1/initialization", app.koboLogged(app.koboInitHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"GET "+base+"/v1/library/sync", app.koboLogged(app.koboLibrarySyncHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"GET "+base+"/v1/library/{revisionId}/file",
 		app.koboLogged(app.koboFileHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"GET "+base+"/{revisionId}/{width}/{height}/{greyscale}/image.jpg",
 		app.koboLogged(app.koboCoverHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"GET "+base+"/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg",
 		app.koboLogged(app.koboCoverHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"GET "+base+"/v1/library/{revisionId}/metadata",
 		app.koboLogged(app.koboMetadataHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"GET "+base+"/v1/library/{revisionId}/state",
 		app.koboLogged(app.koboGetStateHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"PUT "+base+"/v1/library/{revisionId}/state",
 		app.koboLogged(app.koboPutStateHandler),
 	)
-	mux.HandleFunc(
+	device.HandleFunc(
 		"/"+prefix+"/kobo/{token}/", app.koboLogged(app.koboProxyHandler),
 	)
 }

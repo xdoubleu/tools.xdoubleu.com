@@ -23,6 +23,7 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -242,7 +243,7 @@ func NewKeepingClient(
 	client services.Catalog,
 ) moviesv1connect.MoviesServiceClient {
 	t.Helper()
-	ts := httptest.NewServer(testhelper.BuildMux(NewApp(db, uid, client)))
+	ts := httptest.NewServer(gatetest.BuildMux(NewApp(db, uid, client)))
 	t.Cleanup(ts.Close)
 	return moviesv1connect.NewMoviesServiceClient(
 		connect.NewClient(

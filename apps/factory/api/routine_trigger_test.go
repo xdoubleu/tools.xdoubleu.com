@@ -17,7 +17,7 @@ import (
 
 	factory "tools.xdoubleu.com/apps/factory/api"
 	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 const alertSecret = "alert-secret"
@@ -111,7 +111,7 @@ func grafanaBody(t *testing.T, status, severity, routine, fingerprint string) st
 
 func postTrigger(t *testing.T, env jobEnv, body, signature string) int {
 	t.Helper()
-	ts := httptest.NewServer(testhelper.BuildMux(env.app))
+	ts := httptest.NewServer(gatetest.BuildMux(env.app))
 	t.Cleanup(ts.Close)
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
 		ts.URL+"/factory/routine-trigger", strings.NewReader(body))

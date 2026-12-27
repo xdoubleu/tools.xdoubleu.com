@@ -183,7 +183,7 @@ func TestSourceErrorIsInternal(t *testing.T) {
 func TestSourcesNeedAppAccess(t *testing.T) {
 	c := tastetest.NewClientAs(
 		t,
-		sharedmocks.NewMockedAuthService(tastetest.UserID),
+		sharedmocks.NewMockedAuthServiceWithApps(tastetest.UserID, "taste", "recipes"),
 		tastetest.UserSource{
 			Name:   "books",
 			Events: []consumption.Event{tastetest.Book},

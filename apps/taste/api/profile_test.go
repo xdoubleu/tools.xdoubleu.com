@@ -20,8 +20,8 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // profileApp is the app with an OpenRouter key and llm, as authService's
@@ -54,7 +54,7 @@ func profileApp(
 			Err:    nil,
 		},
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(a))
+	ts := httptest.NewServer(gatetest.BuildMux(a))
 	t.Cleanup(ts.Close)
 	return a, tastev1connect.NewTasteServiceClient(
 		connect.NewClient(
@@ -242,7 +242,7 @@ func TestProfile_NothingConsumedClearsTheProfile(t *testing.T) {
 	require.NoError(t, empty.GenerateProfilesNow(context.Background()))
 	assert.Equal(t, 1, llm.ProfileCalls(), "no completion for an empty log")
 
-	ts := httptest.NewServer(testhelper.BuildMux(empty))
+	ts := httptest.NewServer(gatetest.BuildMux(empty))
 	t.Cleanup(ts.Close)
 	c := tastev1connect.NewTasteServiceClient(
 		connect.NewClient(
@@ -264,8 +264,8 @@ func TestProfile_NothingConsumedClearsTheProfile(t *testing.T) {
 
 func TestProfile_JobSkipsUsersWithoutTasteAccess(t *testing.T) {
 	llm := tastetest.NewLLM(tastetest.ProfileJSON)
-	// The mocked non-admin user has no taste access.
-	a, _ := profileApp(t, sharedmocks.NewMockedAuthService(tastetest.UserID), llm)
+	noApps := sharedmocks.NewMockedAuthServiceWithApps(tastetest.UserID)
+	a, _ := profileApp(t, noApps, llm)
 	require.NoError(t, a.GenerateProfilesNow(context.Background()))
 	assert.Zero(t, llm.ProfileCalls())
 }

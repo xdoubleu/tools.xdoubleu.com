@@ -14,23 +14,24 @@ import (
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/kit/api/database"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // webPubRoutes serves the Readium manifest and single zip entries of the
 // caller's original EPUB. The reader fetches them with its session cookie.
-func (a *Handlers) webPubRoutes(prefix string, mux *http.ServeMux) {
+func (a *Handlers) webPubRoutes(prefix string, r *gate.Router) {
 	base := "/" + prefix + "/api/book/{bookId}/webpub/"
-	mux.Handle(
+	r.Users().HandleFunc(
 		"GET "+base+"manifest.json",
-		a.services.Auth.AppAccess(prefix, a.webPubManifestHandler),
+		a.webPubManifestHandler,
 	)
-	mux.Handle(
+	r.Users().HandleFunc(
 		"GET "+base+"positions.json",
-		a.services.Auth.AppAccess(prefix, a.webPubPositionsHandler),
+		a.webPubPositionsHandler,
 	)
-	mux.Handle(
+	r.Users().HandleFunc(
 		"GET "+base+"res/{path...}",
-		a.services.Auth.AppAccess(prefix, a.webPubResourceHandler),
+		a.webPubResourceHandler,
 	)
 }
 

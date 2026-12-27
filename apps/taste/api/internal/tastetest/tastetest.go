@@ -34,6 +34,7 @@ import (
 	"tools.xdoubleu.com/platform/api/consumption"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -153,7 +154,7 @@ func NewClientAs(
 		NoCatalogs(),
 		sources...,
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(a))
+	ts := httptest.NewServer(gatetest.BuildMux(a))
 	t.Cleanup(ts.Close)
 	return tastev1connect.NewTasteServiceClient(
 		connect.NewClient(
@@ -331,7 +332,7 @@ func RecsAppMail(
 		PickCatalogs(),
 		UserSource{Name: "books", Events: []consumption.Event{Book}, Err: nil},
 	)
-	ts := httptest.NewServer(testhelper.BuildMux(a))
+	ts := httptest.NewServer(gatetest.BuildMux(a))
 	t.Cleanup(ts.Close)
 	return a, tastev1connect.NewTasteServiceClient(
 		connect.NewClient(
@@ -434,7 +435,7 @@ func NewShowsClient(
 	}
 	clean()
 	t.Cleanup(clean)
-	ts := httptest.NewServer(testhelper.BuildMux(NewShowsApp(uid, client)))
+	ts := httptest.NewServer(gatetest.BuildMux(NewShowsApp(uid, client)))
 	t.Cleanup(ts.Close)
 	return tastev1connect.NewTasteServiceClient(
 		connect.NewClient(

@@ -15,8 +15,8 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // zeroAchievementsSteamClient returns one unachieved achievement, landing the
@@ -139,7 +139,7 @@ func TestConnectGetSteam_WithBacklogAndInProgress(t *testing.T) {
 	ctx, info := connect.NewClientContext(ctx)
 
 	for _, app2 := range []*games.Games{backlogApp, inProgressApp} {
-		ts := httptest.NewServer(testhelper.BuildMux(app2))
+		ts := httptest.NewServer(gatetest.BuildMux(app2))
 		t.Cleanup(ts.Close)
 		client := gamesv1connect.NewGamesServiceClient(
 			connect.NewClient(connecthttp.NewTransport(

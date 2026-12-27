@@ -14,7 +14,7 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/config"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 //nolint:gochecknoglobals //needed for tests
@@ -35,7 +35,7 @@ func TestMain(m *testing.M) {
 }
 
 func getRoutes() http.Handler {
-	return testhelper.BuildMux(testApp)
+	return gatetest.BuildMux(testApp)
 }
 
 func newCtx() context.Context {

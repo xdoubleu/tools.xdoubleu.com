@@ -26,11 +26,13 @@ import (
 	"tools.xdoubleu.com/cmd/wiring"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/home"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 	"tools.xdoubleu.com/platform/api/mcptools"
@@ -45,7 +47,7 @@ type Apps []App
 type Platform []App
 
 type App interface {
-	Routes(prefix string, mux *http.ServeMux)
+	Routes(prefix string, r *gate.Router)
 	ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error
 	GetName() string
 	GetDisplayName() string
@@ -272,10 +274,17 @@ func (d DisabledApps) Names() []string {
 	return names
 }
 
-func (apps *Apps) Routes(mux *http.ServeMux) {
+// Routes adds every app's routes, each behind its own gate, and returns them.
+func (apps *Apps) Routes(
+	mux *http.ServeMux, logger *slog.Logger, signIn gate.SignIn,
+) []gate.Route {
+	var routes []gate.Route
 	for _, app := range *apps {
-		app.Routes(app.GetName(), mux)
+		router := gate.New(mux, logger, signIn, access.Of(app.GetName()))
+		app.Routes(app.GetName(), router)
+		routes = append(routes, router.Routes()...)
 	}
+	return routes
 }
 
 func (apps *Apps) addApp(app App) {
@@ -314,8 +323,10 @@ func (p *Platform) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error 
 	return nil
 }
 
-func (p *Platform) Routes(mux *http.ServeMux) {
-	(*Apps)(p).Routes(mux)
+func (p *Platform) Routes(
+	mux *http.ServeMux, logger *slog.Logger, signIn gate.SignIn,
+) []gate.Route {
+	return (*Apps)(p).Routes(mux, logger, signIn)
 }
 
 // services is every platform service followed by every app.

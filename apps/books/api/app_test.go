@@ -20,6 +20,7 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -120,14 +121,14 @@ func ensureGlobalJobRuns(db postgres.DB) {
 }
 
 func getRoutes() http.Handler {
-	return testhelper.BuildMux(testApp)
+	return gatetest.BuildMux(testApp)
 }
 
 // getRoutesWithKoboUpstream is testApp with a custom KoboStoreBaseURL, sharing
 // its DB so testApp's tokens work.
 func getRoutesWithKoboUpstream(t *testing.T, upstreamURL string) http.Handler {
 	t.Helper()
-	return testhelper.BuildMux(newAppWithKoboUpstream(t, upstreamURL))
+	return gatetest.BuildMux(newAppWithKoboUpstream(t, upstreamURL))
 }
 
 // newAppWithKoboUpstream builds the app behind getRoutesWithKoboUpstream, for
