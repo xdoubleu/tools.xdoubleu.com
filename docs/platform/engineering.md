@@ -17,7 +17,7 @@ How Platform is built, and the technical decisions behind it.
 - A session is Pocket ID's: signing out of Pocket ID signs out of every app. Only the gateway handles its cookie.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
 - A token alone is not proof of access: the gateway asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, the last answer holds for minutes, then access closes.
-- A device that can't sign in, such as a Kobo or a calendar, uses a personal Pocket ID API key that can only read its owner's own account. Pocket ID hands it out and checks it, asked by the gateway; the app never sees the key.
+- A device that can't sign in, such as a Kobo or a calendar, uses a key from Pocket ID that works for that one use only. Its owner makes and withdraws it in the app, without an admin. Pocket ID checks it, asked by the gateway; the app keeps no key and never checks one.
 - The platform keeps every connection to another service, and renews its tokens. An app asks for the connection it needs, of this person or of the platform; it has no connect flow and no token table of its own.
 - That dependency goes one way: an app knows Connections, Connections knows no app. An app without the connection it needs, or that can't reach Connections, says so and keeps the rest working.
 - Risky actions, such as adding a runner, ask for the passkey again through Pocket ID.
