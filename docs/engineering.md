@@ -5,6 +5,7 @@ How the platform is built, and the technical decisions behind it.
 ## Intent
 
 - Reuse open source before rebuilding, and help those projects add what is missing.
+- Prefer what is widely used and well maintained; something younger only for what that lacks, and only where it can be replaced.
 - Every new feature or component starts with researching the internet for what already exists.
 - An app built because the alternatives carry too much is weighed against them again when it gains a feature, and moves to one once they converge.
 
@@ -15,7 +16,8 @@ How the platform is built, and the technical decisions behind it.
 - Extract a large component once its contract is stable; a small helper only once it has a second consumer.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
-- Everything server-side runs on one shared VPS: a separate service has to earn its memory against an app in the one binary. Open WebUI and Pocket ID do: each replaces code of our own.
+- Every app is its own service in its own container, so a change to one app builds, deploys and breaks only that app. An app owns its data and the rules about it; sign-in is Pocket ID's, and access and routing are agentgateway's, in front of it.
+- Everything server-side runs on one shared VPS. Memory is the limit, so every container has a cap.
 - Something becomes an app once it needs several people, offline use, background jobs or an outside system; otherwise it is a small tool in Open WebUI.
 - Coding sessions run on another machine than production and never hold production credentials. Each has its own git worktree, ports and test database; the owner's sessions may share one container.
 - Private access (a shell, admin tools, apps with sensitive data) goes over Cloudflare's VPN, signed in to with Pocket ID. What is behind it has no public address. A deploy has a key of its own that reaches only the server's shell. The hosting provider's console is the way back in when the server is broken.
@@ -24,17 +26,17 @@ How the platform is built, and the technical decisions behind it.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - Code rules live in existing tools (linters, with custom rules where needed), not in scripts of our own.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
-- The web talks only to this platform's API, and knows nothing of what is behind it. The exceptions are file uploads to the URL the API hands out and the Kobo helper on the user's machine.
+- An app's pages talk only to that app's API, and know nothing of what is behind it. The exceptions are file uploads to the URL the API hands out and the Kobo helper on the user's machine.
 
 ## Code layout
 
-Each app is one folder holding its backend and frontend. Everything still builds into one server from one Go module.
+Each app is one folder holding its backend and frontend, and builds into its own container. The apps share one Go module and the boilerplate for those containers.
 
 ```
 apps/<app>/{api,web}
 platform/{api,web}                  what every app builds on
 kit/{api,web}                       helpers that know no app
-cmd/                                wires it all together
+cmd/                                starts each app
 ```
 
 - Every app follows this layout, however small; an app with one subject only leaves out the subject folder. Reading one teaches reading all of them.
@@ -78,25 +80,25 @@ apps/<app>/api/
 
 - The API is plain HTTP: an address per thing, GET to read, POST, PUT and DELETE to change, and the matching status codes. The frontend can then rely on what browsers do by default.
 - The Go routes are the contract. An OpenAPI description is generated from them, and the web's types from that; neither is written by hand.
-- A route is for its app's admins until it is opened to users or made public, next to its method and address ([access](platform/engineering.md#constraints)).
+- An address is for its app's admins until the app's access list opens it ([access](platform/engineering.md#constraints)).
 
 ## Data
 
-- An app reads and writes only its own tables; what it needs from another app it declares as a port, which `cmd/` connects to that app.
+- An app reads and writes only its own tables, and signs in to the database as a user that can reach nothing else. What it needs from another app it declares as a port, and gets through that app's API. If the other app is down, the rest keeps working.
 - Apps that need each other's tables are one app.
 
 ## Web
 
 - Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader and offline use, is the exception.
 - React Router in framework mode renders pages on the server: reads in loaders, writes as form posts to actions, state in the URL, native elements first.
-- The web server is its own service beside the API. It holds no business rules and no data, and reaches the platform only through the API.
+- Each app serves its own pages; no page server is shared between apps. The pages hold no business rules and no data, and reach the app only through its API.
+- Times are saved in UTC and shown in the visitor's own zone, and the page says which zone that is. Without JavaScript they are shown in UTC.
 - Offline is an enhancement: a service worker serves cached pages and queues form posts.
 
 ## Not
 
 - RPC between the web and the API: every call is a POST, so links, forms, caching and access rules can't use the method.
-- Contracts in proto files with HTTP addresses added to them: a second language and its generators, for one server and one frontend.
-
+- Contracts in proto files with HTTP addresses added to them: a second language and its generators, for a web of our own.
 - A repo or module per app: release overhead with one consumer.
 - A public hostname with a sign-in page in front for something private: one wrong rule away from exposed.
 

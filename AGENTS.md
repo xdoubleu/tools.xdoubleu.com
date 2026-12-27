@@ -6,6 +6,9 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 
 - The repo root is the server's Go module: Go 1.27, one binary serving every app over ConnectRPC plus the web build ([notes](apps/AGENTS.md)). Apps in `apps/<name>/`, registered in `cmd/api/apps.go` (**migrations run in registration order**); shared code in `kit/api` and `platform/api` (the factory in `apps/factory/api`).
 - `web/` — Vite / React SPA served by the api.
+- `platform/web/` — the page server (React Router), for the apps already reworked.
+- `config/`, `services/` — Kamal deploys, Pocket ID and Open WebUI included.
+- `pocket-id/` — Pocket ID's groups and clients (OpenTofu).
 - `proto/` — every app's protos.
 - `factory-runner/` — the Mac helper that pairs with the board and runs jobs.
 - `wardcase/` — the sandbox and harness runner factory-runner imports, and its CLI.
@@ -63,7 +66,7 @@ cd web && npm run generate       # check: npm run generate:check
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
-**Dependencies:** manifests are `{api,wardcase,factory-runner,kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and `web/package.json` (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
+**Dependencies:** manifests are `go.mod`, `{wardcase,factory-runner,kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and `web/package.json` (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
 
 Generated stubs are committed, not linted. Add a target for any uncovered check.
 

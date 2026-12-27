@@ -3,9 +3,10 @@
 [![Main Workflow](https://github.com/xdoubleu/tools.xdoubleu.com/actions/workflows/main.yml/badge.svg)](https://github.com/xdoubleu/tools.xdoubleu.com/actions/workflows/main.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A monorepo serving multiple web tools: a Go 1.27 + PostgreSQL API with
-first-party auth (bcrypt + TOTP), and a Vite / React 19 / TypeScript
-frontend (a single-page app the api serves). Architecture, commands, and conventions live in
+A monorepo serving multiple web tools: a Go 1.27 + PostgreSQL API, and a Vite /
+React 19 / TypeScript frontend (a single-page app the api serves, and a page
+server for the apps already reworked). People sign in with Pocket ID; the older
+first-party sign-in still works beside it. Architecture, commands, and conventions live in
 [AGENTS.md](AGENTS.md).
 
 ## Tools
@@ -67,16 +68,17 @@ The same AS is a general OIDC provider →
 
 Every push to `main` builds the images and `deploy-kamal` ships them to the
 Hetzner VPS with Kamal (`config/deploy.api.yml`, ERB, read
-as-is). OpenTofu under `infra/` provisions the host only.
+as-is). OpenTofu under `infra/` provisions the host,
+and under `pocket-id/` Pocket ID's groups and clients.
 [`infra/README.md`](infra/README.md) has the host decisions, bootstrap
 and manual deploy/rollback; secret names must agree across three places →
 [platform engineering](docs/platform/engineering.md).
 
 - **Services:** the `api` is the single Kamal root service; it serves the SPA and strips `/api` in-process. Prometheus, Alertmanager and postgres_exporter are Tofu-managed.
 - **`GOMEMLIMIT=300MiB`** on `api` is carried over from when it shared a container with Node and hasn't been re-tuned; watch `docker stats` before changing it.
-- **R2 bucket CORS:** each bucket needs a `GET`/`HEAD` CORS rule for its web origin (`http://localhost:3000` dev, `https://tools.xdoubleu.com` prod) for the in-browser book preview; re-apply if a bucket is recreated. Exact rule: [api/AGENTS.md](api/AGENTS.md).
+- **R2 bucket CORS:** each bucket needs a `GET`/`HEAD` CORS rule for its web origin (`http://localhost:3000` dev, `https://tools.xdoubleu.com` prod) for the in-browser book preview; re-apply if a bucket is recreated.
 - **PostHog:** product analytics + session replay on `web`, on for every family member with a passive disclosure in `/settings`. Needs a hand-created PostHog Cloud **EU** project and its key as `POSTHOG_KEY`.
-- **GitHub/Sentry OAuth** (monitoring integrations): register one OAuth App per provider with callback `https://tools.xdoubleu.com/api/admin/oauth/{provider}/callback`, then set the client id/secret secrets plus `ENCRYPTION_KEY` (`openssl rand -base64 32`). A missing pair logs a startup warning and that provider's Connect button fails. Flow details: [api/AGENTS.md](api/AGENTS.md).
+- **GitHub/Sentry OAuth** (monitoring integrations): register one OAuth App per provider with callback `https://tools.xdoubleu.com/api/admin/oauth/{provider}/callback`, then set the client id/secret secrets plus `ENCRYPTION_KEY` (`openssl rand -base64 32`). A missing pair logs a startup warning and that provider's Connect button fails.
 - **Alerting:** issue signals (failing PRs, red main, security alerts, Sentry, R2 orphans) are Prometheus gauges alerted on by Prometheus rules through Alertmanager. `RESEND_API_KEY`/`EMAIL_FROM`/`NOTIFY_EMAIL_TO` drive the weekly digests and the Ubuntu release check; any unset makes those a no-op.
 - **Email-relay newsletter feeds:** a per-feed inbound address for newsletters without RSS, via Resend inbound. One-time setup:
   1. Add a **receiving** domain (e.g. `mail.tools.xdoubleu.com`) in Resend, with its own MX/TXT records.
