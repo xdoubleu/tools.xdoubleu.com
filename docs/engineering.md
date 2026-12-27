@@ -25,7 +25,7 @@ How the platform is built, and the technical decisions behind it.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - Code rules live in existing tools (linters, with custom rules where needed), not in scripts of our own.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
-- The web talks only to this platform's API, and knows nothing of what is behind it. The exceptions are file uploads to the URL the API hands out and the Kobo helper on the user's machine.
+- An app's pages talk only to that app's API, and know nothing of what is behind it. The exceptions are file uploads to the URL the API hands out and the Kobo helper on the user's machine.
 
 ## Code layout
 
@@ -90,7 +90,7 @@ apps/<app>/api/
 
 - Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader and offline use, is the exception.
 - React Router in framework mode renders pages on the server: reads in loaders, writes as form posts to actions, state in the URL, native elements first.
-- The web server is its own service beside the API. It holds no business rules and no data, and reaches the platform only through the API.
+- Each app serves its own pages; no page server is shared between apps. The pages hold no business rules and no data, and reach the app only through its API.
 - Times are saved in UTC and shown in the visitor's own zone, and the page says which zone that is. Without JavaScript they are shown in UTC.
 - Offline is an enhancement: a service worker serves cached pages and queues form posts.
 
