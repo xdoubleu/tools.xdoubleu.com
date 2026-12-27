@@ -8,13 +8,13 @@ A board where the owner and agents plan work, and a runner that does approved wo
 - Unattended work is safe by construction: the agent is assumed hostile, every approval is a person's (or an agent the person trusts), and no credential reaches the agent.
 - Routines keep the repos healthy (red PRs, alerts, security, UX friction) without the owner polling for problems.
 - It works for any of the owner's repos, not just this one.
-- It does the unattended maintenance; interactive coding sessions happen elsewhere.
+- It can do any kind of work unattended; interactive coding sessions happen elsewhere.
 - It owns the GitHub and Sentry connections its routines read.
 
 ## Constraints
 
 - The board is the only place approval happens. GitHub issues are not used.
-- Ideas go to the todos `Ideas` project in one sentence, unrefined. Refining grills an idea into a spec on a Backlog card; a feature that changes a unit's intent gets its docs PR first. Only the owner moves a card to Ready.
+- Ideas go to the todos `Ideas` project in one sentence, unrefined. Refining grills an idea into a spec on a Backlog card; a feature that changes a unit's intent gets its docs PR first. Only the owner moves a card to Ready, for now; agents may not.
 - A repo's require-review setting governs every PR the runner opens, sandbox fixes included: when on, nothing is armed to auto-merge and the owner is asked to review.
 
 ## Not
