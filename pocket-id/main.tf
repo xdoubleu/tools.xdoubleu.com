@@ -52,10 +52,9 @@ locals {
       secret   = false
       groups   = ["open_webui_admins", "open_webui_users"]
     }
-    # No URL yet: it would show a page in "My apps" that isn't there.
     polls = {
       name     = "Polls"
-      url      = null
+      url      = "https://polls.xdoubleu.com"
       callback = "https://polls.xdoubleu.com/oauth/callback"
       secret   = true
       groups   = [local.apps.polls.users]
@@ -69,6 +68,14 @@ locals {
       secret   = true
       groups   = ["cloudflare_one"]
     }
+  }
+
+  # An app of our own serves its icon itself; without one in its folder `tofu
+  # validate` fails. Pocket ID downloads it again when the address changes, so the
+  # address names the content.
+  icons = {
+    for app in setsubtract(setintersection(keys(local.clients), keys(local.apps)), ["tools"]) :
+    app => "${local.clients[app].url}/icon.svg?v=${filemd5("${path.module}/../apps/${app}/web/icon.svg")}"
   }
 
   # What is in Pocket ID now. A client made by hand can have another ID.
@@ -152,6 +159,7 @@ resource "pocketid_client" "this" {
   client_id  = try(local.existing_clients[each.key].id, each.key)
   name       = each.value.name
   launch_url = each.value.url
+  logo_url   = lookup(local.icons, each.key, null)
   callback_urls = (
     each.value.callback == null
     ? [var.cloudflare_callback_url]

@@ -49,7 +49,10 @@ RUN CGO_ENABLED=0 go build -ldflags="-w -s" -o /program ./cmd/${APP}
 
 # The program starts the page server, which is only reachable through it.
 FROM pages AS app
+ARG APP
 COPY --from=program /program /program
+# Its own icon in place of the shared one.
+COPY apps/${APP}/web/icon.svg ./build/client/icon.svg
 EXPOSE 8000
 HEALTHCHECK --start-period=30s --start-interval=1s CMD ["wget", "-qO", "/dev/null", "http://127.0.0.1:8000/healthz"]
 ENTRYPOINT ["/program"]
