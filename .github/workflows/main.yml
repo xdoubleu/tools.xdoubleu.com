@@ -861,7 +861,7 @@ jobs:
           printf '%s\n' "$KAMAL_SSH_KEY" | tr -d '\r' | ssh-add -
           mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
           printf 'TUNNEL_TOKEN=%s\n' "${TUNNEL_TOKEN:?is not set}" |
-            ssh "deploy@$KAMAL_SERVER_IP" sudo install -m 600 /dev/stdin /etc/cloudflared.env
+            ./write-file.sh "deploy@$KAMAL_SERVER_IP" 600 /etc/cloudflared.env
           ./run-tunnel-setup.sh "deploy@$KAMAL_SERVER_IP"
 
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
