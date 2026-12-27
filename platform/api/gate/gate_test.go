@@ -38,7 +38,9 @@ func person(role domain.Role, apps ...string) *domain.User {
 }
 
 func booksGroups() access.Groups {
-	return access.Groups{Users: "books", Admins: "books_admin"}
+	return access.Groups{
+		Users: "books", Admins: "books_admin", Needs: nil, Through: nil,
+	}
 }
 
 func ok(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }
@@ -144,4 +146,22 @@ func TestMiddlewareRunsBehindTheGate(t *testing.T) {
 	assert.Zero(t, ran)
 	assert.Equal(t, http.StatusOK, get(mux, http.MethodGet, "/open"))
 	assert.Equal(t, 1, ran)
+}
+
+// Family has no group of its own: the apps that need it open it.
+func TestAnAppOpensThroughTheOnesThatNeedIt(t *testing.T) {
+	groups := access.Groups{
+		Users: "", Admins: "", Needs: nil, Through: []string{"food", "movies"},
+	}
+	for want, user := range map[int]*domain.User{
+		http.StatusOK:           person(domain.RoleUser, "books", "movies"),
+		http.StatusForbidden:    person(domain.RoleUser, "books", ""),
+		http.StatusUnauthorized: nil,
+	} {
+		mux := http.NewServeMux()
+		r := gate.New(mux, logging.NewNopLogger(), signedInAs{user}, groups)
+		r.Users().HandleFunc("GET /", ok)
+		assert.Equal(t, want, get(mux, http.MethodGet, "/"))
+		assert.Equal(t, "food or movies", r.Routes()[0].Open)
+	}
 }

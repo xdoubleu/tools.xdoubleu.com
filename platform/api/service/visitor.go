@@ -12,6 +12,8 @@ import (
 const (
 	userHeader   = "X-User-Id"
 	groupsHeader = "X-User-Groups"
+	// The gateway sends it only once Pocket ID has verified the address.
+	emailHeader = "X-User-Email"
 )
 
 // Visitor reads who sends a request from what the gateway says. Only the page
@@ -29,6 +31,7 @@ func (Visitor) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
 		//nolint:exhaustruct // the gateway says no more than this
 		user := domain.User{
 			ID:        id,
+			Email:     r.Header.Get(emailHeader),
 			Role:      domain.RoleUser,
 			AppAccess: strings.Split(r.Header.Get(groupsHeader), ","),
 		}

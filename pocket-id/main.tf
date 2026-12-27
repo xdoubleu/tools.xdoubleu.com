@@ -30,7 +30,8 @@ locals {
   apps = jsondecode(file("${path.module}/../platform/api/access/apps.json"))
 
   groups = toset(concat(
-    flatten([for app in local.apps : values(app)]),
+    # Not what an app needs of another: that gives no group.
+    flatten([for app in local.apps : [for key in ["users", "admins"] : app[key] if can(app[key])]]),
     ["tools_admin", "open_webui_admins", "open_webui_users", "cloudflare_one"],
   ))
 

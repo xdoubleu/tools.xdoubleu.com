@@ -5,6 +5,8 @@ package gate
 import (
 	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
 
 	"connectrpc.com/connect/v2"
 
@@ -62,7 +64,7 @@ func New(
 	}
 }
 
-// Users opens routes to everyone who has the app.
+// Users opens routes to everyone who has the app, or one that needs it.
 func (r *Router) Users() *Router { return r.opened(users, "") }
 
 // SignedIn opens routes to everyone with an account, also without the app.
@@ -129,7 +131,7 @@ func (r *Router) Routes() []Route { return *r.routes }
 func (r *Router) describe() string {
 	switch r.open {
 	case users:
-		return orNobody(r.groups.Users)
+		return orNobody(strings.Join(r.userGroups(), " or "))
 	case signedIn:
 		return "signed in: " + r.why
 	case public:
@@ -137,6 +139,13 @@ func (r *Router) describe() string {
 	case admins:
 	}
 	return orNobody(r.groups.Admins)
+}
+
+// userGroups are the groups that open the app: its own, and those of the apps
+// that need it.
+func (r *Router) userGroups() []string {
+	groups := slices.Concat([]string{r.groups.Users}, r.groups.Through)
+	return slices.DeleteFunc(groups, func(g string) bool { return g == "" })
 }
 
 func orNobody(group string) string {
@@ -170,7 +179,7 @@ func (r *Router) admits(user domain.User) bool {
 	case signedIn, public:
 		return true
 	case users:
-		return user.CanUse(r.groups.Users)
+		return slices.ContainsFunc(r.userGroups(), user.CanUse)
 	case admins:
 	}
 	return user.CanManage(r.groups.Admins)
