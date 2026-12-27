@@ -77,6 +77,23 @@ describe('the owner', () => {
     expect(html).not.toContain('<form')
   })
 
+  it('shares an https link in production, where the proxy ends TLS', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const html = await (await get('/polls/p1')).text()
+    vi.stubEnv('NODE_ENV', 'test')
+    expect(html).toContain('value="https://localhost/polls/vote/tok"')
+  })
+
+  it('gets an error page when the API sends no poll', async () => {
+    api.answers.GetPoll = {}
+    expect((await get('/polls/p1')).status).toBe(500)
+  })
+
+  it('takes a missing deadline for none', async () => {
+    await post('/polls/p1', [])
+    expect(called('SetDeadline')[0].body).toEqual({ id: 'p1' })
+  })
+
   it('moves the deadline, removes it, and closes the poll', async () => {
     const moved = await post('/polls/p1', [['deadline', '2030-01-02T12:00']])
     expect(moved.headers.get('location')).toBe('/polls/p1')

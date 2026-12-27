@@ -138,6 +138,13 @@ describe('shared poll page', () => {
     expect(await broken.text()).toContain('Something went wrong')
   })
 
+  it('gets an error page when the API answers without a poll or a vote', async () => {
+    api.answers.CastVote = {}
+    expect((await post(complete)).status).toBe(500)
+    api.answers.GetSharedPoll = {}
+    expect((await get(page)).status).toBe(500)
+  })
+
   it('is healthy without the API', async () => {
     expect((await get('http://localhost/healthz')).status).toBe(200)
     expect(api.calls).toHaveLength(0)
