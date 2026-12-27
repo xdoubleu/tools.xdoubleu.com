@@ -2,6 +2,8 @@
 locals {
   pocket_id     = one([for p in data.cloudflare_zero_trust_access_identity_providers.all.result : p.id if p.name == "Pocket ID"])
   enrollment_id = one([for a in data.cloudflare_zero_trust_access_applications.all.result : a.id if a.type == "warp"])
+  # GitHub's key. Empty until it is made, and then nothing below lets one in.
+  deploy_tokens = toset([for t in data.cloudflare_zero_trust_access_service_tokens.all.result : t.id if t.name == "GitHub deploys"])
 }
 
 # Pocket ID was added as identity provider by hand, so its client secret stays
@@ -11,6 +13,12 @@ data "cloudflare_zero_trust_access_identity_providers" "all" {
 }
 
 data "cloudflare_zero_trust_access_applications" "all" {
+  account_id = var.account_id
+}
+
+# Made by hand, so its key never enters the state; GitHub has it as the
+# CLOUDFLARE_DEPLOY_CLIENT_ID and CLOUDFLARE_DEPLOY_CLIENT_SECRET secrets.
+data "cloudflare_zero_trust_access_service_tokens" "all" {
   account_id = var.account_id
 }
 
@@ -75,6 +83,15 @@ resource "cloudflare_zero_trust_access_policy" "enroll" {
   }]
 }
 
+# A deploy joins with that one key, without a person.
+resource "cloudflare_zero_trust_access_policy" "deploy" {
+  for_each   = local.deploy_tokens
+  account_id = var.account_id
+  name       = "GitHub deploys"
+  decision   = "non_identity"
+  include    = [{ service_token = { token_id = each.key } }]
+}
+
 import {
   to = cloudflare_zero_trust_access_application.enrollment
   id = nonsensitive("accounts/${var.account_id}/${local.enrollment_id}")
@@ -86,7 +103,10 @@ resource "cloudflare_zero_trust_access_application" "enrollment" {
   name                      = "Device enrollment"
   allowed_idps              = [local.pocket_id]
   auto_redirect_to_identity = true
-  policies                  = [{ id = cloudflare_zero_trust_access_policy.enroll.id, precedence = 1 }]
+  policies = concat(
+    [{ id = cloudflare_zero_trust_access_policy.enroll.id, precedence = 1 }],
+    [for p in values(cloudflare_zero_trust_access_policy.deploy) : { id = p.id, precedence = 2 }],
+  )
 }
 
 import {
@@ -116,4 +136,16 @@ resource "cloudflare_zero_trust_device_default_profile" "this" {
     { host = "id.xdoubleu.com", description = "Sign-in" },
     { host = data.cloudflare_zero_trust_organization.this.auth_domain, description = "Sign-in" },
   ]
+}
+
+# A deploy reaches the server and nothing else, and keeps the runner's own DNS:
+# image builds and GitHub go on as without the VPN.
+resource "cloudflare_zero_trust_device_custom_profile" "deploy" {
+  for_each        = local.deploy_tokens
+  account_id      = var.account_id
+  name            = "GitHub deploys"
+  match           = "identity.service_token_uuid == \"${each.key}\""
+  precedence      = 100
+  service_mode_v2 = { mode = "warp_tunnel_only" }
+  include         = [{ address = "${var.server_ip}/32", description = "The server" }]
 }

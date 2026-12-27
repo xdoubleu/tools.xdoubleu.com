@@ -474,6 +474,12 @@ jobs:
         with:
           ruby-version: "4.0.10"
           bundler-cache: true
+      - uses: ./.github/actions/server-vpn
+        with:
+          client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}
+          client-secret: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_SECRET }}
+          callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
+          server-ip: ${{ secrets.KAMAL_SERVER_IP }}
       - name: Load the deploy SSH key and trust the VPS host key
         env:
           KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
@@ -570,6 +576,13 @@ jobs:
         with:
           ruby-version: "4.0.10"
           bundler-cache: true
+
+      - uses: ./.github/actions/server-vpn
+        with:
+          client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}
+          client-secret: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_SECRET }}
+          callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
+          server-ip: ${{ secrets.KAMAL_SERVER_IP }}
 
       # Not webfactory/ssh-agent: it breaks on a secret missing its trailing
       # newline. printf restores it, tr drops CRs; the agent keeps net-ssh from
@@ -805,7 +818,7 @@ jobs:
       queue: max
     name: Apply Cloudflare via OpenTofu
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: production
     permissions:
       contents: read
@@ -831,6 +844,13 @@ jobs:
           echo "endpoints = { s3 = \"$TF_STATE_R2_ENDPOINT\" }" > backend.hcl
           tofu init -input=false -backend-config=backend.hcl
       - run: tofu apply -auto-approve -input=false
+      # After the apply, which lets GitHub's key in.
+      - uses: ./.github/actions/server-vpn
+        with:
+          client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}
+          client-secret: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_SECRET }}
+          callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
+          server-ip: ${{ secrets.KAMAL_SERVER_IP }}
       - name: Run the tunnel on the server
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
@@ -842,7 +862,7 @@ jobs:
           mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
           printf 'TUNNEL_TOKEN=%s\n' "${TUNNEL_TOKEN:?is not set}" |
             ssh "deploy@$KAMAL_SERVER_IP" sudo install -m 600 /dev/stdin /etc/cloudflared.env
-          ssh "deploy@$KAMAL_SERVER_IP" sudo bash -s < tunnel-setup.sh
+          ./run-tunnel-setup.sh "deploy@$KAMAL_SERVER_IP"
 
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and
