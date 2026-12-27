@@ -101,7 +101,7 @@ function navigate(path: string) {
 
 function html(body = 'page', init: ResponseInit = {}) {
   return new Response(body, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8', Date: new Date().toUTCString() },
+    headers: { 'Content-Type': 'text/html; charset=utf-8', Date: 'Mon, 05 Jan 2026 12:00:00 GMT' },
     ...init
   })
 }

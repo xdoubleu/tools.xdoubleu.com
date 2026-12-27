@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { create } from '@bufbuild/protobuf'
 import { TaskSchema } from '@/lib/gen/todos/v1/todos_pb'
-import { addDays } from '../lib/format'
-import { localToday } from '@/lib/dates'
 
 const actions = vi.hoisted(() => ({
   setDone: vi.fn().mockResolvedValue({}),
@@ -40,6 +38,7 @@ function swipe(to: number) {
 describe('TasksClient swipe', () => {
   beforeAll(() => vi.stubGlobal('PointerEvent', TestPointerEvent))
   afterAll(() => vi.unstubAllGlobals())
+  afterEach(() => vi.useRealTimers())
   beforeEach(() => {
     vi.clearAllMocks()
     state.tasks = [create(TaskSchema, { id: 't1', title: 'Pay rent', dueDate: '2000-01-01' })]
@@ -56,10 +55,11 @@ describe('TasksClient swipe', () => {
   })
 
   it('moves to tomorrow on a left swipe and undoes', () => {
+    vi.setSystemTime(new Date(2026, 0, 31, 23, 59))
     render(<TasksClient view="inbox" title="Inbox" />)
     swipe(-120)
     expect(actions.updateTask).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 't1', dueDate: addDays(localToday(), 1) })
+      expect.objectContaining({ id: 't1', dueDate: '2026-02-01' })
     )
     expect(actions.updateTask.mock.calls[0][0]).not.toHaveProperty('subtasks')
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))

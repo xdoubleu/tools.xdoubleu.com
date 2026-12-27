@@ -23,6 +23,18 @@ const uiCallSites = {
   'ui/use-primitives': 'error'
 }
 
+// A test that asks for today sees two days when it runs around midnight.
+const realToday = [
+  "CallExpression[callee.object.object.name='Temporal'][callee.object.property.name='Now'][callee.property.name=/^(plain|zoned)/]",
+  "NewExpression[callee.name='Date'][arguments.length=0]",
+  "CallExpression[callee.name='todayIn']",
+  "CallExpression[callee.name='localToday'][arguments.length=0]"
+].map((selector) => ({
+  selector,
+  message:
+    'Use a fixed day and make the clock stand still (vi.setSystemTime, or a spy on Temporal.Now).'
+}))
+
 export default [
   {
     ignores: [
@@ -168,7 +180,7 @@ export default [
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
       // Tests render bare elements as fixtures; the primitive rules don't apply.
-      'no-restricted-syntax': 'off'
+      'no-restricted-syntax': ['error', ...realToday]
     }
   },
   ...design
