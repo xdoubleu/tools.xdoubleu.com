@@ -23,7 +23,7 @@ RUN npm ci --omit=dev -w platform/web
 
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 WORKDIR /app/platform/web
-ENV NODE_ENV=production TZ=Europe/Brussels PORT=3000
+ENV NODE_ENV=production PORT=3000
 COPY --from=packages /app/node_modules /app/node_modules
 COPY --from=builder /app/platform/web/package.json ./
 COPY --from=builder /app/platform/web/build ./build

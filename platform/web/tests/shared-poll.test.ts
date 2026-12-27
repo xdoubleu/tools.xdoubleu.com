@@ -21,7 +21,6 @@ const complete = { name: 'Sam', 'answer-o1': '1' }
 
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
-  vi.stubEnv('TZ', 'Europe/Brussels')
   handle = createRequestHandler(await import('virtual:react-router/server-build'), 'production')
 }, 60_000)
 
@@ -44,15 +43,31 @@ async function votedCookie() {
 }
 
 describe('shared poll page', () => {
-  it('sends the whole page as HTML, with no script but the theme', async () => {
+  it('sends the whole page as HTML, with no script but the theme and the time zone', async () => {
     const res = await get(page)
     const html = await res.text()
     expect(res.status).toBe(200)
     expect(html).toContain('Dinner')
-    expect(html).toContain('5 Jan 2030, 19:00')
-    expect(html).toContain('Europe/Brussels')
-    expect(html.match(/<script[^>]*>/gi)).toEqual(['<script src="/theme-init.js">'])
+    expect(html).toContain('5 Jan 2030, 18:00')
+    expect(html).toContain('in the UTC time zone')
+    expect(html).toContain('<noscript> Turn on JavaScript')
+    expect(html.match(/<script[^>]*>/gi)).toEqual([
+      '<script src="/theme-init.js">',
+      '<script src="/time-zone.js">'
+    ])
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'")
+  })
+
+  it.each([
+    ['Europe%2FLondon', '5 Jan 2030, 18:00', 'Europe/London'],
+    ['Europe%2FBrussels', '5 Jan 2030, 19:00', 'Europe/Brussels'],
+    ['Asia%2FTokyo', '6 Jan 2030, 03:00', 'Asia/Tokyo'],
+    ['nowhere', '5 Jan 2030, 18:00', 'UTC'],
+    ['%E0', '5 Jan 2030, 18:00', 'UTC']
+  ])('shows a visitor with time zone %s their own times', async (cookie, time, zone) => {
+    const html = await (await get(page, { Cookie: `a=b; time_zone=${cookie}` })).text()
+    expect(html).toContain(time)
+    expect(html).toContain(`in the ${zone} time zone`)
   })
 
   it('passes the visitor on to the API', async () => {

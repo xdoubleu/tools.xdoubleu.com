@@ -38,6 +38,7 @@ export function Layout({ children }: LayoutProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <script src="/theme-init.js" />
+        <script src="/time-zone.js" />
         <Meta />
         <Links />
       </head>

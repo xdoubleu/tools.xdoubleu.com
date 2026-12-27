@@ -16,7 +16,7 @@ const poll = {
   closesAt: '2030-01-01T11:00:00Z'
 }
 
-const session = { Cookie: 'accessToken=old; refreshToken=r1' }
+const session = { Cookie: 'accessToken=old; refreshToken=r1; time_zone=Europe%2FBrussels' }
 const get = (path: string) => handle(new Request(site + path, { headers: session }))
 const post = (path: string, fields: string[][]) =>
   handle(
@@ -30,7 +30,6 @@ const called = (method: string) => api.calls.filter((c) => c.method === method)
 
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
-  vi.stubEnv('TZ', 'Europe/Brussels')
   handle = createRequestHandler(await import('virtual:react-router/server-build'), 'production')
 }, 60_000)
 
@@ -66,7 +65,10 @@ describe('the owner', () => {
     expect(html).toContain(`value="${site}/polls/vote/tok"`)
     expect(html).toContain('Sam')
     expect(html).toContain('value="2030-01-01T12:00"')
-    expect(html.match(/<script[^>]*>/gi)).toEqual(['<script src="/theme-init.js">'])
+    expect(html.match(/<script[^>]*>/gi)).toEqual([
+      '<script src="/theme-init.js">',
+      '<script src="/time-zone.js">'
+    ])
   })
 
   it('sees a poll without votes, and a closed one without its form', async () => {
@@ -99,7 +101,7 @@ describe('the owner', () => {
     expect(moved.headers.get('location')).toBe('/polls/p1')
     await post('/polls/p1', [['deadline', '']])
     expect(called('SetDeadline').map((c) => c.body)).toEqual([
-      { id: 'p1', closesAt: '2030-01-02T11:00:00.000Z' },
+      { id: 'p1', closesAt: '2030-01-02T11:00:00Z' },
       { id: 'p1' }
     ])
     await post('/polls/p1', [
@@ -128,12 +130,12 @@ describe('a new poll', () => {
   ]
 
   it('is made from a plain form post', async () => {
-    expect(await (await get('/polls/new')).text()).toContain('Europe/Brussels')
+    expect(await (await get('/polls/new')).text()).toContain('in the Europe/Brussels time zone')
     const res = await post('/polls/new', fields)
     expect(res.headers.get('location')).toBe('/polls/p1')
     expect(called('CreatePoll')[0].body).toEqual({
       title: 'Dinner',
-      optionStartsAt: ['2030-01-05T18:00:00.000Z'],
+      optionStartsAt: ['2030-01-05T18:00:00Z'],
       hideParticipants: true
     })
   })
@@ -190,6 +192,8 @@ describe('a session the API renews', () => {
     api.setCookies = renewed
     api.failures.SetDeadline = { code: 'invalid_argument' }
     await post('/polls/p1', [['deadline', '2020-01-02T12:00']])
-    expect(called('GetPoll')[0].headers.cookie).toBe('accessToken=new; refreshToken=r2')
+    expect(called('GetPoll')[0].headers.cookie).toBe(
+      'accessToken=new; refreshToken=r2; time_zone=Europe%2FBrussels'
+    )
   })
 })
