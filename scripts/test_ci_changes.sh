@@ -25,6 +25,11 @@ rm -rf web/a.ts; git rm -q -r web
 mkdir -p apps && echo x >apps/README.md
 flag api=false; flag deployable=false
 
+# The generated component list is Markdown that web-lint checks.
+mkdir -p web/components/ui && echo x >web/components/ui/README.md
+flag web=true; flag api=false
+rm -r web
+
 # An app's web folder is web, not the Go server.
 mkdir -p apps/x/web && echo x >apps/x/web/a.ts
 flag web=true; flag api=false; flag deployable=true
