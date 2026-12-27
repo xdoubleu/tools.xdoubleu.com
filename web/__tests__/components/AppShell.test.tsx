@@ -99,7 +99,7 @@ describe('AppShell', () => {
 
   it('lets a signed-out visitor stay on a public page', () => {
     failsWith(new ConnectError('not signed in', Code.Unauthenticated))
-    renderAt('/polls/vote/tok')
+    renderAt('/oauth/consent')
 
     expect(replace()).not.toHaveBeenCalled()
     expect(screen.getByTestId('child')).toBeInTheDocument()
@@ -186,13 +186,6 @@ describe('AppShell', () => {
     signedInAs(undefined)
     const out = render(<AppShell>{null}</AppShell>)
     expect(out.container.querySelector('.lg\\:pl-60')).toBeNull()
-  })
-
-  it('does not make room for the sidebar on a public vote page', () => {
-    signedInAs({ role: 'user', appAccess: [] })
-    vi.mocked(usePathname).mockReturnValue('/polls/vote/tok')
-    const { container } = render(<AppShell>{null}</AppShell>)
-    expect(container.querySelector('.lg\\:pl-60')).toBeNull()
   })
 
   it('renders the tab bar and leaves room for it only while it shows', () => {

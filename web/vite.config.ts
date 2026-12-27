@@ -50,11 +50,9 @@ function serviceWorkerPlugin(publicDir: string): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: serviceWorkerScript(
-          '__OFFLINE_ENABLED__',
-          precache,
-          pages.map((page) => page.prefix)
-        )
+        source: serviceWorkerScript('__OFFLINE_ENABLED__', precache, [
+          ...new Set(pages.map((page) => page.prefix))
+        ])
       })
     }
   }

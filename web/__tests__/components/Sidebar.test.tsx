@@ -47,12 +47,6 @@ describe('Sidebar', () => {
     expect(renderSidebar().container.firstChild).toBeNull()
   })
 
-  it('renders nothing on a share link', () => {
-    user('user', [])
-    vi.mocked(usePathname).mockReturnValue('/polls/vote/some-token')
-    expect(renderSidebar().container.firstChild).toBeNull()
-  })
-
   it('lists Today and only the apps the user can open, grouped', () => {
     user('user', ['feeds', 'trains'])
     renderSidebar()

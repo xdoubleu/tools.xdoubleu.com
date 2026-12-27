@@ -88,13 +88,6 @@ describe('Navbar', () => {
     expect(nav.className).not.toMatch(/\b(sm|lg):px-/)
   })
 
-  it.each(['/polls/vote/some-token'])('renders nothing on a public vote page %s', (pathname) => {
-    signedIn()
-    mockUsePathname.mockReturnValue(pathname)
-    const { container } = render(<Navbar />)
-    expect(container.firstChild).toBeNull()
-  })
-
   it("renders on the owner's stats page", () => {
     signedIn()
     mockUsePathname.mockReturnValue('/books/stats')

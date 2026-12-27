@@ -13,7 +13,7 @@ import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { cn } from '@/lib/cn'
-import { isSharedPage, signInRedirect } from '@/lib/signIn'
+import { signInRedirect } from '@/lib/signIn'
 
 // Sends a visitor without a session to sign-in, returning here after. The page
 // isn't rendered meanwhile, so it can't flash its "Failed to load" state.
@@ -48,7 +48,6 @@ type ShellProps = { children: React.ReactNode }
 function Shell({ children }: ShellProps) {
   const { data: currentUser, error } = useCurrentUser()
   useSessionEffects(currentUser?.userId)
-  const pathname = usePathname()
   const tabBar = useTabBarVisible()
   const redirecting = useSignInRedirect(error)
   const [collapsed, setCollapsed] = useLocalStorage('shell:sidebar-collapsed', false)
@@ -58,7 +57,7 @@ function Shell({ children }: ShellProps) {
     currentUser !== undefined &&
     (currentUser.role === 'admin' || currentUser.appAccess.includes('books'))
 
-  const signedIn = currentUser !== undefined && !isSharedPage(pathname)
+  const signedIn = currentUser !== undefined
 
   return (
     <>

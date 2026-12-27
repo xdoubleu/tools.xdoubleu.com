@@ -9,6 +9,8 @@ export class FakeApi {
   calls: Call[] = []
   answers: Record<string, Json> = {}
   failures: Record<string, Failure | undefined> = {}
+  /** Sent with every answer, as when the API renews a session. */
+  setCookies: string[] = []
   private server: Server = createServer((req, res) => {
     let raw = ''
     req.on('data', (chunk) => (raw += String(chunk)))
@@ -16,7 +18,10 @@ export class FakeApi {
       const method = req.url?.split('/').pop() ?? ''
       this.calls.push({ method, body: JSON.parse(raw), headers: req.headers })
       const failure = this.failures[method]
-      res.writeHead(failure ? 400 : 200, { 'Content-Type': 'application/json' })
+      res.writeHead(failure ? 400 : 200, {
+        'Content-Type': 'application/json',
+        'Set-Cookie': this.setCookies
+      })
       res.end(JSON.stringify(failure ?? this.answers[method] ?? {}))
     })
   })
@@ -35,5 +40,6 @@ export class FakeApi {
   reset() {
     this.calls = []
     this.failures = {}
+    this.setCookies = []
   }
 }

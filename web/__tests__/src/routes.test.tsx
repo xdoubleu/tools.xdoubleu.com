@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { pageRoutes, redirectRoutes, routePath, router } from '@/src/routes'
+import { pageRoutes, redirectRoutes, routePath, router, serverPageRoutes } from '@/src/routes'
 
 describe('routePath', () => {
   it.each([
@@ -8,8 +8,8 @@ describe('routePath', () => {
     ['../app/feeds/page.tsx', 'feeds'],
     ['../app/books/[id]/read/page.tsx', 'books/:id/read'],
     ['../app/books/stats/page.tsx', 'books/stats'],
-    ['../../apps/polls/web/pages/page.tsx', 'polls'],
-    ['../../apps/polls/web/pages/vote/[token]/page.tsx', 'polls/vote/:token'],
+    ['../../apps/feeds/web/pages/page.tsx', 'feeds'],
+    ['../../apps/games/web/pages/distribution/[bucket]/page.tsx', 'games/distribution/:bucket'],
     [
       '../app/books/external/[provider]/[providerId]/page.tsx',
       'books/external/:provider/:providerId'
@@ -67,17 +67,27 @@ describe('redirectRoutes', () => {
   })
 })
 
+describe('serverPageRoutes', () => {
+  it('has the browser load a page of the page server', async () => {
+    const polls = serverPageRoutes.find((route) => route.path === '/polls/*')
+    if (typeof polls?.loader !== 'function') throw new Error('expected a loader')
+    const url = 'http://localhost/polls/new'
+    const res: unknown = await polls.loader(
+      // @ts-expect-error -- the loader reads only the request
+      { request: new Request(url) }
+    )
+    if (!(res instanceof Response)) throw new Error('expected a response')
+    expect(res.headers.get('Location')).toBe(url)
+    expect(res.headers.get('X-Remix-Reload-Document')).toBe('true')
+  })
+})
+
 describe('router', () => {
   it("finds each app's pages and can load them", async () => {
     const routes = router.routes[0].children ?? []
-    const polls = routes.filter((route) => route.path?.startsWith('polls'))
-    expect(polls.map((route) => route.path).sort()).toEqual([
-      'polls',
-      'polls/:id',
-      'polls/new',
-      'polls/vote/:token'
-    ])
-    for (const route of polls) {
+    const taste = routes.filter((route) => route.path?.startsWith('taste'))
+    expect(taste.map((route) => route.path)).toContain('taste/backlog')
+    for (const route of taste) {
       expect(typeof route.lazy).toBe('function')
       if (typeof route.lazy === 'function') {
         expect((await route.lazy()).Component).toBeDefined()

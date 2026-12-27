@@ -1,46 +1,46 @@
 import { CalendarCheck } from 'lucide-react'
-import { usePolls } from '../hooks/usePolls'
+import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
+import { apiClient, showRefusal } from '@platform/lib/api.server'
 import { Button } from '@/components/ui/button'
 import { CollectionGrid } from '@/components/ui/collection-grid'
 import { ItemCard } from '@/components/ui/item-card'
 import { Link } from '@/components/ui/link'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
+import { EmptyState } from '@/components/ui/states'
 import { formatDate } from '@/lib/dates'
 import { pluralize } from '@/lib/format'
+import { PollsService } from '@/lib/gen/polls/v1/polls_pb'
 
-export default function PollsListClient() {
-  const { data, error, isLoading } = usePolls()
-  const polls = data?.polls ?? []
+export function loader(visit: LoaderFunctionArgs) {
+  return apiClient(PollsService, visit).listPolls({}).catch(showRefusal(visit))
+}
+
+function NewPollLink() {
+  return (
+    <Button asChild>
+      <Link href="/polls/new">New poll</Link>
+    </Button>
+  )
+}
+
+export default function PollsPage() {
+  const { polls } = useLoaderData<typeof loader>()
 
   return (
     <PageContainer>
+      <title>Polls</title>
       <PageHeader
         title="Polls"
+        breadcrumb={[{ label: 'All apps', href: '/' }, { label: 'Polls' }]}
         description="Share a link and let friends vote on the dates that suit them."
-        actions={
-          <Button asChild>
-            <Link href="/polls/new">New poll</Link>
-          </Button>
-        }
+        actions={polls.length > 0 && <NewPollLink />}
       />
-      {isLoading && <LoadingState placement="page" label="polls" />}
-      {error && <ErrorState placement="page" what="polls" />}
-      {data && polls.length === 0 && (
-        <EmptyState
-          placement="page"
-          icon={CalendarCheck}
-          action={
-            <Button asChild>
-              <Link href="/polls/new">New poll</Link>
-            </Button>
-          }
-        >
+      {polls.length === 0 ? (
+        <EmptyState icon={CalendarCheck} action={<NewPollLink />}>
           No polls yet. Create one and share the link.
         </EmptyState>
-      )}
-      {polls.length > 0 && (
+      ) : (
         <CollectionGrid>
           {polls.map((poll) => (
             <ItemCard

@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { isRouteErrorResponse, Links, Meta, Outlet, useRouteError } from 'react-router'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { keepSession } from '../lib/session.server'
 import './app.css'
 
 const contentSecurityPolicy = [
@@ -13,6 +14,8 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "object-src 'none'"
 ].join('; ')
+
+export const middleware = [keepSession]
 
 export function headers() {
   return {
@@ -49,18 +52,26 @@ export default function Root() {
   return <Outlet />
 }
 
+type Message = { title: string; description: string }
+
+const BROKEN: Message = {
+  title: 'Something went wrong',
+  description: 'Reload the page, or try again in a minute.'
+}
+
+const REFUSALS: Partial<Record<number, Message>> = {
+  403: { title: 'No access', description: 'You do not have access to this app.' },
+  404: { title: 'Page not found', description: 'This page does not exist.' }
+}
+
 export function ErrorBoundary() {
   const error = useRouteError()
-  const missing = isRouteErrorResponse(error) && error.status === 404
+  const status = isRouteErrorResponse(error) ? error.status : 500
+  const { title, description } = REFUSALS[status] ?? BROKEN
   return (
     <PageContainer size="centered">
-      <title>{missing ? 'Page not found' : 'Something went wrong'}</title>
-      <PageHeader
-        title={missing ? 'Page not found' : 'Something went wrong'}
-        description={
-          missing ? 'This page does not exist.' : 'Reload the page, or try again in a minute.'
-        }
-      />
+      <title>{title}</title>
+      <PageHeader title={title} description={description} />
     </PageContainer>
   )
 }

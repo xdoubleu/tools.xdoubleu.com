@@ -1,17 +1,8 @@
 import { Code, ConnectError } from '@connectrpc/connect'
 
-// A page opened through a share link: /polls/vote/<token>
-const SHARED_PAGE = /^\/polls\/vote\/[^/]+/
-
 // Pages a signed-out visitor may stay on: the home page and auth pages (both
-// show the sign-in form), OAuth consent (which sends to sign-in itself), and
-// shared pages.
-const PUBLIC_PATHS = [/^\/$/, /^\/auth\//, /^\/oauth\//, SHARED_PAGE]
-
-/** True on a page someone opened through a share link, where owner chrome is hidden. */
-export function isSharedPage(pathname: string): boolean {
-  return SHARED_PAGE.test(pathname)
-}
+// show the sign-in form), and OAuth consent (which sends to sign-in itself).
+const PUBLIC_PATHS = [/^\/$/, /^\/auth\//, /^\/oauth\//]
 
 /** True when the api answered that there's no session. A network error isn't one, so offline reads keep working. */
 export function isSignedOut(error: unknown): boolean {

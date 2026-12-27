@@ -7,33 +7,36 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { apiClient, notFoundPage } from '@platform/lib/api.server'
+import { apiClient, showRefusal, type Visit } from '@platform/lib/api.server'
 import { Alert } from '@/components/ui/alert'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { PublicPollsService, type PublicPoll } from '@/lib/gen/polls/v1/polls_pb'
 import ResultsGrid, { TallyTable } from '../components/ResultsGrid'
+import { TimeZoneNote } from '../components/TimeZoneNote'
 import { VoteFormFields } from '../components/VoteFormFields'
+import { timeZone } from '../lib/timeZone.server'
 import { completeAnswers, readFields, voteFields } from '../lib/voteForm'
 import { readVote, voteCookie } from '../lib/voteCookie.server'
 
-async function loadPoll(request: Request, token: string): Promise<PublicPoll> {
-  const { poll } = await apiClient(PublicPollsService, request)
+async function loadPoll(visit: Visit, token: string): Promise<PublicPoll> {
+  const { poll } = await apiClient(PublicPollsService, visit)
     .getSharedPoll({ token })
-    .catch(notFoundPage)
+    .catch(showRefusal(visit))
   if (!poll) throw new Error('the API sent no poll')
   return poll
 }
 
-export async function loader({ request, params }: LoaderFunctionArgs) {
-  const poll = await loadPoll(request, params.token ?? '')
+export async function loader(visit: LoaderFunctionArgs) {
+  const { request, params } = visit
+  const poll = await loadPoll(visit, String(params.token))
   const stored = await readVote(request)
   return {
     poll,
     voted: stored !== null,
     fields: voteFields(poll.votes.find((v) => v.id === stored?.voteId)),
     saved: new URL(request.url).searchParams.has('saved'),
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
+    timeZone: timeZone()
   }
 }
 
@@ -44,17 +47,18 @@ const MESSAGES: Partial<Record<Code, string>> = {
   [Code.ResourceExhausted]: 'This poll takes no more votes right now. Try again in a minute.'
 }
 
-export async function action({ request, params }: ActionFunctionArgs) {
-  const token = params.token ?? ''
+export async function action(visit: ActionFunctionArgs) {
+  const { request, params } = visit
+  const token = String(params.token)
   const form = await request.formData()
-  const poll = await loadPoll(request, token)
+  const poll = await loadPoll(visit, token)
   const fields = readFields(form, poll.options)
   const answers = completeAnswers(fields, poll.options)
   if (!answers) {
     return data({ fields, error: 'Fill in your name and an answer for every option.' }, 400)
   }
 
-  const client = apiClient(PublicPollsService, request)
+  const client = apiClient(PublicPollsService, visit)
   const stored = await readVote(request)
   const back = `/polls/vote/${encodeURIComponent(token)}?saved`
   try {
@@ -106,7 +110,7 @@ export default function SharedPollPage() {
             <ResultsGrid options={poll.options} votes={poll.votes} winners={poll.winnerOptionIds} />
           )
         )}
-        <p className="text-xs text-muted">Times are in the {timeZone} time zone.</p>
+        <TimeZoneNote timeZone={timeZone} />
       </div>
     </PageContainer>
   )

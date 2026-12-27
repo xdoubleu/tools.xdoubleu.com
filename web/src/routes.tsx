@@ -1,6 +1,7 @@
 import { wrapCreateBrowserRouter } from '@sentry/react'
-import { createBrowserRouter, redirect, type RouteObject } from 'react-router'
+import { createBrowserRouter, redirect, redirectDocument, type RouteObject } from 'react-router'
 import { PageLoading } from '@/components/ui/PageLoading'
+import serverPages from '../../config/pages.json'
 import RootLayout from './RootLayout'
 import { NotFound, RouteError } from './RouteStates'
 
@@ -13,7 +14,7 @@ const pages = { ...shellPages, ...appPages }
 
 // An app with several entries names each entry's folder under pages.
 // ../app/books/[id]/read/page.tsx -> books/:id/read ('' for the home page)
-// ../../apps/polls/web/pages/new/page.tsx -> polls/new
+// ../../apps/todos/web/pages/today/page.tsx -> todos/today
 export function routePath(file: string): string {
   return file
     .replace(/^\.\.\/\.\.\/apps\/food\/web\/pages\//, '')
@@ -51,12 +52,22 @@ export const redirectRoutes: RouteObject[] = [
   { path: 'recipes', loader: () => redirect('/recipes/list') }
 ]
 
+// Pages the page server renders (config/pages.json): the browser has to load them.
+export const serverPageRoutes: RouteObject[] = [
+  ...new Set(serverPages.map((page) => `${page.prefix}/*`))
+].map((path) => ({ path, loader: ({ request }) => redirectDocument(request.url) }))
+
 export const router = wrapCreateBrowserRouter(createBrowserRouter)([
   {
     Component: RootLayout,
     // Shown while the first page's chunk loads.
     HydrateFallback: PageLoading,
     ErrorBoundary: RouteError,
-    children: [...pageRoutes(pages), ...redirectRoutes, { path: '*', Component: NotFound }]
+    children: [
+      ...pageRoutes(pages),
+      ...redirectRoutes,
+      ...serverPageRoutes,
+      { path: '*', Component: NotFound }
+    ]
   }
 ])
