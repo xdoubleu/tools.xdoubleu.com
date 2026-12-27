@@ -147,36 +147,117 @@ linters:
           deny:
             - pkg: tools.xdoubleu.com/apps
               desc: platform may import only kit, never apps
-        # Go itself keeps an app out of another's internal packages; this is the rest.
-        apps-apart:
+        # Apps never import each other: one rule per app, a new app adds its own.
+        app-books:
           files:
-            - "**/apps/**"
+            - "**/apps/books/**"
             - "!**/*_test.go"
-            # Test helpers.
-            - "!**/apps/*/api/**/*test/**"
+          list-mode: lax
           deny:
-            - pkg: tools.xdoubleu.com/apps/books/api$
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/factory/api$
+          allow:
+            - tools.xdoubleu.com/apps/books
+        app-factory:
+          files:
+            - "**/apps/factory/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/feeds/api$
+          allow:
+            - tools.xdoubleu.com/apps/factory
+        app-feeds:
+          files:
+            - "**/apps/feeds/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/food/api$
+          allow:
+            - tools.xdoubleu.com/apps/feeds
+        app-food:
+          files:
+            - "**/apps/food/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/games/api$
+          allow:
+            - tools.xdoubleu.com/apps/food
+        app-games:
+          files:
+            - "**/apps/games/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/learningpaths/api$
+          allow:
+            - tools.xdoubleu.com/apps/games
+        app-learningpaths:
+          files:
+            - "**/apps/learningpaths/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/movies/api$
+          allow:
+            - tools.xdoubleu.com/apps/learningpaths
+        app-movies:
+          files:
+            - "**/apps/movies/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/polls/api$
+          allow:
+            - tools.xdoubleu.com/apps/movies
+        app-polls:
+          files:
+            - "**/apps/polls/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/taste/api$
+          allow:
+            - tools.xdoubleu.com/apps/polls
+        app-taste:
+          files:
+            - "**/apps/taste/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/todos/api$
+          allow:
+            - tools.xdoubleu.com/apps/taste
+        app-todos:
+          files:
+            - "**/apps/todos/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
-            - pkg: tools.xdoubleu.com/apps/trains/api$
+          allow:
+            - tools.xdoubleu.com/apps/todos
+        app-trains:
+          files:
+            - "**/apps/trains/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
               desc: apps never import each other
+          allow:
+            - tools.xdoubleu.com/apps/trains
         # Hexagonal apps: adapters reach
         # persistence only through services; services stay transport-free.
         # Globs cover every app, so a new app is checked from its first commit.
