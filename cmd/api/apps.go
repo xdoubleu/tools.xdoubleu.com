@@ -18,7 +18,6 @@ import (
 	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
-	polls "tools.xdoubleu.com/apps/polls/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
@@ -113,8 +112,6 @@ func NewApps(
 	apps.addApp(moviesApp)
 	// todos has no schema dependencies.
 	apps.addApp(todos.New(ctx, authService, logger, cfg, db))
-	// polls has no schema dependencies.
-	apps.addApp(polls.New(ctx, authService, logger, cfg, db))
 
 	// factory is platform: no schema dependencies, and it imports no app
 	// (depguard).
