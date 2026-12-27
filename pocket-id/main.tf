@@ -10,6 +10,19 @@ variable "cloudflare_callback_url" {
   }
 }
 
+# What the gateway signs in to Pocket ID with for Polls. The gateway gets the
+# same GitHub secret.
+variable "polls_client_secret" {
+  type      = string
+  sensitive = true
+  ephemeral = true # never in the state
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9]{32,}$", var.polls_client_secret))
+    error_message = "The GitHub secret POLLS_CLIENT_SECRET is missing or not 32+ letters and digits."
+  }
+}
+
 # The groups and apps in Pocket ID. Who is in a group is decided in Pocket ID
 # itself, never here.
 locals {
@@ -22,19 +35,30 @@ locals {
   ))
 
   # groups: who may sign in; null is everyone with an account.
+  # secret: signs in with a client secret, as the gateway does; else with PKCE only.
   # Not here: `opentofu`, the client this signs in with.
   clients = {
     tools = {
       name     = "Tools (legacy)"
       url      = "https://tools.xdoubleu.com"
-      callback = "/api/auth/pocket-id/callback"
+      callback = "https://tools.xdoubleu.com/api/auth/pocket-id/callback"
+      secret   = false
       groups   = null
     }
     open-webui = {
       name     = "Open WebUI"
       url      = "https://ai.xdoubleu.com"
-      callback = "/oauth/oidc/callback"
+      callback = "https://ai.xdoubleu.com/oauth/oidc/callback"
+      secret   = false
       groups   = ["open_webui_admins", "open_webui_users"]
+    }
+    # No URL yet: it would show a page in "My apps" that isn't there.
+    polls = {
+      name     = "Polls"
+      url      = null
+      callback = "https://polls.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = [local.apps.polls.users]
     }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
@@ -42,6 +66,7 @@ locals {
       name     = "Cloudflare One"
       url      = null
       callback = null
+      secret   = true
       groups   = ["cloudflare_one"]
     }
   }
@@ -130,9 +155,12 @@ resource "pocketid_client" "this" {
   callback_urls = (
     each.value.callback == null
     ? [var.cloudflare_callback_url]
-    : ["${each.value.url}${each.value.callback}"]
+    : [each.value.callback]
   )
-  is_public = each.value.callback != null # PKCE instead of a secret
+  is_public = !each.value.secret
+  # The version goes up to replace the secret.
+  client_secret_wo         = each.key == "polls" ? var.polls_client_secret : null
+  client_secret_wo_version = each.key == "polls" ? 1 : null
   # Off for an app with a secret: Cloudflare only sends it when told to.
   pkce_enabled = each.value.callback != null
   allowed_user_groups = (
