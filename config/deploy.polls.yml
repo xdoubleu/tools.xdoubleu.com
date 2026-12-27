@@ -38,9 +38,11 @@ logging:
 env:
   clear:
     ENV: production
+    POSTHOG_HOST: https://eu.i.posthog.com
   secret:
     - RELEASE
     - SENTRY_DSN
+    - POSTHOG_KEY
     # Its own database and user, and nothing else.
     - DB_DSN:POLLS_DB_DSN
     # Proves that a request comes from the gateway.

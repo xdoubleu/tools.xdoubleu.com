@@ -2,6 +2,7 @@ import { Menu as MenuIcon, Plus } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
+import { Analytics } from './Analytics'
 import './app-frame.css'
 
 const itemClass =
@@ -136,6 +137,7 @@ export function AppFrame({ app, current, guest = false, children }: AppFrameProp
                 {name}
               </a>
               <Bar app={app} current={current} />
+              <Analytics />
             </>
           )}
         </div>

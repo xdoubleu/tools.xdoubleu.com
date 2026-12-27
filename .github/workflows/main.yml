@@ -807,6 +807,7 @@ jobs:
         env:
           RELEASE: ${{ github.sha }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           DB_PASSWORD: ${{ secrets[format('{0}_DB_PASSWORD', matrix.app)] }}
           GATEWAY_KEY: ${{ secrets[format('{0}_GATEWAY_KEY', matrix.app)] }}
         run: |

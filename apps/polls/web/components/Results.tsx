@@ -32,7 +32,7 @@ function Voters({ votes, optionId }: VotersProps) {
       {votersByAnswer(votes, optionId).map(({ label, names }) => (
         <div key={label} className="flex gap-2">
           <dt className="w-20 shrink-0 text-muted">{label}</dt>
-          <dd className="min-w-0 break-words">{names.join(', ')}</dd>
+          <dd className="ph-no-capture min-w-0 break-words">{names.join(', ')}</dd>
         </div>
       ))}
     </dl>
