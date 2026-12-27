@@ -1,7 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
--- What this app may ask Pocket ID about the person: their tokens, encrypted, and
--- when Pocket ID last answered.
+-- What this app may ask Pocket ID about the person: their tokens, encrypted,
+-- and when Pocket ID last answered.
 ALTER TABLE auth.pocket_id_links
 ADD COLUMN sealed_grant BYTEA,
 ADD COLUMN confirmed_at TIMESTAMPTZ;
