@@ -28,11 +28,11 @@ How the platform is built, and the technical decisions behind it.
 
 ## Code layout
 
-Each app is one folder holding its contract, backend and frontend. Everything still builds into one server from one Go module.
+Each app is one folder holding its backend and frontend. Everything still builds into one server from one Go module.
 
 ```
-apps/<app>/{proto,api,web}
-platform/{proto,api,web}            what every app builds on
+apps/<app>/{api,web}
+platform/{api,web}                  what every app builds on
 kit/{api,web}                       helpers that know no app
 cmd/                                wires it all together
 ```
@@ -44,7 +44,7 @@ Within `api/`, code is grouped by subject first, layer second. The layout shows 
 
 ```
 apps/<app>/api/
-  inbound/{rpc,mcp,jobs,...}        what drives the app
+  inbound/{http,mcp,jobs,...}       what drives the app
   outbound/<system>/                clients several subjects share
   internal/<subject>/
     domain/
@@ -54,8 +54,8 @@ apps/<app>/api/
 
 - A subject is one thing its users would name, such as a book series or Kobo sync. An app with one subject keeps `domain`, `services` and `outbound` directly under `internal/`.
 - `domain` and `services` never import `inbound` or `outbound`.
-- Each inbound adapter owns its input and output types and maps them to the domain; a proto contract's messages count as those types.
-- An inbound folder is named for who drives it or why, not for the protocol: `kobo` for the e-reader, `files` for what the browser loads by URL. `rpc` is the app's general API.
+- Each inbound adapter owns its input and output types and maps them to the domain.
+- An inbound folder is named for who drives it or why, not for the protocol: `kobo` for the e-reader, `files` for what the browser loads by URL. `http` is the app's general API.
 - Only wiring, migrations and tests spanning subjects sit at the app level.
 - A fake of an outbound adapter sits beside it, as `<system>test`.
 - A subject's domain never imports another subject's domain: domain logic that depends on each other is one subject. Services may use other subjects, never in a circle.
@@ -64,15 +64,21 @@ apps/<app>/api/
 ## Domain
 
 - `domain` holds a subject's objects and the rules about them. A domain object is declared there, not beside the service or repository that first needed it.
-- The domain imports no other layer and no generated proto code; the other layers map to and from it.
+- The domain imports no other layer; the other layers map to and from it.
 - Something is domain if the app would still need it with its data coming from somewhere else. Settings for reaching an outside system are not.
-- The web keeps no second copy: data from the API keeps its generated proto type, narrowed with `Pick` where less is needed. Business rules stay in Go.
+- The web keeps no second copy: data from the API keeps its generated type, narrowed with `Pick` where less is needed. Business rules stay in Go.
 - Types for what the server never sees (form drafts, UI state) live in `lib/<subject>/types.ts` in the app's `web/`, and component props beside their component. Tests take types from the code they test.
 
 ## Design
 
 - A type, interface or file has one job. Size limits, checked by lint, keep it that way.
 - Something over a limit is cut along the domain: by subject, and by who uses it, so that each consumer depends only on what it calls. Splitting it into parts and putting them back together does not count.
+
+## API
+
+- The API is plain HTTP: an address per thing, GET to read, POST, PUT and DELETE to change, and the matching status codes. The frontend can then rely on what browsers do by default.
+- The Go routes are the contract. An OpenAPI description is generated from them, and the web's types from that; neither is written by hand.
+- Every route names who may use it, next to its method and address ([access](platform/engineering.md#constraints)).
 
 ## Data
 
@@ -87,6 +93,9 @@ apps/<app>/api/
 - Offline is an enhancement: a service worker serves cached pages and queues form posts.
 
 ## Not
+
+- RPC between the web and the API: every call is a POST, so links, forms, caching and access rules can't use the method.
+- Contracts in proto files with HTTP addresses added to them: a second language and its generators, for one server and one frontend.
 
 - A repo or module per app: release overhead with one consumer.
 - A public hostname with a sign-in page in front for something private: one wrong rule away from exposed.
