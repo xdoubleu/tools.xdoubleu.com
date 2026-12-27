@@ -24,3 +24,17 @@ export function countAnswers(votes: Votes, optionId: string): Record<Answer, num
   }
   return counts
 }
+
+type Voters = { label: string; names: string[] }
+
+/** Who gave which answer for a date; answers nobody gave are left out. */
+export function votersByAnswer(votes: Schemas['Vote'][], optionId: string): Voters[] {
+  const answerOf = (vote: Schemas['Vote']) =>
+    vote.answers.find((a) => a.optionId === optionId)?.answer
+  return [...ANSWERS, { value: undefined, label: 'No answer' }]
+    .map(({ value, label }) => ({
+      label,
+      names: votes.filter((v) => answerOf(v) === value).map((v) => v.name)
+    }))
+    .filter(({ names }) => names.length > 0)
+}

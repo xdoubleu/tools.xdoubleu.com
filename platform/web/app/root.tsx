@@ -11,7 +11,8 @@ const contentSecurityPolicy = [
   "img-src 'self' data: https:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Signing out is a form, and leads on to Pocket ID.
+  "form-action 'self' https://id.xdoubleu.com",
   "object-src 'none'"
 ].join('; ')
 
@@ -42,9 +43,7 @@ export function Layout({ children }: LayoutProps) {
         <Meta />
         <Links />
       </head>
-      <body className="min-h-dvh bg-bg text-fg">
-        <main className="py-6 pl-[var(--inset-left)] pr-[var(--inset-right)]">{children}</main>
-      </body>
+      <body className="min-h-dvh bg-bg text-fg">{children}</body>
     </html>
   )
 }
@@ -70,9 +69,11 @@ export function ErrorBoundary() {
   const status = isRouteErrorResponse(error) ? error.status : 500
   const { title, description } = REFUSALS[status] ?? BROKEN
   return (
-    <PageContainer size="centered">
-      <title>{title}</title>
-      <PageHeader title={title} description={description} />
-    </PageContainer>
+    <main className="py-6 pl-[var(--inset-left)] pr-[var(--inset-right)]">
+      <PageContainer size="centered">
+        <title>{title}</title>
+        <PageHeader title={title} description={description} />
+      </PageContainer>
+    </main>
   )
 }

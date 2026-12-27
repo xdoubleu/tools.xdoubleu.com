@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { RadioGroup, RadioGroupButton, RadioGroupItem } from '@/components/ui/radio-group'
 
 type TestGroupProps = {
   value?: string
@@ -46,5 +46,21 @@ describe('RadioGroup', () => {
       'RadioGroupItem must be inside RadioGroup'
     )
     spy.mockRestore()
+  })
+})
+
+describe('RadioGroupButton', () => {
+  it('shows the chosen value and reports a new one', () => {
+    const onChange = vi.fn()
+    render(
+      <RadioGroup name="answer" value="yes" onChange={onChange}>
+        <RadioGroupButton value="yes" label="Yes" />
+        <RadioGroupButton value="no" label="No" />
+      </RadioGroup>
+    )
+    expect(screen.getByLabelText('Yes')).toBeChecked()
+
+    fireEvent.click(screen.getByLabelText('No'))
+    expect(onChange).toHaveBeenCalledWith('no')
   })
 })

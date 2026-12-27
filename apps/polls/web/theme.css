@@ -1,0 +1,5 @@
+:root:has([data-app='polls']) {
+  --brand-rgb: 242 165 26;
+  --brand-ink-rgb: 28 23 16;
+  --brand-deep-rgb: 173 88 8;
+}

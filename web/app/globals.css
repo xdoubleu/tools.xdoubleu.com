@@ -41,6 +41,10 @@
   --series-5-rgb: 255 45 85;
   --series-6-rgb: 48 176 199;
 
+  /* The bar of an app with a look of its own, and the text on it. */
+  --brand-rgb: var(--accent-rgb);
+  --brand-ink-rgb: 255 255 255;
+
   /* Translucent sticky navbar/footer */
   --glass-rgb: 255 255 255;
   --glass-opacity: 0.72;
@@ -140,6 +144,8 @@
   --color-warn: rgb(var(--warn-rgb));
   --color-danger: rgb(var(--danger-rgb));
   --color-star: rgb(var(--star-rgb));
+  --color-brand: rgb(var(--brand-rgb));
+  --color-brand-ink: rgb(var(--brand-ink-rgb));
   --color-glass: rgb(var(--glass-rgb) / var(--glass-opacity));
 }
 

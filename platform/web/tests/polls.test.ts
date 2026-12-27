@@ -69,6 +69,23 @@ describe('the owner', () => {
     expect(called(LIST)[0].headers.cookie).toBe(session.Cookie)
   })
 
+  it('has a menu that shows where they are, and a button to sign out', async () => {
+    const res = await get('/polls')
+    const html = await res.text()
+    expect(html).toMatch(/<a href="\/polls" aria-current="page"/)
+    expect(html).toContain('href="/polls/new"')
+    expect(html).toMatch(/<form[^>]* action="\/sign-out" method="post"/)
+    // The browser refuses a form that leads to an address this leaves out.
+    expect(res.headers.get('content-security-policy')).toContain("form-action 'self' https://id.")
+  })
+
+  it('sees which polls are open and which are closed', async () => {
+    api.answers[LIST] = [summary, { ...summary, id: 'p2', closed: true }]
+    const html = await (await get('/polls')).text()
+    expect(html).toContain('>Open</span>')
+    expect(html).toContain('>Closed</span>')
+  })
+
   it('is told how to start without polls', async () => {
     api.answers[LIST] = []
     expect(await (await get('/polls')).text()).toContain('No polls yet')
@@ -90,7 +107,7 @@ describe('the owner', () => {
     const html = await (await get('/polls/p1')).text()
     expect(html).toContain('No votes yet')
     expect(html).toContain('This poll is closed')
-    expect(html).not.toContain('<form')
+    expect(html).not.toContain('name="deadline"')
   })
 
   it('shares an https link in production, where the proxy ends TLS', async () => {
@@ -100,9 +117,9 @@ describe('the owner', () => {
     expect(html).toContain('value="https://localhost/polls/vote/tok"')
   })
 
-  it('shows a dash for a date a voter gave no answer for', async () => {
+  it('says who gave no answer for a date', async () => {
     api.answers[READ] = { ...poll, votes: [{ id: 'v1', name: 'Sam', answers: [] }] }
-    expect(await (await get('/polls/p1')).text()).toContain('–</td>')
+    expect(await (await get('/polls/p1')).text()).toMatch(/No answer<\/dt><dd[^>]*>Sam/)
   })
 
   it('gets an error page when the API sends no poll', async () => {

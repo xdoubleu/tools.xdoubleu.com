@@ -497,6 +497,10 @@ A bare styled radio for call sites that supply their own label and layout.
 
 Also accepts: `DivProps`
 
+#### `RadioGroupButton`
+
+One option of a `RadioGroup` as a large button, for answering many short questions on a phone. `className` styles the button; use `has-checked:` for the chosen one.
+
 #### `RadioGroupItem`
 
 One labelled radio inside a `RadioGroup`. Use `Radio` for a custom layout.
