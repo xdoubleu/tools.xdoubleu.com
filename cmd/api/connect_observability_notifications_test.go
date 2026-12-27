@@ -30,15 +30,13 @@ func TestGetNotificationSettings_AsAdmin(t *testing.T) {
 	assert.Equal(t, testApp.config.NotifyEmailTo, resp.AdminEmail)
 }
 
-// Non-admins can read the toggles but not the admin's address.
-func TestGetNotificationSettings_AsNonAdmin_Allowed(t *testing.T) {
+// Only the admins' monitoring page shows them.
+func TestGetNotificationSettings_AsNonAdmin_Denied(t *testing.T) {
 	req := &observabilityv1.GetNotificationSettingsRequest{}
-	resp, err := observabilityClient(
+	_, err := observabilityClient(
 		t,
 	).GetNotificationSettings(withCookies(context.Background(), accessToken), req)
-	require.NoError(t, err)
-	assert.NotEmpty(t, resp.Settings)
-	assert.Empty(t, resp.AdminEmail)
+	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }
 
 // The settings are global, so only admins may change them.

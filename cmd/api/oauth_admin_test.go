@@ -52,8 +52,7 @@ func TestOAuthStartRoute_NonAdmin(t *testing.T) {
 		"",
 		&accessToken,
 	)
-	assert.Equal(t, http.StatusSeeOther, rr.Code)
-	assert.Equal(t, "/", rr.Header().Get("Location"))
+	assert.Equal(t, http.StatusForbidden, rr.Code)
 }
 
 func TestOAuthStartRoute_AsAdmin(t *testing.T) {

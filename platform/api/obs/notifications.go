@@ -10,8 +10,8 @@ import (
 )
 
 // Notification settings control which sources jobs.WeeklyDigestJob may email
-// the admin about. They're global, so only admins may change them; anyone can
-// read the toggles, but only admins see the admin's address.
+// the admin about. They're global and name the admin's address; the gate leaves
+// them to admins.
 
 func (h *obsConnectHandler) GetNotificationSettings(
 	ctx context.Context,
