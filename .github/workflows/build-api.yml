@@ -87,7 +87,7 @@ jobs:
           labels: service=tools-xdoubleu-com-pages
           cache-from: type=gha,scope=pages
           cache-to: type=gha,scope=pages,mode=max
-      # Polls on its own. Nothing deploys it yet.
+      # Polls on its own. Its label must match `service:` in config/deploy.polls.yml.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .

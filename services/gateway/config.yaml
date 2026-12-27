@@ -1,0 +1,109 @@
+# The gateway (agentgateway) in front of the apps. It signs people in with Pocket
+# ID and tells an app who they are; an app never sees a sign-in itself. The
+# variables come from config/deploy.gateway.yml. gateway_test.go tests this file.
+frontendPolicies:
+  accessLog:
+    # Addresses hold the links to polls, and whoever has one gets in.
+    remove: [http.path]
+binds:
+# Step 1: is this visitor signed in?
+- port: 3000
+  listeners:
+  - name: apps
+    routes:
+    - name: health
+      matches: [{path: {exact: /healthz}}]
+      policies: {directResponse: {status: 200, body: ok}}
+    # Without signing in: voting with a poll's link, and what the page needs for it.
+    - name: polls-public
+      hostnames: ["${POLLS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /polls/vote}}
+      - {path: {pathPrefix: /page-assets}}
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /theme-init.js}}
+      - {path: {exact: /time-zone.js}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups]
+            set: {x-gateway-key: '"${POLLS_GATEWAY_KEY}"'}
+        # Or the app would think it is called by the name of its container.
+        urlRewrite: &polls-name {authority: {full: "${POLLS_HOST}"}}
+      backends: [{host: "${POLLS_ADDRESS}"}]
+    - name: polls
+      hostnames: ["${POLLS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: polls
+          clientSecret: "${POLLS_CLIENT_SECRET}"
+          redirectURI: "${POLLS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          # Renewed by itself; after this long without a visit you sign in again.
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${POLLS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+# Step 2, only for step 1: is that session still there in Pocket ID, and may this
+# person use the app? Asked again every 5 seconds, so signing out or leaving a
+# group counts right away.
+- port: 3001
+  listeners:
+  - policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${POLLS_GATEWAY_KEY}"']
+      extAuthz:
+        host: "${POCKET_ID_ADDRESS}"
+        protocol:
+          http:
+            path: '"/api/admin/users/" + request.headers["x-user-id"] + "/sessions"'
+            addRequestHeaders: {':method': '"GET"', x-api-key: '"${POCKET_ID_READ_KEY}"'}
+            metadata: {sessions: 'json(response.body).map(s, s.id)'}
+        cache:
+          key: ['request.headers["x-user-id"]', 'request.headers["x-user-session"]']
+          ttl: 5s
+      transformations:
+        request:
+          set:
+            x-session: 'request.headers["x-user-session"] in extauthz.sessions ? "live" : "ended"'
+    routes:
+    - name: polls
+      hostnames: ["${POLLS_HOST}"]
+      matches:
+      - path: {pathPrefix: /}
+        headers: [{name: x-session, value: {exact: live}}]
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/admin/users/" + request.headers["x-user-id"]'
+              addRequestHeaders: {':method': '"GET"', x-api-key: '"${POCKET_ID_READ_KEY}"'}
+              metadata:
+                groups: 'json(response.body).disabled ? [] : json(response.body).userGroups.map(g, g.name)'
+          cache: {key: ['request.headers["x-user-id"]'], ttl: 5s}
+        authorization: {rules: ['"polls" in extauthz.groups']}
+        transformations:
+          request:
+            set: {x-user-groups: 'extauthz.groups.join(",")'}
+            remove: [x-session, x-user-session]
+        urlRewrite: *polls-name
+      backends: [{host: "${POLLS_ADDRESS}"}]
+    # Signed out in Pocket ID: forget the session here too, and start over. The
+    # cookie's name follows from the names of the route in step 1.
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_c74090ec2cd95919=; Path=/; Max-Age=0; HttpOnly"'

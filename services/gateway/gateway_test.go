@@ -1,0 +1,123 @@
+// Package gateway_test runs the real gateway, Pocket ID and Polls in containers
+// and checks who gets in. CI runs it before any of them is updated.
+package gateway_test
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"net/http"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	list = pollsURL + "/polls"
+	// The gateway asks Pocket ID again every 5 seconds.
+	soon  = 15 * time.Second
+	every = 500 * time.Millisecond
+)
+
+func random(t *testing.T) string {
+	t.Helper()
+	raw := make([]byte, 32)
+	_, err := rand.Read(raw)
+	require.NoError(t, err)
+	return hex.EncodeToString(raw)
+}
+
+func TestGateway(t *testing.T) {
+	if os.Getenv("GATEWAY_TEST") == "" {
+		t.Skip("needs Docker: GATEWAY_TEST=1")
+	}
+	s := startStack(t)
+	owner := s.signedIn(t, s.owner)
+	poll := owner.create(t)
+	link := owner.shareLink(t, poll)
+
+	// The order matters: later ones take access away.
+	t.Run("only people in the group", func(t *testing.T) {
+		outsider := s.signedIn(t, s.outsider)
+		assert.False(t, outsider.get(t, list).inside())
+		visitor := s.visitor(t, nil)
+		assert.True(t, visitor.get(t, list).asksToSignIn())
+		assert.Equal(t, list, owner.get(t, pollsURL+"/").url)
+	})
+	t.Run("nobody can say who they are", func(t *testing.T) {
+		as := http.Header{
+			"X-User-Id": {s.owner}, "X-User-Groups": {"polls"},
+			"X-User-Session": {"x"}, "X-Session": {"live"},
+		}
+		assert.True(t, s.visitor(t, as).get(t, poll).asksToSignIn())
+		member := s.signedIn(t, s.member)
+		member.header = as
+		assert.True(t, member.get(t, list).inside())
+		assert.Equal(t, http.StatusNotFound, member.get(t, poll).status)
+	})
+	t.Run("the second step and the app need the key", func(t *testing.T) {
+		for _, address := range []string{s.secondStep, s.app} {
+			direct := s.visitor(t, http.Header{
+				"X-User-Id": {s.owner}, "X-User-Groups": {"polls"},
+				"X-Gateway-Key": {"another-app"},
+			})
+			direct.send = map[string]string{gatewayHost: address}
+			assert.Equal(t, http.StatusForbidden, direct.get(t, list).status)
+		}
+	})
+	t.Run("a poll's link leads to Polls", func(t *testing.T) {
+		assert.Contains(t, owner.get(t, poll).body,
+			`value="`+strings.Replace(link, "http://", "https://", 1))
+	})
+	t.Run("a poll's link works without signing in", func(t *testing.T) {
+		visitor := s.visitor(t, nil)
+		assert.True(t, visitor.get(t, link).inside())
+		assert.Equal(t, http.StatusOK, visitor.get(t, pollsURL+"/theme-init.js").status)
+	})
+	t.Run("the limit on votes is per visitor", func(t *testing.T) {
+		busy := s.visitor(t, http.Header{"X-Forwarded-For": {"203.0.113.1"}})
+		assert.Eventually(t, func() bool {
+			return !busy.get(t, link).inside()
+		}, soon, time.Millisecond)
+		other := s.visitor(t, http.Header{"X-Forwarded-For": {"203.0.113.2"}})
+		assert.True(t, other.get(t, link).inside())
+	})
+	t.Run("a form still arrives after the session's hour", func(t *testing.T) {
+		owner.expire(t, s.sessionKey)
+		owner.create(t)
+	})
+	t.Run("signing out in the app", func(t *testing.T) {
+		member := s.signedIn(t, s.member)
+		require.True(t, member.get(t, list).inside())
+		member.leavePocketID(t)
+		member.post(t, pollsURL+"/sign-out", nil)
+		assert.True(t, member.get(t, list).asksToSignIn())
+	})
+	t.Run("signing out of Pocket ID signs out here", func(t *testing.T) {
+		s.admin(t, http.MethodDelete, "users/"+s.owner+"/sessions", nil)
+		require.Eventually(t, func() bool {
+			return owner.get(t, list).asksToSignIn()
+		}, soon, every)
+		s.signIn(t, owner, s.owner)
+		assert.True(t, owner.get(t, poll).inside())
+	})
+	t.Run("leaving the group", func(t *testing.T) {
+		s.admin(t, http.MethodPut, "user-groups/"+s.group+"/users",
+			map[string]any{"userIds": []string{s.member}})
+		require.Eventually(t, func() bool {
+			return owner.get(t, list).status == http.StatusForbidden
+		}, soon, every)
+	})
+	t.Run("without Pocket ID only the links work", func(t *testing.T) {
+		member := s.signedIn(t, s.member)
+		require.True(t, member.get(t, list).inside())
+		docker(t, "stop", "-t", "1", s.name("pocket-id"))
+		require.Eventually(t, func() bool {
+			return member.get(t, list).status >= http.StatusForbidden
+		}, soon, every)
+		assert.True(t, s.visitor(t, nil).get(t, link).inside())
+	})
+}

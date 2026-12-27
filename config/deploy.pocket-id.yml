@@ -11,6 +11,8 @@ servers:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 256m
+      # How the gateway reaches it.
+      network-alias: pocket-id
 
 ssh:
   user: deploy
