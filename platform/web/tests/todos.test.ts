@@ -7,7 +7,10 @@ let handle: (request: Request) => Promise<Response>
 
 const site = 'http://localhost'
 const zone = 'Europe/Brussels'
-const today = Temporal.Now.plainDateISO(zone).toString()
+// The clock stands still, or a run around midnight sees two days. It is already the
+// next day in Brussels, not yet in UTC.
+const now = Temporal.Instant.from('2029-12-27T23:30:00Z')
+const today = '2029-12-28'
 const tomorrow = addDays(today, 1)
 
 const milk = {
@@ -84,6 +87,9 @@ beforeEach(() => {
     [DONE]: milk
   }
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  vi.spyOn(Temporal.Now, 'plainDateISO').mockImplementation((timeZone = 'UTC') =>
+    now.toZonedDateTimeISO(timeZone).toPlainDate()
+  )
 })
 
 describe('a list of tasks', () => {
