@@ -119,20 +119,22 @@ tests:
           526 once it lapses.
 - interval: 1m
   input_series:
-  - series: probe_success{job="blackbox-edge", instance="https://tools.xdoubleu.com/api/health"}
+  - series: probe_success{job="blackbox-apps", instance="https://polls.xdoubleu.com/healthz"}
     values: '0x60'
+  - series: probe_success{job="blackbox-edge", instance="https://id.xdoubleu.com/healthz"}
+    values: '1x60'
   alert_rule_test:
   - eval_time: 10m
     alertname: OriginProbeDown
     exp_alerts:
     - exp_labels:
-        job: blackbox-edge
-        instance: https://tools.xdoubleu.com/api/health
+        job: blackbox-apps
+        instance: https://polls.xdoubleu.com/healthz
         severity: critical
         routine: nightly-maintenance-sweep
       exp_annotations:
-        summary: 'Origin probe failing: https://tools.xdoubleu.com/api/health'
-        description: Blackbox probe https://tools.xdoubleu.com/api/health (job blackbox-edge) has failed for 5 minutes (TLS
+        summary: 'Not reachable: https://polls.xdoubleu.com/healthz'
+        description: Blackbox probe https://polls.xdoubleu.com/healthz (job blackbox-apps) has failed for 5 minutes (TLS
           handshake, connection or non-2xx status).
 - interval: 1m
   input_series:

@@ -77,6 +77,11 @@ func TestGateway(t *testing.T) {
 		assert.True(t, visitor.get(t, link).inside())
 		assert.Equal(t, http.StatusOK, visitor.get(t, pollsURL+"/theme-init.js").status)
 	})
+	t.Run("the alerts can ask the app whether it works", func(t *testing.T) {
+		health := s.visitor(t, nil).get(t, pollsURL+"/healthz")
+		assert.Equal(t, pollsURL+"/healthz", health.url)
+		assert.Equal(t, http.StatusOK, health.status)
+	})
 	t.Run("the limit on votes is per visitor", func(t *testing.T) {
 		busy := s.visitor(t, http.Header{"X-Forwarded-For": {"203.0.113.1"}})
 		assert.Eventually(t, func() bool {
