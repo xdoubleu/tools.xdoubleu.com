@@ -21,7 +21,10 @@ type obsConnectHandler struct {
 	deps *Deps
 }
 
-var _ observabilityv1connect.ObservabilityServiceHandler = (*obsConnectHandler)(nil)
+var (
+	_ observabilityv1connect.ObservabilityServiceHandler = (*obsConnectHandler)(nil)
+	_ observabilityv1connect.ConnectionsServiceHandler   = (*obsConnectHandler)(nil)
+)
 
 // StorageScanRunner is the slice of the books app TriggerStorageScan needs.
 type StorageScanRunner interface {
@@ -69,6 +72,15 @@ type Deps struct {
 func Register(r *gate.Router, d *Deps) {
 	r.Connect(func(s *connect.Server) {
 		observabilityv1connect.RegisterObservabilityServiceHandler(
+			s, &obsConnectHandler{deps: d},
+		)
+	})
+}
+
+// RegisterConnections adds the ConnectionsService.
+func RegisterConnections(r *gate.Router, d *Deps) {
+	r.Connect(func(s *connect.Server) {
+		observabilityv1connect.RegisterConnectionsServiceHandler(
 			s, &obsConnectHandler{deps: d},
 		)
 	})

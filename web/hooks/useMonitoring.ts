@@ -3,7 +3,7 @@ import useSWR, { mutate } from 'swr'
 import type { MessageInitShape } from '@bufbuild/protobuf'
 import { createServiceClient } from '@/lib/client'
 import {
-  ObservabilityService,
+  ConnectionsService,
   type ProviderConfigSchema
 } from '@/lib/gen/observability/v1/observability_pb'
 import type {
@@ -15,14 +15,14 @@ import { swrKeys } from '@/lib/swrKeys'
 export type ProviderConfigInput = MessageInitShape<typeof ProviderConfigSchema>
 
 export function useOAuthConnections() {
-  const client = createServiceClient(ObservabilityService)
+  const client = createServiceClient(ConnectionsService)
   return useSWR<ListOAuthConnectionsResponse, Error>(swrKeys.monitoringOAuthConnections, () =>
     client.listOAuthConnections({})
   )
 }
 
 export function useDisconnectOAuthConnection() {
-  const client = useMemo(() => createServiceClient(ObservabilityService), [])
+  const client = useMemo(() => createServiceClient(ConnectionsService), [])
   return useCallback(
     async (provider: string) => {
       await client.disconnectOAuthConnection({ provider })
@@ -34,7 +34,7 @@ export function useDisconnectOAuthConnection() {
 
 // Fetched on demand when the picker opens, not via SWR.
 export function useProviderOptions() {
-  const client = useMemo(() => createServiceClient(ObservabilityService), [])
+  const client = useMemo(() => createServiceClient(ConnectionsService), [])
   return useCallback(
     (provider: string, sentryOrg?: string): Promise<GetProviderOptionsResponse> =>
       client.getProviderOptions({ provider, sentryOrg: sentryOrg ?? '' }),
@@ -43,7 +43,7 @@ export function useProviderOptions() {
 }
 
 export function useSetProviderConfig() {
-  const client = useMemo(() => createServiceClient(ObservabilityService), [])
+  const client = useMemo(() => createServiceClient(ConnectionsService), [])
   return useCallback(
     async (provider: string, config: ProviderConfigInput) => {
       await client.setProviderConfig({ provider, config })

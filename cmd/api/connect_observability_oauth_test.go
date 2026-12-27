@@ -54,7 +54,7 @@ func TestListOAuthConnections_AsAdmin_NoneConnected(t *testing.T) {
 	clearOAuthConnections(t)
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -82,7 +82,7 @@ func TestListOAuthConnections_AsAdmin_OneConnected(t *testing.T) {
 	))
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -110,7 +110,7 @@ func TestListOAuthConnections_AsAdmin_StaleScope(t *testing.T) {
 	))
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -141,7 +141,7 @@ func TestListOAuthConnections_NormalizedGrantedScope_ShowsConnected(t *testing.T
 	))
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -179,7 +179,7 @@ func TestListOAuthConnections_StaleScope_ReportsScopes(t *testing.T) {
 	))
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
-	resp, err := observabilityClient(
+	resp, err := connectionsClient(
 		t,
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -198,7 +198,7 @@ func TestListOAuthConnections_NonAdmin(t *testing.T) {
 	demoteToUser(t)
 
 	req := &observabilityv1.ListOAuthConnectionsRequest{}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).ListOAuthConnections(withCookies(context.Background(), accessToken), req)
 	requirePermissionDenied(t, err)
@@ -222,7 +222,7 @@ func TestDisconnectOAuthConnection_AsAdmin(t *testing.T) {
 	req := &observabilityv1.DisconnectOAuthConnectionRequest{
 		Provider: string(domain.OAuthProviderGithub),
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).DisconnectOAuthConnection(withCookies(context.Background(), accessToken), req)
 	require.NoError(t, err)
@@ -237,7 +237,7 @@ func TestDisconnectOAuthConnection_NonAdmin(t *testing.T) {
 	req := &observabilityv1.DisconnectOAuthConnectionRequest{
 		Provider: string(domain.OAuthProviderGithub),
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).DisconnectOAuthConnection(withCookies(context.Background(), accessToken), req)
 	requirePermissionDenied(t, err)
@@ -258,7 +258,7 @@ func TestGetProviderOptions_TodoistIsUnknown(t *testing.T) {
 	req := &observabilityv1.GetProviderOptionsRequest{
 		Provider: "todoist",
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).GetProviderOptions(withCookies(context.Background(), accessToken), req)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
@@ -272,7 +272,7 @@ func TestSetProviderConfig_TodoistIsUnknown(t *testing.T) {
 	req := &observabilityv1.SetProviderConfigRequest{
 		Provider: "todoist",
 	}
-	_, err := observabilityClient(
+	_, err := connectionsClient(
 		t,
 	).SetProviderConfig(withCookies(context.Background(), accessToken), req)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))

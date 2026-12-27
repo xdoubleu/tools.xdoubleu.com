@@ -10,7 +10,7 @@ vi.mock('@/lib/client', () => ({
   }))
 }))
 vi.mock('@/lib/gen/observability/v1/observability_pb', () => ({
-  ObservabilityService: {},
+  ConnectionsService: {},
   ProviderConfigSchema: {}
 }))
 

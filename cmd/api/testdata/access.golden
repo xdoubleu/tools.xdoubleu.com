@@ -1,7 +1,7 @@
 # address: the group that gets in, or who else does
 /books/kobo/{token}/: public: the link holds the device's secret
-GET /admin/oauth/{provider}/callback: tools_admin
-GET /admin/oauth/{provider}/start: tools_admin
+GET /admin/oauth/{provider}/callback: connections_admin
+GET /admin/oauth/{provider}/start: connections_admin
 GET /books/api/book/{bookId}/webpub/manifest.json: books
 GET /books/api/book/{bookId}/webpub/positions.json: books
 GET /books/api/book/{bookId}/webpub/res/{path...}: books
@@ -255,8 +255,12 @@ POST /movies.v1.MoviesService/SetRating: movies
 POST /movies.v1.MoviesService/SetSeasonWatched: movies
 POST /movies.v1.MoviesService/SetSettings: movies
 POST /movies.v1.MoviesService/SetStatus: movies
+POST /observability.v1.ConnectionsService/: connections_admin
+POST /observability.v1.ConnectionsService/DisconnectOAuthConnection: connections_admin
+POST /observability.v1.ConnectionsService/GetProviderOptions: connections_admin
+POST /observability.v1.ConnectionsService/ListOAuthConnections: connections_admin
+POST /observability.v1.ConnectionsService/SetProviderConfig: connections_admin
 POST /observability.v1.ObservabilityService/: tools_admin
-POST /observability.v1.ObservabilityService/DisconnectOAuthConnection: tools_admin
 POST /observability.v1.ObservabilityService/DismissSecurityAlert: tools_admin
 POST /observability.v1.ObservabilityService/GetDatabaseStats: tools_admin
 POST /observability.v1.ObservabilityService/GetFailingPullRequests: tools_admin
@@ -265,7 +269,6 @@ POST /observability.v1.ObservabilityService/GetJobStats: tools_admin
 POST /observability.v1.ObservabilityService/GetLogs: tools_admin
 POST /observability.v1.ObservabilityService/GetNotificationSettings: tools_admin
 POST /observability.v1.ObservabilityService/GetProjectIssuesByStatus: tools_admin
-POST /observability.v1.ObservabilityService/GetProviderOptions: tools_admin
 POST /observability.v1.ObservabilityService/GetSecurityAlerts: tools_admin
 POST /observability.v1.ObservabilityService/GetSentryIssueEvent: tools_admin
 POST /observability.v1.ObservabilityService/GetSentryIssues: tools_admin
@@ -274,9 +277,7 @@ POST /observability.v1.ObservabilityService/GetStorageStats: tools_admin
 POST /observability.v1.ObservabilityService/GetUsageStats: tools_admin
 POST /observability.v1.ObservabilityService/GetWorkflowRunLogs: tools_admin
 POST /observability.v1.ObservabilityService/GetWorkflowRuns: tools_admin
-POST /observability.v1.ObservabilityService/ListOAuthConnections: tools_admin
 POST /observability.v1.ObservabilityService/ResolveSentryIssue: tools_admin
-POST /observability.v1.ObservabilityService/SetProviderConfig: tools_admin
 POST /observability.v1.ObservabilityService/TriggerStorageScan: tools_admin
 POST /observability.v1.ObservabilityService/UpdateNotificationSettings: tools_admin
 POST /polls.v1.PollsService/: polls

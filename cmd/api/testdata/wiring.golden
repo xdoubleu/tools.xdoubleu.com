@@ -272,8 +272,12 @@ POST /movies.v1.MoviesService/SetStatus: 401, 403
 POST /oauth2/authorize: 302, 302
 POST /oauth2/register: 400, 400
 POST /oauth2/token: 400, 400
+POST /observability.v1.ConnectionsService/: 401, 403
+POST /observability.v1.ConnectionsService/DisconnectOAuthConnection: 401, 403
+POST /observability.v1.ConnectionsService/GetProviderOptions: 401, 403
+POST /observability.v1.ConnectionsService/ListOAuthConnections: 401, 403
+POST /observability.v1.ConnectionsService/SetProviderConfig: 401, 403
 POST /observability.v1.ObservabilityService/: 401, 403
-POST /observability.v1.ObservabilityService/DisconnectOAuthConnection: 401, 403
 POST /observability.v1.ObservabilityService/DismissSecurityAlert: 401, 403
 POST /observability.v1.ObservabilityService/GetDatabaseStats: 401, 403
 POST /observability.v1.ObservabilityService/GetFailingPullRequests: 401, 403
@@ -282,7 +286,6 @@ POST /observability.v1.ObservabilityService/GetJobStats: 401, 403
 POST /observability.v1.ObservabilityService/GetLogs: 401, 403
 POST /observability.v1.ObservabilityService/GetNotificationSettings: 401, 403
 POST /observability.v1.ObservabilityService/GetProjectIssuesByStatus: 401, 403
-POST /observability.v1.ObservabilityService/GetProviderOptions: 401, 403
 POST /observability.v1.ObservabilityService/GetSecurityAlerts: 401, 403
 POST /observability.v1.ObservabilityService/GetSentryIssueEvent: 401, 403
 POST /observability.v1.ObservabilityService/GetSentryIssues: 401, 403
@@ -291,9 +294,7 @@ POST /observability.v1.ObservabilityService/GetStorageStats: 401, 403
 POST /observability.v1.ObservabilityService/GetUsageStats: 401, 403
 POST /observability.v1.ObservabilityService/GetWorkflowRunLogs: 401, 403
 POST /observability.v1.ObservabilityService/GetWorkflowRuns: 401, 403
-POST /observability.v1.ObservabilityService/ListOAuthConnections: 401, 403
 POST /observability.v1.ObservabilityService/ResolveSentryIssue: 401, 403
-POST /observability.v1.ObservabilityService/SetProviderConfig: 401, 403
 POST /observability.v1.ObservabilityService/TriggerStorageScan: 401, 403
 POST /observability.v1.ObservabilityService/UpdateNotificationSettings: 401, 403
 POST /polls.v1.PollsService/: 401, 403

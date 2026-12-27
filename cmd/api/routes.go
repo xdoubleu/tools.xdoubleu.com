@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/justinas/alice"
@@ -43,7 +44,7 @@ func (app *Application) Routes() http.Handler {
 func (app *Application) mux() *http.ServeMux {
 	mux := http.NewServeMux()
 	app.serviceRoutes(mux)
-	app.ownRoutes(gate.New(mux, app.logger, app.auth, access.Of("tools")))
+	app.ownRoutes(mux)
 	app.platform.Routes(mux, app.logger, app.auth)
 	app.apps.Without(app.disabledApps).Routes(mux, app.logger, app.auth)
 	app.disabledApps.Mount(mux)
@@ -57,8 +58,17 @@ func (app *Application) agentAccounts() *agentaccounts.Store {
 	)
 }
 
-// ownRoutes adds the platform's own pages, behind the same gate as the apps.
-func (app *Application) ownRoutes(r *gate.Router) {
+// ownRoutes adds the platform's own pages, behind the same gate as the apps, and
+// returns them.
+func (app *Application) ownRoutes(mux *http.ServeMux) []gate.Route {
+	pages := gate.New(mux, app.logger, app.auth, access.Of("tools"))
+	app.platformPages(pages)
+	connections := gate.New(mux, app.logger, app.auth, access.Of("connections"))
+	app.connectionPages(connections)
+	return slices.Concat(pages.Routes(), connections.Routes())
+}
+
+func (app *Application) platformPages(r *gate.Router) {
 	account.Register(r, app.accountDeps())
 	home.Register(r, app.logger, app.homeSources)
 	var notifier agentaccounts.Notifier
@@ -74,8 +84,11 @@ func (app *Application) ownRoutes(r *gate.Router) {
 		),
 	)
 	obs.Register(r, app.obsDeps())
+}
 
-	// OAuth connect flow for observability integrations.
+// connectionPages manage the platform's connections to other services.
+func (app *Application) connectionPages(r *gate.Router) {
+	obs.RegisterConnections(r, app.obsDeps())
 	r.HandleFunc("GET /admin/oauth/{provider}/start", app.oauthConnect.StartRoute())
 	r.HandleFunc(
 		"GET /admin/oauth/{provider}/callback", app.oauthConnect.CallbackRoute(),

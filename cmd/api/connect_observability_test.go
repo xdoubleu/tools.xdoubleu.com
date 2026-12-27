@@ -47,6 +47,18 @@ func observabilityClient(
 	)
 }
 
+func connectionsClient(
+	t *testing.T,
+) observabilityv1connect.ConnectionsServiceClient {
+	t.Helper()
+	ts := connectServer(t)
+	return observabilityv1connect.NewConnectionsServiceClient(
+		connect.NewClient(
+			connecthttp.NewTransport(ts.Client(), ts.URL, connecthttp.WithReadMaxBytes(0)),
+		),
+	)
+}
+
 func TestObservabilityGetJobStats_AsAdmin(t *testing.T) {
 	ctx := context.Background()
 	promoteToAdmin(t)

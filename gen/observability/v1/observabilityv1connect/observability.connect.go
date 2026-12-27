@@ -14,6 +14,8 @@ import (
 const (
 	// ObservabilityServiceName is the fully-qualified name of the ObservabilityService service.
 	ObservabilityServiceName = "observability.v1.ObservabilityService"
+	// ConnectionsServiceName is the fully-qualified name of the ConnectionsService service.
+	ConnectionsServiceName = "observability.v1.ConnectionsService"
 )
 
 // These constants are the procedure names of the RPCs defined in this package. They're exposed at
@@ -75,24 +77,24 @@ const (
 	// ObservabilityServiceGetHealthOverviewProcedure is the procedure name of the
 	// ObservabilityService's GetHealthOverview RPC.
 	ObservabilityServiceGetHealthOverviewProcedure = "/observability.v1.ObservabilityService/GetHealthOverview"
-	// ObservabilityServiceListOAuthConnectionsProcedure is the procedure name of the
-	// ObservabilityService's ListOAuthConnections RPC.
-	ObservabilityServiceListOAuthConnectionsProcedure = "/observability.v1.ObservabilityService/ListOAuthConnections"
-	// ObservabilityServiceDisconnectOAuthConnectionProcedure is the procedure name of the
-	// ObservabilityService's DisconnectOAuthConnection RPC.
-	ObservabilityServiceDisconnectOAuthConnectionProcedure = "/observability.v1.ObservabilityService/DisconnectOAuthConnection"
-	// ObservabilityServiceGetProviderOptionsProcedure is the procedure name of the
-	// ObservabilityService's GetProviderOptions RPC.
-	ObservabilityServiceGetProviderOptionsProcedure = "/observability.v1.ObservabilityService/GetProviderOptions"
-	// ObservabilityServiceSetProviderConfigProcedure is the procedure name of the
-	// ObservabilityService's SetProviderConfig RPC.
-	ObservabilityServiceSetProviderConfigProcedure = "/observability.v1.ObservabilityService/SetProviderConfig"
 	// ObservabilityServiceGetNotificationSettingsProcedure is the procedure name of the
 	// ObservabilityService's GetNotificationSettings RPC.
 	ObservabilityServiceGetNotificationSettingsProcedure = "/observability.v1.ObservabilityService/GetNotificationSettings"
 	// ObservabilityServiceUpdateNotificationSettingsProcedure is the procedure name of the
 	// ObservabilityService's UpdateNotificationSettings RPC.
 	ObservabilityServiceUpdateNotificationSettingsProcedure = "/observability.v1.ObservabilityService/UpdateNotificationSettings"
+	// ConnectionsServiceListOAuthConnectionsProcedure is the procedure name of the ConnectionsService's
+	// ListOAuthConnections RPC.
+	ConnectionsServiceListOAuthConnectionsProcedure = "/observability.v1.ConnectionsService/ListOAuthConnections"
+	// ConnectionsServiceDisconnectOAuthConnectionProcedure is the procedure name of the
+	// ConnectionsService's DisconnectOAuthConnection RPC.
+	ConnectionsServiceDisconnectOAuthConnectionProcedure = "/observability.v1.ConnectionsService/DisconnectOAuthConnection"
+	// ConnectionsServiceGetProviderOptionsProcedure is the procedure name of the ConnectionsService's
+	// GetProviderOptions RPC.
+	ConnectionsServiceGetProviderOptionsProcedure = "/observability.v1.ConnectionsService/GetProviderOptions"
+	// ConnectionsServiceSetProviderConfigProcedure is the procedure name of the ConnectionsService's
+	// SetProviderConfig RPC.
+	ConnectionsServiceSetProviderConfigProcedure = "/observability.v1.ConnectionsService/SetProviderConfig"
 )
 
 var (
@@ -215,34 +217,6 @@ var (
 			Procedure:  ObservabilityServiceGetHealthOverviewProcedure,
 		}
 	})
-	observabilityServiceListOAuthConnectionsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ObservabilityService").Methods().ByName("ListOAuthConnections"),
-			Procedure:  ObservabilityServiceListOAuthConnectionsProcedure,
-		}
-	})
-	observabilityServiceDisconnectOAuthConnectionSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ObservabilityService").Methods().ByName("DisconnectOAuthConnection"),
-			Procedure:  ObservabilityServiceDisconnectOAuthConnectionProcedure,
-		}
-	})
-	observabilityServiceGetProviderOptionsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ObservabilityService").Methods().ByName("GetProviderOptions"),
-			Procedure:  ObservabilityServiceGetProviderOptionsProcedure,
-		}
-	})
-	observabilityServiceSetProviderConfigSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ObservabilityService").Methods().ByName("SetProviderConfig"),
-			Procedure:  ObservabilityServiceSetProviderConfigProcedure,
-		}
-	})
 	observabilityServiceGetNotificationSettingsSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -278,10 +252,6 @@ type ObservabilityServiceClient interface {
 	GetSlowTransactions(context.Context, *v1.GetSlowTransactionsRequest) (*v1.GetSlowTransactionsResponse, error)
 	GetLogs(context.Context, *v1.GetLogsRequest) (*v1.GetLogsResponse, error)
 	GetHealthOverview(context.Context, *v1.GetHealthOverviewRequest) (*v1.GetHealthOverviewResponse, error)
-	ListOAuthConnections(context.Context, *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error)
-	DisconnectOAuthConnection(context.Context, *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error)
-	GetProviderOptions(context.Context, *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error)
-	SetProviderConfig(context.Context, *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error)
 	GetNotificationSettings(context.Context, *v1.GetNotificationSettingsRequest) (*v1.GetNotificationSettingsResponse, error)
 	UpdateNotificationSettings(context.Context, *v1.UpdateNotificationSettingsRequest) (*v1.UpdateNotificationSettingsResponse, error)
 }
@@ -312,10 +282,6 @@ type ObservabilityServiceHandler interface {
 	GetSlowTransactions(context.Context, *v1.GetSlowTransactionsRequest) (*v1.GetSlowTransactionsResponse, error)
 	GetLogs(context.Context, *v1.GetLogsRequest) (*v1.GetLogsResponse, error)
 	GetHealthOverview(context.Context, *v1.GetHealthOverviewRequest) (*v1.GetHealthOverviewResponse, error)
-	ListOAuthConnections(context.Context, *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error)
-	DisconnectOAuthConnection(context.Context, *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error)
-	GetProviderOptions(context.Context, *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error)
-	SetProviderConfig(context.Context, *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error)
 	GetNotificationSettings(context.Context, *v1.GetNotificationSettingsRequest) (*v1.GetNotificationSettingsResponse, error)
 	UpdateNotificationSettings(context.Context, *v1.UpdateNotificationSettingsRequest) (*v1.UpdateNotificationSettingsResponse, error)
 }
@@ -342,10 +308,6 @@ func RegisterObservabilityServiceHandler(server *connect.Server, svc Observabili
 		connect.Method{Spec: observabilityServiceGetSlowTransactionsSpec(), Handler: adapter.getSlowTransactions},
 		connect.Method{Spec: observabilityServiceGetLogsSpec(), Handler: adapter.getLogs},
 		connect.Method{Spec: observabilityServiceGetHealthOverviewSpec(), Handler: adapter.getHealthOverview},
-		connect.Method{Spec: observabilityServiceListOAuthConnectionsSpec(), Handler: adapter.listOAuthConnections},
-		connect.Method{Spec: observabilityServiceDisconnectOAuthConnectionSpec(), Handler: adapter.disconnectOAuthConnection},
-		connect.Method{Spec: observabilityServiceGetProviderOptionsSpec(), Handler: adapter.getProviderOptions},
-		connect.Method{Spec: observabilityServiceSetProviderConfigSpec(), Handler: adapter.setProviderConfig},
 		connect.Method{Spec: observabilityServiceGetNotificationSettingsSpec(), Handler: adapter.getNotificationSettings},
 		connect.Method{Spec: observabilityServiceUpdateNotificationSettingsSpec(), Handler: adapter.updateNotificationSettings},
 	)
@@ -420,22 +382,6 @@ func (UnimplementedObservabilityServiceHandler) GetLogs(context.Context, *v1.Get
 
 func (UnimplementedObservabilityServiceHandler) GetHealthOverview(context.Context, *v1.GetHealthOverviewRequest) (*v1.GetHealthOverviewResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ObservabilityService.GetHealthOverview is not implemented")
-}
-
-func (UnimplementedObservabilityServiceHandler) ListOAuthConnections(context.Context, *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ObservabilityService.ListOAuthConnections is not implemented")
-}
-
-func (UnimplementedObservabilityServiceHandler) DisconnectOAuthConnection(context.Context, *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ObservabilityService.DisconnectOAuthConnection is not implemented")
-}
-
-func (UnimplementedObservabilityServiceHandler) GetProviderOptions(context.Context, *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ObservabilityService.GetProviderOptions is not implemented")
-}
-
-func (UnimplementedObservabilityServiceHandler) SetProviderConfig(context.Context, *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ObservabilityService.SetProviderConfig is not implemented")
 }
 
 func (UnimplementedObservabilityServiceHandler) GetNotificationSettings(context.Context, *v1.GetNotificationSettingsRequest) (*v1.GetNotificationSettingsResponse, error) {
@@ -581,38 +527,6 @@ func (c *observabilityServiceClient) GetLogs(ctx context.Context, req *v1.GetLog
 func (c *observabilityServiceClient) GetHealthOverview(ctx context.Context, req *v1.GetHealthOverviewRequest) (*v1.GetHealthOverviewResponse, error) {
 	var res v1.GetHealthOverviewResponse
 	if err := c.client.CallUnary(ctx, observabilityServiceGetHealthOverviewSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *observabilityServiceClient) ListOAuthConnections(ctx context.Context, req *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error) {
-	var res v1.ListOAuthConnectionsResponse
-	if err := c.client.CallUnary(ctx, observabilityServiceListOAuthConnectionsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *observabilityServiceClient) DisconnectOAuthConnection(ctx context.Context, req *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error) {
-	var res v1.DisconnectOAuthConnectionResponse
-	if err := c.client.CallUnary(ctx, observabilityServiceDisconnectOAuthConnectionSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *observabilityServiceClient) GetProviderOptions(ctx context.Context, req *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error) {
-	var res v1.GetProviderOptionsResponse
-	if err := c.client.CallUnary(ctx, observabilityServiceGetProviderOptionsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *observabilityServiceClient) SetProviderConfig(ctx context.Context, req *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error) {
-	var res v1.SetProviderConfigResponse
-	if err := c.client.CallUnary(ctx, observabilityServiceSetProviderConfigSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -840,54 +754,6 @@ func (h observabilityServiceHandler) getHealthOverview(ctx context.Context, _ co
 	return stream.Send(res)
 }
 
-func (h observabilityServiceHandler) listOAuthConnections(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ListOAuthConnectionsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ListOAuthConnections(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h observabilityServiceHandler) disconnectOAuthConnection(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.DisconnectOAuthConnectionRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.DisconnectOAuthConnection(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h observabilityServiceHandler) getProviderOptions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.GetProviderOptionsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.GetProviderOptions(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h observabilityServiceHandler) setProviderConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SetProviderConfigRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SetProviderConfig(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
 func (h observabilityServiceHandler) getNotificationSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	var req v1.GetNotificationSettingsRequest
 	if err := stream.Receive(&req); err != nil {
@@ -906,6 +772,177 @@ func (h observabilityServiceHandler) updateNotificationSettings(ctx context.Cont
 		return err
 	}
 	res, err := h.svc.UpdateNotificationSettings(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+var (
+	connectionsServiceListOAuthConnectionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ConnectionsService").Methods().ByName("ListOAuthConnections"),
+			Procedure:  ConnectionsServiceListOAuthConnectionsProcedure,
+		}
+	})
+	connectionsServiceDisconnectOAuthConnectionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ConnectionsService").Methods().ByName("DisconnectOAuthConnection"),
+			Procedure:  ConnectionsServiceDisconnectOAuthConnectionProcedure,
+		}
+	})
+	connectionsServiceGetProviderOptionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ConnectionsService").Methods().ByName("GetProviderOptions"),
+			Procedure:  ConnectionsServiceGetProviderOptionsProcedure,
+		}
+	})
+	connectionsServiceSetProviderConfigSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_observability_v1_observability_proto.Services().ByName("ConnectionsService").Methods().ByName("SetProviderConfig"),
+			Procedure:  ConnectionsServiceSetProviderConfigProcedure,
+		}
+	})
+)
+
+// ConnectionsServiceClient is a client for the observability.v1.ConnectionsService service.
+type ConnectionsServiceClient interface {
+	ListOAuthConnections(context.Context, *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error)
+	DisconnectOAuthConnection(context.Context, *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error)
+	GetProviderOptions(context.Context, *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error)
+	SetProviderConfig(context.Context, *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error)
+}
+
+// NewConnectionsServiceClient constructs a client for the observability.v1.ConnectionsService
+// service. Multiple service clients may share a single connect.Client.
+func NewConnectionsServiceClient(client *connect.Client) ConnectionsServiceClient {
+	return &connectionsServiceClient{client: client}
+}
+
+// ConnectionsServiceHandler is an implementation of the observability.v1.ConnectionsService
+// service.
+type ConnectionsServiceHandler interface {
+	ListOAuthConnections(context.Context, *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error)
+	DisconnectOAuthConnection(context.Context, *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error)
+	GetProviderOptions(context.Context, *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error)
+	SetProviderConfig(context.Context, *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error)
+}
+
+// RegisterConnectionsServiceHandler registers svc as the observability.v1.ConnectionsService
+// implementation on server.
+func RegisterConnectionsServiceHandler(server *connect.Server, svc ConnectionsServiceHandler) {
+	adapter := connectionsServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: connectionsServiceListOAuthConnectionsSpec(), Handler: adapter.listOAuthConnections},
+		connect.Method{Spec: connectionsServiceDisconnectOAuthConnectionSpec(), Handler: adapter.disconnectOAuthConnection},
+		connect.Method{Spec: connectionsServiceGetProviderOptionsSpec(), Handler: adapter.getProviderOptions},
+		connect.Method{Spec: connectionsServiceSetProviderConfigSpec(), Handler: adapter.setProviderConfig},
+	)
+}
+
+// UnimplementedConnectionsServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedConnectionsServiceHandler struct{}
+
+func (UnimplementedConnectionsServiceHandler) ListOAuthConnections(context.Context, *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ConnectionsService.ListOAuthConnections is not implemented")
+}
+
+func (UnimplementedConnectionsServiceHandler) DisconnectOAuthConnection(context.Context, *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ConnectionsService.DisconnectOAuthConnection is not implemented")
+}
+
+func (UnimplementedConnectionsServiceHandler) GetProviderOptions(context.Context, *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ConnectionsService.GetProviderOptions is not implemented")
+}
+
+func (UnimplementedConnectionsServiceHandler) SetProviderConfig(context.Context, *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "observability.v1.ConnectionsService.SetProviderConfig is not implemented")
+}
+
+type connectionsServiceClient struct {
+	client *connect.Client
+}
+
+func (c *connectionsServiceClient) ListOAuthConnections(ctx context.Context, req *v1.ListOAuthConnectionsRequest) (*v1.ListOAuthConnectionsResponse, error) {
+	var res v1.ListOAuthConnectionsResponse
+	if err := c.client.CallUnary(ctx, connectionsServiceListOAuthConnectionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *connectionsServiceClient) DisconnectOAuthConnection(ctx context.Context, req *v1.DisconnectOAuthConnectionRequest) (*v1.DisconnectOAuthConnectionResponse, error) {
+	var res v1.DisconnectOAuthConnectionResponse
+	if err := c.client.CallUnary(ctx, connectionsServiceDisconnectOAuthConnectionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *connectionsServiceClient) GetProviderOptions(ctx context.Context, req *v1.GetProviderOptionsRequest) (*v1.GetProviderOptionsResponse, error) {
+	var res v1.GetProviderOptionsResponse
+	if err := c.client.CallUnary(ctx, connectionsServiceGetProviderOptionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *connectionsServiceClient) SetProviderConfig(ctx context.Context, req *v1.SetProviderConfigRequest) (*v1.SetProviderConfigResponse, error) {
+	var res v1.SetProviderConfigResponse
+	if err := c.client.CallUnary(ctx, connectionsServiceSetProviderConfigSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type connectionsServiceHandler struct{ svc ConnectionsServiceHandler }
+
+func (h connectionsServiceHandler) listOAuthConnections(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListOAuthConnectionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListOAuthConnections(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h connectionsServiceHandler) disconnectOAuthConnection(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DisconnectOAuthConnectionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DisconnectOAuthConnection(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h connectionsServiceHandler) getProviderOptions(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetProviderOptionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetProviderOptions(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h connectionsServiceHandler) setProviderConfig(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetProviderConfigRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetProviderConfig(ctx, &req)
 	if err != nil {
 		return err
 	}
