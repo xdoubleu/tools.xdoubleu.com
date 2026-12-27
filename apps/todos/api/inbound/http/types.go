@@ -24,14 +24,14 @@ type Task struct {
 	ProjectID string `json:"projectId,omitempty"`
 	DueDate   *Day   `json:"dueDate,omitempty"   format:"date"`
 	// The hard date, next to the day it is planned for.
-	Deadline *Day `json:"deadline,omitempty"  format:"date"`
+	Deadline *Day `json:"deadline,omitempty" format:"date"`
 	// Such as "every thursday"; left out when it doesn't repeat.
 	Recur string `json:"recur,omitempty"`
 	// From 0 (none) to 4 (urgent).
 	Priority int       `json:"priority"`
 	Done     bool      `json:"done"`
-	LabelIDs []string  `json:"labelIds"            nullable:"false"`
-	Subtasks []Subtask `json:"subtasks"            nullable:"false"`
+	LabelIDs []string  `json:"labelIds" nullable:"false"`
+	Subtasks []Subtask `json:"subtasks" nullable:"false"`
 }
 
 // TaskFields is what someone fills in for a task.
@@ -54,8 +54,8 @@ type Parsed struct {
 	Project  string   `json:"project,omitempty"`
 	Labels   []string `json:"labels"             nullable:"false"`
 	Priority int      `json:"priority"`
-	DueDate  *Day     `json:"dueDate,omitempty"  format:"date"`
-	Deadline *Day     `json:"deadline,omitempty" format:"date"`
+	DueDate  *Day     `json:"dueDate,omitempty"                   format:"date"`
+	Deadline *Day     `json:"deadline,omitempty"                  format:"date"`
 	Recur    string   `json:"recur,omitempty"`
 }
 
