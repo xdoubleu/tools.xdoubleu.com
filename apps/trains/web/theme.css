@@ -1,0 +1,5 @@
+:root:has([data-app='trains']) {
+  --brand-rgb: 31 157 85;
+  --brand-ink-rgb: 28 23 16;
+  --brand-deep-rgb: 22 122 64;
+}

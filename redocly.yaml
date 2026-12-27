@@ -4,3 +4,7 @@ apis:
     root: apps/polls/api/openapi.yaml
     x-openapi-ts:
       output: apps/polls/web/lib/api.d.ts
+  trains:
+    root: apps/trains/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/trains/web/lib/api.d.ts

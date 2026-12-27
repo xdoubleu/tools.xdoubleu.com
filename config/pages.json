@@ -18,5 +18,15 @@
     "prefix": "/polls",
     "params": "/vote/:token",
     "file": "apps/polls/web/routes/shared-poll.tsx"
+  },
+  {
+    "prefix": "/trains",
+    "params": "",
+    "file": "apps/trains/web/routes/plan.tsx"
+  },
+  {
+    "prefix": "/trains",
+    "params": "/:journeyId",
+    "file": "apps/trains/web/routes/journey.tsx"
   }
 ]
