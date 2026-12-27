@@ -26,6 +26,7 @@ import (
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 const pocketIDTestClient = "tools"
@@ -631,4 +632,53 @@ func beginPocketIDLink(
 	cookie, err := http.ParseSetCookie(info.ResponseHeader().Get("Set-Cookie"))
 	require.NoError(t, err)
 	return cookie, res.Url
+}
+
+func TestPocketID_GrantStore(t *testing.T) {
+	ctx := t.Context()
+	usePocketID(t)
+	userID := subjectOf(t, freshTestUser(t))
+	grants := pocketidadapters.NewGrants(testApp.db, testApp.authSealer)
+	grant := pocketid.Grant{
+		AccessToken: "a1", RefreshToken: "r1", Expiry: time.Now().UTC(),
+	}
+	at := time.Now().UTC().Truncate(time.Second)
+
+	require.ErrorIs(t, grants.SaveGrant(ctx, userID, grant, at), pocketid.ErrNotLinked)
+	linkPocketID(t, userID, uuid.NewString())
+	require.NoError(t, grants.SaveGrant(ctx, userID, grant, at))
+	old, err := grants.GrantOf(ctx, userID)
+	require.NoError(t, err)
+	assert.Equal(t, grant, old.Grant)
+
+	later := at.Add(time.Minute)
+	require.NoError(t, grants.ConfirmGrant(ctx, userID, later))
+	confirmed, err := grants.GrantOf(ctx, userID)
+	require.NoError(t, err)
+	assert.True(t, confirmed.ConfirmedAt.Equal(later))
+
+	// A sign-in in the meantime wins over forgetting what came before it.
+	require.NoError(t, grants.SaveGrant(ctx, userID, grant, later))
+	require.NoError(t, grants.ForgetGrant(ctx, userID, old))
+	newer, err := grants.GrantOf(ctx, userID)
+	require.NoError(t, err)
+	require.NoError(t, grants.ForgetGrant(ctx, userID, newer))
+	_, err = grants.GrantOf(ctx, userID)
+	require.ErrorIs(t, err, pocketid.ErrNoGrant)
+}
+
+func TestPocketID_GrantStoreFailsClosed(t *testing.T) {
+	ctx := t.Context()
+	grant := pocketid.Grant{AccessToken: "a1", RefreshToken: "r1", Expiry: time.Time{}}
+	keyless := pocketidadapters.NewGrants(testApp.db, nil)
+	require.Error(t, keyless.SaveGrant(ctx, "someone", grant, time.Now()))
+
+	down := testhelper.FailingDB{
+		DB:   nil,
+		Fuse: &testhelper.Fuse{Left: 0, Err: assert.AnError, Blown: false},
+	}
+	broken := pocketidadapters.NewGrants(down, testApp.authSealer)
+	_, err := broken.GrantOf(ctx, "someone")
+	require.ErrorIs(t, err, assert.AnError)
+	require.ErrorIs(t, broken.SaveGrant(ctx, "someone", grant, time.Now()), assert.AnError)
 }
