@@ -23,5 +23,5 @@ func TestMain(m *testing.M) {
 }
 
 func getRoutes() http.Handler {
-	return gatetest.BuildMux(testApp)
+	return gatetest.BuildMux(todos.Standalone{Todos: testApp})
 }

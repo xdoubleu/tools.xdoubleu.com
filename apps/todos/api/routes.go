@@ -15,7 +15,6 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Routes serves the plain HTTP API, and the RPCs for the pages in the browser app.
 func (a *Todos) Routes(_ string, r *gate.Router) {
 	r.Users().Connect(func(s *connectv2.Server) {
 		todosv1connect.RegisterTodosServiceHandler(
@@ -23,20 +22,26 @@ func (a *Todos) Routes(_ string, r *gate.Router) {
 			rpc.NewHandler(a.services.Todos),
 		)
 	})
-	a.api(r)
 }
 
-// Describe returns the OpenAPI description of the plain HTTP routes.
-func (a *Todos) Describe() ([]byte, error) {
-	return a.api(gate.New(
-		http.NewServeMux(), a.Logger, a.SignIn(), access.Of(a.GetName()),
+// Standalone is Todos in a program of its own: only the plain HTTP API, without
+// what the old server still serves.
+type Standalone struct{ *Todos }
+
+// Routes adds the plain HTTP API, for the users of todos.
+func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
+
+// Describe returns the OpenAPI description of the routes.
+func (s Standalone) Describe() ([]byte, error) {
+	return s.api(gate.New(
+		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
 	)).Describe()
 }
 
-// api adds the plain HTTP routes to r and returns their description.
-func (a *Todos) api(r *gate.Router) *rest.API {
+// api adds the routes to r and returns their description.
+func (s Standalone) api(r *gate.Router) *rest.API {
 	api := rest.New("Todos")
-	todoshttp.New(a.services.Todos, a.Logger).Owned(api.On(r.Users()))
+	todoshttp.New(s.services.Todos, s.Logger).Owned(api.On(r.Users()))
 	return api
 }
 

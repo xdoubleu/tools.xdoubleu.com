@@ -1,9 +1,5 @@
 # address: the group that gets in, or who else does
 /books/kobo/{token}/: public: the link holds the device's secret
-DELETE /todos/labels/{id}: todos
-DELETE /todos/projects/{id}: todos
-DELETE /todos/subtasks/{id}: todos
-DELETE /todos/tasks/{id}: todos
 GET /admin/oauth/{provider}/callback: connections_admin
 GET /admin/oauth/{provider}/start: connections_admin
 GET /books/api/book/{bookId}/webpub/manifest.json: books
@@ -21,10 +17,6 @@ GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/imag
 GET /games/api/progress: games
 GET /learningpaths/oauth/todoist/callback: learningpaths
 GET /mealplans/ical/: public: the link holds a secret
-GET /todos/labels: todos
-GET /todos/projects: todos
-GET /todos/tasks: todos
-GET /todos/tasks/{id}: todos
 GET /trains/api/journeys/live: trains
 POST /access.v1.AccessService/: tools_admin
 POST /access.v1.AccessService/DeactivateUser: tools_admin
@@ -355,12 +347,6 @@ POST /todos.v1.TodosService/UpdateLabel: todos
 POST /todos.v1.TodosService/UpdateProject: todos
 POST /todos.v1.TodosService/UpdateSubtask: todos
 POST /todos.v1.TodosService/UpdateTask: todos
-POST /todos/labels: todos
-POST /todos/projects: todos
-POST /todos/quick-add: todos
-POST /todos/quick-add/preview: todos
-POST /todos/tasks: todos
-POST /todos/tasks/{id}/subtasks: todos
 POST /trains.v1.TrainService/: trains
 POST /trains.v1.TrainService/CreateSavedCommute: trains
 POST /trains.v1.TrainService/DeleteSavedCommute: trains
@@ -370,11 +356,6 @@ POST /trains.v1.TrainService/SearchJourneys: trains
 POST /trains.v1.TrainService/SearchStations: trains
 POST /trains.v1.TrainService/UpdateSavedCommute: trains
 PUT /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
-PUT /todos/labels/{id}: todos
-PUT /todos/projects/{id}: todos
-PUT /todos/subtasks/{id}: todos
-PUT /todos/tasks/{id}: todos
-PUT /todos/tasks/{id}/done: todos
 MCP factory_list_repos: factory
 MCP factory_list_tasks: factory
 MCP factory_get_task: factory

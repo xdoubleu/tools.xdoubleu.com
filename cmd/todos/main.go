@@ -17,7 +17,7 @@ func main() {
 	err := service.Run("todos",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
 			//nolint:exhaustruct // Todos has no settings
-			return todos.New(ctx, nil, l, config.Config{}, db)
+			return todos.Standalone{Todos: todos.New(ctx, nil, l, config.Config{}, db)}
 		},
 		os.Args[1:]...,
 	)
