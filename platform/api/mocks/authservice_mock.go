@@ -114,6 +114,10 @@ func (m *MockedAuthService) AppAccess(
 	}
 }
 
+func (m *MockedAuthService) CanOpen(_ context.Context, _, _ string) (bool, error) {
+	return true, nil
+}
+
 func (m *MockedAuthService) GetAllUsers(
 	_ context.Context,
 ) ([]domain.User, error) {
@@ -126,4 +130,16 @@ func (m *MockedAuthService) SignOut(
 	_ bool,
 ) (*http.Cookie, *http.Cookie, error) {
 	return nil, nil, nil
+}
+
+// LinkAccess answers CanOpen with Open and Err, and is Service for the rest.
+type LinkAccess struct {
+	auth.Service
+
+	Open bool
+	Err  error
+}
+
+func (l LinkAccess) CanOpen(context.Context, string, string) (bool, error) {
+	return l.Open, l.Err
 }

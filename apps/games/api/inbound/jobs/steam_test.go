@@ -38,6 +38,10 @@ func (f fakeAuthService) AppAccess(_ string, next http.HandlerFunc) http.Handler
 	return next
 }
 
+func (f fakeAuthService) CanOpen(_ context.Context, _, _ string) (bool, error) {
+	return false, nil
+}
+
 func (f fakeAuthService) GetAllUsers(_ context.Context) ([]domain.User, error) {
 	return f.users, f.err
 }

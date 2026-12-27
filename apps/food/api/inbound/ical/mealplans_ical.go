@@ -1,7 +1,8 @@
-// Package ical serves the public iCal feed.
+// Package ical serves a plan as an iCal feed.
 package ical
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -19,12 +20,22 @@ const hoursPerDay = 24
 // Handler serves plan feeds by iCal token.
 type Handler struct {
 	plans  *services.PlanService
+	access Access
+	app    string
 	logger *slog.Logger
 }
 
-// NewHandler returns a Handler backed by plans.
-func NewHandler(plans *services.PlanService, logger *slog.Logger) *Handler {
-	return &Handler{plans: plans, logger: logger}
+// Access says whether someone may open an app now.
+type Access interface {
+	CanOpen(ctx context.Context, userID, appName string) (bool, error)
+}
+
+// NewHandler returns a Handler backed by plans. A plan's feed works while its owner
+// can open app.
+func NewHandler(
+	plans *services.PlanService, access Access, app string, logger *slog.Logger,
+) *Handler {
+	return &Handler{plans: plans, access: access, app: app, logger: logger}
 }
 
 func renderICalFeed(plan *domain.Plan, meals []domain.PlanMeal) string {
@@ -114,6 +125,16 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	plan, err := h.plans.GetByICalToken(r.Context(), token)
 	if err != nil {
+		http.Error(w, "Plan not found", http.StatusNotFound)
+		return
+	}
+
+	open, err := h.access.CanOpen(r.Context(), plan.OwnerUserID, h.app)
+	if err != nil {
+		http.Error(w, "Try again later", http.StatusServiceUnavailable)
+		return
+	}
+	if !open {
 		http.Error(w, "Plan not found", http.StatusNotFound)
 		return
 	}

@@ -21,11 +21,12 @@ func (a *Food) Routes(prefix string, mux *http.ServeMux) {
 		return a.services.Auth.AppAccess(prefix, next)
 	}
 
-	// iCal feed (public, no auth) — must precede ConnectRPC registration. The
-	// path predates the food app: calendars are subscribed to it.
+	// iCal feed: calendars can't sign in, so the link is the key, for as long as
+	// the plan's owner can open food. Must precede ConnectRPC registration. The path
+	// predates the food app: calendars are subscribed to it.
 	mux.Handle(
 		"GET /mealplans/ical/",
-		mealplansical.NewHandler(a.services.Plans, a.Logger),
+		mealplansical.NewHandler(a.services.Plans, a.services.Auth, prefix, a.Logger),
 	)
 
 	iapp.MountConnect(mux, a.Logger, access, func(s *connectv2.Server) {

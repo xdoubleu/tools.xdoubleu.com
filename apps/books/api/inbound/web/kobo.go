@@ -17,11 +17,15 @@ import (
 	"tools.xdoubleu.com/kit/api/database"
 )
 
+// booksApp is the app a device's owner must be able to open.
+const booksApp = "books"
+
 // koboRoutes mounts the Kobo sync protocol under /{prefix}/kobo/{token}/. The
 // token is a bearer secret in the device's api_endpoint, SHA-256 hashed before
-// lookup; AppAccess is not used. Unhandled paths are proxied to the real Kobo
-// store so firmware updates, purchases and auth keep working. The protocol
-// itself lives in books/kobo; these handlers authenticate, parse and write.
+// lookup, and its owner must still be able to open books. Unhandled paths are
+// proxied to the real Kobo store so firmware updates, purchases and auth keep
+// working. The protocol itself lives in books/kobo; these handlers authenticate,
+// parse and write.
 func (app *Handlers) koboRoutes(prefix string, mux *http.ServeMux) {
 	base := "/" + prefix + "/kobo/{token}"
 	// The device fetches initialization with GET; serving POST too is harmless.
@@ -99,6 +103,16 @@ func (app *Handlers) koboAuthDevice(
 			return "", "", false
 		}
 		http.Error(w, "internal error", http.StatusInternalServerError)
+		return "", "", false
+	}
+
+	open, err := app.services.Auth.CanOpen(r.Context(), userID, booksApp)
+	if err != nil {
+		http.Error(w, "try again later", http.StatusServiceUnavailable)
+		return "", "", false
+	}
+	if !open {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return "", "", false
 	}
 

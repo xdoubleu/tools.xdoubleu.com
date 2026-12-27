@@ -35,6 +35,10 @@ func (m *noUsersAuthService) AppAccess(
 	return next
 }
 
+func (m *noUsersAuthService) CanOpen(_ context.Context, _, _ string) (bool, error) {
+	return false, nil
+}
+
 func (m *noUsersAuthService) GetAllUsers(
 	_ context.Context,
 ) ([]internalmodels.User, error) {

@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +19,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
 // registerTestDevice registers a Kobo device for ownerID and returns its raw token.
@@ -2120,4 +2122,41 @@ func TestKoboCover_InvalidToken_Returns401(t *testing.T) {
 	require.NoError(t, err)
 	defer resp.Body.Close()
 	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+}
+
+func TestKobo_FollowsTheOwnersAccess(t *testing.T) {
+	token := registerTestDevice(t, uuid.NewString())
+	svc := testApp.TestSeeds().Services
+	signIn := svc.Auth
+	t.Cleanup(func() { svc.Auth = signIn })
+	ts := httptest.NewServer(getRoutes())
+	t.Cleanup(ts.Close)
+
+	for name, tc := range map[string]struct {
+		access sharedmocks.LinkAccess
+		status int
+	}{
+		"allowed": {
+			sharedmocks.LinkAccess{Service: signIn, Open: true, Err: nil},
+			http.StatusOK,
+		},
+		"no longer allowed": {
+			sharedmocks.LinkAccess{Service: signIn, Open: false, Err: nil},
+			http.StatusUnauthorized,
+		},
+		"unknown": {
+			sharedmocks.LinkAccess{Service: signIn, Open: false, Err: errors.New("down")},
+			http.StatusServiceUnavailable,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc.Auth = tc.access
+			resp, err := http.DefaultClient.Do(koboReq(
+				t, http.MethodPost, koboURL(ts, token, "/v1/initialization"), nil,
+			))
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			assert.Equal(t, tc.status, resp.StatusCode)
+		})
+	}
 }

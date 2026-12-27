@@ -14,9 +14,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	food "tools.xdoubleu.com/apps/food/api"
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
+	"tools.xdoubleu.com/kit/api/logging"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/family"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // createRecipeInDB inserts a minimal recipe via SQL.
@@ -744,6 +749,47 @@ func TestICalFeedHandler_Success(t *testing.T) {
 	defer resp.Body.Close()
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.Contains(t, resp.Header.Get("Content-Type"), "text/calendar")
+}
+
+func TestICalFeedHandler_FollowsTheOwnersAccess(t *testing.T) {
+	ctx := foodtest.WithUser(
+		context.Background(),
+		&shareddomain.User{ //nolint:exhaustruct // only ID needed
+			ID: userID,
+		},
+	)
+	planID := foodtest.CreatePlan(t, testDB, "iCal access")
+	plan, err := foodtest.NewMealPlansClient(getRoutes()).GetPlan(
+		ctx, &mealplansv1.GetPlanRequest{Id: planID, Offset: 0},
+	)
+	require.NoError(t, err)
+
+	for name, tc := range map[string]struct {
+		err    error
+		status int
+	}{
+		"no longer allowed": {nil, http.StatusNotFound},
+		"unknown":           {errors.New("down"), http.StatusServiceUnavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app := food.New(
+				context.Background(),
+				sharedmocks.LinkAccess{
+					Service: sharedmocks.NewMockedAuthService(userID),
+					Open:    false, Err: tc.err,
+				},
+				logging.NewNopLogger(), testhelper.NewTestConfig(), testDB,
+				family.NewFamilyRepository(testDB),
+			)
+			ts := httptest.NewServer(testhelper.BuildMux(app))
+			defer ts.Close()
+
+			resp, getErr := http.Get(ts.URL + plan.IcalUrl)
+			require.NoError(t, getErr)
+			defer resp.Body.Close()
+			assert.Equal(t, tc.status, resp.StatusCode)
+		})
+	}
 }
 
 func TestUpdatePlan_InvalidPlanID(t *testing.T) {

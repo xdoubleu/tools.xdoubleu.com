@@ -9,6 +9,7 @@ import (
 	"github.com/getsentry/sentry-go"
 
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/errortools"
 	"tools.xdoubleu.com/platform/api/communication/httptools"
 	"tools.xdoubleu.com/platform/api/domain"
@@ -247,6 +248,23 @@ func (service *LocalService) contextSetUser(
 
 	ctx = context.WithValue(ctx, constants.AuthChannelContextKey, constants.ChannelBrowser)
 	return context.WithValue(ctx, constants.UserContextKey, user)
+}
+
+func (service *LocalService) CanOpen(
+	ctx context.Context,
+	userID, appName string,
+) (bool, error) {
+	if err := service.confirm(ctx, userID); err != nil {
+		return false, err
+	}
+	user, err := service.appUsersRepo.GetByID(ctx, userID)
+	if errors.Is(err, database.ErrResourceNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return user.CanOpen(appName), nil
 }
 
 // ManageAccess admits only a person who may manage the app.
