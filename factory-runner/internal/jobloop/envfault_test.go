@@ -22,6 +22,7 @@ func deadNix(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 }
 
 func TestABrokenNixMountFailsOneJobAndHoldsTheQueueUntilPreflightPasses(t *testing.T) {
+	t.Parallel()
 	second := newJob()
 	second.ID = "22222222-2222-4222-8222-222222222222"
 	env := newEnv(t, deadNix, newJob(), second)
@@ -77,6 +78,7 @@ func TestABrokenNixMountFailsOneJobAndHoldsTheQueueUntilPreflightPasses(t *testi
 }
 
 func TestAFailingPreflightClaimsNothing(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, outcomeOnly("x"), newJob())
 	env.runner.Preflight = func(context.Context) error { return errors.New("dead") }
 
@@ -88,6 +90,7 @@ func TestAFailingPreflightClaimsNothing(t *testing.T) {
 }
 
 func TestAnAgentFailureAfterItsSessionStartedIsNotTheEnvironments(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		_, _ = io.WriteString(spec.Log, `{"type":"system","session_id":"s1"}`+"\n")
 		_, _ = io.WriteString(spec.Log, "test said: disk I/O error\n")
@@ -113,6 +116,7 @@ func setupDied(line string) func(context.Context, jobloop.SandboxSpec) (int, err
 }
 
 func TestASetupFailureAfterTheHarnessStartedIsTheEnvironments(t *testing.T) {
+	t.Parallel()
 	for _, line := range []string{
 		"env: 'nix': No such device or address",
 		"wardcase: seeding /nix from /opt/nix-seed failed",
@@ -128,6 +132,7 @@ func TestASetupFailureAfterTheHarnessStartedIsTheEnvironments(t *testing.T) {
 }
 
 func TestASetupSignatureAfterTheAgentCommittedIsNotTheEnvironments(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
 		commitFile(spec.CloneDir, "a.txt", "x")
 		_, _ = io.WriteString(spec.Log, `{"type":"system","session_id":"s1"}`+"\n")
@@ -142,6 +147,7 @@ func TestASetupSignatureAfterTheAgentCommittedIsNotTheEnvironments(t *testing.T)
 }
 
 func TestEnvironmentFailureSignatures(t *testing.T) {
+	t.Parallel()
 	for text, want := range map[string]string{
 		"Error: disk I/O error":  "the Nix store is unreadable",
 		"nix: command not found": "nix is missing in the VM",
@@ -164,6 +170,7 @@ func TestEnvironmentFailureSignatures(t *testing.T) {
 }
 
 func TestAnEnvironmentFaultNamesItselfAsTheStallReason(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, setupDied("env: 'nix': No such file or directory"), newJob())
 
 	_, err := env.runner.Next(context.Background())
@@ -172,6 +179,7 @@ func TestAnEnvironmentFaultNamesItselfAsTheStallReason(t *testing.T) {
 }
 
 func TestAWardcaseFaultIsTheEnvironmentsOnTheSetupPath(t *testing.T) {
+	t.Parallel()
 	assert.Equal(t, "the Nix store is unreadable",
 		jobloop.EnvironmentFailure("wardcase: cannot lock /nix", true))
 	assert.Equal(t, "the job VM is gone", jobloop.EnvironmentFailure(
@@ -179,6 +187,7 @@ func TestAWardcaseFaultIsTheEnvironmentsOnTheSetupPath(t *testing.T) {
 }
 
 func TestAnAgentStartingOnALockedStoreRequeuesTheJob(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, setupDied("wardcase: cannot lock /nix"), newJob())
 
 	_, err := env.runner.Next(context.Background())
@@ -189,6 +198,7 @@ func TestAnAgentStartingOnALockedStoreRequeuesTheJob(t *testing.T) {
 }
 
 func TestAnOpenFileLimitOrAStoreWriteRefusalRequeuesTheJob(t *testing.T) {
+	t.Parallel()
 	const store = "/nix/store/a-source"
 	cases := []struct{ line, want string }{
 		{"creating file '/nix/store/x': Too many open files in system",
@@ -211,6 +221,7 @@ func TestAnOpenFileLimitOrAStoreWriteRefusalRequeuesTheJob(t *testing.T) {
 }
 
 func TestAGatewayTransportErrorIsTheEnvironmentsNotTheAgents(t *testing.T) {
+	t.Parallel()
 	const gone = "the sandbox gateway dropped the job's sandbox"
 	for _, text := range []string{
 		"exec in sandbox job-1: rpc error: code = Unavailable desc = " +

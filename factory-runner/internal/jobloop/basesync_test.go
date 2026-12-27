@@ -30,6 +30,7 @@ func advanceMain(t *testing.T, remote, name, content string) {
 }
 
 func TestABranchBehindMainGetsMainMergedBeforeTheAgentAndGates(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, laterJob(writes("First.", 0)), newJob())
 	env.sandbox.realSync = true
 	ranFirstJob(t, env)
@@ -51,6 +52,7 @@ func TestABranchBehindMainGetsMainMergedBeforeTheAgentAndGates(t *testing.T) {
 }
 
 func TestAFreshJobMergesMainThatLandedWhileTheVMStarted(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("First.", 0), newJob())
 	env.sandbox.realSync = true
 	clone := filepath.Join(env.dir, "jobs", jobID, "clone")
@@ -85,6 +87,7 @@ func TestAFreshJobMergesMainThatLandedWhileTheVMStarted(t *testing.T) {
 }
 
 func TestAConflictWithMainIsHandedToTheAgentWithTheTreeClean(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, laterJob(writes("First.", 0)), newJob())
 	env.sandbox.realSync = true
 	ranFirstJob(t, env)
@@ -104,6 +107,7 @@ func TestAConflictWithMainIsHandedToTheAgentWithTheTreeClean(t *testing.T) {
 }
 
 func TestAGateRunConflictingWithMainGoesBackToTheAgentAsFeedback(t *testing.T) {
+	t.Parallel()
 	n := 0
 	var p *publishing
 	p = newPublishing(t, func(_ context.Context, spec jobloop.SandboxSpec) (int, error) {
@@ -250,6 +254,7 @@ func conflictFeedback(p *publishing) string {
 }
 
 func TestAGeneratedStubConflictOnThePullRequestIsResolvedByTheRunner(t *testing.T) {
+	t.Parallel()
 	sandbox, agentRuns := generatedConflictSandbox(t, func(
 		_ context.Context, spec jobloop.SandboxSpec,
 	) int {
@@ -275,6 +280,7 @@ func TestAGeneratedStubConflictOnThePullRequestIsResolvedByTheRunner(t *testing.
 }
 
 func TestAGeneratedStubConflictTheRunnerCannotRegenerateGoesToTheAgent(t *testing.T) {
+	t.Parallel()
 	sandbox, agentRuns := generatedConflictSandbox(t, func(
 		_ context.Context, _ jobloop.SandboxSpec,
 	) int {
@@ -297,6 +303,7 @@ func TestAGeneratedStubConflictTheRunnerCannotRegenerateGoesToTheAgent(t *testin
 }
 
 func TestAGeneratedStubConflictThatFailsAGateGoesToTheAgent(t *testing.T) {
+	t.Parallel()
 	gateRuns := 0
 	sandbox, agentRuns := generatedConflictSandbox(t, func(
 		_ context.Context, spec jobloop.SandboxSpec,
@@ -334,6 +341,7 @@ func TestAGeneratedStubConflictThatFailsAGateGoesToTheAgent(t *testing.T) {
 }
 
 func TestAFailedPushOfTheResolvedMergeGoesToTheAgent(t *testing.T) {
+	t.Parallel()
 	sandbox, agentRuns := generatedConflictSandbox(t, func(
 		_ context.Context, spec jobloop.SandboxSpec,
 	) int {
@@ -364,6 +372,7 @@ func TestAFailedPushOfTheResolvedMergeGoesToTheAgent(t *testing.T) {
 }
 
 func TestSyncScriptFetchesTheBaseInsideTheSandbox(t *testing.T) {
+	t.Parallel()
 	assert.True(t, strings.HasPrefix(jobloop.SyncScriptForTest(),
 		`git fetch --quiet origin "$1"`))
 }

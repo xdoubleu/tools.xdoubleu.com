@@ -12,6 +12,7 @@ import (
 )
 
 func TestABlockedLineInTheOutcomeIsReported(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.\n\nBlocked: no Go module cache\n", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -19,6 +20,7 @@ func TestABlockedLineInTheOutcomeIsReported(t *testing.T) {
 }
 
 func TestNoBlockedLineOrNoneReportsNothing(t *testing.T) {
+	t.Parallel()
 	for _, outcome := range []string{"Did it.", "Did it.\nBlocked: none"} {
 		env := newEnv(t, writes(outcome, 0), newJob())
 		_, err := env.runner.Next(context.Background())
@@ -28,6 +30,7 @@ func TestNoBlockedLineOrNoneReportsNothing(t *testing.T) {
 }
 
 func TestAJobThatEndsWithoutAnOutcomeIsReportedAsBlocked(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -48,6 +51,7 @@ func TestAJobThatEndsWithoutAnOutcomeIsReportedAsBlocked(t *testing.T) {
 }
 
 func TestAnAgentsOwnBlockedLineWinsOverTheFallback(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Blocked: no network", 3), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -55,6 +59,7 @@ func TestAnAgentsOwnBlockedLineWinsOverTheFallback(t *testing.T) {
 }
 
 func TestThePreambleNamesTheGatesTheChecksAndBlockedLines(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -65,6 +70,7 @@ func TestThePreambleNamesTheGatesTheChecksAndBlockedLines(t *testing.T) {
 }
 
 func TestAWaitingOnLineNamesTheTasksAndFilesNoBlocker(t *testing.T) {
+	t.Parallel()
 	for _, line := range []string{"Waiting-on: T-6, T-8 and T-6", "Blocked-by: T-6, T-8"} {
 		env := newEnv(t, writes("Did none.\n\n"+line+"\n", 0), newJob())
 		_, err := env.runner.Next(context.Background())
@@ -76,6 +82,7 @@ func TestAWaitingOnLineNamesTheTasksAndFilesNoBlocker(t *testing.T) {
 }
 
 func TestNoWaitingOnLineWaitsOnNothing(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.\n\nWaiting-on: none\n", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -83,6 +90,7 @@ func TestNoWaitingOnLineWaitsOnNothing(t *testing.T) {
 }
 
 func TestAWaitingOnJobStopsTheLoopAtOnce(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns(
 		"Could not start\n\nChecks: lint=pass, test=fail\nWaiting-on: T-6", true)))
 
@@ -94,6 +102,7 @@ func TestAWaitingOnJobStopsTheLoopAtOnce(t *testing.T) {
 }
 
 func TestThePreambleExplainsWaitingOnAgainstBlocked(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -101,6 +110,7 @@ func TestThePreambleExplainsWaitingOnAgainstBlocked(t *testing.T) {
 }
 
 func TestAnAlreadyFixedJobEndsAtOnceWithoutGatesOrAPullRequest(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns(
 		"Did none\n\nAlready-fixed: go build ./... passes", true)))
 
@@ -114,6 +124,7 @@ func TestAnAlreadyFixedJobEndsAtOnceWithoutGatesOrAPullRequest(t *testing.T) {
 }
 
 func TestANeedsOwnerJobEndsAtOnceWithoutGatesOrAPullRequest(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(agentRuns(
 		"Code is right\n\nNeeds-owner: set FOO on the host", true)))
 
@@ -127,6 +138,7 @@ func TestANeedsOwnerJobEndsAtOnceWithoutGatesOrAPullRequest(t *testing.T) {
 }
 
 func TestThePreambleOffersNeedsOwnerForHostConfig(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -134,6 +146,7 @@ func TestThePreambleOffersNeedsOwnerForHostConfig(t *testing.T) {
 }
 
 func TestThePreambleOffersAlreadyFixedForAProblemThatNoLongerReproduces(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)
@@ -141,6 +154,7 @@ func TestThePreambleOffersAlreadyFixedForAProblemThatNoLongerReproduces(t *testi
 }
 
 func TestThePreambleSplitsATaskTooBigForOneJob(t *testing.T) {
+	t.Parallel()
 	env := newEnv(t, writes("Did it.", 0), newJob())
 	_, err := env.runner.Next(context.Background())
 	require.NoError(t, err)

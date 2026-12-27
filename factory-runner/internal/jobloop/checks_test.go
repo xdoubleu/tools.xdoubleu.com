@@ -10,6 +10,7 @@ import (
 )
 
 func TestChecksFailure(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"Title\n\nChecks: lint=pass, test=pass, docs=pass\n":           "",
 		"Checks: lint=pass; test=fail":                                 "test fail",
@@ -38,6 +39,7 @@ func TestChecksFailure(t *testing.T) {
 }
 
 func TestRecordedChecksFailure(t *testing.T) {
+	t.Parallel()
 	cases := map[string]string{
 		"":                                 "",
 		"Checks: lint=pass, test=pass\n":   "",
@@ -67,6 +69,7 @@ func TestRecordedChecksFailure(t *testing.T) {
 }
 
 func TestSandboxChecksOnly(t *testing.T) {
+	t.Parallel()
 	cases := map[string]bool{
 		"Checks: lint=pass, web=not run":                          true,
 		"Checks: test=fail (also fails without my change)":        true,
@@ -84,6 +87,7 @@ func TestSandboxChecksOnly(t *testing.T) {
 }
 
 func TestSandboxChecksOnlyWeighsTheRecordedRun(t *testing.T) {
+	t.Parallel()
 	cases := map[string]bool{
 		"Checks: web=not run\n":            true,
 		"Checks: test=fail\n":              false,

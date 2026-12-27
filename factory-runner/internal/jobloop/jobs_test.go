@@ -10,6 +10,7 @@ import (
 )
 
 func TestPhaseTimes(t *testing.T) {
+	t.Parallel()
 	t0 := time.Unix(0, 0)
 	var p jobloop.PhaseTimes
 	p.AddWatch(t0, t0.Add(2*time.Minute), t0.Add(3*time.Minute))
@@ -23,6 +24,7 @@ func TestPhaseTimes(t *testing.T) {
 }
 
 func TestPhaseTimesCountRetriesByCause(t *testing.T) {
+	t.Parallel()
 	var p jobloop.PhaseTimes
 	p.Retry("gate")
 	p.Retry("gate")
@@ -31,6 +33,7 @@ func TestPhaseTimesCountRetriesByCause(t *testing.T) {
 }
 
 func TestAClaimHasABoardOnlyWithBothCredentials(t *testing.T) {
+	t.Parallel()
 	var job jobloop.ClaimedJob
 	assert.False(t, job.HasBoard())
 	job.MCPClientID = "a"

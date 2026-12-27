@@ -16,6 +16,7 @@ import (
 )
 
 func TestARejectedTokenIsDroppedSoTheNextCallMintsAFreshOne(t *testing.T) {
+	t.Parallel()
 	a := newAuthServer(t)
 	src := a.source(nil)
 	_, err := src.Token(context.Background())
@@ -30,6 +31,7 @@ func TestARejectedTokenIsDroppedSoTheNextCallMintsAFreshOne(t *testing.T) {
 }
 
 func TestAShortLivedTokenIsStillCachedForMostOfItsLife(t *testing.T) {
+	t.Parallel()
 	a := newAuthServer(t)
 	a.expiresIn = 30
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -49,6 +51,7 @@ func TestAShortLivedTokenIsStillCachedForMostOfItsLife(t *testing.T) {
 }
 
 func TestATokenEndpointOffTheConfiguredServerOrOffHTTPSIsRefused(t *testing.T) {
+	t.Parallel()
 	for name, endpoint := range map[string]func(srvURL string) string{
 		"another host": func(string) string { return "https://evil.example/token" },
 		"not https": func(u string) string {

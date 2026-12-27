@@ -26,6 +26,7 @@ func providerDown(_ int, spec jobloop.SandboxSpec) int {
 }
 
 func TestAProviderOutageIsRetriedInsideTheSameAttempt(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(
 		providerDown,
 		agentRuns("Did it"+passAll, true),
@@ -48,6 +49,7 @@ func TestAProviderOutageIsRetriedInsideTheSameAttempt(t *testing.T) {
 }
 
 func TestAProviderOutageThatStaysReportsWhatTheHarnessSaid(t *testing.T) {
+	t.Parallel()
 	p := newPublishing(t, attempts(providerDown))
 
 	_, err := p.runner.Next(context.Background())
