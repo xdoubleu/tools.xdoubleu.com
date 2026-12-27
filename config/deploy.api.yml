@@ -29,6 +29,8 @@ servers:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 512m
+      # How the page server (deploy.pages.yml) reaches it.
+      network-alias: tools-api
   workers:
     hosts:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>

@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import pages from '../config/pages.json' with { type: 'json' }
 import { serviceWorkerScript } from './lib/offline/serviceWorker.ts'
 
 // The api serves /env.js in production (cmd/api/spa.go); the dev server
@@ -49,7 +50,11 @@ function serviceWorkerPlugin(publicDir: string): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: serviceWorkerScript('__OFFLINE_ENABLED__', precache)
+        source: serviceWorkerScript(
+          '__OFFLINE_ENABLED__',
+          precache,
+          pages.map((page) => page.prefix)
+        )
       })
     }
   }

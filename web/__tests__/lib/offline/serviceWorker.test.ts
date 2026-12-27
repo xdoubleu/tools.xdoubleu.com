@@ -71,7 +71,7 @@ function setup(enabled = true) {
     fetch,
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener)
   }
-  serviceWorker(scope, enabled, PRECACHE)
+  serviceWorker(scope, enabled, PRECACHE, ['/polls/vote'])
 
   async function dispatch(type: string, extra: DispatchExtra = {}) {
     const waits: Promise<unknown>[] = []
@@ -205,6 +205,7 @@ describe('serviceWorker', () => {
     ['an api route', navigate('/api/version')],
     ['an OAuth discovery document', navigate('/.well-known/openid-configuration')],
     ['a download', navigate('/downloads/kobo-gateway.zip')],
+    ['a page of the page server', navigate('/polls/vote/abc')],
     ['a cross-origin request', { request: new Request('https://elsewhere.test/x') }],
     ['a POST', { request: new Request(`${ORIGIN}/api/x`, { method: 'POST' }) }],
     ['an uncached same-origin subresource', { request: new Request(`${ORIGIN}/other.png`) }]
@@ -302,13 +303,15 @@ describe('serviceWorker', () => {
 
 describe('serviceWorkerScript', () => {
   it('invokes the worker with the enabled flag and the precache list', () => {
-    expect(serviceWorkerScript(true, ['a.js'])).toMatch(/\)\(self, true, \["a\.js"\]\);\n$/)
-    expect(serviceWorkerScript(false, [])).toMatch(/\)\(self, false, \[\]\);\n$/)
+    expect(serviceWorkerScript(true, ['a.js'], ['/p'])).toMatch(
+      /\)\(self, true, \["a\.js"\], \["\/p"\]\);\n$/
+    )
+    expect(serviceWorkerScript(false, [], [])).toMatch(/\)\(self, false, \[\], \[\]\);\n$/)
   })
 
   it('leaves a placeholder token for the api to fill in', () => {
-    expect(serviceWorkerScript('__OFFLINE_ENABLED__', [])).toContain(
-      '(self, __OFFLINE_ENABLED__, [])'
+    expect(serviceWorkerScript('__OFFLINE_ENABLED__', [], [])).toContain(
+      '(self, __OFFLINE_ENABLED__, [], [])'
     )
   })
 })

@@ -29,13 +29,13 @@ go_paths='^(apps/|cmd/|gen/|kit/|platform/|go\.(mod|sum)$|Dockerfile$|Makefile$|
 # Each app's web sits beside its Go code and belongs to the web checks.
 app_web='^(apps/[a-z]+|platform)/web/'
 api=0; any "$go_paths" "$md|$app_web" || api=1
-web_paths="^web/|$app_web|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
+web_paths="^web/|$app_web|^config/pages\.json$|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
 web=0; any "$web_paths" "$md" || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 services=0; any '^(services/|config/deploy\.(pocket-id|open-webui)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
-config_api=0; any '^config/deploy\.api\.yml$' '' || config_api=1
+config_api=0; any '^config/deploy\.(api|pages)\.yml$' '' || config_api=1
 proto=0; any '^((apps/[a-z]+|platform)/proto/|buf\.yaml$|buf\.gen\.yaml$|web/buf\.gen\.yaml$|Makefile$|web/package\.json$)' '' || proto=1
 # flake.lock moves nixpkgs (Go and every tool), so it runs every job like a workflow edit.
 workflows=0; any '^(\.github/workflows/|flake\.lock$)' '' || workflows=1
