@@ -8,11 +8,11 @@ lint/infra:
 
 # Fail on leftover merge-conflict markers in any tracked file.
 lint/conflict-markers:
-	./scripts/lint_conflict_markers.sh
+	@! git grep -n -E '^(<{7} |>{7} )' -- .
 
-# Fail if any workflow YAML doesn't parse.
+# Check the workflows: syntax, expressions, runner names. Settings: .github/actionlint.yaml.
 lint/workflows:
-	./scripts/lint_workflows.sh
+	actionlint
 
 # Build the flake's dev shell: the toolchain CI and the job image share.
 flake/build:

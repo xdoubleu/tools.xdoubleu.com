@@ -105,7 +105,7 @@ check factory-runner-lint factory_runner darwin . sh_ 'for d in factory-runner s
 check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 
 # repo-checks: unconditional, the same make targets the workflow calls
-for t in lint/docs lint/docs/test lint/conflict-markers lint/workflows lint/script-modes lint/deploy-version; do
+for t in lint/docs lint/docs/test lint/conflict-markers lint/script-modes lint/deploy-version; do
 	check "repo-checks: $t" always - . make "$t"
 done
 if [ -n "${PR_LABELS+set}${PR_BODY+set}" ]; then
@@ -121,6 +121,8 @@ check migration-versions always - . env BASE_REF=HEAD ./scripts/check_migration_
 # infra-lint, flake
 check infra-lint infra tofu . make lint/infra
 check flake flake nix . make flake/build
+# A workflow edit sets the flake flag too.
+check lint/workflows flake actionlint . make lint/workflows
 
 # builds
 check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api . && docker build -f platform/web/Dockerfile -t ci-local-pages .'

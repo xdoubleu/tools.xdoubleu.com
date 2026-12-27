@@ -1,0 +1,8 @@
+# What actionlint doesn't know yet.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04-arm
+paths:
+  .github/workflows/main.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'
