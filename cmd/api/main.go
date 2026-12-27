@@ -117,11 +117,7 @@ func (app *Application) pocketIDFlow() *pocketid.Flow {
 	if app.config.PocketIDIssuer == "" {
 		return nil
 	}
-	provider := pocketidadapters.NewProvider(
-		app.config.PocketIDIssuer,
-		app.config.PocketIDClientID,
-		app.config.APIURL+pocketid.CallbackPath,
-	)
+	provider := app.pocketIDProvider()
 	watch := pocketid.NewWatch(
 		provider,
 		pocketidadapters.NewGrants(app.db, app.authSealer),
@@ -139,6 +135,14 @@ func (app *Application) pocketIDFlow() *pocketid.Flow {
 		app.config.WebURL,
 		app.config.Env == config.ProdEnv,
 		app.logger,
+	)
+}
+
+func (app *Application) pocketIDProvider() *pocketidadapters.Provider {
+	return pocketidadapters.NewProvider(
+		app.config.PocketIDIssuer,
+		app.config.PocketIDClientID,
+		app.config.APIURL+pocketid.CallbackPath,
 	)
 }
 

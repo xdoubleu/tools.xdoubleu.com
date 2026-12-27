@@ -21,6 +21,7 @@ func (f fakeUsers) GetByID(_ context.Context, id string) (*domain.User, error) {
 	return &domain.User{
 		ID: id, Email: id + "@example.com", Role: "", AppAccess: nil,
 		WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
+		Program: false,
 	}, nil
 }
 

@@ -30,13 +30,16 @@ type User struct {
 	Role      Role     `json:"role"`
 	AppAccess []string `json:"app_access"`
 	// WriteAccess is the subset of AppAccess granted at the write level; it
-	// binds agents only, since a person's access is always both.
+	// binds agents and programs only, since a person's access is always both.
 	WriteAccess []string `json:"write_access"`
 	// PrincipalID is the person a standing agent acts for; per-user app data
 	// resolves to them. Empty for everyone else.
 	PrincipalID string `json:"principal_id"`
 	HasMFA      bool   `json:"has_mfa"`
 	DisplayName string `json:"display_name"`
+	// Program is true when a program acts for this person, with only what they
+	// allowed it.
+	Program bool `json:"-"`
 }
 
 // adminSuffix makes the grant that manages an app out of the app's name.
@@ -54,6 +57,14 @@ func AdminGrant(app string) string {
 
 // CanOpen reports whether u may use app. No role opens an app by itself.
 func (u User) CanOpen(app string) bool {
+	return slices.Contains(u.AppAccess, app)
+}
+
+// CanWrite reports whether u may change things in app.
+func (u User) CanWrite(app string) bool {
+	if u.Role == RoleAgent || u.Program {
+		return slices.Contains(u.WriteAccess, app)
+	}
 	return slices.Contains(u.AppAccess, app)
 }
 

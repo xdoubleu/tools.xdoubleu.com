@@ -11,12 +11,11 @@ import (
 
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/identity/oauth2as"
 )
 
-// OAuth 2.1 plumbing shared by MCP endpoints: the api is both the resource
-// server and its own authorization server (platform/api/identity/oauth2as). Server
-// and tool registration live in cmd/api/mcp_apps.go.
+// OAuth 2.1 plumbing shared by MCP endpoints: the api is the resource server,
+// behind Pocket ID or its own authorization server (platform/api/identity/oauth2as).
+// Server and tool registration live in cmd/api/mcp_apps.go.
 
 const (
 	serverVersion = "1.0.0"
@@ -44,6 +43,8 @@ type Resource struct {
 	APIURL string
 	// Issuer is the authorization server's issuer URL.
 	Issuer string
+	// Scopes are the permissions a client can ask for.
+	Scopes []string
 }
 
 // ResourceMetadataFor builds the RFC 9728 metadata for mcpPath.
@@ -56,8 +57,7 @@ func (r Resource) ResourceMetadataFor(
 		AuthorizationServers:   []string{r.Issuer},
 		BearerMethodsSupported: []string{"header"},
 		ResourceName:           resourceName,
-		// Advertising offline_access makes clients request a refresh token.
-		ScopesSupported: []string{oauth2as.OfflineAccessScope},
+		ScopesSupported:        r.Scopes,
 	}
 }
 

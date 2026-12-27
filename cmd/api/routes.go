@@ -74,6 +74,8 @@ func (app *Application) mux() *http.ServeMux {
 		"/.well-known/oauth-protected-resource/api"+appsMCPPath, appsPRM,
 	)
 
+	app.programRoutes(mux)
+
 	// Embedded OAuth 2.1 authorization server.
 	sessionUser := oauth2http.NewSessionUserResolver(
 		adapters.Sessions{Sessions: app.auth, Users: app.appUsersRepo},

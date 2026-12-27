@@ -2,9 +2,14 @@ package main
 
 import (
 	"net/http"
+	"net/url"
 
+	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"tools.xdoubleu.com/platform/api/identity/oauth2as"
+	"tools.xdoubleu.com/platform/api/identity/pocketid"
+	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
 	"tools.xdoubleu.com/platform/api/obs"
 )
@@ -52,11 +57,41 @@ func (app *Application) newAppsMCPServer() *mcp.Server {
 	return srv
 }
 
+// programRoutes serves the same tools on their own host, for programs that act for a
+// person with a token from Pocket ID. Nothing else of the api is reachable there.
+func (app *Application) programRoutes(mux *http.ServeMux) {
+	address, err := url.Parse(app.config.MCPURL)
+	if app.config.MCPURL == "" || app.config.PocketIDIssuer == "" ||
+		err != nil || address.Hostname() == "" {
+		return
+	}
+	programs := pocketid.NewPrograms(
+		pocketidadapters.NewProgramTokens(app.pocketIDProvider(), app.config.MCPURL),
+		pocketidadapters.NewLinks(app.db), app.auth, app.appNames, app.logger,
+	)
+	resource := platformmcp.Resource{
+		Tokens: programs,
+		APIURL: app.config.MCPURL,
+		Issuer: app.config.PocketIDIssuer,
+		Scopes: programs.Scopes(),
+	}
+	mux.Handle(address.Hostname()+platformmcp.RootResourceMetadataPath,
+		mcpauth.ProtectedResourceMetadataHandler(
+			resource.ResourceMetadataFor("", "xdoubleu apps"),
+		))
+	mux.Handle(address.Hostname()+"/{$}", resource.BearerRoute(
+		app.config.MCPURL+platformmcp.RootResourceMetadataPath, app.appsMCPHandler(),
+	))
+	mux.Handle(address.Hostname()+"/", http.NotFoundHandler())
+}
+
 // mcpResource is the MCP resource server for the embedded authorization server.
 func (app *Application) mcpResource() platformmcp.Resource {
 	return platformmcp.Resource{
 		Tokens: app.auth,
 		APIURL: app.config.APIURL,
 		Issuer: app.config.AuthIssuer,
+		// Advertising offline_access makes clients request a refresh token.
+		Scopes: []string{oauth2as.OfflineAccessScope},
 	}
 }

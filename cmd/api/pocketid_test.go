@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -43,6 +44,8 @@ type fakePocketID struct {
 	expiresIn int
 	// refresh is the one refresh token that works; every use replaces it.
 	refresh string
+	// programs are the programs' tokens that still count.
+	programs map[string]bool
 }
 
 func newFakePocketID(t *testing.T) *fakePocketID {
@@ -52,6 +55,7 @@ func newFakePocketID(t *testing.T) *fakePocketID {
 	f := &fakePocketID{
 		Server: nil, key: key, signer: key, claims: jwt.MapClaims{}, challenge: "",
 		userInfo: map[string]any{}, expiresIn: 3600, refresh: "",
+		programs: map[string]bool{},
 	}
 	mux := http.NewServeMux()
 	reply := func(w http.ResponseWriter, body any) {
@@ -76,7 +80,8 @@ func newFakePocketID(t *testing.T) *fakePocketID {
 		}}})
 	})
 	mux.HandleFunc("/userinfo", func(w http.ResponseWriter, r *http.Request) {
-		if f.userInfo == nil || r.Header.Get("Authorization") != "Bearer a"+f.refresh {
+		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if f.userInfo == nil || (token != "a"+f.refresh && !f.programs[token]) {
 			http.Error(w, `{"error":"request_unauthorized"}`, http.StatusUnauthorized)
 			return
 		}

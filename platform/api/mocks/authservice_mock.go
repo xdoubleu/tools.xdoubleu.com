@@ -74,6 +74,7 @@ func (m *MockedAuthService) mockUser() domain.User {
 		PrincipalID: "",
 		HasMFA:      false,
 		DisplayName: "",
+		Program:     false,
 	}
 }
 

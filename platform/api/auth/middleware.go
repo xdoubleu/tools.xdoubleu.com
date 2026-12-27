@@ -108,6 +108,7 @@ func (service *LocalService) ResolveToken(
 		PrincipalID: "",
 		HasMFA:      hasMFA,
 		DisplayName: "",
+		Program:     false,
 	}
 	enriched, err := service.enrichUser(ctx, oauthUser)
 	if err != nil {

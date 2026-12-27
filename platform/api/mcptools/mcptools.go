@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -37,19 +36,13 @@ func RequireAppAccess(ctx context.Context, appName string) error {
 	)
 }
 
-// RequireAppWrite is RequireAppAccess for mutating tools: an agent needs the
-// write level, since it can hold an app read-only. A person's access
+// RequireAppWrite is RequireAppAccess for mutating tools: an agent or program needs
+// the write level, since it can hold an app read-only. A person's access
 // is always both.
 func RequireAppWrite(ctx context.Context, appName string) error {
 	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
-	if user != nil {
-		granted := user.AppAccess
-		if user.Role == domain.RoleAgent {
-			granted = user.WriteAccess
-		}
-		if slices.Contains(granted, appName) {
-			return nil
-		}
+	if user != nil && user.CanWrite(appName) {
+		return nil
 	}
 	return connect.NewError(
 		connect.CodePermissionDenied,

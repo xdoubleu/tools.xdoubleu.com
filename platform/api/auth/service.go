@@ -463,6 +463,7 @@ func (service *LocalService) GetUser(
 		PrincipalID: "",
 		HasMFA:      hasMFA,
 		DisplayName: "",
+		Program:     false,
 	}, nil
 }
 

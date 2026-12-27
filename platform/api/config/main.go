@@ -64,8 +64,11 @@ type Config struct {
 	// PocketIDClientID. Empty turns that off.
 	PocketIDIssuer   string
 	PocketIDClientID string
-	SteamAPIKey      string
-	HardcoverAPIKey  string
+	// MCPURL is the public address where programs reach the apps with a token from
+	// Pocket ID, such as https://mcp.example.com. Empty turns that off.
+	MCPURL          string
+	SteamAPIKey     string
+	HardcoverAPIKey string
 	// TMDBAPIKey is a TMDB API Read Access Token. Empty disables movies search.
 	TMDBAPIKey string
 	// OpenRouterAPIKey powers the taste app's LLM stages; empty disables them.
@@ -299,6 +302,12 @@ func (c parser) envRole() string {
 	return role
 }
 
+func (c parser) pocketID(cfg *Config) {
+	cfg.PocketIDIssuer = c.envStr("POCKET_ID_ISSUER", "")
+	cfg.PocketIDClientID = c.envStr("POCKET_ID_CLIENT_ID", "tools")
+	cfg.MCPURL = c.envStr("MCP_URL", "")
+}
+
 func New(logger *slog.Logger) Config {
 	var cfg Config
 
@@ -328,8 +337,7 @@ func New(logger *slog.Logger) Config {
 	if cfg.AuthIssuer == "" {
 		cfg.AuthIssuer = cfg.APIURL
 	}
-	cfg.PocketIDIssuer = p.envStr("POCKET_ID_ISSUER", "")
-	cfg.PocketIDClientID = p.envStr("POCKET_ID_CLIENT_ID", "tools")
+	p.pocketID(&cfg)
 
 	cfg.SteamAPIKey = p.envSecret("STEAM_API_KEY", "")
 	cfg.HardcoverAPIKey = p.envSecret("HARDCOVER_API_KEY", "")

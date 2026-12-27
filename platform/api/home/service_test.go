@@ -69,6 +69,7 @@ func adminUser() *shareddomain.User {
 			"books", "feeds", "food", "movies", "learningpaths", "factory",
 		},
 		WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
+		Program: false,
 	}
 }
 

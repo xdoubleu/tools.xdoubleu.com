@@ -19,6 +19,7 @@ func testUser(id string) domain.User {
 		PrincipalID: "",
 		HasMFA:      false,
 		DisplayName: "",
+		Program:     false,
 	}
 }
 

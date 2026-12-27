@@ -117,6 +117,7 @@ func user(role domain.Role) *domain.User {
 	return &domain.User{
 		ID: "u", Email: "u@example.com", Role: role,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
+		Program: false,
 	}
 }
 

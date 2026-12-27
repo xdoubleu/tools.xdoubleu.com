@@ -91,6 +91,17 @@ func (service *LocalService) RequireRecentSignIn(
 	return nil
 }
 
+// ActiveUser returns userID's user, unless their account is deactivated.
+func (service *LocalService) ActiveUser(
+	ctx context.Context,
+	userID string,
+) (*domain.User, error) {
+	if err := service.requireActive(ctx, userID); err != nil {
+		return nil, err
+	}
+	return service.appUsersRepo.GetByID(ctx, userID)
+}
+
 func (service *LocalService) requireActive(ctx context.Context, userID string) error {
 	user, err := service.usersStore.GetUserByID(ctx, userID)
 	if err != nil {
