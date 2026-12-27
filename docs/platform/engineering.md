@@ -7,6 +7,7 @@ How Platform is built, and the technical decisions behind it.
 - Identity is always on. Pocket ID owns sign-in, app permissions and agent clients; the platform checks its tokens and links them to its own user records.
 - An app is one group in Pocket ID for people, and one read and one write permission for clients acting for a person or as an agent. A missing group or permission means no access.
 - Groups are narrow: managing what an app's users share, or setting the factory to work, is a group beside the app's own. Administering the platform opens no app.
+- Every route and MCP tool names the group or permission it needs where it is defined, or says it is public. Leaving it out doesn't compile. Whose data someone may see stays a rule in the app itself.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
 - A token alone is not proof of access: the platform asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, the last answer holds for minutes, then access closes.
 - A device that can't sign in uses a personal Pocket ID API key that can only read its owner's own account.
@@ -44,6 +45,7 @@ So nothing here is tried again without a new reason.
 - An authorization server of our own: a large, security-critical part to maintain for what Pocket ID does.
 - Grants of our own beside identity-provider groups: two permission systems to keep in sync.
 - Family as an identity-provider group: only an admin manages groups, and a key that lets the platform change them could hand out admin rights.
+- A separate policy engine such as OPA: a second language and its own files for one server, and a route without a rule would go unnoticed until someone calls it.
 - Copying groups over SCIM: a removed group would count only minutes later.
 - The unmaintained upstream fosite or Hydra's in-tree copy: silent advisories and untrackable releases.
 - Making the service role an admin: one injected prompt could escalate.
