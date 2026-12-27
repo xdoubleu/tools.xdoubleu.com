@@ -133,6 +133,8 @@ resource "pocketid_client" "this" {
     : ["${each.value.url}${each.value.callback}"]
   )
   is_public = each.value.callback != null # PKCE instead of a secret
+  # Off for an app with a secret: Cloudflare only sends it when told to.
+  pkce_enabled = each.value.callback != null
   allowed_user_groups = (
     each.value.groups == null ? null
     : [for group in each.value.groups : pocketid_group.this[group].id]
