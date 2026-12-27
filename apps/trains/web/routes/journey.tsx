@@ -1,16 +1,17 @@
 import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { answered } from '@platform/lib/api.server'
 import { showDate, showTime } from '@platform/lib/times'
+import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { trains } from '../app'
 import { Disruption } from '../components/Disruption'
 import { LiveLegCard } from '../components/LiveLegCard'
-import { StationClockNote } from '../components/StationClockNote'
 import TrainsAttribution from '../components/TrainsAttribution'
 import { trainsApi } from '../lib/api.server'
-import { isLive, journeyHref, STATION_CLOCK } from '../lib/journeys'
+import { isLive, journeyHref } from '../lib/journeys'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const path = { id: visit.params.journeyId ?? '' }
@@ -22,23 +23,24 @@ export async function loader(visit: LoaderFunctionArgs) {
     id: path.id,
     journey,
     live: isLive(journey),
-    updatedAt: new Date().toISOString()
+    updatedAt: new Date().toISOString(),
+    timeZone: visitorTimeZone(visit.request)
   }
 }
 
 export default function JourneyPage() {
-  const { id, journey, live, updatedAt } = useLoaderData<typeof loader>()
+  const { id, journey, live, updatedAt, timeZone } = useLoaderData<typeof loader>()
   const stops = journey.legs.flatMap((leg) => leg.stops)
   const title =
     stops.length > 0 ? `${stops[0].station} → ${stops[stops.length - 1].station}` : 'Journey'
-  const times = [journey.departureAt, journey.arrivalAt].map((at) => showTime(at, STATION_CLOCK))
+  const times = [journey.departureAt, journey.arrivalAt].map((at) => showTime(at, timeZone))
 
   return (
     <AppFrame app={trains}>
       <title>{title}</title>
       <PageHeader
         title={title}
-        description={`${showDate(journey.departureAt, STATION_CLOCK)}, ${times.join(' → ')}`}
+        description={`${showDate(journey.departureAt, timeZone)}, ${times.join(' → ')}`}
         actions={
           <Button asChild variant="secondary">
             <a href={journeyHref(id)}>Refresh</a>
@@ -47,17 +49,19 @@ export default function JourneyPage() {
       />
       <div className="space-y-4">
         <p id="journey-updated" className="text-sm text-muted">
-          {`Updated at ${showTime(updatedAt, STATION_CLOCK)}.`}
+          {`Updated at ${showTime(updatedAt, timeZone)}.`}
         </p>
         {/* web/public/trains-journey.js replaces this for as long as it is marked live. */}
         <div id="journey" data-live={live || undefined} className="space-y-3">
-          {journey.alternative && <Disruption alternative={journey.alternative} />}
+          {journey.alternative && (
+            <Disruption alternative={journey.alternative} timeZone={timeZone} />
+          )}
           {journey.legs.map((leg, i) => (
-            <LiveLegCard key={i} leg={leg} />
+            <LiveLegCard key={i} leg={leg} timeZone={timeZone} />
           ))}
         </div>
         <div>
-          <StationClockNote />
+          <TimeZoneNote timeZone={timeZone} />
           <TrainsAttribution />
         </div>
       </div>

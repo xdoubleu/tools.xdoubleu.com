@@ -7,8 +7,10 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { answered, type Visit } from '@platform/lib/api.server'
 import { showDate } from '@platform/lib/times'
+import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -17,10 +19,8 @@ import { trains } from '../app'
 import { CommuteList, isSaved, SaveCommuteForm } from '../components/CommuteList'
 import { JourneyCard } from '../components/JourneyCard'
 import { PlanForm } from '../components/PlanForm'
-import { StationClockNote } from '../components/StationClockNote'
 import TrainsAttribution from '../components/TrainsAttribution'
 import { trainsApi, type Schemas } from '../lib/api.server'
-import { STATION_CLOCK } from '../lib/journeys'
 import {
   chosen,
   nowInput,
@@ -72,7 +72,8 @@ export async function loader(visit: LoaderFunctionArgs) {
     findEnd(visit, search.from),
     findEnd(visit, search.to)
   ])
-  const time = searchTime(search.when)
+  const timeZone = visitorTimeZone(visit.request)
+  const time = searchTime(search.when, timeZone)
   const [origin, destination] = [chosen(from), chosen(to)]
   const page = {
     commutes: answered(visit, commutes),
@@ -80,7 +81,8 @@ export async function loader(visit: LoaderFunctionArgs) {
     search,
     from,
     to,
-    when: search.when || nowInput(),
+    when: search.when || nowInput(timeZone),
+    timeZone,
     whenError: time === null ? 'This is not a date and time.' : undefined
   }
   if (!origin || !destination || time === null) return { ...page, result: null }
@@ -121,20 +123,20 @@ async function defaultLabel(visit: Visit, from: string, to: string): Promise<str
   return pairLabel(chosen(origin) ?? { name: from }, chosen(destination) ?? { name: to })
 }
 
-type ResultProps = { journeys: Schemas['Journey'][] | null }
+type ResultProps = { journeys: Schemas['Journey'][] | null; timeZone: string }
 
-function Result({ journeys }: ResultProps) {
+function Result({ journeys, timeZone }: ResultProps) {
   if (journeys === null) return <ErrorState what="journeys" />
   if (journeys.length === 0) {
     return <EmptyState placement="inline">No trains found for these stations and time.</EmptyState>
   }
   return (
     <>
-      <SectionHeading>{showDate(journeys[0].departureAt, STATION_CLOCK)}</SectionHeading>
+      <SectionHeading>{showDate(journeys[0].departureAt, timeZone)}</SectionHeading>
       <ul className="space-y-3">
         {journeys.map((journey) => (
           <li key={journey.id}>
-            <JourneyCard journey={journey} />
+            <JourneyCard journey={journey} timeZone={timeZone} />
           </li>
         ))}
       </ul>
@@ -143,7 +145,7 @@ function Result({ journeys }: ResultProps) {
 }
 
 export default function PlanPage() {
-  const { commutes, result, ...form } = useLoaderData<typeof loader>()
+  const { commutes, result, timeZone, ...form } = useLoaderData<typeof loader>()
   const failed = useActionData<typeof action>()
 
   return (
@@ -156,14 +158,14 @@ export default function PlanPage() {
         <PlanForm {...form} />
         {result && (
           <section className="space-y-3">
-            <Result journeys={result.found} />
+            <Result journeys={result.found} timeZone={timeZone} />
             {!isSaved(commutes, result.origin, result.destination) && (
               <SaveCommuteForm from={result.origin} to={result.destination} />
             )}
           </section>
         )}
         <div>
-          <StationClockNote />
+          <TimeZoneNote timeZone={timeZone} />
           <TrainsAttribution />
         </div>
       </div>

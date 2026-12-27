@@ -3,10 +3,10 @@ import { Badge } from '@/components/ui/badge'
 import type { Schemas } from '../lib/api.server'
 import { JourneyCard } from './JourneyCard'
 
-type DisruptionProps = { alternative: Schemas['Alternative'] }
+type DisruptionProps = { alternative: Schemas['Alternative']; timeZone: string }
 
 /** Why the planned journey no longer works, and what to take instead. */
-export function Disruption({ alternative }: DisruptionProps) {
+export function Disruption({ alternative, timeZone }: DisruptionProps) {
   const { reason, fromStation, journey } = alternative
   return (
     <Alert tone="warn" className="space-y-3 py-4">
@@ -15,7 +15,7 @@ export function Disruption({ alternative }: DisruptionProps) {
       {journey ? (
         <>
           <p className="font-medium">{`Take this one from ${fromStation}:`}</p>
-          <JourneyCard journey={journey} />
+          <JourneyCard journey={journey} timeZone={timeZone} />
         </>
       ) : (
         <p>{`No other way found from ${fromStation} right now.`}</p>

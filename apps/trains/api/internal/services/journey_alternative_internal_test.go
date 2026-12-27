@@ -15,7 +15,7 @@ import (
 // base anchors the fixtures' scheduled times.
 //
 //nolint:gochecknoglobals //fixed test anchor
-var altBase = time.Date(2026, 6, 1, 8, 0, 0, 0, brusselsLoc)
+var altBase = time.Date(2026, 6, 1, 8, 0, 0, 0, time.UTC)
 
 func tPtr(t time.Time) *time.Time { return &t }
 
@@ -109,8 +109,8 @@ func TestDetectJourneyBreak_MissedConnection(t *testing.T) {
 	assert.Equal(t, "Mechelen", brk.fromStopName)
 	assert.Equal(t, "P9", brk.destStopID)
 	assert.Equal(t, aArr.Add(8*time.Minute), brk.at)
-	assert.Contains(t, brk.reason, "08:40")
-	assert.Contains(t, brk.reason, "Mechelen")
+	// No clock time: the API doesn't know the reader's time zone.
+	assert.Equal(t, "You'll miss the connection at Mechelen by 3 min", brk.reason)
 }
 
 func TestDetectJourneyBreak_DelayedButConnectionStillMade(t *testing.T) {

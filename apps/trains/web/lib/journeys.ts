@@ -1,11 +1,5 @@
 import type { Schemas } from './api.server'
 
-/**
- * Trains run on the clock of the station, whatever the visitor's own: the boards, the
- * tickets and the reasons the API gives all use this one.
- */
-export const STATION_CLOCK = 'Europe/Brussels'
-
 export const journeyHref = (id: string) => `/trains/${encodeURIComponent(id)}`
 
 /** "1h 5m" between two instants. */

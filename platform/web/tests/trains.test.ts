@@ -61,8 +61,7 @@ const search = (from: string, to: string, by = false) =>
   `GET /trains/journeys?from=${from}&to=${to}&time=2030-01-05T17%3A30%3A00Z&arriveBy=${by}`
 const WHEN = '&when=2030-01-05T18%3A30'
 
-// A visitor abroad: train times stay those of the station.
-const headers = { Cookie: 'time_zone=Asia%2FTokyo' }
+const headers = { Cookie: 'time_zone=Europe%2FBrussels' }
 const get = (path: string) => handle(new Request(site + path, { headers }))
 const html = async (path: string) => (await get(path)).text()
 const post = (path: string, fields: Record<string, string>) =>
@@ -98,13 +97,13 @@ describe('planning', () => {
     expect(page).toContain('href="/trains?from=1&amp;to=3"')
     expect(page).toContain(`<option value="${south.name}">`)
     expect(page).toMatch(/type="datetime-local"[^>]* value="\d{4}-\d\d-\d\dT\d\d:\d\d"/)
-    expect(page).toContain('local time in Belgium')
+    expect(page).toContain('in the Europe/Brussels time zone')
     expect(page).toMatch(/<link rel="icon" href="[^"]*trains\/web\/icon\.svg"/)
     // Nothing here needs a script of its own.
     expect(page.match(/<script[^>]*>/gi)).toHaveLength(2)
   })
 
-  it('finds trains, with their times on the station’s clock', async () => {
+  it('finds trains, with their times on the visitor’s clock', async () => {
     const page = await html(`/trains?from=1&to=3${WHEN}`)
     expect(page).toContain('19:00 → 20:05')
     expect(page).toContain('1h 5m')
@@ -112,6 +111,16 @@ describe('planning', () => {
     expect(page).toContain('href="/trains/abc"')
     expect(page).toContain(`value="${north.name}"`)
     expect(page).toContain('5 Jan 2030')
+  })
+
+  it('reads and shows times abroad on the clock there', async () => {
+    const abroad = { headers: { Cookie: 'time_zone=Asia%2FTokyo' } }
+    const see = async (path: string) => (await handle(new Request(site + path, abroad))).text()
+    const page = await see('/trains?from=1&to=3&when=2030-01-06T02%3A30')
+    expect(page).toContain('03:00 → 04:05')
+    expect(page).toContain('6 Jan 2030')
+    expect(page).toContain('in the Asia/Tokyo time zone')
+    expect(await see('/trains/abc')).toContain('6 Jan 2030, 03:00 → 04:05')
   })
 
   it('counts the changes, and looks for an arrival', async () => {
@@ -244,9 +253,11 @@ describe('a journey', () => {
   })
 
   it('leads to another way when it breaks', async () => {
-    const alternative = { reason: 'You will miss the 19:42', fromStation: 'Leuven' }
+    const alternative = { reason: 'You will miss the connection', fromStation: 'Leuven' }
     api.answers[DETAIL] = { ...detail, alternative: { ...alternative, journey } }
-    expect(await html('/trains/abc')).toMatch(/miss the 19:42.*from Leuven.*href="\/trains\/abc"/s)
+    expect(await html('/trains/abc')).toMatch(
+      /miss the connection.*from Leuven.*href="\/trains\/abc"/s
+    )
     api.answers[DETAIL] = { ...detail, alternative }
     expect(await html('/trains/abc')).toContain('No other way found from Leuven')
   })

@@ -1,6 +1,5 @@
 import { fromInput, toInput } from '@platform/lib/times'
 import type { Schemas } from './api.server'
-import { STATION_CLOCK } from './journeys'
 
 type Station = Schemas['Station']
 
@@ -10,7 +9,7 @@ export const MAX_LABEL = 100
 export interface Search {
   from: string
   to: string
-  /** As the input sends it, on the station's clock; empty is now. */
+  /** As the input sends it, on the visitor's clock; empty is now. */
   when: string
   arrive: boolean
 }
@@ -35,15 +34,15 @@ export function planHref({ from, to, when = '', arrive = false }: Partial<Search
 }
 
 /** The time to search for, or null when it is none. */
-export function searchTime(when: string): string | null {
+export function searchTime(when: string, timeZone: string): string | null {
   try {
-    return fromInput(when, STATION_CLOCK) || new Date().toISOString()
+    return fromInput(when, timeZone) || new Date().toISOString()
   } catch {
     return null
   }
 }
 
-export const nowInput = () => toInput(new Date().toISOString(), STATION_CLOCK)
+export const nowInput = (timeZone: string) => toInput(new Date().toISOString(), timeZone)
 
 /** One end of the journey: what was typed, and the stations that can be meant. */
 export interface End {

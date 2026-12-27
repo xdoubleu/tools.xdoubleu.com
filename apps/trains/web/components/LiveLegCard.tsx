@@ -5,17 +5,15 @@ import { Card } from '@/components/ui/card'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { EmptyState } from '@/components/ui/states'
 import type { Schemas } from '../lib/api.server'
-import { STATION_CLOCK } from '../lib/journeys'
 import StopStatusBadge from './StopStatusBadge'
 
-type StopRowProps = { stop: Schemas['Stop'] }
+type StopRowProps = { stop: Schemas['Stop']; timeZone: string }
 
-function StopRow({ stop }: StopRowProps) {
+function StopRow({ stop, timeZone }: StopRowProps) {
   const at = stop.arrivalAt ?? stop.departureAt
-  const facts = [
-    at && showTime(at, STATION_CLOCK),
-    stop.platform && `Platform ${stop.platform}`
-  ].filter(Boolean)
+  const facts = [at && showTime(at, timeZone), stop.platform && `Platform ${stop.platform}`].filter(
+    Boolean
+  )
   return (
     <li className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0">
@@ -29,10 +27,10 @@ function StopRow({ stop }: StopRowProps) {
   )
 }
 
-type LiveLegCardProps = { leg: Schemas['LiveLeg'] }
+type LiveLegCardProps = { leg: Schemas['LiveLeg']; timeZone: string }
 
 /** One train of the journey: its stops with their live state, and its notices. */
-export function LiveLegCard({ leg }: LiveLegCardProps) {
+export function LiveLegCard({ leg, timeZone }: LiveLegCardProps) {
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-3">
@@ -52,7 +50,7 @@ export function LiveLegCard({ leg }: LiveLegCardProps) {
       ) : (
         <ul className="divide-y divide-border">
           {leg.stops.map((stop, i) => (
-            <StopRow key={i} stop={stop} />
+            <StopRow key={i} stop={stop} timeZone={timeZone} />
           ))}
         </ul>
       )}
