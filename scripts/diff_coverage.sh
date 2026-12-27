@@ -23,9 +23,14 @@ go)
 lcov)
   # Mirrors web/vite.config.ts test.coverage include/exclude (ts/tsx only, so no JSON data or generated READMEs).
   # Run from the repo root: the report's paths are relative to it.
-  set -- --include 'web/components/**' --include 'web/lib/**' --include 'web/hooks/**' \
-    --include 'web/app/**' --include 'web/src/**' --include 'apps/*/web/**' \
-    --include 'platform/web/app/**' --include 'platform/web/lib/**' \
+  # A caller that names its own files (one app) gets only those.
+  files=()
+  case " $* " in
+  *" --include "*) ;;
+  *) for g in 'web/components/**' 'web/lib/**' 'web/hooks/**' 'web/app/**' 'web/src/**' 'apps/*/web/**' \
+    'platform/web/app/**' 'platform/web/lib/**'; do files+=(--include "$g"); done ;;
+  esac
+  set -- ${files[@]+"${files[@]}"} \
     --exclude 'web/lib/gen/**' --exclude '**/*.json' --exclude '**/*.md' --exclude '**/*.sql' --exclude '**/*.css' --exclude '**/*.svg' --exclude '**/*.d.ts' --exclude 'web/src/main.tsx' --exclude 'platform/web/app/routes.ts' \
     --exclude '**/*.test.ts' --exclude '**/*.test.tsx' "$@"
   ;;

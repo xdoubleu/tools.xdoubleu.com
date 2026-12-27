@@ -61,6 +61,47 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
+describe('recording how a page is used', () => {
+  const signedIn = { headers: { 'x-user-id': 'u1' } }
+  const open = async (path: string, init?: RequestInit) =>
+    (await handle(new Request(site + path, init))).text()
+
+  beforeEach(() => {
+    vi.stubEnv('POSTHOG_KEY', 'phc_test')
+    vi.stubEnv('POSTHOG_HOST', 'https://eu.i.posthog.com')
+    api.answers['GET /polls/shared/tok'] = poll
+  })
+  afterEach(() => {
+    vi.stubEnv('POSTHOG_KEY', '')
+  })
+
+  it('happens for someone who is signed in, on every page with the menu', async () => {
+    for (const path of ['/polls', '/polls/new', '/polls/p1']) {
+      const html = await open(path, signedIn)
+      expect(html).toMatch(/<script defer="" src="[^"]*array\.full[^"]*"/)
+      expect(html).toMatch(/src="\/analytics\.js" data-key="phc_test"[^>]* data-user="u1"/)
+    }
+  })
+
+  it('never happens for someone without an account', async () => {
+    expect(await open('/polls')).not.toContain('analytics.js')
+  })
+
+  it('never happens on the page for voters, not even signed in', async () => {
+    const html = await open('/polls/vote/tok', signedIn)
+    expect(html).toContain('Dinner')
+    expect(html).not.toMatch(/analytics\.js|phc_test|array\.full/)
+  })
+
+  it('leaves out who voted, and the link that lets anyone vote', async () => {
+    const html = await open('/polls/p1', signedIn)
+    expect(html).toMatch(/<dd class="ph-no-capture[^"]*">Sam/)
+    for (const [tag] of html.matchAll(/<[^>]*\/polls\/vote\/tok[^>]*>/g)) {
+      expect(tag).toContain('ph-no-capture')
+    }
+  })
+})
+
 describe('the owner', () => {
   it('sees their polls', async () => {
     const html = await (await get('/polls')).text()
@@ -77,6 +118,15 @@ describe('the owner', () => {
     expect(html).toMatch(/<form[^>]* action="\/sign-out" method="post"/)
     // The browser refuses a form that leads to an address this leaves out.
     expect(res.headers.get('content-security-policy')).toContain("form-action 'self' https://id.")
+  })
+
+  it.each(['/polls', '/polls/vote/tok'])('sees the icon of Polls itself on %s', async (path) => {
+    api.answers['GET /polls/shared/tok'] = poll
+    const html = await (await get(path)).text()
+    // Not the shared address: a browser holds on to the icon it once saw there.
+    expect(html).toMatch(/<link rel="icon" href="[^"]*polls\/web\/icon\.svg"/)
+    expect(html).toMatch(/<img src="[^"]*polls\/web\/icon\.svg"/)
+    expect(html).not.toContain('"/icon.svg"')
   })
 
   it('sees which polls are open and which are closed', async () => {

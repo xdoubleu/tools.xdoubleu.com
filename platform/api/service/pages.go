@@ -24,6 +24,9 @@ func runPages(ctx context.Context, command []string) error {
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"), "NODE_ENV=production",
 		"HOST=" + host, "PORT=" + port, "API_URL=http://" + apiAddress,
+		// Public: every page for someone who is signed in has it.
+		"POSTHOG_KEY=" + os.Getenv("POSTHOG_KEY"),
+		"POSTHOG_HOST=" + os.Getenv("POSTHOG_HOST"),
 	}
 	// Not its list of requests, which has the links to polls in it: front keeps one.
 	cmd.Stderr = os.Stderr

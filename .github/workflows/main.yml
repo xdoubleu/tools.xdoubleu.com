@@ -33,6 +33,14 @@ jobs:
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
       services: ${{ steps.filter.outputs.services }}
       config_api: ${{ steps.filter.outputs.config_api }}
+      shared_api: ${{ steps.filter.outputs.shared_api }}
+      shared_web: ${{ steps.filter.outputs.shared_web }}
+      # The apps whose own checks run, as JSON lists.
+      api_apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_api_apps || steps.filter.outputs.api_apps }}
+      web_apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_web_apps || steps.filter.outputs.web_apps }}
+      check_apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_check_apps || steps.filter.outputs.check_apps }}
+      # The apps with a container of their own to build and deploy, as a JSON list.
+      apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_apps || steps.filter.outputs.apps }}
       flake: ${{ steps.filter.outputs.flake }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
       deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.deployable == 'true' }}
@@ -157,36 +165,40 @@ jobs:
       packages: write
     secrets: inherit
 
-  api:
+  # Every app that changed, or that uses what changed.
+  ci-app:
     needs: [changes, local-ci]
-    if: |
-      always() &&
-      needs.local-ci.outputs.covered != 'true' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.api == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.config_api == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: API Workflow
-    uses: ./.github/workflows/api.yml
+    if: always() && needs.changes.result == 'success' && needs.changes.outputs.check_apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.check_apps) }}
+    name: CI ${{ matrix.app }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci-app.yml
     with:
+      app: ${{ matrix.app }}
+      api: ${{ needs.local-ci.outputs.covered != 'true' && contains(fromJSON(needs.changes.outputs.api_apps), matrix.app) }}
+      web: ${{ needs.local-ci.outputs.covered != 'true' && contains(fromJSON(needs.changes.outputs.web_apps), matrix.app) }}
       lint: ${{ github.event_name != 'push' }}
-    secrets: inherit
+      image: ${{ contains(fromJSON(needs.changes.outputs.apps), matrix.app) }}
 
-  web:
+  ci-shared:
     needs: [changes, local-ci]
     if: |
       always() &&
-      needs.local-ci.outputs.covered != 'true' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.web == 'true' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Web Workflow
-    uses: ./.github/workflows/web.yml
+      needs.changes.result == 'success' &&
+      needs.local-ci.outputs.covered != 'true'
+    name: CI shared
+    uses: ./.github/workflows/ci-shared.yml
     with:
+      api: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.api == 'true' }}
+      web: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.web == 'true' }}
+      api_tests: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared_api == 'true' }}
+      web_tests: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared_web == 'true' }}
       lint: ${{ github.event_name != 'push' }}
-    secrets: inherit
 
   kobo-gateway:
     needs: changes
@@ -348,8 +360,8 @@ jobs:
         build-api,
         build-kobo-gateway,
         build-factory-runner,
-        api,
-        web,
+        ci-app,
+        ci-shared,
         kobo-gateway,
         factory-runner,
         infra-lint,
@@ -601,19 +613,16 @@ jobs:
 
       # Kamal's own pull error on a missing tag names no cause; this tells a
       # never-published image from a registry login problem on the VPS.
-      - name: Check the images are published
+      - name: Check the image is published
+        if: steps.version.outputs.api != 'skip'
         env:
           API: ${{ steps.version.outputs.api }}
         run: |
-          repo=${GITHUB_REPOSITORY,,}
-          for pair in "api:$API" "pages:$API" "polls:$API"; do
-            svc=${pair%%:*} version=${pair#*:}
-            [ "$version" = skip ] && continue
-            if ! docker manifest inspect "ghcr.io/$repo/$svc:$version" >/dev/null 2>&1; then
-              echo "::error::ghcr.io/$repo/$svc:$version is not published: its build job did not push it. Re-run the build for that commit, or dispatch main.yml."
-              exit 1
-            fi
-          done
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/api:$API"
+          if ! docker manifest inspect "$image" >/dev/null 2>&1; then
+            echo "::error::$image is not published: its build job did not push it. Re-run the build for that commit, or dispatch main.yml."
+            exit 1
+          fi
 
       # Before the deploy, so a bad key never ships a release; api
       # itself only logs one and falls back to an ephemeral key.
@@ -702,22 +711,6 @@ jobs:
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
-      - name: Deploy polls via Kamal
-        if: steps.version.outputs.api != 'skip'
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-          KAMAL_VERSION: ${{ steps.version.outputs.api }}
-          RELEASE: ${{ steps.version.outputs.api }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          DB_PASSWORD: ${{ secrets.POLLS_DB_PASSWORD }}
-          POLLS_DB_DSN: postgres://polls:${{ secrets.POLLS_DB_PASSWORD }}@postgres:5432/polls
-          POLLS_GATEWAY_KEY: ${{ secrets.POLLS_GATEWAY_KEY }}
-        run: |
-          scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" polls
-          bundle exec kamal deploy -c config/deploy.polls.yml --skip-push --version="$KAMAL_VERSION"
-
       # The old site leads to Polls from here on, so nobody votes there any more.
       - name: Move the existing polls
         if: steps.version.outputs.api != 'skip'
@@ -743,19 +736,40 @@ jobs:
           VERSION: ${{ steps.version.outputs.api }}
         run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
 
-  # Applies pocket-id/, only when it or the apps' group list changes. It signs in
-  # to Pocket ID with this job's GitHub token, which Pocket ID accepts only from
-  # the production environment, so only from main.
+  # Every app with a container of its own that this commit changed, each in its own
+  # version. A new app needs cmd/<app> and two secrets, <APP>_DB_PASSWORD and
+  # <APP>_GATEWAY_KEY; nothing here.
+  deploy-app:
+    # After infra-apply, whose rebuild would drop what this just deployed.
+    needs: [changes, ci-app, infra-apply, migration-versions]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.apps != '[]' &&
+      needs.ci-app.result == 'success' &&
+      (needs.migration-versions.result == 'success' || github.event_name == 'workflow_dispatch') &&
+      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    name: CD ${{ matrix.app }}
+    uses: ./.github/workflows/cd-app.yml
+    with:
+      app: ${{ matrix.app }}
+    secrets: inherit
+
   pocket-id-apply:
     # After the deploys: Pocket ID downloads an app's icon from the app itself.
-    needs: [changes, deploy-services, deploy-kamal]
+    needs: [changes, deploy-services, deploy-kamal, deploy-app]
     if: |
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       needs.changes.outputs.pocket_id == 'true' &&
       (needs.deploy-services.result == 'success' || needs.deploy-services.result == 'skipped') &&
-      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
+      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped') &&
+      (needs.deploy-app.result == 'success' || needs.deploy-app.result == 'skipped')
     concurrency:
       group: pocket-id-apply
       cancel-in-progress: false

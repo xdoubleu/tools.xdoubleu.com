@@ -1,7 +1,15 @@
 import { type ReactNode } from 'react'
-import { isRouteErrorResponse, Links, Meta, Outlet, useRouteError } from 'react-router'
+import {
+  isRouteErrorResponse,
+  Links,
+  Meta,
+  Outlet,
+  useRouteError,
+  type LoaderFunctionArgs
+} from 'react-router'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { analyticsFor } from '../lib/analytics.server'
 import { keepSession } from '../lib/session.server'
 import './app.css'
 
@@ -9,6 +17,9 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:",
+  // PostHog, which records in a worker of its own.
+  "connect-src 'self' https://*.i.posthog.com",
+  "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   // Signing out is a form, and leads on to Pocket ID.
@@ -17,6 +28,10 @@ const contentSecurityPolicy = [
 ].join('; ')
 
 export const middleware = [keepSession]
+
+export function loader(visit: LoaderFunctionArgs) {
+  return { analytics: analyticsFor(visit) }
+}
 
 export function headers() {
   return {
@@ -37,7 +52,6 @@ export function Layout({ children }: LayoutProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <script src="/theme-init.js" />
         <script src="/time-zone.js" />
         <Meta />
@@ -72,6 +86,7 @@ export function ErrorBoundary() {
     <main className="py-6 pl-[var(--inset-left)] pr-[var(--inset-right)]">
       <PageContainer size="centered">
         <title>{title}</title>
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <PageHeader title={title} description={description} />
       </PageContainer>
     </main>

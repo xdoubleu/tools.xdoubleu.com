@@ -106,6 +106,8 @@ test/db/clean:
 	echo "SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE starts_with(datname, '$${name}_') \\gexec" \
 		| psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 >/dev/null
 
+comma := ,
+space := $(subst ,, )
 # How many test packages run at once. Every one holds database connections.
 TEST_PACKAGES ?= 4
 
@@ -148,6 +150,9 @@ tools: tools/lint tools/proto
 
 # Where the Go code lives: the root also holds the web app and other modules.
 GO_DIRS = apps cmd kit platform
+# An app's own code: its folder, and its program when it has one.
+APP_DIRS = $(patsubst %/,%,$(wildcard apps/$(a)/api/ cmd/$(a)/))
+APP_PACKAGES = $(addprefix ./,$(addsuffix /...,$(APP_DIRS)))
 
 # --tab-len 1 matches lll, which counts a tab as one column.
 GOLINES = golines -m 88 --tab-len 1 --ignore-generated
@@ -218,17 +223,33 @@ arch/diagram: tools/arch
 
 lint: tools/lint
 	golangci-lint run
-	make lint/golines
-	make lint/sql
-	make lint/proto
-	make lint/migrations
-	make lint/kamal-secrets
-	make lint/cross-schema
-	make lint/scalar-subqueries
-	make lint/goroutines
-	make lint/wide-text
-	make lint/one-struct
-	make lint/proto-local-versions
+	$(MAKE) lint/golines
+	$(MAKE) lint/sql
+	$(MAKE) lint/repo
+
+# One or more apps by name: make lint/apps APPS="polls trains".
+lint/apps: tools/lint
+	golangci-lint run $(foreach a,$(APPS),$(APP_PACKAGES))
+	$(MAKE) lint/golines GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
+	$(MAKE) lint/sql GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
+
+# The code the apps share, and what only shows over the whole repo.
+lint/shared: tools/lint
+	golangci-lint run ./cmd/... ./kit/... ./platform/... ./services/... ./tools/...
+	$(MAKE) lint/golines GO_DIRS="cmd kit platform"
+	$(MAKE) lint/sql GO_DIRS="cmd kit platform"
+	$(MAKE) lint/repo
+
+lint/repo:
+	$(MAKE) lint/proto
+	$(MAKE) lint/migrations
+	$(MAKE) lint/kamal-secrets
+	$(MAKE) lint/cross-schema
+	$(MAKE) lint/scalar-subqueries
+	$(MAKE) lint/goroutines
+	$(MAKE) lint/wide-text
+	$(MAKE) lint/one-struct
+	$(MAKE) lint/proto-local-versions
 
 lint/pkg: tools/lint
 	golangci-lint run ./$(PKG)/...
@@ -356,6 +377,19 @@ test/cov/report: db/migrate
 	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
+
+# Each app's tests cover that app's changed lines, the shared tests the rest.
+test/cov/apps: db/migrate
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $(foreach a,$(APPS),$(APP_PACKAGES)) -coverpkg=$(subst $(space),$(comma),$(strip $(foreach a,$(APPS),./apps/$(a)/...))) -covermode=set -coverprofile=$(COVERAGE).tmp
+	$(MAKE) test/cov/merge
+	$(MAKE) test/db/clean
+	./scripts/diff_coverage.sh go $(foreach a,$(APPS),--include 'apps/$(a)/**') $(COVERAGE)
+
+test/cov/shared: db/migrate
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $$(go list ./... | grep -v '^tools.xdoubleu.com/apps/') -coverpkg=./cmd/api,./kit/...,./platform/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	$(MAKE) test/cov/merge
+	$(MAKE) test/db/clean
+	./scripts/diff_coverage.sh go --exclude 'apps/**' $(COVERAGE)
 
 test/cov/merge:
 	cat $(COVERAGE).tmp | grep -v "_mock.go" | grep -v "/gen/" > $(COVERAGE).filtered

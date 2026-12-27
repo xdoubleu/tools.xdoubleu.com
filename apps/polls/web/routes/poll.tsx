@@ -122,10 +122,12 @@ export default function PollPage() {
         )}
         <Card className="space-y-3">
           <Field label="Link to share" htmlFor="share-link">
-            <Input id="share-link" value={shareUrl} readOnly />
+            <Input id="share-link" className="ph-no-capture" value={shareUrl} readOnly />
           </Field>
           <Button asChild variant="secondary">
-            <Link href={shareUrl}>Open the voting page</Link>
+            <Link href={shareUrl} className="ph-no-capture">
+              Open the voting page
+            </Link>
           </Button>
         </Card>
         {!poll.closed && (

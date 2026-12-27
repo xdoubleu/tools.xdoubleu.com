@@ -1,8 +1,10 @@
-# Kamal config for Polls on its own (cmd/polls). Same shape as deploy.api.yml,
-# which explains the shared settings. Ships with the api, in the same version.
+# Kamal config for every app that runs on its own (cmd/<app>); APP says which.
+# Same shape as deploy.api.yml, which explains the shared settings. Each is built
+# and deployed for its own changes (main.yml, deploy-app).
+<% app = ENV.fetch("APP") %>
 
-service: tools-xdoubleu-com-polls
-image: xdoubleu/tools.xdoubleu.com/polls
+service: tools-xdoubleu-com-<%= app %>
+image: xdoubleu/tools.xdoubleu.com/<%= app %>
 retain_containers: 2
 
 servers:
@@ -13,7 +15,7 @@ servers:
     proxy: false
     options:
       memory: 256m
-      network-alias: polls
+      network-alias: <%= app %>
 
 ssh:
   user: deploy
@@ -38,10 +40,12 @@ logging:
 env:
   clear:
     ENV: production
+    POSTHOG_HOST: https://eu.i.posthog.com
   secret:
     - RELEASE
     - SENTRY_DSN
+    - POSTHOG_KEY
     # Its own database and user, and nothing else.
-    - DB_DSN:POLLS_DB_DSN
+    - DB_DSN
     # Proves that a request comes from the gateway.
-    - GATEWAY_KEY:POLLS_GATEWAY_KEY
+    - GATEWAY_KEY

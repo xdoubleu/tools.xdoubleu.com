@@ -2,6 +2,7 @@ import { Menu as MenuIcon, Plus } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
+import { Analytics } from './Analytics'
 import './app-frame.css'
 
 const itemClass =
@@ -15,6 +16,8 @@ export interface FramedApp {
   /** The app's folder name, which its theme.css goes by. */
   id: string
   name: string
+  /** Its own icon, imported with `?url`: a new icon gets a new address, or browsers keep the old one. */
+  icon: string
   /** The pages in the menu. The first is where the app's name leads. */
   pages: [PageLink, ...PageLink[]]
   /** The one thing people come to do. A button that stays in sight on a phone too. */
@@ -117,12 +120,13 @@ interface AppFrameProps extends BarProps {
 export function AppFrame({ app, current, guest = false, children }: AppFrameProps) {
   const name = (
     <>
-      <img src="/icon.svg" alt="" className="size-11" />
+      <img src={app.icon} alt="" className="size-11" />
       <span className="app-name text-2xl font-bold tracking-tight">{app.name}</span>
     </>
   )
   return (
     <div data-app={app.id}>
+      <link rel="icon" href={app.icon} type="image/svg+xml" />
       <header className="bg-brand pt-[var(--inset-top)] text-brand-ink">
         <div className="mx-auto flex max-w-3xl items-center gap-4 py-2 pl-[var(--inset-left)] pr-[var(--inset-right)]">
           {guest ? (
@@ -133,6 +137,7 @@ export function AppFrame({ app, current, guest = false, children }: AppFrameProp
                 {name}
               </a>
               <Bar app={app} current={current} />
+              <Analytics />
             </>
           )}
         </div>

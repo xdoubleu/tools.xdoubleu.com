@@ -24,7 +24,7 @@ logdir=$(mktemp -d)
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
-	for k in proto api web kobo_gateway factory_runner infra pocket_id cloudflare flake deployable; do f[$k]=true; done
+	for k in proto api web app_api app_web shared_api shared_web kobo_gateway factory_runner infra pocket_id cloudflare flake deployable app_images; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
@@ -90,13 +90,29 @@ sh_() { bash -euo pipefail -c "$1"; } # multi-step check body
 # proto-check
 check proto-check proto buf . sh_ 'buf generate && cd web && buf generate && cd .. && git diff --exit-code gen/ web/lib/gen/ && ./scripts/check_proto_local_versions.sh && buf lint'
 
-# api: lint (golangci-lint, golines, sqlfluff, migrations, static checks) and test
-check api-lint api golangci-lint . sh_ 'make lint'
-check api-test api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/report && ./scripts/diff_coverage.sh go coverage.out'
+# The apps, each by its own files. CI_APPS (a,b) picks them, as ci-app.yml does;
+# otherwise the diff decides, and without a diff it is every app.
+picked() { # picked <api|web>
+	local list=${CI_APPS:-}
+	if [ -z "$list" ] && [ -z "${CI_ALL:-}${CI_ONLY:-}" ]; then
+		list=$(scripts/ci_changes.sh "$base" | sed -n "s/^$1_apps=\[\(.*\)\]$/\1/p" | tr -d '"')
+	elif [ -z "$list" ]; then
+		list=$(for d in apps/*/"$1"; do [ -d "$d" ] && basename "$(dirname "$d")"; done | paste -sd, -)
+	fi
+	tr ',' ' ' <<<"$list"
+}
+API_APPS=$(picked api) WEB_APPS=$(picked web)
+export API_APPS WEB_APPS
+check app-api-lint app_api golangci-lint . sh_ 'make lint/apps APPS="$API_APPS"'
+check app-api-test app_api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/apps APPS="$API_APPS"'
+check app-web-lint app_web npm . sh_ 'npm ci && ./scripts/web_apps.sh lint $WEB_APPS'
+check app-web-test app_web npm . sh_ './scripts/web_apps.sh test $WEB_APPS'
 
-# web
-check web-lint web npm web sh_ '(cd .. && npm ci) && npm run lint'
-check web-test web npm web sh_ 'npm run test:cov && cd .. && ./scripts/diff_coverage.sh lcov web/coverage/lcov.info'
+# The shared code, and what only shows over the whole repo.
+check api-lint api golangci-lint . sh_ 'make lint/shared'
+check api-test shared_api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/shared'
+check web-lint web npm . sh_ 'npm ci && npm run lint:shared -w web'
+check web-test shared_web npm . sh_ './scripts/web_apps.sh test-shared'
 
 # macOS modules
 check kobo-gateway-lint kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do (cd $d && golangci-lint run); done'
@@ -127,7 +143,8 @@ check flake flake nix . make flake/build
 check lint/workflows flake actionlint . make lint/workflows
 
 # builds
-check build-api deployable buildx . sh_ 'docker build -f Dockerfile -t ci-local-api . && docker build -f platform/web/Dockerfile --target pages -t ci-local-pages . && docker build -f platform/web/Dockerfile --target app --build-arg APP=polls -t ci-local-polls .'
+check build-api deployable buildx . docker build -f Dockerfile -t ci-local-api .
+check build-apps app_images buildx . sh_ 'for app in $(scripts/ci_changes.sh | sed -n "s/^apps=//p" | jq -r ".[]"); do docker build -f platform/web/Dockerfile --target app --build-arg APP=$app -t ci-local-$app .; done'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 

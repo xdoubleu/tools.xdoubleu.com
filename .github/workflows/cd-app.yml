@@ -1,0 +1,74 @@
+name: CD App Workflow
+
+# Deploys one app that has a container of its own, after ci-app.yml. A new app
+# needs two secrets, <APP>_DB_PASSWORD and <APP>_GATEWAY_KEY, named in the last step.
+on:
+  workflow_call:
+    inputs:
+      app:
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
+    concurrency:
+      group: hetzner-vps-deploy
+      cancel-in-progress: false
+      queue: max
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    env:
+      APP: ${{ inputs.app }}
+      KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+      KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
+      KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0.10"
+          bundler-cache: true
+      - name: Load the deploy SSH key and trust the VPS host key
+        env:
+          KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
+        run: |
+          eval "$(ssh-agent -s)"
+          printf '%s\n' "$KAMAL_SSH_KEY" | tr -d '\r' | ssh-add -
+          {
+            echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"
+            echo "SSH_AGENT_PID=$SSH_AGENT_PID"
+          } >> "$GITHUB_ENV"
+          mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
+      # Deploys run in the order the builds finish, so a newer one can be live already.
+      - name: See whether a newer version is live
+        id: live
+        run: |
+          live=$(bundle exec kamal app version -q -c config/deploy.app.yml 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
+          if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$live"; then
+            echo "::notice::$APP: $live is live, which is newer"
+            echo "newer=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy app via Kamal
+        if: steps.live.outputs.newer != 'true'
+        env:
+          RELEASE: ${{ github.sha }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
+          # Each app's keys by name: looked up by the app's name, every secret of the
+          # repository would go to the runner.
+          DB_DSN: postgres://${{ inputs.app }}:${{ inputs.app == 'polls' && secrets.POLLS_DB_PASSWORD || '' }}@postgres:5432/${{ inputs.app }}
+          GATEWAY_KEY: ${{ inputs.app == 'polls' && secrets.POLLS_GATEWAY_KEY || '' }}
+        run: |
+          DB_PASSWORD=${DB_DSN#"postgres://$APP:"}
+          export DB_PASSWORD=${DB_PASSWORD%"@postgres:5432/$APP"}
+          : "${DB_PASSWORD:?${APP^^}_DB_PASSWORD is not in this step, or not set in GitHub}"
+          : "${GATEWAY_KEY:?${APP^^}_GATEWAY_KEY is not in this step, or not set in GitHub}"
+          scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
+          bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
