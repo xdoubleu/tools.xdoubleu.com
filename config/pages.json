@@ -28,5 +28,45 @@
     "prefix": "/trains",
     "params": "/:journeyId",
     "file": "apps/trains/web/routes/journey.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "",
+    "file": "apps/todos/web/routes/inbox.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "/today",
+    "file": "apps/todos/web/routes/today.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "/upcoming",
+    "file": "apps/todos/web/routes/upcoming.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "/project/:id",
+    "file": "apps/todos/web/routes/project.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "/label/:id",
+    "file": "apps/todos/web/routes/label.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "/lists",
+    "file": "apps/todos/web/routes/lists.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "/new",
+    "file": "apps/todos/web/routes/new-task.tsx"
+  },
+  {
+    "prefix": "/todos",
+    "params": "/task/:id",
+    "file": "apps/todos/web/routes/task.tsx"
   }
 ]
