@@ -77,7 +77,7 @@ resource "cloudflare_zero_trust_access_policy" "enroll" {
 
 import {
   to = cloudflare_zero_trust_access_application.enrollment
-  id = "accounts/${var.account_id}/${local.enrollment_id}"
+  id = nonsensitive("accounts/${var.account_id}/${local.enrollment_id}")
 }
 
 resource "cloudflare_zero_trust_access_application" "enrollment" {
@@ -91,7 +91,7 @@ resource "cloudflare_zero_trust_access_application" "enrollment" {
 
 import {
   to = cloudflare_zero_trust_device_settings.this
-  id = var.account_id
+  id = nonsensitive(var.account_id)
 }
 
 # UDP carries the DNS lookups of private names.
@@ -103,7 +103,7 @@ resource "cloudflare_zero_trust_device_settings" "this" {
 
 import {
   to = cloudflare_zero_trust_device_default_profile.this
-  id = var.account_id
+  id = nonsensitive(var.account_id)
 }
 
 # Only this goes through the VPN; everything else leaves the device as usual.
