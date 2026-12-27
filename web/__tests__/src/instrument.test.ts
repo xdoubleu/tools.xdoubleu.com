@@ -16,11 +16,9 @@ vi.mock('posthog-js', () => ({
 vi.mock('@/lib/env', () => ({
   getSentryDsn: vi.fn(() => 'https://example@sentry.io/123'),
   getRelease: vi.fn(() => 'v1.0.0'),
-  getPostHogKey: vi.fn(),
+  getPostHogKey: vi.fn(() => 'phc_abc123'),
   getPostHogHost: vi.fn(() => 'https://eu.i.posthog.com')
 }))
-
-import { getPostHogKey } from '@/lib/env'
 
 describe('instrument', () => {
   beforeEach(() => {
@@ -45,26 +43,7 @@ describe('instrument', () => {
     )
   })
 
-  it('initializes PostHog when a key is configured', async () => {
-    vi.mocked(getPostHogKey).mockReturnValue('phc_abc123')
-
-    await import('@/src/instrument')
-
-    expect(mockPostHogInit).toHaveBeenCalledWith('phc_abc123', {
-      api_host: 'https://eu.i.posthog.com',
-      person_profiles: 'identified_only',
-      capture_pageview: 'history_change',
-      capture_pageleave: true,
-      autocapture: true,
-      capture_dead_clicks: true,
-      capture_performance: { web_vitals: true },
-      before_send: expect.any(Function)
-    })
-  })
-
-  it('skips PostHog initialization when no key is configured', async () => {
-    vi.mocked(getPostHogKey).mockReturnValue('')
-
+  it('records nobody: only signing in starts PostHog', async () => {
     await import('@/src/instrument')
 
     expect(mockPostHogInit).not.toHaveBeenCalled()
