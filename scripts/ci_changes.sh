@@ -39,17 +39,21 @@ cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
 pocket_id=0; any '^(pocket-id/|platform/api/access/apps\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
 services=0; any '^(services/|platform/api/service/|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 config_api=0; any '^config/deploy\.api\.yml$' '' || config_api=1
-# Apps with a program of their own: cmd/<app>, next to apps/<app>.
+# Apps with a program of their own (cmd/<app>) that the gateway sends visitors to.
 # Each is built and deployed for its own files and for what every such app shares.
+# One that is still being written has a program but no address: nothing to deploy.
 own_apps=() changed_apps=() own_paths=''
 shared='^(kit/api/|platform/(api|web)/|web/(components|hooks|lib|public|app/globals\.css)|go\.(mod|sum)$|package(-lock)?\.json$|config/(pages\.json|deploy\.app\.yml)$|\.kamal/)'
 for main in cmd/*/main.go; do
 	app=$(basename "$(dirname "$main")")
 	[ -d "apps/$app" ] || continue
-	own_apps+=("\"$app\"") own_paths+="|^(apps|cmd)/$app/"
+	# The old server can still serve it too, until its code is taken out there.
+	grep -rqs --include='*.go' "\"tools\.xdoubleu\.com/apps/$app/" cmd/api || own_paths+="|^(apps|cmd)/$app/"
+	grep -qs -- "- name: $app\$" services/gateway/config.yaml || continue
+	own_apps+=("\"$app\"")
 	any "$shared|^(apps|cmd)/$app/" "$md|_test\.go$|\.test\.tsx?$" && changed_apps+=("\"$app\"")
 done
-# The old server has none of those apps, nor the page server they run.
+# The old server doesn't have the page server, nor the apps that left it.
 old=0; any "$go_paths|$web_paths" "$md|^platform/web/$own_paths" || old=1
 proto=0; any '^((apps/[a-z]+|platform)/proto/|buf\.yaml$|buf\.gen\.yaml$|web/buf\.gen\.yaml$|Makefile$|web/package\.json$)' '' || proto=1
 # Apps whose own checks run (ci-app.yml): changed themselves, using a changed
