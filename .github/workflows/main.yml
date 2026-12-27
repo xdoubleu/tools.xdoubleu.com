@@ -899,6 +899,16 @@ jobs:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
         run: mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
 
+      # Before the snapshot: a failure from there on puts the whole server back.
+      - name: Check that alerts can be delivered
+        env:
+          FACTORY_ALERT_WEBHOOK_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
+          FACTORY_SLACK_WEBHOOK_URL: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
+        run: |
+          for name in FACTORY_ALERT_WEBHOOK_SECRET FACTORY_SLACK_WEBHOOK_URL; do
+            [ -n "${!name}" ] || { echo "::error::The GitHub secret $name is missing, so alerts would not arrive."; exit 1; }
+          done
+
       # endpoints.s3 embeds the Cloudflare account ID (see infra/backend.hcl.example).
       # Retried: provider zips download from GitHub releases, which fail transiently.
       - name: tofu init
@@ -962,6 +972,8 @@ jobs:
           TF_VAR_observability_ingest_secret: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
           # Alertmanager's bearer token for POST /factory/routine-trigger.
           TF_VAR_factory_alert_webhook_secret: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
+          # Where Alertmanager posts urgent alerts.
+          TF_VAR_slack_webhook_url: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
         run: tofu apply -auto-approve -input=false
 
       # The job stays failed; this only restores the box.
