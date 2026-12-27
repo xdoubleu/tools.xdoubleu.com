@@ -1,0 +1,760 @@
+components:
+  schemas:
+    ChangedSubtaskBody:
+      additionalProperties: false
+      properties:
+        done:
+          type: boolean
+        title:
+          type: string
+      required:
+        - title
+        - done
+      type: object
+    DoneTaskBody:
+      additionalProperties: false
+      properties:
+        done:
+          type: boolean
+      required:
+        - done
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    NewQuickTaskBody:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        text:
+          type: string
+        today:
+          format: date
+          type: string
+      required:
+        - text
+      type: object
+    NewSubtaskBody:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        title:
+          type: string
+      required:
+        - title
+      type: object
+    NewTagBody:
+      additionalProperties: false
+      properties:
+        color:
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - name
+      type: object
+    NewTaskBody:
+      additionalProperties: false
+      properties:
+        deadline:
+          format: date
+          type: string
+        description:
+          type: string
+        dueDate:
+          format: date
+          type: string
+        id:
+          format: uuid
+          type: string
+        labelIds:
+          items:
+            type: string
+          type: array
+        priority:
+          format: int64
+          type: integer
+        projectId:
+          format: uuid
+          type: string
+        recur:
+          type: string
+        title:
+          type: string
+      required:
+        - title
+      type: object
+    Parsed:
+      additionalProperties: false
+      properties:
+        deadline:
+          format: date
+          type: string
+        dueDate:
+          format: date
+          type: string
+        labels:
+          items:
+            type: string
+          type: array
+        priority:
+          format: int64
+          type: integer
+        project:
+          type: string
+        recur:
+          type: string
+        title:
+          type: string
+      required:
+        - title
+        - labels
+        - priority
+      type: object
+    QuickLine:
+      additionalProperties: false
+      properties:
+        text:
+          type: string
+        today:
+          format: date
+          type: string
+      required:
+        - text
+      type: object
+    Subtask:
+      additionalProperties: false
+      properties:
+        done:
+          type: boolean
+        id:
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - done
+      type: object
+    Tag:
+      additionalProperties: false
+      properties:
+        color:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - color
+      type: object
+    TagFields:
+      additionalProperties: false
+      properties:
+        color:
+          type: string
+        name:
+          type: string
+      required:
+        - name
+      type: object
+    Task:
+      additionalProperties: false
+      properties:
+        deadline:
+          format: date
+          type: string
+        description:
+          type: string
+        done:
+          type: boolean
+        dueDate:
+          format: date
+          type: string
+        id:
+          type: string
+        labelIds:
+          items:
+            type: string
+          type: array
+        priority:
+          format: int64
+          type: integer
+        projectId:
+          type: string
+        recur:
+          type: string
+        subtasks:
+          items:
+            $ref: "#/components/schemas/Subtask"
+          type: array
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - description
+        - priority
+        - done
+        - labelIds
+        - subtasks
+      type: object
+    TaskFields:
+      additionalProperties: false
+      properties:
+        deadline:
+          format: date
+          type: string
+        description:
+          type: string
+        dueDate:
+          format: date
+          type: string
+        labelIds:
+          items:
+            type: string
+          type: array
+        priority:
+          format: int64
+          type: integer
+        projectId:
+          format: uuid
+          type: string
+        recur:
+          type: string
+        title:
+          type: string
+      required:
+        - title
+      type: object
+info:
+  title: Todos
+  version: "1"
+openapi: 3.1.0
+paths:
+  /todos/labels:
+    get:
+      operationId: list-todos-labels
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Tag"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos labels
+    post:
+      operationId: post-todos-labels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTagBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos labels
+  /todos/labels/{id}:
+    delete:
+      operationId: delete-todos-labels-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete todos labels by ID
+    put:
+      operationId: put-todos-labels-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagFields"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put todos labels by ID
+  /todos/projects:
+    get:
+      operationId: list-todos-projects
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Tag"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos projects
+    post:
+      operationId: post-todos-projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTagBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos projects
+  /todos/projects/{id}:
+    delete:
+      operationId: delete-todos-projects-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete todos projects by ID
+    put:
+      operationId: put-todos-projects-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagFields"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put todos projects by ID
+  /todos/quick-add:
+    post:
+      operationId: post-todos-quick-add
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewQuickTaskBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos quick add
+  /todos/quick-add/preview:
+    post:
+      operationId: post-todos-quick-add-preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuickLine"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Parsed"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos quick add preview
+  /todos/subtasks/{id}:
+    delete:
+      operationId: delete-todos-subtasks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete todos subtasks by ID
+    put:
+      operationId: put-todos-subtasks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangedSubtaskBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subtask"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put todos subtasks by ID
+  /todos/tasks:
+    get:
+      operationId: list-todos-tasks
+      parameters:
+        - explode: false
+          in: query
+          name: view
+          schema:
+            default: open
+            enum:
+              - open
+              - inbox
+              - today
+              - upcoming
+              - done
+            type: string
+        - explode: false
+          in: query
+          name: projectId
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: labelId
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: today
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Task"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos tasks
+    post:
+      operationId: post-todos-tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTaskBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos tasks
+  /todos/tasks/{id}:
+    delete:
+      operationId: delete-todos-tasks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete todos tasks by ID
+    get:
+      operationId: get-todos-tasks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get todos tasks by ID
+    put:
+      operationId: put-todos-tasks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskFields"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put todos tasks by ID
+  /todos/tasks/{id}/done:
+    put:
+      operationId: put-todos-tasks-by-id-done
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoneTaskBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put todos tasks by ID done
+  /todos/tasks/{id}/subtasks:
+    post:
+      operationId: post-todos-tasks-by-id-subtasks
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSubtaskBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subtask"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos tasks by ID subtasks
