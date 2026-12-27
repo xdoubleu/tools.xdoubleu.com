@@ -1,3 +1,15 @@
+# From Cloudflare One's sign-in settings. Secret, because it names the
+# Cloudflare team and the log of a run is public.
+variable "cloudflare_callback_url" {
+  type      = string
+  sensitive = true
+
+  validation {
+    condition     = can(regex("^https://[a-z0-9-]+\\.cloudflareaccess\\.com/cdn-cgi/access/callback$", var.cloudflare_callback_url))
+    error_message = "The GitHub secret CLOUDFLARE_ACCESS_CALLBACK_URL must look like https://<team>.cloudflareaccess.com/cdn-cgi/access/callback."
+  }
+}
+
 # The groups and apps in Pocket ID. Who is in a group is decided in Pocket ID
 # itself, never here.
 locals {
@@ -24,8 +36,8 @@ locals {
       callback = "/oauth/oidc/callback"
       groups   = ["open_webui_admins", "open_webui_users"]
     }
-    # Made by hand, because Cloudflare holds its secret. Only its groups are
-    # decided here; the rest stays as it is.
+    # Not a page to open, so no URL. Cloudflare holds its client secret, which
+    # is not needed here.
     cloudflare-one = {
       name     = "Cloudflare One"
       url      = null
@@ -117,7 +129,7 @@ resource "pocketid_client" "this" {
   launch_url = each.value.url
   callback_urls = (
     each.value.callback == null
-    ? local.existing_clients[each.key].callback_urls
+    ? [var.cloudflare_callback_url]
     : ["${each.value.url}${each.value.callback}"]
   )
   is_public = each.value.callback != null # PKCE instead of a secret

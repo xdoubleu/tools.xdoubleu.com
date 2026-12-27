@@ -709,6 +709,7 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
       POCKETID_CLIENT_ID: opentofu
+      TF_VAR_cloudflare_callback_url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
