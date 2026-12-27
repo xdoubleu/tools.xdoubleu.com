@@ -15,6 +15,9 @@ services:
     # prometheus-setup.sh) to read the socket for docker_sd_configs.
     group_add:
       - "${DOCKER_GID}"
+    # The host, for the VPN tunnel's figures.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
