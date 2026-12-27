@@ -22,8 +22,6 @@ func (a *Feeds) Routes(prefix string, r *gate.Router) {
 		a.Config.EmailInboundSecret,
 		a.Config.ResendAPIKey != "",
 	).Routes(prefix, r)
-
-	web.NewUnsubscribeHandler(a.Services.Email, a.Logger).Routes(prefix, r)
 }
 
 // RegisterMCPTools exposes the app's read-only RPCs as MCP tools, scoped to

@@ -23,7 +23,6 @@ GET /books/kobo/{token}/v1/library/{revisionId}/metadata: 403, 403
 GET /books/kobo/{token}/v1/library/{revisionId}/state: 403, 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: 403, 403
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: 403, 403
-GET /feeds/email/unsubscribe: 400, 400
 GET /games/api/progress: 401, 403
 GET /health: 200, 200
 GET /learningpaths/oauth/todoist/callback: 401, 403
@@ -214,7 +213,6 @@ POST /feeds.v1.FeedService/SetEmailPreferences: 401, 403
 POST /feeds.v1.FeedService/UpdateFeed: 401, 403
 POST /feeds.v1.FeedService/UpdateItem: 401, 403
 POST /feeds/email/inbound: 503, 503
-POST /feeds/email/unsubscribe: 404, 404
 POST /games.v1.GamesService/: 401, 403
 POST /games.v1.GamesService/GetIntegrations: 401, 403
 POST /games.v1.GamesService/GetRecentlyActiveGames: 401, 403

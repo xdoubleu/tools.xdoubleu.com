@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/inbound/rpc"
-	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/kit/api/constants"
@@ -27,13 +26,9 @@ func (failingPrefs) DailyEmailEnabled(context.Context, string) (bool, error) {
 func (failingPrefs) SetDailyEmail(context.Context, string, bool) error {
 	return errStore
 }
-func (failingPrefs) UnsubscribeByToken(context.Context, string) (bool, error) {
-	return false, errStore
-}
-
 func (failingPrefs) ListDailyDue(
 	context.Context, time.Time,
-) ([]domain.DailyRecipient, error) {
+) ([]string, error) {
 	return nil, errStore
 }
 func (failingPrefs) MarkDailySent(context.Context, string, time.Time) error {
