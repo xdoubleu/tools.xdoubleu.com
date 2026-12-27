@@ -29,7 +29,7 @@ export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
   const kind: TagKind = text(form, 'kind') === 'label' ? 'label' : 'project'
   const error = await changeTag(visit, kind, form)
-  return error ? data({ kind, error }, 400) : redirect('/todos/lists')
+  return error ? data({ kind, error }, 400) : redirect('/lists')
 }
 
 export default function ListsPage() {
@@ -38,7 +38,7 @@ export default function ListsPage() {
   const errorOf = (kind: TagKind) => (refused?.kind === kind ? refused.error : undefined)
 
   return (
-    <AppFrame app={todos} current="/todos/lists">
+    <AppFrame app={todos} current="/lists">
       <title>Projects and labels</title>
       <PageHeader title="Projects and labels" />
       <SettingsSections>

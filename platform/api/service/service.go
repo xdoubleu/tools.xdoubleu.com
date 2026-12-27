@@ -110,7 +110,7 @@ func run(
 	tasks.Go(func() error { return runPages(ctx, pages) })
 	for addr, handler := range map[string]http.Handler{
 		apiAddress: api,
-		address:    front(name, set.gatewayKey, pagesURL(), logger),
+		address:    front(set.gatewayKey, pagesURL(), logger),
 	} {
 		tasks.Go(func() error {
 			return httptools.Serve(

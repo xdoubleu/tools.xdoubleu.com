@@ -12,8 +12,8 @@ export default function LabelPage() {
   return (
     <TaskList
       title={name}
-      breadcrumb={[{ label: 'Lists', href: '/todos/lists' }, { label: name }]}
-      path={`/todos/label/${id}`}
+      breadcrumb={[{ label: 'Lists', href: '/lists' }, { label: name }]}
+      path={`/label/${id}`}
       data={list}
     />
   )

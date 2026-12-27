@@ -1,5 +1,5 @@
-import { createRequestHandler } from 'react-router'
 import { FakeApi } from './fakeApi'
+import { pagesOf } from './pages'
 
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
@@ -70,7 +70,7 @@ const called = (what: string) => api.calls.filter((c) => c.what === what)
 
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
-  handle = createRequestHandler(await import('virtual:react-router/server-build'), 'production')
+  handle = await pagesOf('trains')
 }, 60_000)
 
 afterAll(() => api.stop())
@@ -93,8 +93,8 @@ beforeEach(() => {
 
 describe('planning', () => {
   it('starts with the commutes, every station to pick from, and now', async () => {
-    const page = await html('/trains')
-    expect(page).toContain('href="/trains?from=1&amp;to=3"')
+    const page = await html('/')
+    expect(page).toContain('href="/?from=1&amp;to=3"')
     expect(page).toContain(`<option value="${south.name}">`)
     expect(page).toMatch(/type="datetime-local"[^>]* value="\d{4}-\d\d-\d\dT\d\d:\d\d"/)
     expect(page).toContain('in the Europe/Brussels time zone')
@@ -104,11 +104,11 @@ describe('planning', () => {
   })
 
   it('finds trains, with their times on the visitor’s clock', async () => {
-    const page = await html(`/trains?from=1&to=3${WHEN}`)
+    const page = await html(`/?from=1&to=3${WHEN}`)
     expect(page).toContain('19:00 → 20:05')
     expect(page).toContain('1h 5m')
     expect(page).toContain('Direct · IC 530')
-    expect(page).toContain('href="/trains/abc"')
+    expect(page).toContain('href="/abc"')
     expect(page).toContain(`value="${north.name}"`)
     expect(page).toContain('5 Jan 2030')
   })
@@ -116,11 +116,11 @@ describe('planning', () => {
   it('reads and shows times abroad on the clock there', async () => {
     const abroad = { headers: { Cookie: 'time_zone=Asia%2FTokyo' } }
     const see = async (path: string) => (await handle(new Request(site + path, abroad))).text()
-    const page = await see('/trains?from=1&to=3&when=2030-01-06T02%3A30')
+    const page = await see('/?from=1&to=3&when=2030-01-06T02%3A30')
     expect(page).toContain('03:00 → 04:05')
     expect(page).toContain('6 Jan 2030')
     expect(page).toContain('in the Asia/Tokyo time zone')
-    expect(await see('/trains/abc')).toContain('6 Jan 2030, 03:00 → 04:05')
+    expect(await see('/abc')).toContain('6 Jan 2030, 03:00 → 04:05')
   })
 
   it('counts the changes, and looks for an arrival', async () => {
@@ -128,7 +128,7 @@ describe('planning', () => {
       { ...journey, transfers: 1, arrivalAt: '2030-01-05T18:40:00Z' },
       { ...journey, id: 'x', transfers: 2 }
     ]
-    const page = await html(`/trains?from=1&to=3&by=arrive${WHEN}`)
+    const page = await html(`/?from=1&to=3&by=arrive${WHEN}`)
     expect(page).toContain('>40m<')
     expect(page).toContain('1 change ·')
     expect(page).toContain('2 changes ·')
@@ -136,39 +136,39 @@ describe('planning', () => {
   })
 
   it('asks which station is meant, and keeps the rest of the search', async () => {
-    const page = await html(`/trains?from=brussel&to=3${WHEN}`)
+    const page = await html(`/?from=brussel&to=3${WHEN}`)
     expect(page).toContain('Which one do you mean?')
-    expect(page).toContain('href="/trains?from=2&amp;to=3&amp;when=2030-01-05T18%3A30"')
+    expect(page).toContain('href="/?from=2&amp;to=3&amp;when=2030-01-05T18%3A30"')
     expect(page).toContain('value="brussel"')
     expect(called(search('1', '3'))).toHaveLength(0)
   })
 
   it('says when there is no such station, time or train', async () => {
-    expect(await html('/trains?from=nowhere&to=3')).toContain('No station found for “nowhere”')
-    expect(await html('/trains?from=1&to=3&when=soon')).toContain('not a date and time')
+    expect(await html('/?from=nowhere&to=3')).toContain('No station found for “nowhere”')
+    expect(await html('/?from=1&to=3&when=soon')).toContain('not a date and time')
     api.answers[search('1', '3')] = []
-    expect(await html(`/trains?from=1&to=3${WHEN}`)).toContain('No trains found')
+    expect(await html(`/?from=1&to=3${WHEN}`)).toContain('No trains found')
   })
 
   it('swaps the stations', async () => {
-    const res = await get(`/trains?from=1&to=3&by=arrive&swap=yes${WHEN}`)
-    expect(res.headers.get('location')).toBe(`/trains?from=3&to=1${WHEN}&by=arrive`)
+    const res = await get(`/?from=1&to=3&by=arrive&swap=yes${WHEN}`)
+    expect(res.headers.get('location')).toBe(`/?from=3&to=1${WHEN}&by=arrive`)
   })
 
   it('still has the commutes when iRail is away', async () => {
     api.failures = { [STATIONS]: 503, [meant('1')]: 503 }
-    const page = await html('/trains?from=1&to=3')
+    const page = await html('/?from=1&to=3')
     expect(page).toContain('To work')
     expect(page).toContain('stations are not available')
     api.failures = { [search('1', '3')]: 500 }
-    expect(await html(`/trains?from=1&to=3${WHEN}`)).toMatch(/Failed to load .*journeys/)
+    expect(await html(`/?from=1&to=3${WHEN}`)).toMatch(/Failed to load .*journeys/)
   })
 
   it('has visitors sign in, and turns away who has no access', async () => {
     api.failures[COMMUTES] = 401
-    expect((await get('/trains')).headers.get('location')).toBe('/auth/sign-in?next=%2Ftrains')
+    expect((await get('/')).headers.get('location')).toBe('/auth/sign-in?next=%2F')
     api.failures[COMMUTES] = 403
-    expect((await get('/trains')).status).toBe(403)
+    expect((await get('/')).status).toBe(403)
   })
 })
 
@@ -176,18 +176,18 @@ describe('commutes', () => {
   const pair = { intent: 'save', origin: '3', destination: '1' }
 
   it('offers to save a pair that isn’t yet, and the way back of one that is', async () => {
-    expect(await html(`/trains?from=1&to=3${WHEN}`)).not.toContain('Save commute')
-    expect(await html('/trains')).toContain('Save the reverse of To work')
+    expect(await html(`/?from=1&to=3${WHEN}`)).not.toContain('Save commute')
+    expect(await html('/')).toContain('Save the reverse of To work')
     api.answers[COMMUTES] = [commute, { ...commute, id: 'c2', origin: liege, destination: north }]
-    expect(await html('/trains')).not.toContain('Save the reverse')
+    expect(await html('/')).not.toContain('Save the reverse')
     api.answers[COMMUTES] = []
-    expect(await html(`/trains?from=1&to=3${WHEN}`)).toContain('Save commute')
+    expect(await html(`/?from=1&to=3${WHEN}`)).toContain('Save commute')
   })
 
   it('saves one, by its own name or that of the stations', async () => {
-    const res = await post('/trains?from=1', { ...pair, label: ' Home ' })
-    expect(res.headers.get('location')).toBe('/trains?from=1')
-    await post('/trains', pair)
+    const res = await post('/?from=1', { ...pair, label: ' Home ' })
+    expect(res.headers.get('location')).toBe('/?from=1')
+    await post('/', pair)
     expect(called(SAVE).map((c) => c.body)).toEqual([
       { label: 'Home', originId: '3', destinationId: '1' },
       { label: `${liege.name} → ${north.name}`, originId: '3', destinationId: '1' }
@@ -196,29 +196,29 @@ describe('commutes', () => {
 
   it('takes one that is saved already for saved, and says when it could not', async () => {
     api.failures[SAVE] = 409
-    expect((await post('/trains', pair)).status).toBe(302)
+    expect((await post('/', pair)).status).toBe(302)
     api.failures[SAVE] = 422
-    const refused = await post('/trains', pair)
+    const refused = await post('/', pair)
     expect(refused.status).toBe(400)
     expect(await refused.text()).toContain('Could not save the commute')
     api.failures[SAVE] = 500
-    expect((await post('/trains', pair)).status).toBe(500)
+    expect((await post('/', pair)).status).toBe(500)
   })
 
   it('deletes one, also when it is gone already', async () => {
     const gone = { intent: 'delete', id: 'c1' }
-    expect((await post('/trains', gone)).headers.get('location')).toBe('/trains')
+    expect((await post('/', gone)).headers.get('location')).toBe('/')
     expect(called(DELETE)).toHaveLength(1)
     api.failures[DELETE] = 404
-    expect((await post('/trains', gone)).status).toBe(302)
+    expect((await post('/', gone)).status).toBe(302)
     api.failures[DELETE] = 500
-    expect((await post('/trains', gone)).status).toBe(500)
+    expect((await post('/', gone)).status).toBe(500)
   })
 })
 
 describe('a journey', () => {
   it('shows its live state, and a script keeps it so', async () => {
-    const page = await html('/trains/abc')
+    const page = await html('/abc')
     expect(page).toContain(`${north.name} → ${liege.name}</h1>`)
     expect(page).toContain('5 Jan 2030, 19:00 → 20:05')
     expect(page).toContain('19:00 · Platform 3')
@@ -226,12 +226,12 @@ describe('a journey', () => {
     expect(page).toContain('Delayed 4m')
     expect(page).toContain('data-live="true"')
     expect(page).toContain('<script src="/trains-journey.js" defer="">')
-    expect(page).toMatch(/<a href="\/trains\/abc"[^>]*>Refresh</)
+    expect(page).toMatch(/<a href="\/abc"[^>]*>Refresh</)
   })
 
   it('is left alone once it is over', async () => {
     api.answers[DETAIL] = { ...detail, arrivalAt: '2020-01-05T19:05:00Z' }
-    const page = await html('/trains/abc')
+    const page = await html('/abc')
     expect(page).not.toContain('data-live')
     expect(page).not.toContain('trains-journey.js')
   })
@@ -245,7 +245,7 @@ describe('a journey', () => {
       ...detail,
       legs: [{ train: 'S1 9', headsign: '', cancelled: true, alerts, stops: [] }]
     }
-    const page = await html('/trains/abc')
+    const page = await html('/abc')
     expect(page).toContain('Journey</h1>')
     expect(page).toContain('Fewer trains')
     expect(page).toContain('>Cancelled</span>')
@@ -255,17 +255,15 @@ describe('a journey', () => {
   it('leads to another way when it breaks', async () => {
     const alternative = { reason: 'You will miss the connection', fromStation: 'Leuven' }
     api.answers[DETAIL] = { ...detail, alternative: { ...alternative, journey } }
-    expect(await html('/trains/abc')).toMatch(
-      /miss the connection.*from Leuven.*href="\/trains\/abc"/s
-    )
+    expect(await html('/abc')).toMatch(/miss the connection.*from Leuven.*href="\/abc"/s)
     api.answers[DETAIL] = { ...detail, alternative }
-    expect(await html('/trains/abc')).toContain('No other way found from Leuven')
+    expect(await html('/abc')).toContain('No other way found from Leuven')
   })
 
   it('does not exist at an address that holds none', async () => {
     api.failures[DETAIL] = 422
-    expect((await get('/trains/abc')).status).toBe(404)
+    expect((await get('/abc')).status).toBe(404)
     api.failures[DETAIL] = 503
-    expect((await get('/trains/abc')).status).toBe(500)
+    expect((await get('/abc')).status).toBe(500)
   })
 })

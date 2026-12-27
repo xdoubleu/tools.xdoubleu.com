@@ -7,11 +7,11 @@ export const todos: FramedApp = {
   name: 'Todos',
   icon,
   pages: [
-    { href: '/todos', label: 'Inbox' },
-    { href: '/todos/today', label: 'Today' },
-    { href: '/todos/upcoming', label: 'Upcoming' },
-    { href: '/todos/lists', label: 'Lists' }
+    { href: '/', label: 'Inbox' },
+    { href: '/today', label: 'Today' },
+    { href: '/upcoming', label: 'Upcoming' },
+    { href: '/lists', label: 'Lists' }
   ],
   // Short, or it takes two lines on a small phone.
-  action: { href: '/todos/new', label: 'Add' }
+  action: { href: '/new', label: 'Add' }
 }

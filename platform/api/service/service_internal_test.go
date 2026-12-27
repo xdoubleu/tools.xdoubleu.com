@@ -61,26 +61,26 @@ func pagesServer(t *testing.T) (*url.URL, func() *http.Request) {
 
 func TestOnlyTheGatewayGetsThrough(t *testing.T) {
 	pages, last := pagesServer(t)
-	h := front("polls", testKey, pages, logging.NewNopLogger())
+	h := front(testKey, pages, logging.NewNopLogger())
 
 	for _, key := range []string{"", "wrong", testKey + "x"} {
-		res := send(h, http.MethodGet, "/polls", KeyHeader, key)
+		res := send(h, http.MethodGet, "/", KeyHeader, key)
 		assert.Equal(t, http.StatusForbidden, res.StatusCode, key)
 	}
 	assert.Nil(t, last())
 
-	res := send(h, http.MethodGet, "/polls", KeyHeader, testKey)
+	res := send(h, http.MethodGet, "/", KeyHeader, testKey)
 	assert.Equal(t, http.StatusOK, res.StatusCode)
 }
 
 func TestWhatThePagesHear(t *testing.T) {
 	pages, last := pagesServer(t)
-	h := front("polls", testKey, pages, logging.NewNopLogger())
+	h := front(testKey, pages, logging.NewNopLogger())
 
-	send(h, http.MethodPost, "/polls/new", KeyHeader, testKey,
+	send(h, http.MethodPost, "/new", KeyHeader, testKey,
 		userHeader, "u1", groupsHeader, "polls", "X-Forwarded-For", "203.0.113.7")
 	got := last()
-	assert.Equal(t, "/polls/new", got.URL.Path)
+	assert.Equal(t, "/new", got.URL.Path)
 	assert.Equal(t, "polls.test", got.Host)
 	assert.Equal(t, "u1", got.Header.Get(userHeader))
 	assert.Equal(t, "polls", got.Header.Get(groupsHeader))
@@ -88,12 +88,13 @@ func TestWhatThePagesHear(t *testing.T) {
 	assert.Empty(t, got.Header.Get(KeyHeader))
 }
 
-func TestTheRootLeadsToTheAppAndHealthNeedsNoKey(t *testing.T) {
+func TestTheRootIsTheAppsHomeAndHealthNeedsNoKey(t *testing.T) {
 	pages, last := pagesServer(t)
-	h := front("polls", testKey, pages, logging.NewNopLogger())
+	h := front(testKey, pages, logging.NewNopLogger())
 
 	res := send(h, http.MethodGet, "/", KeyHeader, testKey)
-	assert.Equal(t, "/polls", res.Header.Get("Location"))
+	assert.Equal(t, http.StatusOK, res.StatusCode)
+	assert.Equal(t, "/", last().URL.Path)
 	assert.Equal(t, http.StatusOK,
 		send(h, http.MethodGet, "/healthz").StatusCode)
 	assert.Equal(t, "/healthz", last().URL.Path)
@@ -196,7 +197,7 @@ func TestRunServesUntilItIsStopped(t *testing.T) {
 	const within, every = 10 * time.Second, 50 * time.Millisecond
 	// From outside only the gateway gets in; the API is there for the pages.
 	require.Eventually(t, answers(
-		"http://127.0.0.1"+address+"/polls", http.StatusForbidden,
+		"http://127.0.0.1"+address+"/", http.StatusForbidden,
 	), within, every)
 	require.Eventually(t, answers(
 		"http://"+apiAddress+"/mine", http.StatusUnauthorized,
@@ -204,4 +205,21 @@ func TestRunServesUntilItIsStopped(t *testing.T) {
 
 	cancel()
 	require.NoError(t, <-stopped)
+}
+
+// The gateway lets everything under /vote through without signing in.
+func TestNoWayAroundTheGatewayThroughAPublicFolder(t *testing.T) {
+	pages, last := pagesServer(t)
+	h := front(testKey, pages, logging.NewNopLogger())
+
+	for path, want := range map[string]int{
+		"/vote/../new":      http.StatusTemporaryRedirect,
+		"/vote/%2e%2e/new":  http.StatusNotFound,
+		"/vote/..%2fnew":    http.StatusNotFound,
+		"/vote/x/%2E./%2e.": http.StatusNotFound,
+	} {
+		res := send(h, http.MethodGet, path, KeyHeader, testKey)
+		assert.Equal(t, want, res.StatusCode, path)
+	}
+	assert.Nil(t, last())
 }

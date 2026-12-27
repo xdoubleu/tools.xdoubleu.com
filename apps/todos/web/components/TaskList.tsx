@@ -33,7 +33,7 @@ export function TaskList({ title, description, breadcrumb, path, data }: TaskLis
           icon={ListTodo}
           action={
             <Button asChild>
-              <Link href="/todos/new">Add a task</Link>
+              <Link href="/new">Add a task</Link>
             </Button>
           }
         >

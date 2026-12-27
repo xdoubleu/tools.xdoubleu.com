@@ -74,7 +74,7 @@ interface PlanFormProps {
 /** The search as a plain form, so the page's address holds all of it. */
 export function PlanForm({ search, from, to, stations, when, whenError }: PlanFormProps) {
   return (
-    <form action="/trains" className="space-y-4">
+    <form action="/" className="space-y-4">
       <StationField side="from" end={from} search={search} />
       <StationField side="to" end={to} search={search} />
       <datalist id="stations">

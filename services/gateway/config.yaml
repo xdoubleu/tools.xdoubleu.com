@@ -24,6 +24,8 @@ binds:
     - name: polls-public
       hostnames: ["${POLLS_HOST}"]
       matches:
+      - {path: {pathPrefix: /vote}}
+      # Links from before it moved; Polls sends them on.
       - {path: {pathPrefix: /polls/vote}}
       - {path: {pathPrefix: /page-assets}}
       - {path: {exact: /icon.svg}}

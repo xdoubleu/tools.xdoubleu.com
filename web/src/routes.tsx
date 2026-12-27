@@ -60,7 +60,9 @@ const hasOldPages = (file: string) =>
 // Pages the page server renders (config/pages.json): the browser has to load them.
 export const serverPageRoutes: RouteObject[] = [
   ...new Set(
-    serverPages.filter((page) => !hasOldPages(page.file)).map((page) => `${page.prefix}/*`)
+    serverPages
+      .filter((page) => !hasOldPages(page.file))
+      .map((page) => `/${page.file.split('/')[1]}/*`)
   )
 ].map((path) => ({ path, loader: ({ request }) => redirectDocument(request.url) }))
 

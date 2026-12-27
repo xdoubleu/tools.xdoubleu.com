@@ -30,7 +30,7 @@ export function planHref({ from, to, when = '', arrive = false }: Partial<Search
   if (to) params.set('to', to)
   if (when) params.set('when', when)
   if (arrive) params.set('by', 'arrive')
-  return `/trains?${params}`
+  return `/?${params}`
 }
 
 /** The time to search for, or null when it is none. */

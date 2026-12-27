@@ -1,10 +1,10 @@
-import { createRequestHandler } from 'react-router'
 import { FakeApi } from './fakeApi'
+import { pagesOf } from './pages'
 
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
 
-const page = 'http://localhost/polls/vote/abc'
+const page = 'http://localhost/vote/abc'
 const vote = { id: 'v1', name: 'Sam', answers: [{ optionId: 'o1', answer: 'yes' }] }
 const poll = {
   title: 'Dinner',
@@ -28,7 +28,7 @@ const complete = { name: 'Sam', 'answer-o1': 'yes' }
 
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
-  handle = createRequestHandler(await import('virtual:react-router/server-build'), 'production')
+  handle = await pagesOf('polls')
 }, 60_000)
 
 afterAll(() => api.stop())
@@ -98,9 +98,9 @@ describe('shared poll page', () => {
   it('casts a vote from a plain form post, then returns to the page', async () => {
     const res = await post(complete)
     expect(res.status).toBe(302)
-    expect(res.headers.get('location')).toBe('/polls/vote/abc?saved')
+    expect(res.headers.get('location')).toBe('/vote/abc?saved')
     const cookie = res.headers.get('set-cookie')
-    expect(cookie).toContain('Path=/polls/vote/abc')
+    expect(cookie).toContain('Path=/vote/abc')
     expect(cookie).toContain('HttpOnly')
     expect(called(VOTE)[0].body).toEqual({
       name: 'Sam',
@@ -120,6 +120,20 @@ describe('shared poll page', () => {
     expect((await post(complete, headers)).status).toBe(302)
     expect(called(VOTE)).toHaveLength(0)
     expect(called(CHANGE)[0].body).toMatchObject({ name: 'Sam', secret: 's3cret' })
+  })
+
+  it('keeps the vote of someone who comes by the link from before it moved', async () => {
+    const cookie = await votedCookie()
+    const old = 'http://localhost/polls/vote/abc?saved'
+    const res = await get(old, { Cookie: cookie })
+    expect(res.status).toBe(307)
+    expect(res.headers.get('location')).toBe('/vote/abc?saved')
+    const [kept, dropped] = res.headers.getSetCookie()
+    expect(kept.split(';')[0]).toBe(cookie)
+    expect(kept).toContain('Path=/vote/abc;')
+    expect(dropped).toContain('Path=/polls/vote/abc;')
+    expect(dropped).toContain('Max-Age=0')
+    expect((await get(old)).headers.getSetCookie()).toEqual([])
   })
 
   it('keeps what was filled in when an answer is missing', async () => {

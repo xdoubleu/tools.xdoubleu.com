@@ -6,6 +6,6 @@ export const trains: FramedApp = {
   id: 'trains',
   name: 'Trains',
   icon,
-  pages: [{ href: '/trains', label: 'Plan' }],
-  action: { href: '/trains', label: 'New trip' }
+  pages: [{ href: '/', label: 'Plan' }],
+  action: { href: '/', label: 'New trip' }
 }

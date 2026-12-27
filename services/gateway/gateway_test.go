@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	list = pollsURL + "/polls"
+	list = pollsURL + "/"
 	// The gateway asks Pocket ID again every 5 seconds.
 	soon  = 15 * time.Second
 	every = 500 * time.Millisecond
@@ -45,7 +45,7 @@ func TestGateway(t *testing.T) {
 		assert.False(t, outsider.get(t, list).inside())
 		visitor := s.visitor(t, nil)
 		assert.True(t, visitor.get(t, list).asksToSignIn())
-		assert.Equal(t, list, owner.get(t, pollsURL+"/").url)
+		visitor.asksEverywhere(t)
 	})
 	t.Run("nobody can say who they are", func(t *testing.T) {
 		as := http.Header{
@@ -75,6 +75,8 @@ func TestGateway(t *testing.T) {
 	t.Run("a poll's link works without signing in", func(t *testing.T) {
 		visitor := s.visitor(t, nil)
 		assert.True(t, visitor.get(t, link).inside())
+		old := strings.Replace(link, "/vote/", "/polls/vote/", 1)
+		assert.Equal(t, link, visitor.get(t, old).url)
 		assert.Equal(t, http.StatusOK, visitor.get(t, pollsURL+"/theme-init.js").status)
 	})
 	t.Run("the alerts can ask the app whether it works", func(t *testing.T) {

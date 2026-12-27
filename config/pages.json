@@ -1,72 +1,62 @@
 [
   {
-    "prefix": "/polls",
-    "params": "",
+    "path": "/",
     "file": "apps/polls/web/routes/polls.tsx"
   },
   {
-    "prefix": "/polls",
-    "params": "/new",
+    "path": "/new",
     "file": "apps/polls/web/routes/new-poll.tsx"
   },
   {
-    "prefix": "/polls",
-    "params": "/:id",
+    "path": "/:id",
     "file": "apps/polls/web/routes/poll.tsx"
   },
   {
-    "prefix": "/polls",
-    "params": "/vote/:token",
+    "path": "/vote/:token",
     "file": "apps/polls/web/routes/shared-poll.tsx"
   },
   {
-    "prefix": "/trains",
-    "params": "",
+    "path": "/polls/vote/:token",
+    "file": "apps/polls/web/routes/old-vote.ts"
+  },
+  {
+    "path": "/",
     "file": "apps/trains/web/routes/plan.tsx"
   },
   {
-    "prefix": "/trains",
-    "params": "/:journeyId",
+    "path": "/:journeyId",
     "file": "apps/trains/web/routes/journey.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "",
+    "path": "/",
     "file": "apps/todos/web/routes/inbox.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "/today",
+    "path": "/today",
     "file": "apps/todos/web/routes/today.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "/upcoming",
+    "path": "/upcoming",
     "file": "apps/todos/web/routes/upcoming.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "/project/:id",
+    "path": "/project/:id",
     "file": "apps/todos/web/routes/project.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "/label/:id",
+    "path": "/label/:id",
     "file": "apps/todos/web/routes/label.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "/lists",
+    "path": "/lists",
     "file": "apps/todos/web/routes/lists.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "/new",
+    "path": "/new",
     "file": "apps/todos/web/routes/new-task.tsx"
   },
   {
-    "prefix": "/todos",
-    "params": "/task/:id",
+    "path": "/task/:id",
     "file": "apps/todos/web/routes/task.tsx"
   }
 ]

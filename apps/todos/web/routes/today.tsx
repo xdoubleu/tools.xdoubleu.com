@@ -12,7 +12,7 @@ export default function TodayPage() {
     <TaskList
       title="Today"
       description={`Due today or overdue, by the clock in ${data.timeZone}.`}
-      path="/todos/today"
+      path="/today"
       data={data}
     />
   )

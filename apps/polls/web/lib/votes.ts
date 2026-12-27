@@ -38,3 +38,6 @@ export function votersByAnswer(votes: Schemas['Vote'][], optionId: string): Vote
     }))
     .filter(({ names }) => names.length > 0)
 }
+
+/** Where someone votes, for whoever has the link. */
+export const votingPage = (token: string) => `/vote/${encodeURIComponent(token)}`

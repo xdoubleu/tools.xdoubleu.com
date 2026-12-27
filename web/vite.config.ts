@@ -55,7 +55,11 @@ function serviceWorkerPlugin(publicDir: string): Plugin {
         type: 'asset',
         fileName: 'sw.js',
         source: serviceWorkerScript('__OFFLINE_ENABLED__', precache, [
-          ...new Set(pages.filter((page) => !hasOldPages(page.file)).map((page) => page.prefix))
+          ...new Set(
+            pages
+              .filter((page) => !hasOldPages(page.file))
+              .map((page) => `/${page.file.split('/')[1]}`)
+          )
         ])
       })
     }
