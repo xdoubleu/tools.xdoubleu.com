@@ -1,0 +1,47 @@
+# Kamal config for Polls on its own (cmd/polls). Same shape as deploy.api.yml,
+# which explains the shared settings. Ships with the api, in the same version.
+
+service: tools-xdoubleu-com-polls
+image: xdoubleu/tools.xdoubleu.com/polls
+retain_containers: 2
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("KAMAL_SERVER_IP") %>
+    # Not on the internet: only the gateway reaches it, by the name below.
+    proxy: false
+    options:
+      memory: 256m
+      network-alias: polls
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("KAMAL_REGISTRY_USERNAME") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+# Required by Kamal's schema; unused since deploys pass --skip-push.
+builder:
+  arch:
+    - amd64
+
+logging:
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+env:
+  clear:
+    ENV: production
+  secret:
+    - RELEASE
+    - SENTRY_DSN
+    # Its own database and user, and nothing else.
+    - DB_DSN:POLLS_DB_DSN
+    # Proves that a request comes from the gateway.
+    - GATEWAY_KEY:POLLS_GATEWAY_KEY
