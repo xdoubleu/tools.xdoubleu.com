@@ -7,7 +7,6 @@ import { usePathname } from '@/hooks/navigation'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { appForPath, visibleSections, type AppEntry } from '@/lib/apps'
 import { cn } from '@/lib/cn'
-import { isSharedPage } from '@/lib/signIn'
 
 // Stryker disable StringLiteral: class names and menu copy are presentation; tests assert the labels.
 const itemClass =
@@ -48,7 +47,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { data, isLoading } = useCurrentUser()
   const pathname = usePathname()
 
-  if (isLoading || !data || isSharedPage(pathname)) return null
+  if (isLoading || !data) return null
 
   const current = appForPath(pathname)?.id
 

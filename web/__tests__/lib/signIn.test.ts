@@ -1,5 +1,5 @@
 import { Code, ConnectError } from '@connectrpc/connect'
-import { isSharedPage, isSignedOut, signInRedirect } from '@/lib/signIn'
+import { isSignedOut, signInRedirect } from '@/lib/signIn'
 
 const unauthenticated = () => new ConnectError('not signed in', Code.Unauthenticated)
 
@@ -27,9 +27,7 @@ describe('signInRedirect', () => {
     '/auth/sign-in',
     '/auth/forgot-password',
     '/auth/reset-password',
-    '/oauth/consent',
-    '/polls/vote/tok',
-    '/polls/vote/tok/results'
+    '/oauth/consent'
   ])('lets a signed-out visitor stay on the public page %s', (pathname) => {
     expect(signInRedirect(unauthenticated(), pathname, '')).toBeNull()
   })
@@ -41,19 +39,5 @@ describe('signInRedirect', () => {
     ['a server error', new ConnectError('boom', Code.Internal)]
   ])('stays put on %s', (_, error) => {
     expect(signInRedirect(error, '/feeds', '')).toBeNull()
-  })
-})
-
-describe('isSharedPage', () => {
-  it.each([
-    ['/polls/vote/tok', true],
-    ['/polls/vote/tok/results', true],
-    ['/polls/vote', false],
-    ['/polls/abc', false],
-    ['/books/stats', false],
-    ['/games/stats', false],
-    ['/feeds', false]
-  ])('%s → %s', (pathname, shared) => {
-    expect(isSharedPage(pathname)).toBe(shared)
   })
 })

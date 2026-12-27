@@ -1,7 +1,7 @@
 import { hidesTabBar } from '@/lib/shell'
 
 describe('hidesTabBar', () => {
-  it.each(['/books/42/read', '/polls/vote/tok', '/books/42/read/'])('hides on %s', (path) => {
+  it.each(['/books/42/read', '/books/42/read/'])('hides on %s', (path) => {
     expect(hidesTabBar(path)).toBe(true)
   })
 

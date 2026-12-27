@@ -1,7 +1,22 @@
 [
   {
-    "prefix": "/polls/vote",
-    "params": "/:token",
+    "prefix": "/polls",
+    "params": "",
+    "file": "apps/polls/web/routes/polls.tsx"
+  },
+  {
+    "prefix": "/polls",
+    "params": "/new",
+    "file": "apps/polls/web/routes/new-poll.tsx"
+  },
+  {
+    "prefix": "/polls",
+    "params": "/:id",
+    "file": "apps/polls/web/routes/poll.tsx"
+  },
+  {
+    "prefix": "/polls",
+    "params": "/vote/:token",
     "file": "apps/polls/web/routes/shared-poll.tsx"
   }
 ]

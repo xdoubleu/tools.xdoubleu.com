@@ -32,7 +32,7 @@ proxy:
   host: tools.xdoubleu.com
   # The pages this server renders, and their styles; every other path stays with
   # the api.
-  path_prefixes: <%= (JSON.parse(File.read("config/pages.json")).map { |page| page["prefix"] } << "/page-assets").to_json %>
+  path_prefixes: <%= (JSON.parse(File.read("config/pages.json")).map { |page| page["prefix"] }.uniq << "/page-assets").to_json %>
   strip_path_prefix: false
   # As for the api: the address the proxy sees, not one the visitor can make up.
   forward_headers: false
@@ -46,7 +46,7 @@ logging:
   driver: json-file
   options:
     max-size: 10m
-    max-file: "3"
+    max-file: '3'
 
 env:
   clear:

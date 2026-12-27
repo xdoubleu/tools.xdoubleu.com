@@ -4,7 +4,6 @@ import { usePathname } from '@/hooks/navigation'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { useScrolledTitle } from '@/hooks/useScrolledTitle'
 import { appForPath } from '@/lib/apps'
-import { isSharedPage } from '@/lib/signIn'
 
 /** Slim top bar below `lg`: where you are (the page title once its heading scrolls away), and the account menu. The sidebar covers wider screens. */
 export default function Navbar() {
@@ -12,7 +11,7 @@ export default function Navbar() {
   const pathname = usePathname()
   const scrolledTitle = useScrolledTitle(pathname)
 
-  if (isLoading || !data || isSharedPage(pathname)) return null
+  if (isLoading || !data) return null
 
   const title = scrolledTitle ?? appForPath(pathname)?.label ?? 'tools.xdoubleu.com'
 
