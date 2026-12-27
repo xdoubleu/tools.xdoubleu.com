@@ -7,7 +7,7 @@ A reader the owner wants to come back to, so more of what is worth reading actua
 - One short feed of articles and papers that is pleasant, even a little addictive, to check daily.
 - It learns what is interesting and applicable to the owner, and measures that, so the feed improves and noise drops out.
 - Long reads can move to books to read on the Kobo.
-- It shows its own feeds' health and holds its own notification settings.
+- It shows its own feeds' health and holds its own notification settings. The daily email is switched on and off only there.
 
 ## Not
 
@@ -21,6 +21,7 @@ So nothing here is tried again without a new reason.
 
 - LLM ranking: cost and latency per item for a list a rate heuristic explains well enough.
 - Push notifications: interruptive.
+- An unsubscribe link in the email: a public link that changes settings without signing in.
 
 **Fetching**
 

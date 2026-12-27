@@ -41,6 +41,11 @@ for f in platform/api/a.go kit/api/a.go platform/proto/x/v1/x.proto; do
 	rm -r "${f%%/*}"
 done
 
+# The list of server-rendered pages is built into the web app and the page server.
+mkdir config && echo '[]' >config/pages.json
+flag web=true; flag deployable=true; flag api=false
+rm -r config
+
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 

@@ -222,7 +222,7 @@ func TestNew_WarnsOnlyWithoutKey(t *testing.T) {
 		nil,
 		tastetest.NoCatalogs(),
 	)
-	assert.Contains(t, logs.String(), "OPENROUTER_API_KEY not set")
+	assert.Contains(t, logs.String(), "TASTE_OPENROUTER_API_KEY not set")
 
 	logs.Reset()
 	cfg := tastetest.Cfg

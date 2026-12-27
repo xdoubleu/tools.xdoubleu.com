@@ -49,6 +49,7 @@ in_list() { grep -qxF "$1" <<<"$2"; }
 
 check_service() {
 	svc="$1"; config="$2"
+	grep -qE '^  secret:' "$config" || return 0
 	cfg_secrets="$(extract_config_secrets "$config")"
 	env_keys="$(extract_workflow_env_keys "$svc")"
 
