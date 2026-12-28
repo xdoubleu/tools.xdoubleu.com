@@ -203,7 +203,9 @@ resource "pocketid_group" "this" {
   friendly_name = title(replace(each.key, "_", " "))
 
   lifecycle {
-    destroy        = false # an app that leaves the list keeps its group and members
+    # A group that leaves the list is only forgotten here. Delete it in Pocket ID right
+    # before merging that: the check below stops on one that is still there.
+    destroy        = false
     ignore_changes = [friendly_name, custom_claims, notes]
   }
 }

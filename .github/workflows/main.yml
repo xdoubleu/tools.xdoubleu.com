@@ -793,6 +793,9 @@ jobs:
         run: |
           echo "endpoints = { s3 = \"$TF_STATE_R2_ENDPOINT\" }" > backend.hcl
           tofu init -input=false -backend-config=backend.hcl
+      # A group that left main.tf and is already deleted in Pocket ID: the next step
+      # would stop on it, as the provider can't read it. This only forgets it.
+      - run: tofu apply -auto-approve -input=false -refresh=false -target=pocketid_group.this
       - run: tofu apply -auto-approve -input=false
 
   # Runs Cloudflare's tunnel on the server. Not in infra/, whose failed apply
