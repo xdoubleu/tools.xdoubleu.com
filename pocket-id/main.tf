@@ -29,11 +29,13 @@ locals {
   # The same list the API's gate reads, so the names can't differ.
   apps = jsondecode(file("${path.module}/../platform/api/access/apps.json"))
 
-  # Who has an app that needs another may use that one too, such as Family.
-  through = {
-    for name in keys(local.apps) : name => [
-      for other in values(local.apps) : other.users if contains(try(other.needs, []), name)
-    ]
+  # Who may open each app: its users and admins, and those of the apps that need it,
+  # such as Food for Family. The gateway asks for the same groups.
+  opens = {
+    for name in keys(local.apps) : name => distinct(flatten([
+      for other, app in local.apps : [for key in ["users", "admins"] : app[key] if can(app[key])]
+      if other == name || contains(try(app.needs, []), name)
+    ]))
   }
 
   # The version of each app's keys (scripts/app_keys.sh).
@@ -71,35 +73,35 @@ locals {
       url      = "https://polls.xdoubleu.com"
       callback = "https://polls.xdoubleu.com/oauth/callback"
       secret   = true
-      groups   = [local.apps.polls.users]
+      groups   = local.opens.polls
     }
     trains = {
       name     = "Trains"
       url      = "https://trains.xdoubleu.com"
       callback = "https://trains.xdoubleu.com/oauth/callback"
       secret   = true
-      groups   = [local.apps.trains.users]
+      groups   = local.opens.trains
     }
     todos = {
       name     = "Todos"
       url      = "https://todos.xdoubleu.com"
       callback = "https://todos.xdoubleu.com/oauth/callback"
       secret   = true
-      groups   = [local.apps.todos.users]
+      groups   = local.opens.todos
     }
     family = {
       name     = "Family"
       url      = "https://family.xdoubleu.com"
       callback = "https://family.xdoubleu.com/oauth/callback"
       secret   = true
-      groups   = local.through.family
+      groups   = local.opens.family
     }
     connections = {
       name     = "Connections"
       url      = "https://connections.xdoubleu.com"
       callback = "https://connections.xdoubleu.com/oauth/callback"
       secret   = true
-      groups   = concat(local.through.connections, [local.apps.connections.admins])
+      groups   = local.opens.connections
     }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.

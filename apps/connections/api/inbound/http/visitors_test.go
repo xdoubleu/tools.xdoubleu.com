@@ -46,8 +46,9 @@ func TestWhoMayDoWhat(t *testing.T) {
 		"who manages the factory": {
 			someone("factory,factory_admin"), ok, refused, refused, ok, ok, notFound,
 		},
-		"who only manages it": {
-			someone("factory_admin"), refused, refused, refused, ok, ok, refused,
+		// Who manages an app may also use it, so one group does the same as both.
+		"who has only the group of who manages it": {
+			someone("factory_admin"), ok, refused, refused, ok, ok, notFound,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

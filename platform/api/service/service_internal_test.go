@@ -133,6 +133,20 @@ func TestTheGatewaySaysWhoGetsIn(t *testing.T) {
 	}
 }
 
+func TestWhoManagesAnAppGetsIn(t *testing.T) {
+	h, err := apiHandler("books", testApp{}, logging.NewNopLogger())
+	require.NoError(t, err)
+
+	for group, want := range map[string]int{
+		"books":         http.StatusOK,
+		"books_admin":   http.StatusOK,
+		"factory_admin": http.StatusForbidden,
+	} {
+		res := send(h, http.MethodGet, "/mine", userHeader, "u1", groupsHeader, group)
+		assert.Equal(t, want, res.StatusCode, group)
+	}
+}
+
 func TestPages(t *testing.T) {
 	// A page server that stops by itself takes the container with it.
 	require.ErrorIs(t, runPages(t.Context(), []string{"true"}), errPagesStopped)

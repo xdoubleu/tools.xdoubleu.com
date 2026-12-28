@@ -123,10 +123,16 @@ func TestEveryAppAsksForItsOwnGroups(t *testing.T) {
 	for _, app := range binds(t)[1].Listeners {
 		var may []string
 		of := access.Of(app.Name)
-		for _, group := range append([]string{of.Users}, append(of.Through, of.Admins)...) {
-			if group != "" {
+		groups := append([]string{of.Users}, of.Through...)
+		for _, other := range append([]string{app.Name}, access.NeededBy(app.Name)...) {
+			groups = append(groups, access.Of(other).Admins)
+		}
+		seen := map[string]bool{"": true}
+		for _, group := range groups {
+			if !seen[group] {
 				may = append(may, `"`+group+`" in extauthz.groups`)
 			}
+			seen[group] = true
 		}
 		require.NotEmpty(t, may, app.Name)
 		for _, r := range app.Routes {

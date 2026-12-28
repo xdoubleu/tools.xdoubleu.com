@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/access"
 )
 
 const maxAnswer = 1 << 20
@@ -66,7 +67,7 @@ func (p *People) Person(ctx context.Context, person string) (domain.Person, erro
 	for _, group := range has.UserGroups {
 		groups = append(groups, group.Name)
 	}
-	who := domain.Person{ID: has.ID, Email: "", Groups: groups}
+	who := domain.Person{ID: has.ID, Email: "", Groups: access.Held(groups)}
 	if has.EmailVerified {
 		who.Email = has.Email
 	}
