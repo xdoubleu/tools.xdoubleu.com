@@ -2,40 +2,42 @@ package services
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 )
 
-// fakeFamilyStore maps a user to a fixed family ID for tests.
+// fakeFamilyStore knows one family; anyone else is alone.
 type fakeFamilyStore struct {
-	families map[string]uuid.UUID
-	err      error
+	family []string
+	err    error
+}
+
+func (f *fakeFamilyStore) People(
+	_ context.Context, userID string,
+) ([]string, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	people := []string{userID}
+	if slices.Contains(f.family, userID) {
+		for _, other := range f.family {
+			if other != userID {
+				people = append(people, other)
+			}
+		}
+	}
+	return people, nil
 }
 
 func (f *fakeFamilyStore) EnsureFamily(
-	_ context.Context, userID string,
+	context.Context, string,
 ) (uuid.UUID, error) {
-	if f.err != nil {
-		return uuid.Nil, f.err
-	}
-	return f.families[userID], nil
+	return uuid.Nil, f.err
 }
 
-//nolint:gochecknoglobals //shared fixtures for family-scoping tests
-var (
-	familyA = uuid.New()
-	familyB = uuid.New()
-)
-
 func newFamilyStore() *fakeFamilyStore {
-	//nolint:exhaustruct //err intentionally zero
 	return &fakeFamilyStore{
-		families: map[string]uuid.UUID{
-			"owner":  familyA,
-			"member": familyA,
-			"editor": familyA,
-			"viewer": familyA,
-			"other":  familyB,
-		},
+		family: []string{"owner", "editor", "member", "viewer"}, err: nil,
 	}
 }

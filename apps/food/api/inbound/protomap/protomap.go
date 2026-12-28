@@ -77,12 +77,13 @@ func ingredient(ing *domain.Ingredient) *recipesv1.Ingredient {
 		return nil
 	}
 	return &recipesv1.Ingredient{
-		Id:               ing.ID.String(),
-		RecipeId:         ing.RecipeID.String(),
-		Name:             ing.Name,
-		Amount:           ing.Amount,
-		Unit:             ing.Unit,
-		SortOrder:        int32(ing.SortOrder), //nolint:gosec // int32 safe for domain values
+		Id:       ing.ID.String(),
+		RecipeId: ing.RecipeID.String(),
+		Name:     ing.Name,
+		Amount:   ing.Amount,
+		Unit:     ing.Unit,
+		//nolint:gosec // int32 safe for domain values
+		SortOrder:        int32(ing.SortOrder),
 		GroupName:        ing.GroupName,
 		AlternativeGroup: ing.AlternativeGroup,
 	}

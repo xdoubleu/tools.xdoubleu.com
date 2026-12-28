@@ -71,29 +71,30 @@ func ExportWindow(now time.Time) (time.Time, time.Time, []string) {
 
 // familyStore resolves a user's family, creating a family-of-one on demand.
 type shoppingRepo interface {
-	CheckPlanAccess(ctx context.Context, planID uuid.UUID, familyID uuid.UUID) error
+	CheckPlanAccess(ctx context.Context, planID uuid.UUID, people []string) error
 	GetCustomItems(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 	) ([]domain.ShoppingItem, error)
 	AddCustomItem(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 		id uuid.NullUUID,
 		name, unit string,
 		amount float64,
 	) (domain.ShoppingItem, error)
 	UpdateCustomItem(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 		itemID uuid.UUID,
 		name, unit string,
 		amount float64,
 	) (domain.ShoppingItem, error)
-	DeleteCustomItem(ctx context.Context, familyID uuid.UUID, itemID uuid.UUID) error
+	DeleteCustomItem(ctx context.Context, people []string, itemID uuid.UUID) error
 	GetMealPlanExportItems(
 		ctx context.Context,
 		planID uuid.UUID,
+		people []string,
 		start, end time.Time,
 		pastSlots []string,
 		excludedGroups []string,
@@ -101,6 +102,7 @@ type shoppingRepo interface {
 	GetPlanIngredientGroups(
 		ctx context.Context,
 		planID uuid.UUID,
+		people []string,
 		start, end time.Time,
 		pastSlots []string,
 	) ([]domain.PlanIngredientGroup, error)
@@ -152,7 +154,7 @@ type shoppingRepo interface {
 
 	ListItemNames(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 	) ([]domain.ItemName, error)
 	ListItemCategories(
 		ctx context.Context,
@@ -166,15 +168,15 @@ type shoppingRepo interface {
 	) error
 	SetItemExcluded(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 		name string,
 		excluded bool,
 	) error
-	SetItemAlias(ctx context.Context, familyID uuid.UUID, alias, canonical string) error
-	DeleteItemAlias(ctx context.Context, familyID uuid.UUID, alias string) error
+	SetItemAlias(ctx context.Context, people []string, alias, canonical string) error
+	DeleteItemAlias(ctx context.Context, people []string, alias string) error
 	ListIngredientUnits(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 	) ([]domain.IngredientUnit, error)
 }
 
@@ -195,11 +197,11 @@ func (s *ShoppingService) GetCustomList(
 	ctx context.Context,
 	userID string,
 ) ([]domain.ShoppingItem, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetCustomItems(ctx, familyID)
+	return s.repo.GetCustomItems(ctx, people)
 }
 
 // AddItem adds a custom item; a valid id makes repeats idempotent.
@@ -210,11 +212,11 @@ func (s *ShoppingService) AddItem(
 	name, unit string,
 	amount float64,
 ) (domain.ShoppingItem, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return domain.ShoppingItem{}, err
 	}
-	return s.repo.AddCustomItem(ctx, familyID, id, name, unit, amount)
+	return s.repo.AddCustomItem(ctx, people, id, name, unit, amount)
 }
 
 func (s *ShoppingService) UpdateItem(
@@ -224,11 +226,11 @@ func (s *ShoppingService) UpdateItem(
 	name, unit string,
 	amount float64,
 ) (domain.ShoppingItem, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return domain.ShoppingItem{}, err
 	}
-	return s.repo.UpdateCustomItem(ctx, familyID, itemID, name, unit, amount)
+	return s.repo.UpdateCustomItem(ctx, people, itemID, name, unit, amount)
 }
 
 func (s *ShoppingService) DeleteItem(
@@ -236,11 +238,11 @@ func (s *ShoppingService) DeleteItem(
 	userID string,
 	itemID uuid.UUID,
 ) error {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return err
 	}
-	return s.repo.DeleteCustomItem(ctx, familyID, itemID)
+	return s.repo.DeleteCustomItem(ctx, people, itemID)
 }
 
 // GetMealPlanExportItems returns the plan's aggregated ingredients only. The
@@ -254,15 +256,15 @@ func (s *ShoppingService) GetMealPlanExportItems(
 	pastSlots []string,
 	excludedGroups []string,
 ) ([]domain.ShoppingItem, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	if err = s.repo.CheckPlanAccess(ctx, planID, familyID); err != nil {
+	if err = s.repo.CheckPlanAccess(ctx, planID, people); err != nil {
 		return nil, err
 	}
 	return s.repo.GetMealPlanExportItems(
-		ctx, planID, start, end, pastSlots, excludedGroups,
+		ctx, planID, people, start, end, pastSlots, excludedGroups,
 	)
 }
 
@@ -273,12 +275,12 @@ func (s *ShoppingService) GetPlanIngredientGroups(
 	start, end time.Time,
 	pastSlots []string,
 ) ([]domain.PlanIngredientGroup, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	if err = s.repo.CheckPlanAccess(ctx, planID, familyID); err != nil {
+	if err = s.repo.CheckPlanAccess(ctx, planID, people); err != nil {
 		return nil, err
 	}
-	return s.repo.GetPlanIngredientGroups(ctx, planID, start, end, pastSlots)
+	return s.repo.GetPlanIngredientGroups(ctx, planID, people, start, end, pastSlots)
 }

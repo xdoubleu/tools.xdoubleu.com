@@ -387,11 +387,7 @@ MCP food_suggest_recipes: food
 MCP food_get_custom_list: food
 MCP food_get_meal_plan_export_items: food
 MCP food_get_plan_ingredient_groups: food
-MCP food_list_categories: food
-MCP food_list_stores: food
-MCP food_get_store_categories: food
 MCP food_list_item_names: food
-MCP food_list_item_categories: food
 MCP food_list_ingredient_units: food
 MCP trains_search_stations: trains
 MCP trains_search_journeys: trains

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -22,11 +23,12 @@ type fakePlansStore struct {
 	getErr        error
 	mealsInWindow []domain.PlanMeal
 	mealsErr      error
+	mealsFor      []string
 	listed        []domain.Plan
 	listedMore    bool
 	created       []domain.Plan
 	lastMeal      domain.PlanMeal
-	// familyRecipes are the recipe IDs RecipeInFamily accepts.
+	// familyRecipes are the recipe IDs RecipeOf accepts.
 	familyRecipes map[uuid.UUID]bool
 
 	updated     bool
@@ -37,19 +39,19 @@ type fakePlansStore struct {
 	mealMoved   bool
 }
 
-func (f *fakePlansStore) ListForFamily(
-	_ context.Context, _ uuid.UUID, _, _ int32,
+func (f *fakePlansStore) ListOf(
+	_ context.Context, _ []string, _, _ int32,
 ) ([]domain.Plan, bool, error) {
 	return f.listed, f.listedMore, nil
 }
 
 func (f *fakePlansStore) GetByID(
-	_ context.Context, _ uuid.UUID, familyID uuid.UUID,
+	_ context.Context, _ uuid.UUID, people []string,
 ) (*domain.Plan, error) {
 	if f.getErr != nil {
 		return nil, f.getErr
 	}
-	if f.plan.FamilyID != familyID {
+	if !slices.Contains(people, f.plan.OwnerUserID) {
 		return nil, &app.HTTPError{
 			Status:  http.StatusNotFound,
 			Message: "plan not found",
@@ -60,16 +62,17 @@ func (f *fakePlansStore) GetByID(
 }
 
 func (f *fakePlansStore) GetMealsInWindow(
-	_ context.Context, _ uuid.UUID, _, _ time.Time,
+	_ context.Context, _ uuid.UUID, people []string, _, _ time.Time,
 ) ([]domain.PlanMeal, error) {
 	if f.mealsErr != nil {
 		return nil, f.mealsErr
 	}
+	f.mealsFor = people
 	return f.mealsInWindow, nil
 }
 
 func (f *fakePlansStore) SuggestRecipes(
-	_ context.Context, _ uuid.UUID, _ time.Time, _ string, _ int,
+	_ context.Context, _ uuid.UUID, _ []string, _ time.Time, _ string, _ int,
 ) ([]domain.RecipeSuggestion, error) {
 	return nil, nil
 }
@@ -88,7 +91,9 @@ func (f *fakePlansStore) Create(
 	return &plan, nil
 }
 
-func (f *fakePlansStore) Update(_ context.Context, _ domain.Plan) error {
+func (f *fakePlansStore) Update(
+	_ context.Context, _ domain.Plan, _ []string,
+) error {
 	f.updated = true
 	return nil
 }
@@ -96,12 +101,12 @@ func (f *fakePlansStore) Update(_ context.Context, _ domain.Plan) error {
 func (f *fakePlansStore) RotateICalToken(
 	_ context.Context,
 	_ uuid.UUID,
-	_ uuid.UUID,
+	_ []string,
 ) (uuid.UUID, error) {
 	return uuid.New(), nil
 }
 
-func (f *fakePlansStore) Delete(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+func (f *fakePlansStore) Delete(_ context.Context, _ uuid.UUID, _ []string) error {
 	f.deleted = true
 	return nil
 }
@@ -120,8 +125,8 @@ func (f *fakePlansStore) UpdateMeal(_ context.Context, meal domain.PlanMeal) err
 	return nil
 }
 
-func (f *fakePlansStore) RecipeInFamily(
-	_ context.Context, recipeID, _ uuid.UUID,
+func (f *fakePlansStore) RecipeOf(
+	_ context.Context, recipeID uuid.UUID, _ []string,
 ) (bool, error) {
 	return f.familyRecipes[recipeID], nil
 }
@@ -140,7 +145,7 @@ func (f *fakePlansStore) MoveMeal(
 
 func newPlanFixture() *domain.Plan {
 	//nolint:exhaustruct //only fields relevant to family scoping
-	return &domain.Plan{ID: uuid.New(), OwnerUserID: "owner", FamilyID: familyA}
+	return &domain.Plan{ID: uuid.New(), OwnerUserID: "owner"}
 }
 
 func planHTTPStatus(t *testing.T, err error) int {
@@ -291,7 +296,7 @@ func TestPlanGetWithWeek_PropagatesMealsError(t *testing.T) {
 	assert.ErrorIs(t, err, mealsErr)
 }
 
-func TestPlanCreate_ScopesToUsersFamily(t *testing.T) {
+func TestPlanCreate_IsOfItsMaker(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{}
 	svc := &PlanService{repo: store, family: newFamilyStore()}
@@ -300,7 +305,6 @@ func TestPlanCreate_ScopesToUsersFamily(t *testing.T) {
 	created, err := svc.Create(t.Context(), "member", domain.Plan{Name: "Plan"})
 	require.NoError(t, err)
 	assert.Equal(t, "member", created.OwnerUserID)
-	assert.Equal(t, familyA, created.FamilyID)
 }
 
 func TestPlanList_ScopesToUsersFamily(t *testing.T) {
@@ -334,8 +338,7 @@ func TestPlanFamilyResolutionErrors_Propagate(t *testing.T) {
 	_, err = svc.SuggestRecipes(ctx, store.plan.ID, "member", time.Now(), "noon")
 	assert.ErrorIs(t, err, familyErr)
 
-	//nolint:exhaustruct //other fields optional
-	_, err = svc.Create(ctx, "member", domain.Plan{Name: "Plan"})
+	_, err = svc.GetByICalToken(ctx, uuid.New())
 	assert.ErrorIs(t, err, familyErr)
 
 	err = svc.Delete(ctx, store.plan.ID, "member")
@@ -377,7 +380,6 @@ func TestPlanList_CreatesDefaultPlanWhenNone(t *testing.T) {
 	require.Len(t, list, 1)
 	assert.Equal(t, DefaultPlanName, list[0].Name)
 	assert.Equal(t, "member", list[0].OwnerUserID)
-	assert.Equal(t, familyA, list[0].FamilyID)
 	assert.Len(t, store.created, 1)
 }
 
@@ -443,4 +445,15 @@ func TestPlanMoveMeal_RejectsInvalidSlot(t *testing.T) {
 	)
 	require.ErrorIs(t, err, ErrMealSlot)
 	assert.False(t, store.mealMoved)
+}
+
+// A calendar subscription has nobody signed in: it shows what the plan's owner sees.
+func TestPlanGetByICalToken_IsForTheOwnersFamily(t *testing.T) {
+	//nolint:exhaustruct //unset fields are the fixture defaults
+	store := &fakePlansStore{plan: newPlanFixture()}
+	svc := &PlanService{repo: store, family: newFamilyStore()}
+
+	_, err := svc.GetByICalToken(t.Context(), uuid.New())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"owner", "editor", "member", "viewer"}, store.mealsFor)
 }

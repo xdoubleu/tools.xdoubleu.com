@@ -30,7 +30,11 @@ func recipesNewMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSessi
 		return func(
 			ctx context.Context, method string, req mcp.Request,
 		) (mcp.Result, error) {
-			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
+			return next(
+				context.WithValue(ctx, constants.UserContextKey, user),
+				method,
+				req,
+			)
 		}
 	})
 

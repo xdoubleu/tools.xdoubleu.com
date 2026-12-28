@@ -12,8 +12,8 @@ import (
 
 // mcpCreateRecipeDescription carries the import conventions, so every MCP
 // client gets them.
-const mcpCreateRecipeDescription = "Save one recipe to the user's family " +
-	"recipe book as a draft for them to review.\n" +
+const mcpCreateRecipeDescription = "Save one recipe to the user's " +
+	"recipe book, which their family can use, as a draft for them to review.\n" +
 	"Before importing, call food_list_recipes and skip recipes whose name " +
 	"exactly matches an existing one.\n" +
 	"PDF/DOCX: one call per recipe in the document. Recipe sites: prefer the " +

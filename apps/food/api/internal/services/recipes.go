@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -15,8 +16,8 @@ const errNotInFamily = "You do not have access to this recipe"
 
 // recipesStore is the storage surface RecipeService needs.
 type recipesStore interface {
-	ListForFamily(
-		ctx context.Context, familyID uuid.UUID, mealType, effort string, limit, offset int32,
+	ListOf(
+		ctx context.Context, people []string, mealType, effort string, limit, offset int32,
 	) ([]domain.Recipe, bool, error)
 	GetByID(ctx context.Context, id uuid.UUID) (*domain.Recipe, error)
 	GetIngredients(ctx context.Context, id uuid.UUID) ([]domain.Ingredient, error)
@@ -27,13 +28,13 @@ type recipesStore interface {
 		ingredients []domain.Ingredient,
 	) error
 	Update(ctx context.Context, recipe domain.Recipe) error
-	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
+	Delete(ctx context.Context, id uuid.UUID, people []string) error
 }
 
 // ErrRecipeOnMealPlan is returned when a delete is blocked by a meal plan.
 var ErrRecipeOnMealPlan = errors.New("recipe is used in a meal plan")
 
-// familyStore resolves a user's family, creating a family-of-one on demand.
+// RecipeService has the rules of the recipe book.
 type RecipeService struct {
 	repo   recipesStore
 	family familyStore
@@ -57,11 +58,11 @@ func (s *RecipeService) List(
 	if err := validateCategories(mealType, effort); err != nil {
 		return nil, false, err
 	}
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, false, err
 	}
-	return s.repo.ListForFamily(ctx, familyID, mealType, effort, limit, offset)
+	return s.repo.ListOf(ctx, people, mealType, effort, limit, offset)
 }
 
 // Get returns a recipe in the user's family. All members may edit, so canEdit
@@ -76,11 +77,11 @@ func (s *RecipeService) Get(
 		return nil, false, err
 	}
 
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, false, err
 	}
-	if recipe.FamilyID != familyID {
+	if !slices.Contains(people, recipe.UserID) {
 		return nil, false, app.NewForbiddenError(errNotInFamily)
 	}
 
@@ -143,18 +144,17 @@ func (s *RecipeService) create(
 	if err := validateCategories(recipe.MealType, recipe.Effort); err != nil {
 		return nil, err
 	}
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
 	recipe.UserID = userID
-	recipe.FamilyID = familyID
 
 	// A replayed offline create returns the stored recipe unchanged.
 	if recipe.ID != uuid.Nil {
 		existing, getErr := s.repo.GetByID(ctx, recipe.ID)
 		switch {
-		case getErr == nil && existing.FamilyID != familyID:
+		case getErr == nil && !slices.Contains(people, existing.UserID):
 			return nil, database.ErrResourceNotFound
 		case getErr == nil:
 			existing.Ingredients, err = s.repo.GetIngredients(ctx, recipe.ID)
@@ -222,17 +222,16 @@ func (s *RecipeService) update(
 		return err
 	}
 
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return err
 	}
-	if existing.FamilyID != familyID {
+	if !slices.Contains(people, existing.UserID) {
 		return app.NewForbiddenError(errNotInFamily)
 	}
 
 	// Recipes stay attributed to their creator.
 	recipe.UserID = existing.UserID
-	recipe.FamilyID = existing.FamilyID
 	if keepDraft {
 		recipe.IsDraft = existing.IsDraft
 	}
@@ -252,12 +251,12 @@ func (s *RecipeService) Delete(
 		return err
 	}
 
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return err
 	}
-	if existing.FamilyID != familyID {
+	if !slices.Contains(people, existing.UserID) {
 		return app.NewForbiddenError(errNotInFamily)
 	}
-	return s.repo.Delete(ctx, id, familyID)
+	return s.repo.Delete(ctx, id, people)
 }

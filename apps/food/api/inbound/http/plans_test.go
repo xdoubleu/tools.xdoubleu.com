@@ -1,0 +1,163 @@
+package http_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	foodhttp "tools.xdoubleu.com/apps/food/api/inbound/http"
+)
+
+func TestMeals(t *testing.T) {
+	me, other, _ := family(t)
+	plan := me.plan()
+	assert.Equal(t, plan, other.plan())
+	recipe := me.add("/recipes", pasta())
+
+	assert.Equal(t, gone, me.status(post, plan+"/meals",
+		recipeMeal(today, "evening", recipe, 3)))
+	assert.Equal(t, gone, other.status(post, plan+"/meals",
+		itemMeal(tomorrow, "noon", false,
+			body{"name": "Bread\nrolls", "amount": 2.5, "unit": "big\tbags"},
+			body{"name": "Cheese", "amount": 0, "unit": "g"},
+		)))
+
+	meals := me.meals(plan)
+	require.Len(t, meals, 2)
+	assert.Equal(t, "Pasta", meals[0].RecipeName)
+	assert.Equal(t, 3, meals[0].Servings)
+	assert.Empty(t, meals[0].Items)
+	assert.Equal(t, today, time.Time(meals[0].Day).Format(time.DateOnly))
+	assert.Equal(t, "evening", meals[0].Slot)
+	assert.Empty(t, meals[1].RecipeID)
+	// A line end or a tab doesn't make two items of one.
+	assert.Equal(t, []foodhttp.Item{
+		{Name: "Bread rolls", Amount: 2.5, Unit: "big bags"},
+		{Name: "Cheese", Amount: 0, Unit: ""},
+	}, meals[1].Items)
+
+	path := plan + "/meals/" + meals[0].ID
+	assert.Equal(t, gone, other.status(put, path,
+		itemMeal("", "", true, body{"name": "Party", "amount": 0, "unit": ""}).
+			without("day", "slot")))
+	assert.Equal(t, gone, me.status(put, path+"/moment",
+		body{"day": tomorrow, "slot": "breakfast"}))
+	meals = me.meals(plan)
+	require.Len(t, meals, 2)
+	assert.Equal(t, "breakfast", meals[0].Slot)
+	assert.True(t, meals[0].Event)
+	assert.Empty(t, meals[0].RecipeID)
+
+	assert.Equal(t, gone, me.status(del, path, nil))
+	assert.Len(t, me.meals(plan), 1)
+}
+
+func TestMealsAreChecked(t *testing.T) {
+	me, _, stranger := family(t)
+	meals := me.plan() + "/meals"
+	theirs := stranger.add("/recipes", pasta())
+
+	assert.Equal(t, refused, me.status(post, meals, itemMeal(today, "noon", false)))
+	assert.Equal(t, refused, me.status(post, meals,
+		recipeMeal(today, "midnight", theirs, 1)))
+	assert.Equal(t, refused, me.status(post, meals,
+		recipeMeal("someday", "noon", theirs, 1)))
+	// A recipe of another family is as unknown as one that doesn't exist.
+	for _, recipe := range []string{theirs, "none"} {
+		assert.Equal(t, unknown, me.status(post, meals,
+			recipeMeal(today, "noon", recipe, 1)))
+	}
+}
+
+func TestAnOldMealWithAStrangeAmount(t *testing.T) {
+	me, _, _ := family(t)
+	plan := me.plan()
+	_, err := testDB.Exec(t.Context(), `
+		INSERT INTO mealplans.plan_meals (plan_id, meal_date, meal_slot, custom_name)
+		VALUES ($1, $2, 'noon', E'Rice\tsome\n\nBeans')`,
+		plan[len("/plans/"):], clock().Add(time.Hour))
+	require.NoError(t, err)
+	assert.Equal(t, []foodhttp.Item{
+		{Name: "Rice", Amount: 0, Unit: ""}, {Name: "Beans", Amount: 0, Unit: ""},
+	}, me.meals(plan)[0].Items)
+}
+
+func TestRenamingAPlanLeavesItsCalendarAlone(t *testing.T) {
+	me, other, _ := family(t)
+	plan := me.plan()
+	id := plan[len("/plans/"):]
+	_, err := testDB.Exec(t.Context(), `
+		UPDATE mealplans.plans
+		SET ical_hide_past = TRUE, ical_hide_slots = '{noon}' WHERE id = $1`, id)
+	require.NoError(t, err)
+
+	assert.Equal(t, gone, other.status(put, plan+"/name", body{"name": " Ours "}))
+	assert.Equal(t, "Ours", read[[]foodhttp.Named](me, "/plans")[0].Name)
+	assert.Equal(t, refused, me.status(put, plan+"/name", body{"name": " "}))
+
+	var past bool
+	var slots []string
+	require.NoError(t, testDB.QueryRow(t.Context(), `
+		SELECT ical_hide_past, ical_hide_slots FROM mealplans.plans WHERE id = $1`,
+		id).Scan(&past, &slots))
+	assert.True(t, past)
+	assert.Equal(t, []string{"noon"}, slots)
+}
+
+func TestSuggestions(t *testing.T) {
+	me, _, _ := family(t)
+	recipe := me.add("/recipes", pasta())
+	me.add("/recipes", pasta().with("draft", true))
+	assert.Equal(t,
+		[]foodhttp.Suggestion{{RecipeID: recipe, Servings: 2, Fresh: true}},
+		read[[]foodhttp.Suggestion](
+			me, me.plan()+"/suggestions?slot=noon&day="+today,
+		))
+}
+
+// TestAPlanOfAnotherFamily tries everything on someone else's plan.
+func TestAPlanOfAnotherFamily(t *testing.T) {
+	me, _, stranger := family(t)
+	plan := me.plan()
+	recipe := me.add("/recipes", pasta())
+	require.Equal(t, gone, me.status(post, plan+"/meals",
+		recipeMeal(today, "noon", recipe, 1)))
+	meal := "/meals/" + me.meals(plan)[0].ID
+	theirs := stranger.add("/recipes", pasta())
+	content := recipeMeal("", "", theirs, 1).without("day", "slot")
+	moment := body{"day": tomorrow, "slot": "noon"}
+
+	for _, one := range []struct {
+		method, path string
+		in           any
+	}{
+		{get, "/meals?from=" + today + "&to=" + today, nil},
+		{post, "/meals", recipeMeal(today, "noon", theirs, 1)},
+		{put, meal, content},
+		{put, meal + "/moment", moment},
+		{del, meal, nil},
+		{put, "/name", body{"name": "Mine now"}},
+		{get, "/suggestions?slot=noon&day=" + today, nil},
+		{get, "/ingredients", nil},
+		{get, "/ingredient-groups", nil},
+	} {
+		for _, plan := range []string{plan, "/plans/none"} {
+			assert.Equal(t, unknown, stranger.status(one.method, plan+one.path, one.in),
+				one.method+" "+one.path)
+		}
+	}
+	// Nor through their own plan.
+	own := stranger.plan()
+	assert.Equal(t, gone, stranger.status(del, own+meal, nil))
+	assert.Equal(t, gone, stranger.status(put, own+meal+"/moment", moment))
+	assert.Equal(t, gone, stranger.status(put, own+meal, content))
+
+	meals := me.meals(plan)
+	require.Len(t, meals, 1)
+	assert.Equal(t, recipe, meals[0].RecipeID)
+	assert.Equal(t, today, time.Time(meals[0].Day).Format(time.DateOnly))
+	// A planned recipe can't go.
+	assert.Equal(t, conflict, me.status(del, "/recipes/"+recipe, nil))
+}

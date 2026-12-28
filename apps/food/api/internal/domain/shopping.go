@@ -34,7 +34,6 @@ type Category struct {
 // canonical name it exports as, empty when not an alias.
 type ItemName struct {
 	Name       string
-	CategoryID string
 	Excluded   bool
 	MergedInto string
 }

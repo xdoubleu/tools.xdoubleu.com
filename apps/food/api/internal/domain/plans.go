@@ -15,7 +15,6 @@ const (
 type Plan struct {
 	ID            uuid.UUID
 	OwnerUserID   string
-	FamilyID      uuid.UUID
 	Name          string
 	ICalToken     uuid.UUID
 	CreatedAt     time.Time

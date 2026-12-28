@@ -442,7 +442,10 @@ func TestListRecipes_WithItems(t *testing.T) {
 	_, err = client.CreateRecipe(
 		ctx,
 		&recipesv1.CreateRecipeRequest{
-			Name: "Listed Draft", Steps: []string{"step"}, BaseServings: 2, IsDraft: true,
+			Name:         "Listed Draft",
+			Steps:        []string{"step"},
+			BaseServings: 2,
+			IsDraft:      true,
 		},
 	)
 	require.NoError(t, err)
@@ -733,7 +736,10 @@ func TestRecipeCategories_CreateUpdateFilter(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	got, err := client.GetRecipe(ctx, &recipesv1.GetRecipeRequest{Id: created.Recipe.Id})
+	got, err := client.GetRecipe(
+		ctx,
+		&recipesv1.GetRecipeRequest{Id: created.Recipe.Id},
+	)
 	require.NoError(t, err)
 	assert.Equal(t, "main_meal", got.Recipe.MealType)
 	assert.Equal(t, "high", got.Recipe.Effort)

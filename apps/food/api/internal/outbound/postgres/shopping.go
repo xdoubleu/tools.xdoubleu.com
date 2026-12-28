@@ -21,19 +21,19 @@ func newShoppingRepository(db postgres.DB) *ShoppingRepository {
 	return &ShoppingRepository{db: db}
 }
 
-// CheckPlanAccess returns an error if familyID cannot access planID.
+// CheckPlanAccess returns an error if planID is of nobody among people.
 func (r *ShoppingRepository) CheckPlanAccess(
 	ctx context.Context,
 	planID uuid.UUID,
-	familyID uuid.UUID,
+	people []string,
 ) error {
 	var exists bool
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (
 			SELECT 1 FROM mealplans.plans p
-			WHERE p.id = $1 AND p.family_id = $2
+			WHERE p.id = $1 AND p.owner_user_id = ANY($2)
 		)`,
-		planID, familyID,
+		planID, people,
 	).Scan(&exists)
 	if err != nil {
 		return err
@@ -46,14 +46,14 @@ func (r *ShoppingRepository) CheckPlanAccess(
 
 func (r *ShoppingRepository) GetCustomItems(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 ) ([]domain.ShoppingItem, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT ci.id::text, ci.name, ci.unit, ci.amount::float8
 		FROM shoppinglist.custom_items ci
-		WHERE ci.family_id = $1
+		WHERE ci.owner_user_id = ANY($1)
 		ORDER BY ci.name`,
-		familyID,
+		people,
 	)
 	if err != nil {
 		return nil, err
@@ -71,23 +71,24 @@ func (r *ShoppingRepository) GetCustomItems(
 	return result, rows.Err()
 }
 
-// AddCustomItem inserts an item. With a valid id, a repeat returns the
-// existing row; an id owned by another family is ErrResourceNotFound.
+// AddCustomItem inserts an item for the first of people. With a valid id, a repeat
+// returns the existing row without changing it; an id of anyone else is
+// ErrResourceNotFound.
 func (r *ShoppingRepository) AddCustomItem(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	id uuid.NullUUID,
 	name, unit string,
 	amount float64,
 ) (domain.ShoppingItem, error) {
 	var item domain.ShoppingItem
 	err := r.db.QueryRow(ctx, `
-		INSERT INTO shoppinglist.custom_items (id, family_id, name, amount, unit)
+		INSERT INTO shoppinglist.custom_items (id, owner_user_id, name, amount, unit)
 		VALUES (COALESCE($5::uuid, gen_random_uuid()), $1, $2, $3, $4)
 		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE custom_items.family_id = EXCLUDED.family_id
+			WHERE custom_items.owner_user_id = ANY($6)
 		RETURNING id::text, name, unit, amount::float8`,
-		familyID, name, amount, unit, id,
+		people[0], name, amount, unit, id, people,
 	).Scan(&item.ID, &item.Name, &item.Unit, &item.Amount)
 	if err != nil {
 		return domain.ShoppingItem{}, postgres.PgxErrorToHTTPError(err)
@@ -97,7 +98,7 @@ func (r *ShoppingRepository) AddCustomItem(
 
 func (r *ShoppingRepository) UpdateCustomItem(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	itemID uuid.UUID,
 	name, unit string,
 	amount float64,
@@ -106,9 +107,9 @@ func (r *ShoppingRepository) UpdateCustomItem(
 	err := r.db.QueryRow(ctx, `
 		UPDATE shoppinglist.custom_items
 		SET name = $3, amount = $4, unit = $5
-		WHERE id = $1 AND family_id = $2
+		WHERE id = $1 AND owner_user_id = ANY($2)
 		RETURNING id::text, name, unit, amount::float8`,
-		itemID, familyID, name, amount, unit,
+		itemID, people, name, amount, unit,
 	).Scan(&item.ID, &item.Name, &item.Unit, &item.Amount)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.ShoppingItem{}, database.ErrResourceNotFound
@@ -121,13 +122,13 @@ func (r *ShoppingRepository) UpdateCustomItem(
 
 func (r *ShoppingRepository) DeleteCustomItem(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	itemID uuid.UUID,
 ) error {
 	result, err := r.db.Exec(ctx, `
 		DELETE FROM shoppinglist.custom_items
-		WHERE id = $1 AND family_id = $2`,
-		itemID, familyID,
+		WHERE id = $1 AND owner_user_id = ANY($2)`,
+		itemID, people,
 	)
 	if err != nil {
 		return err
@@ -138,14 +139,13 @@ func (r *ShoppingRepository) DeleteCustomItem(
 	return nil
 }
 
-// mealPlanExportItemsQuery resolves names through the family's aliases, so
+// mealPlanExportItemsQuery resolves names through the aliases of people, $6, so
 // merged items share one.
-const mealPlanExportItemsQuery = `
+//
+//nolint:gochecknoglobals // a constant put together
+var mealPlanExportItemsQuery = `
 		WITH aliases AS (
-		    SELECT a.alias, a.canonical
-		    FROM shoppinglist.item_aliases a
-		    JOIN mealplans.plans p ON p.family_id = a.family_id
-		    WHERE p.id = $1
+		    ` + aliasesOf("$6") + `
 		),
 		recipe_effective_servings AS (
 		    SELECT
@@ -155,9 +155,8 @@ const mealPlanExportItemsQuery = `
 		            AS effective_servings,
 		        r.base_servings::NUMERIC
 		    FROM mealplans.plan_meals pm
-		    JOIN mealplans.plans p ON p.id = pm.plan_id
 		    JOIN recipes.recipes r
-		        ON r.id = pm.recipe_id AND r.family_id = p.family_id
+		        ON r.id = pm.recipe_id AND r.user_id = ANY($6)
 		    WHERE pm.plan_id = $1
 		      AND pm.meal_date BETWEEN $2 AND $3
 		      AND NOT (pm.meal_date = $2 AND pm.meal_slot = ANY($4::text[]))
@@ -225,6 +224,7 @@ const mealPlanExportItemsQuery = `
 func (r *ShoppingRepository) GetMealPlanExportItems(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	start, end time.Time,
 	pastSlots []string,
 	excludedGroups []string,
@@ -237,7 +237,7 @@ func (r *ShoppingRepository) GetMealPlanExportItems(
 		excludedGroups = []string{}
 	}
 	rows, err := r.db.Query(ctx, mealPlanExportItemsQuery,
-		planID, start, end, pastSlots, excludedGroups,
+		planID, start, end, pastSlots, excludedGroups, people,
 	)
 	if err != nil {
 		return nil, err
@@ -260,6 +260,7 @@ func (r *ShoppingRepository) GetMealPlanExportItems(
 func (r *ShoppingRepository) GetPlanIngredientGroups(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	start, end time.Time,
 	pastSlots []string,
 ) ([]domain.PlanIngredientGroup, error) {
@@ -269,16 +270,15 @@ func (r *ShoppingRepository) GetPlanIngredientGroups(
 	rows, err := r.db.Query(ctx, `
 		SELECT DISTINCT r.name AS recipe_name, i.group_name
 		FROM mealplans.plan_meals pm
-		JOIN mealplans.plans p ON p.id = pm.plan_id
 		JOIN recipes.recipes r
-		    ON r.id = pm.recipe_id AND r.family_id = p.family_id
+		    ON r.id = pm.recipe_id AND r.user_id = ANY($5)
 		JOIN recipes.ingredients i ON i.recipe_id = r.id
 		WHERE pm.plan_id = $1
 		  AND pm.meal_date BETWEEN $2 AND $3
 		  AND NOT (pm.meal_date = $2 AND pm.meal_slot = ANY($4::text[]))
 		  AND i.group_name IS NOT NULL
 		ORDER BY r.name, i.group_name`,
-		planID, start, end, pastSlots,
+		planID, start, end, pastSlots, people,
 	)
 	if err != nil {
 		return nil, err

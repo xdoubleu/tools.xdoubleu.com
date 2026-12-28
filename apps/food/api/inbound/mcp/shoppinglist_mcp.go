@@ -26,16 +26,12 @@ type exportArgs struct {
 	ExcludedGroups []string `json:"excluded_groups,omitempty" jsonschema:"groups to skip"`
 }
 
-type storeIDArgs struct {
-	StoreID string `json:"store_id" jsonschema:"store id"`
-}
-
 type shoppinglistTools struct {
 	shopping *services.ShoppingService
 }
 
 // RegisterShoppingList exposes the app's read-only RPCs as MCP tools, scoped to the
-// caller's family (stores: the caller's own).
+// caller's family.
 func RegisterShoppingList(add *mcptools.Tools, shopping *services.ShoppingService) {
 	h := &shoppinglistTools{shopping: shopping}
 
@@ -53,17 +49,9 @@ func RegisterShoppingList(add *mcptools.Tools, shopping *services.ShoppingServic
 		"The recipe/ingredient groups available to exclude for a plan.",
 		h.getPlanIngredientGroups,
 	)
-	mcptools.AddReadTool(add, "food_list_categories",
-		"The family's shopping categories.", h.listCategories)
-	mcptools.AddReadTool(add, "food_list_stores",
-		"The caller's own stores.", h.listStores)
-	mcptools.AddReadTool(add, "food_get_store_categories",
-		"A store's categories in walk-through order.", h.getStoreCategories)
 	mcptools.AddReadTool(add, "food_list_item_names",
-		"The known item-name catalog, their category mapping and merges.",
+		"The known item names and merges.",
 		h.listItemNames)
-	mcptools.AddReadTool(add, "food_list_item_categories",
-		"The item-name to category assignments.", h.listItemCategories)
 	mcptools.AddReadTool(add, "food_list_ingredient_units",
 		"Units the family's recipes use per (merged) ingredient name.",
 		h.listIngredientUnits)
@@ -159,64 +147,6 @@ func (h *shoppinglistTools) getPlanIngredientGroups(
 	return &shoppinglistv1.GetPlanIngredientGroupsResponse{Groups: pb}, nil
 }
 
-func (h *shoppinglistTools) listCategories(
-	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	categories, err := h.shopping.ListCategories(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	pb := make([]*shoppinglistv1.Category, len(categories))
-	for i, c := range categories {
-		pb[i] = &shoppinglistv1.Category{Id: c.ID, Name: c.Name}
-	}
-	return &shoppinglistv1.ListCategoriesResponse{Categories: pb}, nil
-}
-
-func (h *shoppinglistTools) listStores(
-	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	stores, err := h.shopping.ListStores(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	pb := make([]*shoppinglistv1.Store, len(stores))
-	for i, s := range stores {
-		pb[i] = &shoppinglistv1.Store{Id: s.ID, Name: s.Name}
-	}
-	return &shoppinglistv1.ListStoresResponse{Stores: pb}, nil
-}
-
-func (h *shoppinglistTools) getStoreCategories(
-	ctx context.Context, args storeIDArgs,
-) (proto.Message, error) {
-	storeID, err := uuid.Parse(args.StoreID)
-	if err != nil {
-		return nil, errors.New("invalid ID")
-	}
-	userID, err := shoppinglistCallerID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	categories, err := h.shopping.GetStoreCategories(ctx, userID, storeID)
-	if err != nil {
-		return nil, err
-	}
-	pb := make([]*shoppinglistv1.Category, len(categories))
-	for i, c := range categories {
-		pb[i] = &shoppinglistv1.Category{Id: c.ID, Name: c.Name}
-	}
-	return &shoppinglistv1.GetStoreCategoriesResponse{Categories: pb}, nil
-}
-
 func (h *shoppinglistTools) listItemNames(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
@@ -232,30 +162,11 @@ func (h *shoppinglistTools) listItemNames(
 	for i, n := range names {
 		pb[i] = &shoppinglistv1.ItemName{
 			Name:       n.Name,
-			CategoryId: n.CategoryID,
 			Excluded:   n.Excluded,
 			MergedInto: n.MergedInto,
 		}
 	}
 	return &shoppinglistv1.ListItemNamesResponse{Names: pb}, nil
-}
-
-func (h *shoppinglistTools) listItemCategories(
-	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	items, err := h.shopping.ListItemCategories(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	pb := make([]*shoppinglistv1.ItemCategory, len(items))
-	for i, ic := range items {
-		pb[i] = &shoppinglistv1.ItemCategory{Name: ic.Name, CategoryId: ic.CategoryID}
-	}
-	return &shoppinglistv1.ListItemCategoriesResponse{Items: pb}, nil
 }
 
 func (h *shoppinglistTools) listIngredientUnits(

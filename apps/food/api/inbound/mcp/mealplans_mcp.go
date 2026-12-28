@@ -111,7 +111,13 @@ func (h *mealplansTools) suggestRecipes(
 	if err != nil {
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "invalid meal date")
 	}
-	suggestions, err := h.plans.SuggestRecipes(ctx, planID, uid, mealDate, args.MealSlot)
+	suggestions, err := h.plans.SuggestRecipes(
+		ctx,
+		planID,
+		uid,
+		mealDate,
+		args.MealSlot,
+	)
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}

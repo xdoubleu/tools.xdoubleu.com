@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
-	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
@@ -59,32 +58,4 @@ func deletePlan(t *testing.T, planID uuid.UUID) {
 		planID,
 	)
 	require.NoError(t, err)
-}
-
-func createCategory(
-	t *testing.T,
-	client shoppinglistv1connect.ShoppingListServiceClient,
-	name string,
-) *shoppinglistv1.Category {
-	t.Helper()
-	resp, err := client.CreateCategory(
-		t.Context(),
-		&shoppinglistv1.CreateCategoryRequest{Name: name},
-	)
-	require.NoError(t, err)
-	return resp.Category
-}
-
-func createStore(
-	t *testing.T,
-	client shoppinglistv1connect.ShoppingListServiceClient,
-	name string,
-) *shoppinglistv1.Store {
-	t.Helper()
-	resp, err := client.CreateStore(
-		t.Context(),
-		&shoppinglistv1.CreateStoreRequest{Name: name},
-	)
-	require.NoError(t, err)
-	return resp.Store
 }

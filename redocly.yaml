@@ -32,3 +32,7 @@ apis:
     root: apps/feeds/api/openapi.yaml
     x-openapi-ts:
       output: apps/feeds/web/lib/api.d.ts
+  food:
+    root: apps/food/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/food/web/lib/api.d.ts
