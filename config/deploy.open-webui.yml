@@ -99,8 +99,6 @@ env:
     STORAGE_PROVIDER: s3
     S3_BUCKET_NAME: open-webui
     S3_REGION_NAME: auto
-    # Its "delete all files" empties everything under this prefix.
-    S3_KEY_PREFIX: open-webui
   secret:
     - WEBUI_SECRET_KEY
     - DATABASE_URL:OPEN_WEBUI_DB_DSN

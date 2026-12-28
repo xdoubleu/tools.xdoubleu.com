@@ -91,8 +91,6 @@ S3_ENDPOINT=http://r2.test:9000
 S3_ENDPOINT_URL=http://r2.test:9000
 S3_ACCESS_KEY_ID=test
 S3_SECRET_ACCESS_KEY=testtest
-S3_BUCKET=services
-S3_BUCKET_NAME=services
 S3_FORCE_PATH_STYLE=true
 S3_ADDRESSING_STYLE=path
 SMTP_ENABLED=false
@@ -103,7 +101,7 @@ docker network create "$net" >/dev/null
 # Stands in for R2.
 docker run -d --name "$net-r2" --network "$net" --network-alias r2.test --entrypoint sh \
 	rclone/rclone:1.72@sha256:0eb18825ac9732c21c11d654007170572bbd495352bb6dbb624f18e4f462c496 \
-	-c 'mkdir -p /r2/services && exec rclone serve s3 --addr :9000 --auth-key test,testtest /r2' >/dev/null
+	-c 'mkdir -p /r2/pocket-id /r2/open-webui && exec rclone serve s3 --addr :9000 --auth-key test,testtest /r2' >/dev/null
 docker run -d --name "$net-postgres" --network "$net" --network-alias postgres -e POSTGRES_PASSWORD=test \
 	"$(sed -n 's/^ *image: //p' infra/postgres-compose.yml)" >/dev/null
 # Over TCP: the image's setup phase only answers on the socket.
@@ -147,8 +145,8 @@ docker network connect --alias pocket-id.test --alias pocket-id-new.test "$net" 
 
 echo "==> files are in R2"
 # Not grep -q: it stops at the first match, and pipefail then fails on find's broken pipe.
-in_r2() { docker exec "$net-r2" find /r2/services -type f | grep "$1" >/dev/null || fail "no $1 in R2"; }
-in_r2 services/pocket-id/
-in_r2 services/open-webui/.*open-webui-old.test.txt
-in_r2 services/open-webui/.*open-webui-new.test.txt
+in_r2() { docker exec "$net-r2" find /r2 -type f | grep "$1" >/dev/null || fail "no $1 in R2"; }
+in_r2 /r2/pocket-id/
+in_r2 /r2/open-webui/[^/]*open-webui-old.test.txt
+in_r2 /r2/open-webui/[^/]*open-webui-new.test.txt
 echo ok
