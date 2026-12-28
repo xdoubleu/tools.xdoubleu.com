@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/dates'
+import { plural } from '../lib/volumes'
 
 type Point = { day: string; total: number }
 type FinishesChartProps = { points: Point[]; from: string; to: string }
@@ -32,7 +33,7 @@ export function FinishesChart({ points, from, to }: FinishesChartProps) {
         </div>
         <svg
           role="img"
-          aria-label={`${last.total} books finished by ${formatDate(last.day)}`}
+          aria-label={`${plural(last.total, 'book')} finished by ${formatDate(last.day)}`}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
           className="h-48 min-w-0 flex-1 overflow-visible border-y border-border"

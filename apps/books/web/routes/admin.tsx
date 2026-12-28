@@ -90,7 +90,9 @@ export default function AdminPage() {
           <SourceCounts stats={stats} />
         </SettingsSection>
       </SettingsSections>
-      <TimeZoneNote timeZone={timeZone} />
+      <div className="mt-6">
+        <TimeZoneNote timeZone={timeZone} />
+      </div>
     </AppFrame>
   )
 }

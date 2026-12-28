@@ -21,9 +21,8 @@ function volumesIn(series?: Schemas['Series']): number {
 const count = <T>(items: T[], size: (item: T) => number) =>
   items.reduce((total, item) => total + size(item), 0)
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-export { plural }
+/** "1 book", "2 books". */
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** "3 of 7 read · 4 in your library · 3 missing". */
 export function seriesDescription({ volumes, total = 0 }: Schemas['WholeSeries']): string {

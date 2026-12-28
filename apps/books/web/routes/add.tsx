@@ -49,7 +49,10 @@ export default function AddPage() {
         {!found && <ErrorState what="search results" />}
         {q && found?.length === 0 && <EmptyState>{`No books match “${q}”.`}</EmptyState>}
         {found && <ExternalList found={found} shelves={shelves} />}
-        <Unfold title="Type it in yourself" open={attempt !== undefined || found?.length === 0}>
+        <Unfold
+          title="Type it in yourself"
+          open={attempt !== undefined || (q !== '' && found?.length === 0)}
+        >
           <ManualForm shelves={shelves} />
         </Unfold>
       </div>

@@ -110,12 +110,12 @@ function SearchPart({ found }: SearchPartProps) {
           <ExternalList found={elsewhere} shelves={shelves} />
         </section>
       )}
-      {elsewhere === undefined && (
+      {!elsewhere?.length && (
         <a
           href={address('/add', { q })}
           className="inline-flex min-h-11 items-center font-medium underline"
         >
-          Search other sites too
+          Add another book
         </a>
       )}
     </div>
