@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Schemas } from '../lib/api.server'
 import { watchDay } from '../lib/watches'
-import { KeepPlaceForm } from './KeepPlaceForm'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 
 interface WatchListProps {
   /** The part of the page the watches are in. */

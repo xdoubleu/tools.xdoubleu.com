@@ -2,7 +2,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { listHref } from '@/lib/listScope'
 import type { Schemas } from '../lib/api.server'
-import { KeepPlaceForm } from './KeepPlaceForm'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 
 type TitleFormsProps = { title: Schemas['Detail']; shared: boolean; copied: boolean }
 

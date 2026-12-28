@@ -130,5 +130,33 @@
   {
     "path": "/:id",
     "file": "apps/movies/web/routes/title.tsx"
+  },
+  {
+    "path": "/",
+    "file": "apps/feeds/web/routes/stream.tsx"
+  },
+  {
+    "path": "/saved",
+    "file": "apps/feeds/web/routes/saved.tsx"
+  },
+  {
+    "path": "/hidden",
+    "file": "apps/feeds/web/routes/hidden.tsx"
+  },
+  {
+    "path": "/manage",
+    "file": "apps/feeds/web/routes/manage.tsx"
+  },
+  {
+    "path": "/add",
+    "file": "apps/feeds/web/routes/add.tsx"
+  },
+  {
+    "path": "/settings",
+    "file": "apps/feeds/web/routes/settings.tsx"
+  },
+  {
+    "path": "/:id",
+    "file": "apps/feeds/web/routes/article.tsx"
   }
 ]

@@ -168,6 +168,15 @@ func (s *FeedService) RecordItemSignal(
 	return s.items.RecordSignal(ctx, userID, itemID, kind)
 }
 
+// UndismissItem brings back an item the user dismissed.
+func (s *FeedService) UndismissItem(
+	ctx context.Context,
+	userID string,
+	itemID uuid.UUID,
+) error {
+	return s.items.Undismiss(ctx, userID, itemID)
+}
+
 // expireLowScoring hides old unread items whose feed and topic the user keeps
 // skipping, and returns how many it hid.
 func (s *FeedService) expireLowScoring(ctx context.Context) (int64, error) {

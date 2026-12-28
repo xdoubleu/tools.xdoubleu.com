@@ -1,0 +1,1048 @@
+components:
+  schemas:
+    Article:
+      additionalProperties: false
+      properties:
+        arrivedAt:
+          format: date-time
+          type: string
+        bookmarked:
+          type: boolean
+        categories:
+          items:
+            type: string
+          type: array
+        contentHtml:
+          type: string
+        expiredAt:
+          format: date-time
+          type: string
+        expiresAt:
+          format: date-time
+          type: string
+        feed:
+          type: string
+        filteredAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        link:
+          type: string
+        publishedAt:
+          format: date-time
+          type: string
+        readAt:
+          format: date-time
+          type: string
+        rule:
+          $ref: "#/components/schemas/RuleMatch"
+        title:
+          type: string
+      required:
+        - contentHtml
+        - id
+        - feed
+        - title
+        - publishedAt
+        - arrivedAt
+        - bookmarked
+        - categories
+      type: object
+    ChangedSubscriptionBody:
+      additionalProperties: false
+      properties:
+        expiryDays:
+          format: int64
+          maximum: 3650
+          minimum: 0
+          type: integer
+        title:
+          maxLength: 500
+          type: string
+      required:
+        - title
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    Item:
+      additionalProperties: false
+      properties:
+        arrivedAt:
+          format: date-time
+          type: string
+        bookmarked:
+          type: boolean
+        categories:
+          items:
+            type: string
+          type: array
+        expiredAt:
+          format: date-time
+          type: string
+        expiresAt:
+          format: date-time
+          type: string
+        feed:
+          type: string
+        filteredAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        link:
+          type: string
+        publishedAt:
+          format: date-time
+          type: string
+        readAt:
+          format: date-time
+          type: string
+        rule:
+          $ref: "#/components/schemas/RuleMatch"
+        title:
+          type: string
+      required:
+        - id
+        - feed
+        - title
+        - publishedAt
+        - arrivedAt
+        - bookmarked
+        - categories
+      type: object
+    Items:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Item"
+          type: array
+        more:
+          type: boolean
+      required:
+        - items
+        - more
+      type: object
+    NewRuleBody:
+      additionalProperties: false
+      properties:
+        feed:
+          type: string
+        kind:
+          enum:
+            - category
+            - title
+          type: string
+        value:
+          maxLength: 200
+          type: string
+      required:
+        - kind
+        - value
+      type: object
+    NewSubscription:
+      additionalProperties: false
+      properties:
+        address:
+          type: string
+        expiryDays:
+          format: int64
+          type: integer
+        fetchedAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        kind:
+          enum:
+            - rss
+            - email
+            - site
+          type: string
+        lastError:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+      required:
+        - id
+        - kind
+        - title
+        - expiryDays
+      type: object
+    NewSubscriptionBody:
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+            - rss
+            - email
+            - site
+          type: string
+        title:
+          maxLength: 500
+          type: string
+        url:
+          maxLength: 2000
+          type: string
+      required:
+        - kind
+      type: object
+    ReadItemBody:
+      additionalProperties: false
+      properties:
+        progress:
+          format: int32
+          maximum: 100
+          minimum: 0
+          type: integer
+      type: object
+    Rule:
+      additionalProperties: false
+      properties:
+        feed:
+          type: string
+        hidden:
+          format: int64
+          type: integer
+        id:
+          type: string
+        kind:
+          enum:
+            - category
+            - title
+          type: string
+        value:
+          type: string
+      required:
+        - id
+        - hidden
+        - kind
+        - value
+      type: object
+    RuleMatch:
+      additionalProperties: false
+      properties:
+        feed:
+          type: string
+        kind:
+          enum:
+            - category
+            - title
+          type: string
+        value:
+          type: string
+      required:
+        - kind
+        - value
+      type: object
+    Settings:
+      additionalProperties: false
+      properties:
+        dailyEmail:
+          type: boolean
+      required:
+        - dailyEmail
+      type: object
+    Stats:
+      additionalProperties: false
+      properties:
+        feed:
+          type: string
+        interval:
+          format: double
+          type: number
+        items:
+          format: int64
+          type: integer
+        readRate:
+          format: double
+          type: number
+      required:
+        - feed
+        - items
+        - readRate
+        - interval
+      type: object
+    Stream:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/StreamItem"
+          type: array
+        more:
+          type: boolean
+      required:
+        - items
+        - more
+      type: object
+    StreamItem:
+      additionalProperties: false
+      properties:
+        arrivedAt:
+          format: date-time
+          type: string
+        bookmarked:
+          type: boolean
+        categories:
+          items:
+            type: string
+          type: array
+        expiredAt:
+          format: date-time
+          type: string
+        expiresAt:
+          format: date-time
+          type: string
+        feed:
+          type: string
+        filteredAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        link:
+          type: string
+        publishedAt:
+          format: date-time
+          type: string
+        readAt:
+          format: date-time
+          type: string
+        rule:
+          $ref: "#/components/schemas/RuleMatch"
+        source:
+          type: string
+        summary:
+          type: string
+        title:
+          type: string
+        why:
+          type: string
+      required:
+        - source
+        - summary
+        - why
+        - id
+        - feed
+        - title
+        - publishedAt
+        - arrivedAt
+        - bookmarked
+        - categories
+      type: object
+    Subscription:
+      additionalProperties: false
+      properties:
+        expiryDays:
+          format: int64
+          type: integer
+        fetchedAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        kind:
+          enum:
+            - rss
+            - email
+            - site
+          type: string
+        lastError:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+      required:
+        - id
+        - kind
+        - title
+        - expiryDays
+      type: object
+    SuggestedDrop:
+      additionalProperties: false
+      properties:
+        dismissed:
+          format: int64
+          type: integer
+        failures:
+          format: int64
+          type: integer
+        feed:
+          type: string
+        items:
+          format: int64
+          type: integer
+        reason:
+          enum:
+            - failing
+            - dismissed
+          type: string
+      required:
+        - feed
+        - reason
+        - failures
+        - items
+        - dismissed
+      type: object
+    SuggestedRule:
+      additionalProperties: false
+      properties:
+        category:
+          type: string
+        feed:
+          type: string
+        items:
+          format: int64
+          type: integer
+        name:
+          type: string
+        read:
+          format: int64
+          type: integer
+      required:
+        - feed
+        - name
+        - category
+        - items
+        - read
+      type: object
+    UnhealthyFeed:
+      additionalProperties: false
+      properties:
+        failures:
+          format: int64
+          type: integer
+        lastError:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+      required:
+        - title
+        - lastError
+        - failures
+      type: object
+info:
+  title: Feeds
+  version: "1"
+openapi: 3.1.0
+paths:
+  /feeds/items:
+    get:
+      operationId: get-feeds-items
+      parameters:
+        - explode: false
+          in: query
+          name: view
+          schema:
+            default: saved
+            enum:
+              - saved
+              - expired
+              - filtered
+            type: string
+        - explode: false
+          in: query
+          name: feed
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Items"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get feeds items
+  /feeds/items/{id}:
+    get:
+      operationId: get-feeds-items-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get feeds items by ID
+  /feeds/items/{id}/bookmark:
+    delete:
+      operationId: delete-feeds-items-by-id-bookmark
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete feeds items by ID bookmark
+    put:
+      operationId: put-feeds-items-by-id-bookmark
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put feeds items by ID bookmark
+  /feeds/items/{id}/dismissal:
+    delete:
+      operationId: delete-feeds-items-by-id-dismissal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete feeds items by ID dismissal
+    put:
+      operationId: put-feeds-items-by-id-dismissal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put feeds items by ID dismissal
+  /feeds/items/{id}/openings:
+    post:
+      operationId: post-feeds-items-by-id-openings
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post feeds items by ID openings
+  /feeds/items/{id}/read:
+    delete:
+      operationId: delete-feeds-items-by-id-read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete feeds items by ID read
+    put:
+      operationId: put-feeds-items-by-id-read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadItemBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put feeds items by ID read
+  /feeds/items/{id}/restore:
+    post:
+      operationId: post-feeds-items-by-id-restore
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post feeds items by ID restore
+  /feeds/rules:
+    get:
+      operationId: list-feeds-rules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Rule"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List feeds rules
+    post:
+      operationId: post-feeds-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewRuleBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rule"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post feeds rules
+  /feeds/rules/{id}:
+    delete:
+      operationId: delete-feeds-rules-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete feeds rules by ID
+  /feeds/settings:
+    get:
+      operationId: get-feeds-settings
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get feeds settings
+    put:
+      operationId: put-feeds-settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Settings"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put feeds settings
+  /feeds/stats:
+    get:
+      operationId: list-feeds-stats
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Stats"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List feeds stats
+  /feeds/stream:
+    get:
+      operationId: get-feeds-stream
+      parameters:
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 20
+            format: int32
+            maximum: 100
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: offset
+          schema:
+            format: int32
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get feeds stream
+  /feeds/subscriptions:
+    get:
+      operationId: list-feeds-subscriptions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Subscription"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List feeds subscriptions
+    post:
+      operationId: post-feeds-subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSubscriptionBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewSubscription"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post feeds subscriptions
+  /feeds/subscriptions/{id}:
+    delete:
+      operationId: delete-feeds-subscriptions-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete feeds subscriptions by ID
+    put:
+      operationId: put-feeds-subscriptions-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangedSubscriptionBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put feeds subscriptions by ID
+  /feeds/subscriptions/{id}/refresh:
+    post:
+      operationId: post-feeds-subscriptions-by-id-refresh
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post feeds subscriptions by ID refresh
+  /feeds/suggestions/drops:
+    get:
+      operationId: list-feeds-suggestions-drops
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/SuggestedDrop"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List feeds suggestions drops
+  /feeds/suggestions/drops/{id}:
+    delete:
+      operationId: delete-feeds-suggestions-drops-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete feeds suggestions drops by ID
+  /feeds/suggestions/rules:
+    delete:
+      operationId: delete-feeds-suggestions-rules
+      parameters:
+        - explode: false
+          in: query
+          name: feed
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: category
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete feeds suggestions rules
+    get:
+      operationId: list-feeds-suggestions-rules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/SuggestedRule"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List feeds suggestions rules
+  /feeds/unhealthy:
+    get:
+      operationId: list-feeds-unhealthy
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/UnhealthyFeed"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List feeds unhealthy

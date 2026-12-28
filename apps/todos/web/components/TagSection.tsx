@@ -7,7 +7,7 @@ import { Link } from '@/components/ui/link'
 import { SettingsSection } from '@/components/ui/settings-section'
 import { EmptyState } from '@/components/ui/states'
 import type { Schemas } from '../lib/api.server'
-import { ConfirmDelete } from './ConfirmDelete'
+import { ConfirmDelete } from '@platform/components/ConfirmDelete'
 
 type Tag = Schemas['Tag']
 

@@ -1,0 +1,5 @@
+:root:has([data-app='feeds']) {
+  --brand-rgb: 47 123 245;
+  --brand-ink-rgb: 18 15 10;
+  --brand-deep-rgb: 38 108 228;
+}

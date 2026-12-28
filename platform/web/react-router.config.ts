@@ -11,7 +11,8 @@ const config: Config = {
     'family.xdoubleu.com',
     'connections.xdoubleu.com',
     'games.xdoubleu.com',
-    'movies.xdoubleu.com'
+    'movies.xdoubleu.com',
+    'feeds.xdoubleu.com'
   ]
 }
 

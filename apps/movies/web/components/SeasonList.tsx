@@ -4,7 +4,7 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { TogglePill } from '@/components/ui/toggle-pill'
 import { formatDate } from '@/lib/dates'
 import type { Schemas } from '../lib/api.server'
-import { KeepPlaceForm } from './KeepPlaceForm'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { WatchList } from './WatchList'
 
 type Season = Schemas['Season']
