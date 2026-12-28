@@ -10,8 +10,6 @@ import (
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/identity/pocketid"
-	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
 )
 
 // movedGamesOn is what the old server has of Games, with Games' own database.
@@ -35,18 +33,16 @@ func movedGamesOn(t *testing.T) movedGames {
 // by their Pocket ID account.
 func TestMovedGamesReadsTheOwnDatabase(t *testing.T) {
 	moved := movedGamesOn(t)
-	links, subject := pocketidadapters.NewLinks(testApp.db), uuid.NewString()
+	userID, subject := subjectOf(t, freshTestUser(t)), uuid.NewString()
 
-	played, err := moved.ListConsumption(t.Context(), testUserID)
+	played, err := moved.ListConsumption(t.Context(), userID)
 	require.NoError(t, err, "without a Pocket ID account there is nothing to read")
 	assert.Empty(t, played)
-	backlog, err := moved.ListBacklog(t.Context(), testUserID)
+	backlog, err := moved.ListBacklog(t.Context(), userID)
 	require.NoError(t, err)
 	assert.Empty(t, backlog)
 
-	require.NoError(t, links.Link(t.Context(), testUserID,
-		pocketid.Identity{Subject: subject, Username: "gamer"}))
-	t.Cleanup(func() { _ = links.Unlink(t.Context(), testUserID) })
+	linkPocketID(t, userID, subject)
 	pool, err := newDBPool(logging.NewNopLogger(), moved.games.Config.GamesDBDsn, 1)
 	require.NoError(t, err)
 	defer pool.Close()
@@ -57,10 +53,10 @@ func TestMovedGamesReadsTheOwnDatabase(t *testing.T) {
 			(2, $1, 'Unplayed', false, '', '0', 0, NULL)`, subject)
 	require.NoError(t, err)
 
-	played, err = moved.ListConsumption(t.Context(), testUserID)
+	played, err = moved.ListConsumption(t.Context(), userID)
 	require.NoError(t, err)
 	assert.NotEmpty(t, played)
-	backlog, err = moved.ListBacklog(t.Context(), testUserID)
+	backlog, err = moved.ListBacklog(t.Context(), userID)
 	require.NoError(t, err)
 	assert.NotEmpty(t, backlog)
 }
