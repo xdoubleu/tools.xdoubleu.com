@@ -55,9 +55,9 @@ env:
     # The old and the new version run side by side during a deploy; Pocket ID
     # refuses that otherwise.
     HA_ENABLED: true
-    # Images go to R2, in a bucket the off-the-shelf services share.
+    # Images go to R2, in a bucket of its own.
     FILE_BACKEND: s3
-    S3_BUCKET: toolsxdoubleucom-services-prod
+    S3_BUCKET: pocket-id
     S3_REGION: auto
     UPLOAD_PATH: pocket-id
     S3_DISABLE_DEFAULT_INTEGRITY_CHECKS: true
@@ -90,7 +90,7 @@ env:
     - ENCRYPTION_KEY:POCKET_ID_ENCRYPTION_KEY
     - DB_CONNECTION_STRING:POCKET_ID_DB_DSN
     - S3_ENDPOINT:SERVICES_R2_ENDPOINT
-    - S3_ACCESS_KEY_ID:SERVICES_R2_ACCESS_KEY_ID
-    - S3_SECRET_ACCESS_KEY:SERVICES_R2_SECRET_ACCESS_KEY
+    - S3_ACCESS_KEY_ID:POCKET_ID_R2_ACCESS_KEY_ID
+    - S3_SECRET_ACCESS_KEY:POCKET_ID_R2_SECRET_ACCESS_KEY
     - SMTP_FROM:EMAIL_FROM
     - SMTP_PASSWORD:RESEND_API_KEY

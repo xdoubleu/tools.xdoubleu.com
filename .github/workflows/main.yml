@@ -471,6 +471,14 @@ jobs:
             echo "SSH_AGENT_PID=$SSH_AGENT_PID"
           } >> "$GITHUB_ENV"
           mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
+      - name: Copy the files of pocket-id to its own bucket
+        env: &pocket-id-files
+          R2_ENDPOINT: ${{ secrets.SERVICES_R2_ENDPOINT }}
+          OLD_ACCESS_KEY_ID: ${{ secrets.SERVICES_R2_ACCESS_KEY_ID }}
+          OLD_SECRET_ACCESS_KEY: ${{ secrets.SERVICES_R2_SECRET_ACCESS_KEY }}
+          NEW_ACCESS_KEY_ID: ${{ secrets.POCKET_ID_R2_ACCESS_KEY_ID }}
+          NEW_SECRET_ACCESS_KEY: ${{ secrets.POCKET_ID_R2_SECRET_ACCESS_KEY }}
+        run: scripts/copy_service_files.sh pocket-id
       - name: Deploy pocket-id via Kamal
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
@@ -482,13 +490,25 @@ jobs:
           DB_PASSWORD: ${{ secrets.POCKET_ID_DB_PASSWORD }}
           POCKET_ID_DB_DSN: postgres://pocket_id:${{ secrets.POCKET_ID_DB_PASSWORD }}@postgres:5432/pocket_id
           SERVICES_R2_ENDPOINT: ${{ secrets.SERVICES_R2_ENDPOINT }}
-          SERVICES_R2_ACCESS_KEY_ID: ${{ secrets.SERVICES_R2_ACCESS_KEY_ID }}
-          SERVICES_R2_SECRET_ACCESS_KEY: ${{ secrets.SERVICES_R2_SECRET_ACCESS_KEY }}
+          POCKET_ID_R2_ACCESS_KEY_ID: ${{ secrets.POCKET_ID_R2_ACCESS_KEY_ID }}
+          POCKET_ID_R2_SECRET_ACCESS_KEY: ${{ secrets.POCKET_ID_R2_SECRET_ACCESS_KEY }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" pocket_id
           bundle exec kamal deploy -c config/deploy.pocket-id.yml --version="$GITHUB_SHA"
+      # Once more, for what the old version still saved during the switch.
+      - name: Copy the last files of pocket-id
+        env: *pocket-id-files
+        run: scripts/copy_service_files.sh pocket-id
+      - name: Copy the files of open-webui to its own bucket
+        env: &open-webui-files
+          R2_ENDPOINT: ${{ secrets.SERVICES_R2_ENDPOINT }}
+          OLD_ACCESS_KEY_ID: ${{ secrets.SERVICES_R2_ACCESS_KEY_ID }}
+          OLD_SECRET_ACCESS_KEY: ${{ secrets.SERVICES_R2_SECRET_ACCESS_KEY }}
+          NEW_ACCESS_KEY_ID: ${{ secrets.OPEN_WEBUI_R2_ACCESS_KEY_ID }}
+          NEW_SECRET_ACCESS_KEY: ${{ secrets.OPEN_WEBUI_R2_SECRET_ACCESS_KEY }}
+        run: scripts/copy_service_files.sh open-webui
       - name: Deploy open-webui via Kamal
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
@@ -500,11 +520,15 @@ jobs:
           DB_PASSWORD: ${{ secrets.OPEN_WEBUI_DB_PASSWORD }}
           OPEN_WEBUI_DB_DSN: postgresql://open_webui:${{ secrets.OPEN_WEBUI_DB_PASSWORD }}@postgres:5432/open_webui
           SERVICES_R2_ENDPOINT: ${{ secrets.SERVICES_R2_ENDPOINT }}
-          SERVICES_R2_ACCESS_KEY_ID: ${{ secrets.SERVICES_R2_ACCESS_KEY_ID }}
-          SERVICES_R2_SECRET_ACCESS_KEY: ${{ secrets.SERVICES_R2_SECRET_ACCESS_KEY }}
+          OPEN_WEBUI_R2_ACCESS_KEY_ID: ${{ secrets.OPEN_WEBUI_R2_ACCESS_KEY_ID }}
+          OPEN_WEBUI_R2_SECRET_ACCESS_KEY: ${{ secrets.OPEN_WEBUI_R2_SECRET_ACCESS_KEY }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" open_webui
           bundle exec kamal deploy -c config/deploy.open-webui.yml --version="$GITHUB_SHA"
+      # Once more, for what the old version still saved during the switch.
+      - name: Copy the last files of open-webui
+        env: *open-webui-files
+        run: scripts/copy_service_files.sh open-webui
       - name: Deploy gateway via Kamal
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
