@@ -67,21 +67,12 @@ jobs:
           RELEASE: ${{ github.sha }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
-          # The keys of an app that isn't in config/app-keys.json yet, by name: looked up
-          # by the app's name, every secret of the repository would go to the runner.
-          DB_DSN: postgres://${{ inputs.app }}:${{ inputs.app == 'polls' && secrets.POLLS_DB_PASSWORD || inputs.app == 'trains' && secrets.TRAINS_DB_PASSWORD || inputs.app == 'todos' && secrets.TODOS_DB_PASSWORD || '' }}@postgres:5432/${{ inputs.app }}
-          GATEWAY_KEY: ${{ inputs.app == 'polls' && secrets.POLLS_GATEWAY_KEY || inputs.app == 'trains' && secrets.TRAINS_GATEWAY_KEY || inputs.app == 'todos' && secrets.TODOS_GATEWAY_KEY || '' }}
           APPS_KEY: ${{ secrets.APPS_KEY }}
           CONNECTIONS_ENCRYPTION_KEY: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_ENCRYPTION_KEY || '' }}
         run: |
-          if jq -e --arg app "$APP" 'has($app)' config/app-keys.json >/dev/null; then
-            source scripts/app_keys.sh
-            password=${APP^^}_DB_PASSWORD key=${APP^^}_GATEWAY_KEY
-            export DB_DSN="postgres://$APP:${!password}@postgres:5432/$APP" GATEWAY_KEY=${!key}
-          fi
-          DB_PASSWORD=${DB_DSN#"postgres://$APP:"}
-          export DB_PASSWORD=${DB_PASSWORD%"@postgres:5432/$APP"}
-          : "${DB_PASSWORD:?${APP^^}_DB_PASSWORD is not in this step, or not set in GitHub}"
-          : "${GATEWAY_KEY:?${APP^^}_GATEWAY_KEY is not in this step, or not set in GitHub}"
+          source scripts/app_keys.sh
+          password=${APP^^}_DB_PASSWORD key=${APP^^}_GATEWAY_KEY
+          export DB_PASSWORD=${!password:?$APP is not in config/app-keys.json} GATEWAY_KEY=${!key}
+          export DB_DSN="postgres://$APP:$DB_PASSWORD@postgres:5432/$APP"
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
           bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"

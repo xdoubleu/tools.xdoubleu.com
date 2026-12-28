@@ -43,6 +43,11 @@ extract_workflow_env_keys() {
 		instep && /^        run:/ { exit }
 		inenv && /^          [A-Z0-9_]+:/ { k = $1; sub(/:$/, "", k); print k }
 	' "$workflows"/*.yml | sort -u
+	# What the step itself exports.
+	awk -v svc="$1" '
+		/^      - / { instep = $0 ~ "- name: Deploy " svc " via Kamal" }
+		instep && /^          export / { print }
+	' "$workflows"/*.yml | grep -oE '[A-Z][A-Z0-9_]+=' | sed 's/=$//' || true
 	# What scripts/app_keys.sh makes from the main key, when the step uses it.
 	if awk -v svc="$1" '
 		/^      - / { instep = $0 ~ "- name: Deploy " svc " via Kamal" }

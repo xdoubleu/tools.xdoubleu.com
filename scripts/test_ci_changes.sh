@@ -95,7 +95,7 @@ f=platform/api/a.go; mkdir -p platform/api && echo y >$f
 on_base 'apps=["polls","trains"]'; on_base deployable=true
 git clean -qfd
 f=config/app-keys.json; echo y >$f
-on_base 'apps=["polls","trains"]'; on_base pocket_id=true; on_base services=true
+on_base 'apps=["polls","trains"]'; on_base pocket_id=true; on_base services=true; on_base deployable=true
 git clean -qfd
 f=config/deploy.app.yml; echo y >$f
 on_base 'apps=["polls","trains"]'; on_base deployable=false

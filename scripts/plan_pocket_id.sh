@@ -42,13 +42,12 @@ provider "pocketid" {
 }
 EOF
 export TF_VAR_cloudflare_callback_url=https://test.cloudflareaccess.com/cdn-cgi/access/callback
-# As main.yml fills it in, with made-up values: an app that is missing there fails here.
-TF_VAR_client_secrets=$(sed -n 's/^ *\({"polls": .*}\)$/\1/p' .github/workflows/main.yml |
-	sed 's/\${{[^}]*}}/00000000000000000000000000000000/g')
+# As main.yml does it, with a made-up main key.
 APPS_KEY=$(printf '0%.0s' {1..64})
-export TF_VAR_client_secrets APPS_KEY
+export APPS_KEY
 source scripts/app_keys.sh
 TF_VAR_client_secrets=$(scripts/client_secrets.sh)
+export TF_VAR_client_secrets
 
 rm -rf "$work/pocket-id/.terraform"
 tofu -chdir="$work/pocket-id" init -input=false >/dev/null
