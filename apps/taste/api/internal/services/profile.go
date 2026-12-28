@@ -102,6 +102,18 @@ func (s *ProfileService) Get(
 	return s.profiles.Get(ctx, userID)
 }
 
+// NextRefreshAt is when a refresh requested at requested is accepted again; nil
+// when now.
+func NextRefreshAt(requested *time.Time) *time.Time {
+	if requested == nil {
+		return nil
+	}
+	if next := requested.Add(RefreshCooldown); next.After(time.Now()) {
+		return &next
+	}
+	return nil
+}
+
 // Request queues a regeneration unless one was requested within
 // RefreshCooldown; it reports whether it did.
 func (s *ProfileService) Request(ctx context.Context, userID string) (bool, error) {

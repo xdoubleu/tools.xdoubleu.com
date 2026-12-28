@@ -14,7 +14,8 @@ const config: Config = {
     'movies.xdoubleu.com',
     'feeds.xdoubleu.com',
     'food.xdoubleu.com',
-    'books.xdoubleu.com'
+    'books.xdoubleu.com',
+    'taste.xdoubleu.com'
   ]
 }
 

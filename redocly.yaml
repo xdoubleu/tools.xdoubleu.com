@@ -40,3 +40,7 @@ apis:
     root: apps/books/api/openapi.yaml
     x-openapi-ts:
       output: apps/books/web/lib/api.d.ts
+  taste:
+    root: apps/taste/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/taste/web/lib/api.d.ts

@@ -1,0 +1,5 @@
+:root:has([data-app='taste']) {
+  --brand-rgb: 122 181 29;
+  --brand-ink-rgb: 22 32 6;
+  --brand-deep-rgb: 72 110 14;
+}

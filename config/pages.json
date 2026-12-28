@@ -306,5 +306,33 @@
   {
     "path": "/:id/position",
     "file": "apps/books/web/routes/position.ts"
+  },
+  {
+    "path": "/",
+    "file": "apps/taste/web/routes/picks.tsx"
+  },
+  {
+    "path": "/profile",
+    "file": "apps/taste/web/routes/profile.tsx"
+  },
+  {
+    "path": "/stats",
+    "file": "apps/taste/web/routes/stats.tsx"
+  },
+  {
+    "path": "/shows",
+    "file": "apps/taste/web/routes/shows.tsx"
+  },
+  {
+    "path": "/shows/add",
+    "file": "apps/taste/web/routes/add-show.tsx"
+  },
+  {
+    "path": "/history",
+    "file": "apps/taste/web/routes/history.tsx"
+  },
+  {
+    "path": "/backlog",
+    "file": "apps/taste/web/routes/backlog.tsx"
   }
 ]
