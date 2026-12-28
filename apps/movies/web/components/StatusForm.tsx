@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { TogglePill } from '@/components/ui/toggle-pill'
 import type { Schemas } from '../lib/api.server'
 import { STATUSES, STATUS_LABELS, type Status } from '../lib/format'
-import { KeepPlaceForm } from './KeepPlaceForm'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 
 type StatusPillProps = { value: Status; active: boolean }
 

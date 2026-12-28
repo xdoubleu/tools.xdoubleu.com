@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { cn } from '@/lib/cn'
-import { KeepPlaceForm } from './KeepPlaceForm'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 
 type RatingFormProps = { rating: number }
 
