@@ -1,0 +1,96 @@
+import {
+  redirect,
+  useLoaderData,
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs
+} from 'react-router'
+import { AppFrame } from '@platform/components/AppFrame'
+import { TimeZoneNote } from '@platform/components/TimeZoneNote'
+import { accepted, answered } from '@platform/lib/api.server'
+import { text } from '@platform/lib/forms'
+import { showDateTime } from '@platform/lib/times'
+import { visitorTimeZone } from '@platform/lib/timeZone.server'
+import { Button } from '@/components/ui/button'
+import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
+import { SettingsSection, SettingsSections } from '@/components/ui/settings-section'
+import { books } from '../app'
+import { SourceCounts } from '../components/SourceCounts'
+import { booksApi, refuse } from '../lib/api.server'
+
+export async function loader(visit: LoaderFunctionArgs) {
+  const api = booksApi(visit)
+  const [scan, stats] = await Promise.all([
+    api.GET('/books/catalog/scan'),
+    api.GET('/books/catalog/stats')
+  ])
+  return {
+    scan: answered(visit, scan),
+    stats: answered(visit, stats),
+    timeZone: visitorTimeZone(visit.request)
+  }
+}
+
+export async function action(visit: ActionFunctionArgs) {
+  const intent = text(await visit.request.formData(), 'intent')
+  const api = booksApi(visit)
+  if (intent === 'stop') accepted(visit, await api.DELETE('/books/catalog/scan'))
+  else if (intent === 'scan' || intent === 'scan-all') {
+    const body = { everything: intent === 'scan-all' }
+    accepted(visit, await api.POST('/books/catalog/scan', { body }))
+  } else refuse()
+  return redirect('/admin')
+}
+
+export default function AdminPage() {
+  const { scan, stats, timeZone } = useLoaderData<typeof loader>()
+  const { running, lastRun } = scan
+  return (
+    <AppFrame app={books} current="/settings">
+      <title>Catalogue</title>
+      <PageHeader
+        breadcrumb={[{ label: 'Settings', href: '/settings' }, { label: 'Catalogue' }]}
+        title="Catalogue"
+      />
+      <SettingsSections>
+        <SettingsSection
+          title="Look books up"
+          description="Asks other sites about the books, to compare with what is known here."
+        >
+          <p className="text-sm text-muted">
+            {running && 'Busy now. Reload the page to see whether it is done.'}
+            {!running &&
+              (lastRun ? `Last done ${showDateTime(lastRun, timeZone)}.` : 'Never done.')}
+          </p>
+          <form method="post" className="flex flex-wrap gap-2">
+            {running ? (
+              <Button type="submit" name="intent" value="stop" variant="secondary">
+                Stop
+              </Button>
+            ) : (
+              <>
+                <Button type="submit" name="intent" value="scan">
+                  Look up new books
+                </Button>
+                <Button type="submit" name="intent" value="scan-all" variant="secondary">
+                  Look everything up again
+                </Button>
+              </>
+            )}
+          </form>
+          <div>
+            <PageHeaderLink href="/admin/review">Review what was found</PageHeaderLink>
+          </div>
+        </SettingsSection>
+        <SettingsSection title="Duplicates" description="Books that are in the catalogue twice.">
+          <div>
+            <PageHeaderLink href="/admin/duplicates">Merge duplicates</PageHeaderLink>
+          </div>
+        </SettingsSection>
+        <SettingsSection title="What other sites know">
+          <SourceCounts stats={stats} />
+        </SettingsSection>
+      </SettingsSections>
+      <TimeZoneNote timeZone={timeZone} />
+    </AppFrame>
+  )
+}

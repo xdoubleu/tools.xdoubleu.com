@@ -13,7 +13,8 @@ const config: Config = {
     'games.xdoubleu.com',
     'movies.xdoubleu.com',
     'feeds.xdoubleu.com',
-    'food.xdoubleu.com'
+    'food.xdoubleu.com',
+    'books.xdoubleu.com'
   ]
 }
 

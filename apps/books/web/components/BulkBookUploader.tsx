@@ -1,6 +1,4 @@
 import { useState, type DragEvent } from 'react'
-import { useUploadBookFile } from '../hooks/useBooks'
-import type { UploadBookFileResult } from '../hooks/useBooks'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -8,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
 import { isBookFile, filesFromDataTransfer, MAX_UPLOAD_BYTES } from '../lib/zipFiles'
 import { runPool } from '../lib/pool'
+import type { UploadBook } from '../lib/uploadBook'
 
 // Unrecognized-metadata failures can be retried with a typed title/author.
 // Matched by text: every FinalizeBookUpload failure is InvalidArgument.
@@ -37,8 +36,9 @@ type ErrorUploadPhase = { kind: 'error'; message: string }
 
 type UploadPhase = IdleUploadPhase | UploadingUploadPhase | DoneUploadPhase | ErrorUploadPhase
 
-export default function BulkBookUploader() {
-  const uploadBookFile = useUploadBookFile()
+type BulkBookUploaderProps = { upload: UploadBook }
+
+export default function BulkBookUploader({ upload: uploadBookFile }: BulkBookUploaderProps) {
   const [phase, setPhase] = useState<UploadPhase>({ kind: 'idle' })
   const [dragging, setDragging] = useState(false)
 
@@ -70,7 +70,7 @@ export default function BulkBookUploader() {
         return
       }
       try {
-        const result: UploadBookFileResult = await uploadBookFile(file)
+        const result = await uploadBookFile(file)
         progress.processed++
         if (result.matchedExisting) {
           progress.linked++
