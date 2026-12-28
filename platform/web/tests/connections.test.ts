@@ -7,6 +7,15 @@ let handle: (request: Request) => Promise<Response>
 const site = 'http://localhost'
 const PERSONAL = 'GET /personal'
 const PLATFORM = 'GET /platform'
+const SLACK = 'GET /slack'
+const slack = {
+  setUp: true,
+  topics: [{ topic: 'agents', channel: 'C1' }, { topic: 'apps' }],
+  channels: [
+    { id: 'C1', name: 'agents' },
+    { id: 'C2', name: 'noise' }
+  ]
+}
 const todoist = { site: 'todoist', setUp: true, connectedAt: '2030-01-05T18:00:00Z' }
 const steam = { site: 'steam', setUp: true }
 const github = { site: 'github', setUp: true }
@@ -26,7 +35,7 @@ afterAll(() => api.stop())
 
 beforeEach(() => {
   api.reset()
-  api.answers = { [PERSONAL]: [steam, todoist], [PLATFORM]: [github, sentry] }
+  api.answers = { [PERSONAL]: [steam, todoist], [PLATFORM]: [github, sentry], [SLACK]: slack }
 })
 
 describe('the page', () => {
@@ -53,14 +62,14 @@ describe('the page', () => {
   })
 
   it('is closed to someone with neither, and to nobody in particular', async () => {
-    api.failures = { [PERSONAL]: 403, [PLATFORM]: 403 }
+    api.failures = { [PERSONAL]: 403, [PLATFORM]: 403, [SLACK]: 403 }
     expect((await get('/')).status).toBe(403)
-    api.failures = { [PERSONAL]: 401, [PLATFORM]: 401 }
+    api.failures = { [PERSONAL]: 401, [PLATFORM]: 401, [SLACK]: 401 }
     expect((await get('/')).headers.get('location')).toBe('/auth/sign-in?next=%2F')
   })
 
   it('says so when no app needs anything, and skips a service it does not know', async () => {
-    api.answers = { [PERSONAL]: [], [PLATFORM]: [{ site: 'other', setUp: true }] }
+    api.answers = { [PERSONAL]: [], [PLATFORM]: [{ site: 'other', setUp: true }], [SLACK]: slack }
     api.failures = { [PLATFORM]: 403 }
     expect(await html('/')).toContain('None of your apps needs')
     api.failures = {}
@@ -129,6 +138,48 @@ describe('connecting', () => {
     api.failures = { 'PUT /platform/github': 422 }
     expect((await get('/callback/github?error=x')).headers.get('location')).toBe('/?failed=github')
     expect((await get('/callback/other?code=c')).status).toBe(404)
+  })
+})
+
+describe('Slack channels', () => {
+  const PUT = 'PUT /slack/agents'
+  const choose = (topic: string) => post({ intent: 'channel', topic, channel: 'C2' })
+
+  it('shows an admin each type of message with its channel', async () => {
+    const page = await html('/')
+    expect(page).toContain('aria-label="Channel for Factory and agents"')
+    expect(page).toContain('<option value="C1" selected="">#agents</option>')
+    expect(page).toContain('<option value="C2">#noise</option>')
+    expect(page).not.toContain('not in this list any more')
+    api.failures = { [SLACK]: 403 }
+    expect(await html('/')).not.toContain('Channel for')
+  })
+
+  it('says what is missing', async () => {
+    api.answers[SLACK] = { ...slack, channels: [{ id: 'C2', name: 'noise' }] }
+    expect(await html('/')).toContain('not in this list any more')
+    api.answers[SLACK] = { ...slack, channels: [] }
+    expect(await html('/')).toContain('No channels to choose from.')
+    api.answers[SLACK] = { setUp: false, topics: [{ topic: 'other' }], channels: [] }
+    expect(await html('/')).not.toContain('No channels to choose from.')
+    api.answers[SLACK] = { ...slack, topics: [{ topic: 'other' }] }
+    expect(await html('/')).not.toContain('Channel for')
+  })
+
+  it('saves a choice, and says whether the test message arrived', async () => {
+    expect((await choose('agents')).headers.get('location')).toBe('/?channel=saved')
+    expect(api.calls[0]).toMatchObject({ what: PUT, body: { channel: 'C2' } })
+    api.failures = { [PUT]: 409 }
+    expect((await choose('agents')).headers.get('location')).toBe('/?channel=failed')
+    api.failures = {}
+    expect(await html('/?channel=saved')).toContain('The test message arrived.')
+    expect(await html('/?channel=failed')).toContain('did not arrive')
+  })
+
+  it('refuses someone who may not, and a type it does not know', async () => {
+    api.failures = { [PUT]: 403 }
+    expect((await choose('agents')).status).toBe(403)
+    expect((await choose('../platform')).status).toBe(404)
   })
 })
 

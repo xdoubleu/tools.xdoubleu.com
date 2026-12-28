@@ -9,13 +9,15 @@ import (
 
 func TestOf(t *testing.T) {
 	assert.Equal(t, Groups{
-		Users: "books", Admins: "books_admin", Needs: nil, Connections: nil, Through: nil,
+		Users: "books", Admins: "books_admin", Needs: nil, Connections: nil,
+		Sends: []string{"mail"}, Through: nil,
 	}, Of("books"))
 	assert.Equal(t, Groups{
-		Users: "food", Admins: "", Needs: []string{"family"}, Connections: nil, Through: nil,
+		Users: "food", Admins: "", Needs: []string{"family"}, Connections: nil,
+		Sends: nil, Through: nil,
 	}, Of("food"))
 	assert.Equal(t, Groups{
-		Users: "", Admins: "", Needs: nil, Connections: nil, Through: nil,
+		Users: "", Admins: "", Needs: nil, Connections: nil, Sends: nil, Through: nil,
 	}, Of("unknown"))
 }
 
@@ -23,7 +25,7 @@ func TestFamilyOpensThroughTheAppsThatNeedIt(t *testing.T) {
 	needing := []string{"food", "movies", "taste"}
 	assert.Equal(t, needing, NeededBy("family"))
 	assert.Equal(t, Groups{
-		Users: "", Admins: "", Needs: nil, Connections: nil, Through: needing,
+		Users: "", Admins: "", Needs: nil, Connections: nil, Sends: nil, Through: needing,
 	}, Of("family"))
 	assert.Empty(t, NeededBy("food"))
 }
@@ -62,6 +64,19 @@ func TestAnAppsAdminsManageItsPlatformConnections(t *testing.T) {
 			assert.Equal(t, admins, app.Admins, name)
 		}
 	}
+}
+
+func TestSendingGivesAKeyButOpensNoPage(t *testing.T) {
+	assert.True(t, MaySend("factory", "agents"))
+	assert.False(t, MaySend("factory", "mail"))
+	assert.True(t, MaySend("feeds", "mail"))
+	assert.False(t, MaySend("polls", "mail"))
+	assert.False(t, MaySend("unknown", ""))
+	assert.Equal(t, []string{
+		"books", "factory", "feeds", "games", "learningpaths", "taste",
+	}, AskersOf("connections"))
+	assert.NotContains(t, Of("connections").Through, "feeds")
+	assert.Equal(t, NeededBy("family"), AskersOf("family"))
 }
 
 func TestABrokenListStopsTheServer(t *testing.T) {

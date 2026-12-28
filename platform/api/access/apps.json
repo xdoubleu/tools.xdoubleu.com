@@ -1,14 +1,15 @@
 {
-  "books": { "users": "books", "admins": "books_admin" },
+  "books": { "users": "books", "admins": "books_admin", "sends": ["mail"] },
   "connections": { "admins": "factory_admin" },
   "factory": {
     "users": "factory",
     "admins": "factory_admin",
     "needs": ["connections"],
-    "connections": ["github", "sentry"]
+    "connections": ["github", "sentry"],
+    "sends": ["agents"]
   },
   "family": {},
-  "feeds": { "users": "feeds" },
+  "feeds": { "users": "feeds", "sends": ["mail"] },
   "food": { "users": "food", "needs": ["family"] },
   "games": { "users": "games", "needs": ["connections"], "connections": ["steam"] },
   "learningpaths": {
@@ -18,7 +19,7 @@
   },
   "movies": { "users": "movies", "needs": ["family"] },
   "polls": { "users": "polls" },
-  "taste": { "users": "taste", "needs": ["family"] },
+  "taste": { "users": "taste", "needs": ["family"], "sends": ["mail"] },
   "todos": { "users": "todos" },
   "tools": { "admins": "tools_admin" },
   "trains": { "users": "trains" }

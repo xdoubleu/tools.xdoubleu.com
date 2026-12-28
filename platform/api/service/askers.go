@@ -29,13 +29,13 @@ type Asked interface {
 	RoutesForApps(r *gate.Router)
 }
 
-// readAskerKeys reads the key of each app that needs the one called name, such
+// readAskerKeys reads the key of each app that may ask the one called name, such
 // as KEY_FROM_FOOD. An app without a key can't ask anything.
 func readAskerKeys(
 	name string, env func(string) string,
 ) (map[string]string, error) {
 	keys := map[string]string{}
-	for _, asker := range access.NeededBy(name) {
+	for _, asker := range access.AskersOf(name) {
 		variable := "KEY_FROM_" + strings.ToUpper(asker)
 		key := env(variable)
 		if key == "" {

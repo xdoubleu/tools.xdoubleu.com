@@ -1,6 +1,5 @@
-// Package services has the rules for the accounts at other services. Messages
-// (Slack and mail) get a service of their own next to Accounts, and share only
-// the program and the way in for apps.
+// Package services has the rules for the accounts at other services, and next to
+// them those for messages: Slack and mail.
 package services
 
 import (
@@ -57,9 +56,9 @@ type Site interface {
 	Scopes() []string
 }
 
-// People knows in which groups someone is now.
+// People knows who someone is now, and in which groups.
 type People interface {
-	Groups(ctx context.Context, person string) ([]string, error)
+	Person(ctx context.Context, id string) (domain.Person, error)
 }
 
 // Accounts are the accounts at other services.
@@ -234,14 +233,14 @@ func (a *Accounts) For(
 
 // stillHas asks who is in the app's group now. No answer means no token.
 func (a *Accounts) stillHas(ctx context.Context, person, app string) error {
-	groups, err := a.people.Groups(ctx, person)
+	who, err := a.people.Person(ctx, person)
 	if err != nil {
 		a.logger.ErrorContext(ctx, "could not ask for someone's groups",
 			slog.Any("error", err))
 		return domain.ErrUnavailable
 	}
 	users := access.Of(app).Users
-	if users == "" || !slices.Contains(groups, users) {
+	if users == "" || !slices.Contains(who.Groups, users) {
 		return domain.ErrNotConnected
 	}
 	return nil
