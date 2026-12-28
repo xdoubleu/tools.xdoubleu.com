@@ -70,12 +70,39 @@ type FeedItemLookup interface {
 	) (*domain.LinkedFeedItem, error)
 }
 
+// Reminders mirrors the paths' next steps to where their owner plans the day.
+type Reminders interface {
+	SyncUser(ctx context.Context, userID string) error
+	ClearTasks(ctx context.Context, userID string, modules []domain.Module) error
+	DeletePath(
+		ctx context.Context, userID string,
+		lp *domain.LearningPath, modules []domain.Module,
+	) error
+}
+
 type LearningPathService struct {
 	logger  *slog.Logger
 	repo    LearningPathsStore
 	books   BookLookup
 	feeds   FeedItemLookup
-	todoist *TodoistService
+	todoist Reminders
+}
+
+// NewLearningPathService returns the rules of learning paths.
+func NewLearningPathService(
+	logger *slog.Logger,
+	store LearningPathsStore,
+	books BookLookup,
+	feeds FeedItemLookup,
+	reminders Reminders,
+) *LearningPathService {
+	return &LearningPathService{
+		logger:  logger,
+		repo:    store,
+		books:   books,
+		feeds:   feeds,
+		todoist: reminders,
+	}
 }
 
 // logTodoistErr logs a failed best-effort Todoist call at Error level (so it
@@ -138,7 +165,8 @@ func (s *LearningPathService) Get(
 
 // resolveItemLinks derives each book-linked item's Completed from its linked
 // book and populates LinkedBook in place. A link that no longer resolves
-// reads as incomplete rather than failing Get. A book at 100% progress is
+// reads as incomplete rather than failing Get, unless Books can't be reached:
+// then the stored flag stands. A book at 100% progress is
 // complete; below that it is not. Non-book items are untouched — their stored
 // Completed stands.
 func (s *LearningPathService) resolveItemLinks(
@@ -156,6 +184,9 @@ func (s *LearningPathService) resolveItemLinks(
 				userID,
 				*modules[i].Items[j].LinkedBookID,
 			)
+			if errors.Is(err, ErrAppUnavailable) {
+				continue
+			}
 			if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
 				return err
 			}
@@ -186,7 +217,7 @@ func (s *LearningPathService) resolveResourceLinks(
 				userID,
 				*resources[i].LinkedBookID,
 			)
-			if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
+			if err != nil && !absent(err) {
 				return err
 			}
 			if book != nil {
@@ -199,68 +230,13 @@ func (s *LearningPathService) resolveResourceLinks(
 				userID,
 				*resources[i].LinkedFeedItemID,
 			)
-			if err != nil && !errors.Is(err, database.ErrResourceNotFound) {
+			if err != nil && !absent(err) {
 				return err
 			}
 			if item != nil {
 				resources[i].LinkedFeedItem = item
 			}
 		}
-	}
-	return nil
-}
-
-// validateResourceLinks rejects any linked_book_id/linked_feed_item_id that
-// doesn't resolve for userID before it is persisted. Resource links and
-// book-linked item links are validated the same way; item feed links don't
-// exist, so items only validate books.
-func (s *LearningPathService) validateResourceLinks(
-	ctx context.Context,
-	userID string,
-	lp domain.LearningPath,
-) error {
-	for _, m := range lp.Modules {
-		for _, it := range m.Items {
-			if err := s.validateBookLink(ctx, userID, it.LinkedBookID); err != nil {
-				return err
-			}
-		}
-	}
-	for _, r := range lp.Resources {
-		if err := s.validateBookLink(ctx, userID, r.LinkedBookID); err != nil {
-			return err
-		}
-		if r.LinkedFeedItemID != nil {
-			if _, err := s.feeds.GetFeedItem(ctx, userID, *r.LinkedFeedItemID); err != nil {
-				if errors.Is(err, database.ErrResourceNotFound) {
-					return iapp.NewBadRequestError(
-						"linked_feed_item_id does not resolve to one of your feed items",
-					)
-				}
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// validateBookLink returns nil when bookID is nil or resolves for userID,
-// else a 400 (unknown) or the underlying error.
-func (s *LearningPathService) validateBookLink(
-	ctx context.Context,
-	userID string,
-	bookID *uuid.UUID,
-) error {
-	if bookID == nil {
-		return nil
-	}
-	if _, err := s.books.GetLibraryBook(ctx, userID, *bookID); err != nil {
-		if errors.Is(err, database.ErrResourceNotFound) {
-			return iapp.NewBadRequestError(
-				"linked_book_id does not resolve to a book in your library",
-			)
-		}
-		return err
 	}
 	return nil
 }
@@ -276,7 +252,7 @@ func (s *LearningPathService) Create(
 	if err := s.linkExternalBooks(ctx, userID, lp.Modules); err != nil {
 		return nil, err
 	}
-	if err := s.validateResourceLinks(ctx, userID, lp); err != nil {
+	if err := s.validateResourceLinks(ctx, userID, lp, nothingKept); err != nil {
 		return nil, err
 	}
 
@@ -323,7 +299,7 @@ func (s *LearningPathService) Update(
 	if err = s.linkExternalBooks(ctx, userID, lp.Modules); err != nil {
 		return err
 	}
-	if err = s.validateResourceLinks(ctx, userID, lp); err != nil {
+	if err = s.validateResourceLinks(ctx, userID, lp, s.linksOf(ctx, lp.ID)); err != nil {
 		return err
 	}
 

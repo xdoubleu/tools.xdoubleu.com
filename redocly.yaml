@@ -44,3 +44,7 @@ apis:
     root: apps/taste/api/openapi.yaml
     x-openapi-ts:
       output: apps/taste/web/lib/api.d.ts
+  learningpaths:
+    root: apps/learningpaths/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/learningpaths/web/lib/api.d.ts

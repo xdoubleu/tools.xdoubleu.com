@@ -1,0 +1,5 @@
+:root:has([data-app='learningpaths']) {
+  --brand-rgb: 120 66 190;
+  --brand-ink-rgb: 255 253 248;
+  --brand-deep-rgb: 120 66 190;
+}
