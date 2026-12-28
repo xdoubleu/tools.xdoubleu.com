@@ -109,7 +109,7 @@ binds:
           statefulMode: stateless
           targets:
           - name: tools
-            mcp: {host: "http://${MCP_ADDRESS}/gateway/mcp"}
+            mcp: {host: "http://${MCP_ADDRESS}/api/gateway/mcp"}
 # Step 2, only for step 1: is that session still there in Pocket ID, and may this
 # person use the app? Asked again every 5 seconds, so signing out or leaving a
 # group counts right away.

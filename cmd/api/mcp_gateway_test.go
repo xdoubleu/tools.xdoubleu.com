@@ -4,6 +4,8 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -16,7 +18,6 @@ import (
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
-	platformmcp "tools.xdoubleu.com/platform/api/mcp"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -56,13 +57,35 @@ func (g gatewaySays) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
+// gatewayAddress is where the gateway brings programs, after the server's name.
+func gatewayAddress(t *testing.T) string {
+	t.Helper()
+	settings, err := os.ReadFile("../../services/gateway/config.yaml")
+	require.NoError(t, err)
+	found := regexp.MustCompile(`http://\$\{MCP_ADDRESS\}([^"]+)`).
+		FindSubmatch(settings)
+	require.NotNil(t, found)
+	return string(found[1])
+}
+
+// wholeServer is the server as it runs live: with the pages in front of the API.
+func wholeServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	handler, err := testApp.Handler()
+	require.NoError(t, err)
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	return server
+}
+
 func TestMCPThroughTheGateway(t *testing.T) {
+	address := gatewayAddress(t)
 	key := strings.Repeat("k", 32)
 	before := testApp.config
 	testApp.config.MCPGatewayKey = key
+	testApp.config.WebDir = buildDir(t)
 	t.Cleanup(func() { testApp.config = before })
-	server := httptest.NewServer(testApp.mux())
-	t.Cleanup(server.Close)
+	server := wholeServer(t)
 
 	user, err := testApp.auth.ResolveToken(t.Context(), freshTestUser(t))
 	require.NoError(t, err)
@@ -72,7 +95,7 @@ func TestMCPThroughTheGateway(t *testing.T) {
 
 	status := func(says gatewaySays) int {
 		req, reqErr := http.NewRequestWithContext(t.Context(), http.MethodPost,
-			server.URL+platformmcp.GatewayPath, strings.NewReader("{}"))
+			server.URL+address, strings.NewReader("{}"))
 		require.NoError(t, reqErr)
 		res, resErr := says.RoundTrip(req)
 		require.NoError(t, resErr)
@@ -89,7 +112,7 @@ func TestMCPThroughTheGateway(t *testing.T) {
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	//nolint:exhaustruct // the defaults are fine
 	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{
-		Endpoint: server.URL + platformmcp.GatewayPath,
+		Endpoint: server.URL + address,
 		HTTPClient: &http.Client{Transport: gatewaySays{
 			"X-Gateway-Key": key, "X-User-Id": subject,
 			"X-User-Groups": "todos,factory", "X-User-Scopes": "openid todos:read",
@@ -116,9 +139,7 @@ func TestMCPThroughTheGateway(t *testing.T) {
 
 	// Without a key in the settings nobody gets in, whatever they send.
 	testApp.config.MCPGatewayKey = ""
-	closed := httptest.NewServer(testApp.mux())
-	t.Cleanup(closed.Close)
-	server = closed
+	server = wholeServer(t)
 	assert.Equal(t, http.StatusForbidden, status(gatewaySays{
 		"X-Gateway-Key": "", "X-User-Id": subject,
 	}))
