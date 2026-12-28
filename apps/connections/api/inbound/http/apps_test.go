@@ -1,0 +1,190 @@
+package http_test
+
+import (
+	"context"
+	"net/http"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/apps/connections/api/internal/connectionstest"
+)
+
+const (
+	endingSoon = `{"access_token":"old","refresh_token":"renew-1","expires_in":30}`
+	renewed    = `{"access_token":"new","refresh_token":"renew-2","expires_in":3600}`
+)
+
+func todoistOf(p person) string { return "/people/" + p.id + "/todoist/token" }
+
+func TestAnAppGetsOnlyWhatIsListed(t *testing.T) {
+	w := newWorld(t)
+	me := someone("learningpaths,games")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	w.connects(someone("connections_admin"), "/platform/github", githubToken, lasting)
+	w.inPocketID(me, false, "learningpaths", "games", "factory", "food")
+
+	assert.Equal(t, "token-1", w.gets("learningpaths", todoistOf(me)))
+	assert.Equal(t, "token-1", w.gets("factory", "/platform/github/token"))
+
+	for _, tt := range []struct {
+		app  asker
+		path string
+		want int
+	}{
+		{"games", todoistOf(me), refused},
+		{"factory", todoistOf(me), refused},
+		{"food", todoistOf(me), refused},
+		{"", todoistOf(me), refused},
+		{"learningpaths", "/platform/github/token", refused},
+		{"games", "/platform/github/token", refused},
+		{"factory", "/platform/sentry/token", notFound},
+		{"factory", "/platform/todoist/token", notFound},
+		{"factory", "/people/" + me.id + "/github/token", notFound},
+		{"factory", "/platform/unknown/token", notFound},
+		{"learningpaths", "/people/me/todoist/token", invalid},
+		{"learningpaths", todoistOf(someone("")), outOfOrder},
+		{"learningpaths", "/personal", notFound},
+	} {
+		status, body := w.ask(tt.app, tt.path)
+		assert.Equal(t, tt.want, status, "%s %s", tt.app, tt.path)
+		assert.NotContains(t, body, "token-1")
+	}
+}
+
+func TestAPersonHasToBeInTheAppNow(t *testing.T) {
+	w := newWorld(t)
+	me := someone("learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	at := "GET pocket-id/api/admin/users/" + me.id
+	status := func() int {
+		got, _ := w.ask("learningpaths", todoistOf(me))
+		return got
+	}
+
+	w.inPocketID(me, false, "learningpaths")
+	assert.Equal(t, ok, status())
+	assert.Equal(t, "read-key", w.asked(at)[0].Header.Get("X-Api-Key"))
+	w.inPocketID(me, false, "games", "learningpaths_admin")
+	assert.Equal(t, notFound, status(), "left the group")
+	w.inPocketID(me, true, "learningpaths")
+	assert.Equal(t, notFound, status(), "disabled")
+	w.answers(at, notFound, "")
+	assert.Equal(t, notFound, status(), "deleted")
+
+	// No clear answer is no.
+	w.answers(at, http.StatusUnauthorized, "")
+	assert.Equal(t, outOfOrder, status())
+	w.answers(at, ok, "<html>")
+	assert.Equal(t, outOfOrder, status())
+	w.answers(at, ok, `{"id":"someone else","userGroups":[{"name":"learningpaths"}]}`)
+	assert.Equal(t, outOfOrder, status())
+}
+
+func TestWithoutAKeyForPocketIDNoAppGetsAPersonsToken(t *testing.T) {
+	w := newWorld(t, "POCKET_ID_READ_KEY")
+	me := someone("learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	w.inPocketID(me, false, "learningpaths")
+	status, _ := w.ask("learningpaths", todoistOf(me))
+	assert.Equal(t, outOfOrder, status)
+}
+
+func TestDisconnectedMeansNoToken(t *testing.T) {
+	w := newWorld(t)
+	me := someone("learningpaths")
+	w.inPocketID(me, false, "learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	assert.Equal(t, "token-1", w.gets("learningpaths", todoistOf(me)))
+	// Todoist doesn't answer, and still it counts here.
+	assert.False(t, w.disconnects(me, "/personal/todoist").Cancelled)
+	status, _ := w.ask("learningpaths", todoistOf(me))
+	assert.Equal(t, notFound, status)
+}
+
+func TestATokenIsRenewedOnceAndTheRestStaysHere(t *testing.T) {
+	w := newWorld(t)
+	me := someone("learningpaths")
+	w.inPocketID(me, false, "learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, endingSoon)
+	w.internet.Answers[todoistToken] = func(r connectionstest.Request) (int, string) {
+		assert.Contains(t, r.Sent, "refresh_token=renew-1")
+		return ok, renewed
+	}
+	var all sync.WaitGroup
+	for range 4 {
+		all.Go(func() {
+			status, body := w.ask("learningpaths", todoistOf(me))
+			assert.Equal(t, ok, status)
+			assert.Contains(t, body, `"new"`)
+			assert.NotContains(t, body, "renew-")
+		})
+	}
+	all.Wait()
+	assert.Len(t, w.asked(todoistToken), 2, "signing in, and one renewal")
+}
+
+func TestWhenATokenCannotBeRenewed(t *testing.T) {
+	left := func() int {
+		var n int
+		require.NoError(t, testDB.QueryRow(context.Background(),
+			"SELECT count(*) FROM connections.accounts").Scan(&n))
+		return n
+	}
+	for name, tt := range map[string]struct {
+		first        string
+		status       int
+		body         string
+		want, remain int
+	}{
+		"withdrawn there": {
+			endingSoon, http.StatusBadRequest, `{"error":"invalid_grant"}`, notFound, 0,
+		},
+		"out of order": {endingSoon, http.StatusBadGateway, "", outOfOrder, 1},
+		"our own mistake": {
+			endingSoon, http.StatusUnauthorized, `{"error":"invalid_client"}`,
+			outOfOrder, 1,
+		},
+		"nothing to renew it with": {
+			`{"access_token":"old","expires_in":30}`, ok, renewed, notFound, 0,
+		},
+	} {
+		w := newWorld(t)
+		me := someone("learningpaths")
+		w.inPocketID(me, false, "learningpaths")
+		w.connects(me, "/personal/todoist", todoistToken, tt.first)
+		w.answers(todoistToken, tt.status, tt.body)
+		status, body := w.ask("learningpaths", todoistOf(me))
+		assert.Equal(t, tt.want, status, name)
+		assert.NotContains(t, body, "old", name)
+		assert.Equal(t, tt.remain, left(), name)
+	}
+}
+
+func TestAnAccountWithTooFewRightsHasToBeConnectedAgain(t *testing.T) {
+	w := newWorld(t)
+	admin := someone("connections_admin")
+	w.connects(admin, "/platform/github", githubToken, lasting)
+	_, err := testDB.Exec(context.Background(),
+		"UPDATE connections.accounts SET scopes = 'repo'")
+	require.NoError(t, err)
+	assert.Nil(t, w.sees(admin, "/platform")["github"].ConnectedAt)
+	status, _ := w.ask("factory", "/platform/github/token")
+	assert.Equal(t, notFound, status)
+}
+
+// Tokens sealed with another key can't be read, but can be thrown away.
+func TestAnotherKey(t *testing.T) {
+	w := newWorld(t)
+	admin := someone("connections_admin")
+	w.connects(admin, "/platform/github", githubToken, lasting)
+	_, err := testDB.Exec(context.Background(),
+		"UPDATE connections.accounts SET access_token = 'x'")
+	require.NoError(t, err)
+	status, body := w.ask("factory", "/platform/github/token")
+	assert.Equal(t, http.StatusInternalServerError, status)
+	assert.NotContains(t, body, "decrypt")
+	assert.False(t, w.disconnects(admin, "/platform/github").Cancelled)
+}
