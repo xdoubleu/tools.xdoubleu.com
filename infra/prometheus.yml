@@ -103,7 +103,7 @@ scrape_configs:
           - https://polls.xdoubleu.com/healthz
           - https://trains.xdoubleu.com/healthz
           - https://todos.xdoubleu.com/healthz
-          - https://mcp.xdoubleu.com/.well-known/oauth-protected-resource/mcp
+          - https://mcp.xdoubleu.com/.well-known/oauth-protected-resource
     relabel_configs: *blackbox_relabel
 
   - job_name: alertmanager
