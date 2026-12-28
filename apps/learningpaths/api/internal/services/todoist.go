@@ -37,6 +37,14 @@ type TodoistConnections interface {
 	TodoistUserIDs(ctx context.Context) ([]string, error)
 }
 
+// TodoistAccount is the Todoist account someone's reminders go to.
+type TodoistAccount interface {
+	Status(ctx context.Context, userID string) (ConnectionStatus, error)
+	// AuthorizeURL is where to send the user to connect.
+	AuthorizeURL(userID string) string
+	Disconnect(ctx context.Context, userID string) error
+}
+
 // TodoistService connects a user's own Todoist account and mirrors learning
 // path items to it as tasks in one shared project, one-way. Strictly
 // per-user; no admin bypass.

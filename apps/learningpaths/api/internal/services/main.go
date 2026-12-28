@@ -29,13 +29,7 @@ func New(
 	todoist := NewTodoistService(
 		connections, store, todoistConf, oauthconn.NewStateStore(), vendor,
 	)
-	learningPaths := &LearningPathService{
-		logger:  logger,
-		repo:    store,
-		books:   books,
-		feeds:   feeds,
-		todoist: todoist,
-	}
+	learningPaths := NewLearningPathService(logger, store, books, feeds, todoist)
 	todoist.resolveItems = learningPaths.resolveItemLinks
 	return &Services{
 		Auth:          authService,

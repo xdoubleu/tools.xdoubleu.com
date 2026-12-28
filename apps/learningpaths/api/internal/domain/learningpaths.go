@@ -191,3 +191,9 @@ func ProgressOf(lp *LearningPath) *Progress {
 	}
 	return out
 }
+
+// LinkChoice is a book or feed item that can be linked.
+type LinkChoice struct {
+	ID    uuid.UUID
+	Title string
+}

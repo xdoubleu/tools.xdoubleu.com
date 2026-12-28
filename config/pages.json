@@ -334,5 +334,33 @@
   {
     "path": "/backlog",
     "file": "apps/taste/web/routes/backlog.tsx"
+  },
+  {
+    "path": "/",
+    "file": "apps/learningpaths/web/routes/paths.tsx"
+  },
+  {
+    "path": "/new",
+    "file": "apps/learningpaths/web/routes/new-path.tsx"
+  },
+  {
+    "path": "/list",
+    "file": "apps/learningpaths/web/routes/old-address.ts"
+  },
+  {
+    "path": "/settings",
+    "file": "apps/learningpaths/web/routes/settings.tsx"
+  },
+  {
+    "path": "/:id",
+    "file": "apps/learningpaths/web/routes/path.tsx"
+  },
+  {
+    "path": "/:id/edit",
+    "file": "apps/learningpaths/web/routes/edit-path.tsx"
+  },
+  {
+    "path": "/:id/quiz/:moduleId",
+    "file": "apps/learningpaths/web/routes/quiz.tsx"
   }
 ]

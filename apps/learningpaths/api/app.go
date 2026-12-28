@@ -25,6 +25,8 @@ import (
 	"tools.xdoubleu.com/platform/api/observability"
 )
 
+const name = "learningpaths"
+
 //go:embed migrations/*.sql
 var embedMigrations embed.FS
 
@@ -81,6 +83,12 @@ func New(
 	return a
 }
 
+// pathsStore is the storage of the paths alone. Without a sealer it can't read
+// the stored Todoist accounts.
+func pathsStore(db postgres.DB) services.LearningPathsStore {
+	return lpdb.New(db, nil).LearningPaths
+}
+
 func (a *LearningPaths) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
 	return a.ApplyMigrationsFromFS(ctx, db, embedMigrations, a.GetName())
 }
@@ -98,7 +106,7 @@ func (a *LearningPaths) Shutdown(ctx context.Context) error {
 }
 
 func (a *LearningPaths) GetName() string {
-	return "learningpaths"
+	return name
 }
 
 func (a *LearningPaths) GetDisplayName() string {

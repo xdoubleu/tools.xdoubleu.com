@@ -1,0 +1,762 @@
+components:
+  schemas:
+    Book:
+      additionalProperties: false
+      properties:
+        progressPercent:
+          format: int64
+          type: integer
+        status:
+          type: string
+        title:
+          type: string
+      required:
+        - title
+        - status
+        - progressPercent
+      type: object
+    Choice:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+      type: object
+    CompletedInputBody:
+      additionalProperties: false
+      properties:
+        completed:
+          type: boolean
+      required:
+        - completed
+      type: object
+    Connect:
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+      required:
+        - url
+      type: object
+    Created:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+      required:
+        - id
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    FeedItem:
+      additionalProperties: false
+      properties:
+        read:
+          type: boolean
+        title:
+          type: string
+      required:
+        - title
+        - read
+      type: object
+    Item:
+      additionalProperties: false
+      properties:
+        completed:
+          type: boolean
+        description:
+          type: string
+        due:
+          type: string
+        id:
+          type: string
+        linkedBook:
+          $ref: "#/components/schemas/Book"
+        linkedBookId:
+          type: string
+        type:
+          type: string
+      required:
+        - id
+        - type
+        - description
+        - completed
+        - due
+      type: object
+    ItemFields:
+      additionalProperties: false
+      properties:
+        completed:
+          type: boolean
+        description:
+          maxLength: 2000
+          type: string
+        due:
+          maxLength: 200
+          type: string
+        linkedBookId:
+          format: uuid
+          type: string
+        type:
+          maxLength: 100
+          type: string
+      required:
+        - type
+        - description
+      type: object
+    Links:
+      additionalProperties: false
+      properties:
+        books:
+          type: boolean
+        feeds:
+          type: boolean
+      required:
+        - books
+        - feeds
+      type: object
+    Module:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        items:
+          items:
+            $ref: "#/components/schemas/Item"
+          type: array
+        quiz:
+          items:
+            $ref: "#/components/schemas/Question"
+          type: array
+        quizPassed:
+          type: boolean
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - items
+        - quiz
+        - quizPassed
+      type: object
+    ModuleFields:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/ItemFields"
+          maxItems: 200
+          type: array
+        quiz:
+          items:
+            $ref: "#/components/schemas/Question"
+          maxItems: 100
+          type: array
+        title:
+          maxLength: 500
+          type: string
+      required:
+        - title
+        - items
+      type: object
+    Path:
+      additionalProperties: false
+      properties:
+        completedItemCount:
+          format: int32
+          type: integer
+        goal:
+          type: string
+        id:
+          type: string
+        itemCount:
+          format: int32
+          type: integer
+        modules:
+          items:
+            $ref: "#/components/schemas/Module"
+          type: array
+        paused:
+          type: boolean
+        reminderSchedules:
+          additionalProperties:
+            type: string
+          type: object
+        resources:
+          items:
+            $ref: "#/components/schemas/Resource"
+          type: array
+        routine:
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - goal
+        - routine
+        - paused
+        - reminderSchedules
+        - itemCount
+        - completedItemCount
+        - modules
+        - resources
+      type: object
+    PathFields:
+      additionalProperties: false
+      properties:
+        goal:
+          maxLength: 5000
+          type: string
+        modules:
+          items:
+            $ref: "#/components/schemas/ModuleFields"
+          maxItems: 100
+          type: array
+        reminderSchedules:
+          additionalProperties:
+            type: string
+          type: object
+        resources:
+          items:
+            $ref: "#/components/schemas/ResourceFields"
+          maxItems: 200
+          type: array
+        routine:
+          maxLength: 1000
+          type: string
+        title:
+          maxLength: 500
+          minLength: 1
+          type: string
+      required:
+        - title
+        - goal
+        - routine
+        - modules
+        - resources
+      type: object
+    PathList:
+      additionalProperties: false
+      properties:
+        hasMore:
+          type: boolean
+        paths:
+          items:
+            $ref: "#/components/schemas/Summary"
+          type: array
+      required:
+        - paths
+        - hasMore
+      type: object
+    PausedInputBody:
+      additionalProperties: false
+      properties:
+        paused:
+          type: boolean
+      required:
+        - paused
+      type: object
+    Question:
+      additionalProperties: false
+      properties:
+        correctAnswerIndex:
+          format: int64
+          type: integer
+        options:
+          items:
+            type: string
+          maxItems: 20
+          type: array
+        prompt:
+          maxLength: 2000
+          type: string
+      required:
+        - prompt
+        - options
+        - correctAnswerIndex
+      type: object
+    QuizInputBody:
+      additionalProperties: false
+      properties:
+        answers:
+          items:
+            format: int64
+            type: integer
+          maxItems: 1000
+          type: array
+      required:
+        - answers
+      type: object
+    QuizResult:
+      additionalProperties: false
+      properties:
+        correct:
+          items:
+            type: boolean
+          type: array
+        passed:
+          type: boolean
+        percent:
+          format: int64
+          type: integer
+      required:
+        - correct
+        - percent
+        - passed
+      type: object
+    Resource:
+      additionalProperties: false
+      properties:
+        linkedBook:
+          $ref: "#/components/schemas/Book"
+        linkedBookId:
+          type: string
+        linkedFeedItem:
+          $ref: "#/components/schemas/FeedItem"
+        linkedFeedItemId:
+          type: string
+        text:
+          type: string
+      required:
+        - text
+      type: object
+    ResourceFields:
+      additionalProperties: false
+      properties:
+        linkedBookId:
+          format: uuid
+          type: string
+        linkedFeedItemId:
+          format: uuid
+          type: string
+        text:
+          maxLength: 2000
+          type: string
+      required:
+        - text
+      type: object
+    Summary:
+      additionalProperties: false
+      properties:
+        completedItemCount:
+          format: int32
+          type: integer
+        goal:
+          type: string
+        id:
+          type: string
+        itemCount:
+          format: int32
+          type: integer
+        moduleCount:
+          format: int32
+          type: integer
+        paused:
+          type: boolean
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - goal
+        - paused
+        - moduleCount
+        - itemCount
+        - completedItemCount
+      type: object
+    Todoist:
+      additionalProperties: false
+      properties:
+        available:
+          type: boolean
+        connected:
+          type: boolean
+        connectedAt:
+          type: string
+        needsReconnect:
+          type: boolean
+      required:
+        - available
+        - connected
+        - needsReconnect
+      type: object
+info:
+  title: Learning paths
+  version: "1"
+openapi: 3.1.0
+paths:
+  /learningpaths/books:
+    get:
+      operationId: list-learningpaths-books
+      parameters:
+        - explode: false
+          in: query
+          name: query
+          schema:
+            maxLength: 200
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Choice"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List learningpaths books
+  /learningpaths/feed-items:
+    get:
+      operationId: list-learningpaths-feed-items
+      parameters:
+        - explode: false
+          in: query
+          name: query
+          schema:
+            maxLength: 200
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Choice"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List learningpaths feed items
+  /learningpaths/items/{id}/completed:
+    put:
+      operationId: put-learningpaths-items-by-id-completed
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompletedInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put learningpaths items by ID completed
+  /learningpaths/links:
+    get:
+      operationId: get-learningpaths-links
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Links"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get learningpaths links
+  /learningpaths/paths:
+    get:
+      operationId: get-learningpaths-paths
+      parameters:
+        - explode: false
+          in: query
+          name: offset
+          schema:
+            format: int32
+            minimum: 0
+            type: integer
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 20
+            format: int32
+            maximum: 100
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PathList"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get learningpaths paths
+    post:
+      operationId: post-learningpaths-paths
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PathFields"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Created"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post learningpaths paths
+  /learningpaths/paths/{id}:
+    delete:
+      operationId: delete-learningpaths-paths-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete learningpaths paths by ID
+    get:
+      operationId: get-learningpaths-paths-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Path"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get learningpaths paths by ID
+    put:
+      operationId: put-learningpaths-paths-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PathFields"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put learningpaths paths by ID
+  /learningpaths/paths/{id}/modules/{moduleId}/quiz:
+    post:
+      operationId: post-learningpaths-paths-by-id-modules-by-module-id-quiz
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: moduleId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post learningpaths paths by ID modules by module ID quiz
+  /learningpaths/paths/{id}/paused:
+    put:
+      operationId: put-learningpaths-paths-by-id-paused
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PausedInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put learningpaths paths by ID paused
+  /learningpaths/todoist:
+    get:
+      operationId: get-learningpaths-todoist
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Todoist"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get learningpaths todoist
+  /learningpaths/todoist/connection:
+    delete:
+      operationId: delete-learningpaths-todoist-connection
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete learningpaths todoist connection
+    post:
+      operationId: post-learningpaths-todoist-connection
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connect"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post learningpaths todoist connection
