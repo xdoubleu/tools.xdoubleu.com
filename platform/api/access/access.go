@@ -1,10 +1,11 @@
 // Package access says which groups open each app. apps.json is the only place
-// that names them.
+// that names them, and what an app needs of another.
 package access
 
 import (
 	_ "embed"
 	"encoding/json"
+	"slices"
 )
 
 // Groups are the groups of one app.
@@ -13,6 +14,10 @@ type Groups struct {
 	Users string `json:"users"`
 	// Admins may manage it. Empty for an app nobody manages.
 	Admins string `json:"admins"`
+	// Needs names the apps this one doesn't work without, such as family.
+	Needs []string `json:"needs"`
+	// Through are the users of the apps that need this one. They may use it too.
+	Through []string `json:"-"`
 }
 
 //go:embed apps.json
@@ -23,7 +28,27 @@ var apps = mustParse(appsJSON)
 
 // Of returns app's groups. An app missing from apps.json has none, so nobody
 // gets in.
-func Of(app string) Groups { return apps[app] }
+func Of(app string) Groups {
+	groups := apps[app]
+	for _, other := range NeededBy(app) {
+		if users := apps[other].Users; users != "" {
+			groups.Through = append(groups.Through, users)
+		}
+	}
+	return groups
+}
+
+// NeededBy returns the apps that need app, by name.
+func NeededBy(app string) []string {
+	var needing []string
+	for other, groups := range apps {
+		if slices.Contains(groups.Needs, app) {
+			needing = append(needing, other)
+		}
+	}
+	slices.Sort(needing)
+	return needing
+}
 
 func mustParse(data []byte) map[string]Groups {
 	var parsed map[string]Groups

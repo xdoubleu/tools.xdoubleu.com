@@ -1,5 +1,5 @@
-import type { Visit } from '@platform/lib/api.server'
-import { accepted, todosApi } from './api.server'
+import { accepted, type Visit } from '@platform/lib/api.server'
+import { todosApi } from './api.server'
 import { text } from './forms'
 
 /** Handles the buttons next to a task's subtasks. */

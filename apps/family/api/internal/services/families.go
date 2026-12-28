@@ -1,0 +1,121 @@
+// Package services holds the rules of Family.
+package services
+
+import (
+	"context"
+	"net/mail"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/apps/family/api/internal/domain"
+)
+
+// maxInvites is how many invites a family can have open.
+const maxInvites = 20
+
+// Person is who asks. Email is empty until Pocket ID has verified it.
+type Person struct{ ID, Email string }
+
+// Overview is what someone sees of their family.
+type Overview struct {
+	Members  []string
+	Sent     []domain.Invite
+	Received []domain.Invite
+}
+
+// Store keeps the families and the invites.
+type Store interface {
+	// Find returns the family of a person; ok is false for someone without one.
+	Find(ctx context.Context, userID string) (family domain.Family, ok bool, err error)
+	// Ensure gives someone without a family one of their own.
+	Ensure(ctx context.Context, userID string) error
+	// Sent returns the open invites to the family of a person.
+	Sent(ctx context.Context, userID string) ([]domain.Invite, error)
+	// Received returns the open invites for an email address.
+	Received(ctx context.Context, email string) ([]domain.Invite, error)
+	// Invite adds an invite to the family of a person, up to limit.
+	Invite(ctx context.Context, userID, email string, limit int) error
+	// Withdraw removes an invite to the family of a person.
+	Withdraw(ctx context.Context, userID string, id uuid.UUID) error
+	// Accept uses up an invite for email and moves the person to its family.
+	Accept(ctx context.Context, userID, email string, id uuid.UUID) error
+	// Decline removes an invite for email.
+	Decline(ctx context.Context, email string, id uuid.UUID) error
+	// Leave takes a person out of the family they share with others.
+	Leave(ctx context.Context, userID string) error
+}
+
+// Families is what people and apps can do with families.
+type Families struct{ repo Store }
+
+// New returns the rules on the stored families.
+func New(repo Store) *Families { return &Families{repo: repo} }
+
+// Of returns the family of a person. Everyone has one, also alone.
+func (s *Families) Of(ctx context.Context, userID string) (domain.Family, error) {
+	family, ok, err := s.repo.Find(ctx, userID)
+	if err != nil || ok {
+		return family, err
+	}
+	if err = s.repo.Ensure(ctx, userID); err != nil {
+		return family, err
+	}
+	family, _, err = s.repo.Find(ctx, userID)
+	return family, err
+}
+
+// Overview returns the family of who, and the invites to it and to them.
+func (s *Families) Overview(ctx context.Context, who Person) (Overview, error) {
+	var seen Overview
+	family, err := s.Of(ctx, who.ID)
+	if err != nil {
+		return seen, err
+	}
+	seen.Members = family.Members
+	if seen.Sent, err = s.repo.Sent(ctx, who.ID); err != nil || who.Email == "" {
+		return seen, err
+	}
+	seen.Received, err = s.repo.Received(ctx, normal(who.Email))
+	// An invite from their own family has nothing left to offer.
+	seen.Received = slices.DeleteFunc(seen.Received, func(i domain.Invite) bool {
+		return slices.Contains(family.Members, i.FromUserID)
+	})
+	return seen, err
+}
+
+// Invite asks whoever has this email address to join the family of who. It
+// doesn't tell whether anyone has.
+func (s *Families) Invite(ctx context.Context, who Person, email string) error {
+	email = normal(email)
+	parsed, err := mail.ParseAddress(email)
+	if err != nil || parsed.Address != email || email == normal(who.Email) {
+		return domain.ErrEmail
+	}
+	return s.repo.Invite(ctx, who.ID, email, maxInvites)
+}
+
+// Withdraw takes back an invite to the family of who.
+func (s *Families) Withdraw(ctx context.Context, who Person, id uuid.UUID) error {
+	return s.repo.Withdraw(ctx, who.ID, id)
+}
+
+// Accept moves who to the family that invited them.
+func (s *Families) Accept(ctx context.Context, who Person, id uuid.UUID) error {
+	return s.repo.Accept(ctx, who.ID, normal(who.Email), id)
+}
+
+// Decline removes an invite to who.
+func (s *Families) Decline(ctx context.Context, who Person, id uuid.UUID) error {
+	return s.repo.Decline(ctx, normal(who.Email), id)
+}
+
+// Leave takes who out of the family they share with others.
+func (s *Families) Leave(ctx context.Context, who Person) error {
+	return s.repo.Leave(ctx, who.ID)
+}
+
+func normal(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}

@@ -61,7 +61,7 @@ func Run(
 	start func(context.Context, *slog.Logger, *pgxpool.Pool) App,
 	pages ...string,
 ) error {
-	set, err := readSettings(os.Getenv)
+	set, err := readSettings(name, os.Getenv)
 	if err != nil {
 		return err
 	}
@@ -108,10 +108,14 @@ func run(
 
 	tasks, ctx := errgroup.WithContext(ctx)
 	tasks.Go(func() error { return runPages(ctx, pages) })
-	for addr, handler := range map[string]http.Handler{
+	servers := map[string]http.Handler{
 		apiAddress: api,
 		address:    front(set.gatewayKey, pagesURL(), logger),
-	} {
+	}
+	if asked, ok := app.(Asked); ok {
+		servers[askersAddress] = askersHandler(name, asked, set.askerKeys, logger)
+	}
+	for addr, handler := range servers {
 		tasks.Go(func() error {
 			return httptools.Serve(
 				ctx, logger, newServer(addr, handler), set.env, shutdownTimeout,

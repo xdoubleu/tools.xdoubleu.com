@@ -58,5 +58,21 @@
   {
     "path": "/task/:id",
     "file": "apps/todos/web/routes/task.tsx"
+  },
+  {
+    "path": "/",
+    "file": "apps/family/web/routes/family.tsx"
+  },
+  {
+    "path": "/invite",
+    "file": "apps/family/web/routes/invite.tsx"
+  },
+  {
+    "path": "/received/:id",
+    "file": "apps/family/web/routes/received.tsx"
+  },
+  {
+    "path": "/leave",
+    "file": "apps/family/web/routes/leave.tsx"
   }
 ]

@@ -35,7 +35,7 @@ func send(h http.Handler, method, path string, header ...string) *http.Response 
 
 func TestItDoesNotStartWithoutAStrongKeyOrDatabase(t *testing.T) {
 	read := func(key, dsn string) error {
-		_, err := readSettings(func(name string) string {
+		_, err := readSettings("polls", func(name string) string {
 			return map[string]string{"GATEWAY_KEY": key, "DB_DSN": dsn}[name]
 		})
 		return err
@@ -78,12 +78,14 @@ func TestWhatThePagesHear(t *testing.T) {
 	h := front(testKey, pages, logging.NewNopLogger())
 
 	send(h, http.MethodPost, "/new", KeyHeader, testKey,
-		userHeader, "u1", groupsHeader, "polls", "X-Forwarded-For", "203.0.113.7")
+		userHeader, "u1", groupsHeader, "polls",
+		emailHeader, "u1@example.com", "X-Forwarded-For", "203.0.113.7")
 	got := last()
 	assert.Equal(t, "/new", got.URL.Path)
 	assert.Equal(t, "polls.test", got.Host)
 	assert.Equal(t, "u1", got.Header.Get(userHeader))
 	assert.Equal(t, "polls", got.Header.Get(groupsHeader))
+	assert.Equal(t, "u1@example.com", got.Header.Get(emailHeader))
 	assert.Equal(t, []string{"203.0.113.7"}, got.Header["X-Forwarded-For"])
 	assert.Empty(t, got.Header.Get(KeyHeader))
 }
@@ -171,11 +173,11 @@ func TestRunStopsWhenItCannotStart(t *testing.T) {
 
 func TestRunServesUntilItIsStopped(t *testing.T) {
 	set := settings{
-		env: "test", release: "", sentryDSN: "", gatewayKey: testKey,
+		env: "test", release: "", sentryDSN: "", gatewayKey: testKey, askerKeys: nil,
 		dsn: testhelper.NewTestConfig().DBDsn,
 	}
 	start := func(context.Context, *slog.Logger, *pgxpool.Pool) App {
-		return testApp{}
+		return askedApp{testApp{}}
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -201,6 +203,9 @@ func TestRunServesUntilItIsStopped(t *testing.T) {
 	), within, every)
 	require.Eventually(t, answers(
 		"http://"+apiAddress+"/mine", http.StatusUnauthorized,
+	), within, every)
+	require.Eventually(t, answers(
+		"http://127.0.0.1"+askersAddress+"/data", http.StatusUnauthorized,
 	), within, every)
 
 	cancel()
