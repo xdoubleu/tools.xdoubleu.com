@@ -16,11 +16,13 @@ lint/pocket-id:
 	tofu -chdir=pocket-id fmt -check -diff
 	tofu -chdir=pocket-id init -backend=false -input=false >/dev/null
 	tofu -chdir=pocket-id validate
+	./scripts/plan_pocket_id.sh
 
 lint/cloudflare:
 	tofu -chdir=cloudflare fmt -check -diff
 	tofu -chdir=cloudflare init -backend=false -input=false >/dev/null
 	tofu -chdir=cloudflare validate
+	./scripts/plan_cloudflare.sh
 
 # Fail on leftover merge-conflict markers in any tracked file.
 lint/conflict-markers:

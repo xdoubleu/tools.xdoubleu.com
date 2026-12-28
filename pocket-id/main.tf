@@ -19,7 +19,7 @@ variable "client_secrets" {
 
   validation {
     condition     = alltrue([for secret in values(var.client_secrets) : can(regex("^[A-Za-z0-9]{32,}$", secret))])
-    error_message = "A GitHub secret <APP>_CLIENT_SECRET (POLLS, TRAINS or TODOS) is missing or not 32+ letters and digits."
+    error_message = "A GitHub secret <APP>_CLIENT_SECRET (POLLS, TRAINS, TODOS or CLOUDFLARE_ONE) is missing or not 32+ letters and digits."
   }
 }
 
@@ -77,8 +77,7 @@ locals {
       secret   = true
       groups   = [local.apps.todos.users]
     }
-    # Not a page to open, so no URL. Cloudflare holds its client secret, which
-    # is not needed here.
+    # Not a page to open, so no URL. cloudflare/ gives Cloudflare the same secret.
     cloudflare-one = {
       name     = "Cloudflare One"
       url      = null
@@ -201,8 +200,6 @@ resource "pocketid_group" "this" {
 
   name          = each.key
   friendly_name = title(replace(each.key, "_", " "))
-  # What Cloudflare's rules read. Only set when the group is made.
-  custom_claims = each.key == "server_ssh" ? { server_ssh = "member" } : null
 
   lifecycle {
     destroy        = false # an app that leaves the list keeps its group and members
@@ -231,7 +228,7 @@ resource "pocketid_client" "this" {
   is_public = !each.value.secret
   # The version goes up to replace the secret.
   client_secret_wo         = lookup(var.client_secrets, each.key, null)
-  client_secret_wo_version = contains(keys(local.apps), each.key) && each.value.secret ? 1 : null
+  client_secret_wo_version = each.value.secret ? 1 : null
   # Off for an app with a secret: Cloudflare only sends it when told to.
   pkce_enabled = each.value.callback != null
   allowed_user_groups = (

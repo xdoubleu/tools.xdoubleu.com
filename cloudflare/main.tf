@@ -1,15 +1,36 @@
 # The VPN: what an enrolled device reaches on the server, and who may enroll one.
 locals {
-  pocket_id     = one([for p in data.cloudflare_zero_trust_access_identity_providers.all.result : p.id if p.name == "Pocket ID"])
+  existing      = data.cloudflare_zero_trust_access_identity_providers.all.result
   enrollment_id = one([for a in data.cloudflare_zero_trust_access_applications.all.result : a.id if a.type == "warp"])
   # GitHub's key. Empty until it is made, and then nothing below lets one in.
   deploy_tokens = toset([for t in data.cloudflare_zero_trust_access_service_tokens.all.result : t.id if t.name == "GitHub deploys"])
 }
 
-# Pocket ID was added as identity provider by hand, so its client secret stays
-# out of the state.
 data "cloudflare_zero_trust_access_identity_providers" "all" {
   account_id = var.account_id
+}
+
+import {
+  for_each = toset([for p in local.existing : p.id if p.name == "Pocket ID"])
+  to       = cloudflare_zero_trust_access_identity_provider.pocket_id
+  id       = nonsensitive("accounts/${var.account_id}/${each.key}")
+}
+
+# Says which Pocket ID groups someone is in; the rules below read that. Pocket ID
+# only sends them because `groups` is among the scopes.
+resource "cloudflare_zero_trust_access_identity_provider" "pocket_id" {
+  account_id = var.account_id
+  name       = "Pocket ID"
+  type       = "oidc"
+  config = {
+    client_id     = one([for p in local.existing : p.config.client_id if p.name == "Pocket ID"])
+    client_secret = var.pocket_id_client_secret
+    auth_url      = "https://id.xdoubleu.com/authorize"
+    token_url     = "https://id.xdoubleu.com/api/oidc/token"
+    certs_url     = "https://id.xdoubleu.com/.well-known/jwks.json"
+    scopes        = ["openid", "email", "profile", "groups"]
+    claims        = ["groups"]
+  }
 }
 
 data "cloudflare_zero_trust_access_applications" "all" {
@@ -44,8 +65,8 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_route" "server" {
   comment    = "SSH to the server"
 }
 
-# Who joins with Pocket ID needs its group server_ssh too, a claim here. The two
-# others who can join have no Pocket ID claims: a deploy, which is no person, and
+# Who joins with Pocket ID needs its group server_ssh too. The two
+# others who can join have no Pocket ID groups: a deploy, which is no person, and
 # a member of this Cloudflare account, who can change these rules anyway.
 resource "cloudflare_zero_trust_gateway_policy" "ssh_group_only" {
   account_id = var.account_id
@@ -55,7 +76,7 @@ resource "cloudflare_zero_trust_gateway_policy" "ssh_group_only" {
   filters    = ["l4"]
   precedence = 900
   traffic    = "net.dst.ip == ${var.server_ip} and net.dst.port == 22"
-  identity   = "any(identity.oidc_claims[*] == \"cloudflare_one=member\") and not(any(identity.oidc_claims[*] == \"server_ssh=member\"))"
+  identity   = "any(identity.oidc_claims[*] == \"groups=cloudflare_one\") and not(any(identity.oidc_claims[*] == \"groups=server_ssh\"))"
 }
 
 # Of the server only SSH, which still asks for a key of its own. A program's
@@ -81,18 +102,18 @@ resource "cloudflare_zero_trust_gateway_policy" "nothing_else" {
   traffic    = "net.dst.ip == ${var.server_ip}"
 }
 
-# Pocket ID admits only its group; the claim, set on that same group, refuses
-# everyone else here too if the client is ever opened to all users.
+# Pocket ID admits only this group; checked here too, in case the client is ever
+# opened to all users.
 resource "cloudflare_zero_trust_access_policy" "enroll" {
   account_id = var.account_id
   name       = "Pocket ID group cloudflare_one"
   decision   = "allow"
-  include    = [{ login_method = { id = local.pocket_id } }]
+  include    = [{ login_method = { id = cloudflare_zero_trust_access_identity_provider.pocket_id.id } }]
   require = [{
     oidc = {
-      identity_provider_id = local.pocket_id
-      claim_name           = "cloudflare_one"
-      claim_value          = "member"
+      identity_provider_id = cloudflare_zero_trust_access_identity_provider.pocket_id.id
+      claim_name           = "groups"
+      claim_value          = "cloudflare_one"
     }
   }]
 }
@@ -100,9 +121,9 @@ resource "cloudflare_zero_trust_access_policy" "enroll" {
 # The way in when Pocket ID is down. New accounts get this provider from
 # Cloudflare itself; then that one is used.
 import {
-  for_each = toset([for p in data.cloudflare_zero_trust_access_identity_providers.all.result : p.id if p.type == "cloudflare"])
+  for_each = toset([for p in local.existing : p.id if p.type == "cloudflare"])
   to       = cloudflare_zero_trust_access_identity_provider.cloudflare
-  id       = "accounts/${var.account_id}/${each.key}"
+  id       = nonsensitive("accounts/${var.account_id}/${each.key}")
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "cloudflare" {
@@ -134,10 +155,13 @@ import {
 }
 
 resource "cloudflare_zero_trust_access_application" "enrollment" {
-  account_id   = var.account_id
-  type         = "warp"
-  name         = "Device enrollment"
-  allowed_idps = [local.pocket_id, cloudflare_zero_trust_access_identity_provider.cloudflare.id]
+  account_id = var.account_id
+  type       = "warp"
+  name       = "Device enrollment"
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.pocket_id.id,
+    cloudflare_zero_trust_access_identity_provider.cloudflare.id,
+  ]
   # Two ways to sign in, so Cloudflare asks which one.
   auto_redirect_to_identity = false
   policies = concat(

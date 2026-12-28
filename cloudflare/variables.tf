@@ -15,3 +15,14 @@ variable "server_ip" {
   type        = string
   sensitive   = true
 }
+
+variable "pocket_id_client_secret" {
+  description = "What Cloudflare signs in to Pocket ID with; pocket-id/ sets the same one there."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9]{32,}$", var.pocket_id_client_secret))
+    error_message = "The GitHub secret CLOUDFLARE_ONE_CLIENT_SECRET is missing or not 32+ letters and digits."
+  }
+}
