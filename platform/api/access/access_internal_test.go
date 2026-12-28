@@ -52,6 +52,18 @@ func TestOnlyAListedAppMayAskForAConnection(t *testing.T) {
 	}
 }
 
+// GitHub and Sentry are connected for everyone at once, by who manages the app
+// that uses them.
+func TestAnAppsAdminsManageItsPlatformConnections(t *testing.T) {
+	admins := Of("connections").Admins
+	assert.NotEmpty(t, admins)
+	for name, app := range apps {
+		if MayAskFor(name, "github") || MayAskFor(name, "sentry") {
+			assert.Equal(t, admins, app.Admins, name)
+		}
+	}
+}
+
 func TestABrokenListStopsTheServer(t *testing.T) {
 	assert.Panics(t, func() { mustParse([]byte("{")) })
 }

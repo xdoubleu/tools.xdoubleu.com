@@ -1,7 +1,7 @@
 # address: the group that gets in, or who else does
 /books/kobo/{token}/: public: the link holds the device's secret
-GET /admin/oauth/{provider}/callback: connections_admin
-GET /admin/oauth/{provider}/start: connections_admin
+GET /admin/oauth/{provider}/callback: factory_admin
+GET /admin/oauth/{provider}/start: factory_admin
 GET /books/api/book/{bookId}/webpub/manifest.json: books
 GET /books/api/book/{bookId}/webpub/positions.json: books
 GET /books/api/book/{bookId}/webpub/res/{path...}: books
@@ -254,11 +254,11 @@ POST /movies.v1.MoviesService/SetRating: movies
 POST /movies.v1.MoviesService/SetSeasonWatched: movies
 POST /movies.v1.MoviesService/SetSettings: movies
 POST /movies.v1.MoviesService/SetStatus: movies
-POST /observability.v1.ConnectionsService/: connections_admin
-POST /observability.v1.ConnectionsService/DisconnectOAuthConnection: connections_admin
-POST /observability.v1.ConnectionsService/GetProviderOptions: connections_admin
-POST /observability.v1.ConnectionsService/ListOAuthConnections: connections_admin
-POST /observability.v1.ConnectionsService/SetProviderConfig: connections_admin
+POST /observability.v1.ConnectionsService/: factory_admin
+POST /observability.v1.ConnectionsService/DisconnectOAuthConnection: factory_admin
+POST /observability.v1.ConnectionsService/GetProviderOptions: factory_admin
+POST /observability.v1.ConnectionsService/ListOAuthConnections: factory_admin
+POST /observability.v1.ConnectionsService/SetProviderConfig: factory_admin
 POST /observability.v1.ObservabilityService/: tools_admin
 POST /observability.v1.ObservabilityService/DismissSecurityAlert: tools_admin
 POST /observability.v1.ObservabilityService/GetDatabaseStats: tools_admin

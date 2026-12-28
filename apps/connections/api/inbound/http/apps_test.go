@@ -23,7 +23,7 @@ func TestAnAppGetsOnlyWhatIsListed(t *testing.T) {
 	w := newWorld(t)
 	me := someone("learningpaths,games")
 	w.connects(me, "/personal/todoist", todoistToken, lasting)
-	w.connects(someone("connections_admin"), "/platform/github", githubToken, lasting)
+	w.connects(someone("factory_admin"), "/platform/github", githubToken, lasting)
 	w.inPocketID(me, false, "learningpaths", "games", "factory", "food")
 
 	assert.Equal(t, "token-1", w.gets("learningpaths", todoistOf(me)))
@@ -165,7 +165,7 @@ func TestWhenATokenCannotBeRenewed(t *testing.T) {
 
 func TestAnAccountWithTooFewRightsHasToBeConnectedAgain(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("connections_admin")
+	admin := someone("factory_admin")
 	w.connects(admin, "/platform/github", githubToken, lasting)
 	_, err := testDB.Exec(context.Background(),
 		"UPDATE connections.accounts SET scopes = 'repo'")
@@ -178,7 +178,7 @@ func TestAnAccountWithTooFewRightsHasToBeConnectedAgain(t *testing.T) {
 // Tokens sealed with another key can't be read, but can be thrown away.
 func TestAnotherKey(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("connections_admin")
+	admin := someone("factory_admin")
 	w.connects(admin, "/platform/github", githubToken, lasting)
 	_, err := testDB.Exec(context.Background(),
 		"UPDATE connections.accounts SET access_token = 'x'")
