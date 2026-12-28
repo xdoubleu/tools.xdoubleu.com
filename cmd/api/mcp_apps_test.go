@@ -54,12 +54,10 @@ var appsToolNames = []string{
 	"food_fetch_video",
 	// mealplans (3)
 	"food_list_plans", "food_get_plan", "food_suggest_recipes",
-	// shoppinglist (9)
+	// shoppinglist (5)
 	"food_get_custom_list", "food_get_meal_plan_export_items",
-	"food_get_plan_ingredient_groups", "food_list_categories",
-	"food_list_stores", "food_get_store_categories",
-	"food_list_item_names", "food_list_item_categories",
-	"food_list_ingredient_units",
+	"food_get_plan_ingredient_groups",
+	"food_list_item_names", "food_list_ingredient_units",
 	// trains (4)
 	"trains_search_stations", "trains_search_journeys",
 	"trains_get_journey_detail", "trains_get_irail_diagnostic",
@@ -319,7 +317,7 @@ func TestAppsMCPReadToolsReturnData(t *testing.T) {
 	tools := []string{
 		"games_get_recently_active_games", "books_get_library",
 		"feeds_list_feeds", "food_list_recipes", "food_list_plans",
-		"food_list_categories",
+		"food_list_item_names",
 		"get_job_stats", "get_usage_stats",
 		"get_storage_stats", "get_database_stats",
 		"get_logs", "get_slow_transactions",
@@ -376,7 +374,6 @@ func TestAppsMCPCallAllToolsAsAdmin(t *testing.T) {
 		},
 		"food_get_meal_plan_export_items":  map[string]any{"plan_id": uid},
 		"food_get_plan_ingredient_groups":  map[string]any{"plan_id": uid},
-		"food_get_store_categories":        map[string]any{"store_id": uid},
 		"learningpaths_get_path":           map[string]any{"id": uid},
 		"learningpaths_get_progress":       map[string]any{"id": uid},
 		"learningpaths_get_todoist_status": map[string]any{"id": uid},

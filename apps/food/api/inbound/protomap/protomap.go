@@ -82,9 +82,8 @@ func ingredient(ing *domain.Ingredient) *recipesv1.Ingredient {
 		Name:     ing.Name,
 		Amount:   ing.Amount,
 		Unit:     ing.Unit,
-		SortOrder: int32(
-			ing.SortOrder,
-		), //nolint:gosec // int32 safe for domain values
+		//nolint:gosec // int32 safe for domain values
+		SortOrder:        int32(ing.SortOrder),
 		GroupName:        ing.GroupName,
 		AlternativeGroup: ing.AlternativeGroup,
 	}
