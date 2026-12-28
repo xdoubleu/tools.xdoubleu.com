@@ -473,6 +473,23 @@ func TestUpdate(t *testing.T) {
 	}
 }
 
+// Books' own address sets up a Kobo too, but doesn't serve the helper.
+func TestBooksAddress(t *testing.T) {
+	updater := &stubUpdater{
+		err: nil, origin: "", called: false, latest: "", latestE: nil,
+	}
+	handler := newTestServer(t.TempDir(), updater).Handler()
+	const books = "https://books.xdoubleu.com"
+
+	status := doRequest(handler, http.MethodGet, "/status", books, "")
+	assert.Equal(t, http.StatusOK, status.Code)
+	assert.Equal(t, books, status.Header().Get("Access-Control-Allow-Origin"))
+
+	update := doRequest(handler, http.MethodPost, "/update", books, `{}`)
+	assert.Equal(t, http.StatusOK, update.Code)
+	assert.Equal(t, kobogateway.DefaultWebOrigin, updater.origin)
+}
+
 func TestUpdateFailure(t *testing.T) {
 	updater := &stubUpdater{
 		err:     errors.New("download failed"),
@@ -525,7 +542,7 @@ func TestSetNotifierIgnoresNil(t *testing.T) {
 func TestDefaultAllowedOrigins_DevOriginOnlyInDevBuilds(t *testing.T) {
 	assert.Contains(t, kobogateway.DefaultAllowedOrigins("dev"), kobogateway.DevWebOrigin)
 	assert.Equal(t,
-		[]string{kobogateway.DefaultWebOrigin},
+		[]string{kobogateway.DefaultWebOrigin, kobogateway.BooksWebOrigin},
 		kobogateway.DefaultAllowedOrigins("abc1234"),
 	)
 }

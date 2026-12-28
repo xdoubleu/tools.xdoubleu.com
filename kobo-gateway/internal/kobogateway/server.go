@@ -22,8 +22,12 @@ const (
 	DefaultVolumesRoot = "/Volumes"
 
 	// DefaultWebOrigin is the production web origin, used both as an
-	// allowed origin and as the update subcommand's download origin.
+	// allowed origin and as the one that updates are downloaded from.
 	DefaultWebOrigin = "https://tools.xdoubleu.com"
+
+	// BooksWebOrigin is where Books moves to. Every helper has to know it before
+	// that, or it refuses the page there.
+	BooksWebOrigin = "https://books.xdoubleu.com"
 
 	// DevWebOrigin is the local Next.js dev server origin.
 	DevWebOrigin = "http://localhost:3000"
@@ -36,9 +40,9 @@ const (
 // local dev server: any page on that port could otherwise drive the gateway.
 func DefaultAllowedOrigins(release string) []string {
 	if release == "dev" {
-		return []string{DefaultWebOrigin, DevWebOrigin}
+		return []string{DefaultWebOrigin, BooksWebOrigin, DevWebOrigin}
 	}
-	return []string{DefaultWebOrigin}
+	return []string{DefaultWebOrigin, BooksWebOrigin}
 }
 
 // UpdateRunner downloads the latest gateway binary over the running one.
@@ -249,19 +253,13 @@ func (s *Server) revertHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, RevertResponse{Serial: kobo.Serial})
 }
 
-// updateHandler downloads the latest binary from the requesting origin (via
-// its allowlist entry) over the current executable, then signals a restart.
+// updateHandler downloads the latest binary over the current executable, then
+// signals a restart. Always from DefaultWebOrigin: not every origin that may ask
+// for it serves the helper.
 func (s *Server) updateHandler(w http.ResponseWriter, r *http.Request) {
-	origin, ok := s.matchOrigin(r.Header.Get("Origin"))
-	if !ok {
-		writeError(w, http.StatusForbidden, "origin not allowed")
-
-		return
-	}
-
 	s.notify("Kobo Gateway", "Updating to the latest version…")
 
-	err := s.updater.SelfUpdate(r.Context(), origin)
+	err := s.updater.SelfUpdate(r.Context(), DefaultWebOrigin)
 	if err != nil {
 		s.notify("Kobo Gateway", fmt.Sprintf("Update failed: %v", err))
 		writeError(w, http.StatusInternalServerError, err.Error())
