@@ -1,0 +1,712 @@
+components:
+  schemas:
+    Achievement:
+      additionalProperties: false
+      properties:
+        achieved:
+          type: boolean
+        description:
+          type: string
+        globalPercent:
+          format: double
+          type: number
+        iconUrl:
+          type: string
+        name:
+          type: string
+      required:
+        - name
+        - description
+        - iconUrl
+        - achieved
+      type: object
+    CoOpChangeBody:
+      additionalProperties: false
+      properties:
+        coOp:
+          type: boolean
+      required:
+        - coOp
+      type: object
+    Count:
+      additionalProperties: false
+      properties:
+        games:
+          format: int64
+          type: integer
+        label:
+          type: string
+      required:
+        - label
+        - games
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    FavouriteChangeBody:
+      additionalProperties: false
+      properties:
+        favourite:
+          type: boolean
+      required:
+        - favourite
+      type: object
+    Game:
+      additionalProperties: false
+      properties:
+        coOp:
+          type: boolean
+        completion:
+          format: double
+          type: number
+        delisted:
+          type: boolean
+        favourite:
+          type: boolean
+        headerUrl:
+          type: string
+        id:
+          format: int64
+          type: integer
+        imageUrl:
+          type: string
+        lastSyncedAt:
+          format: date-time
+          type: string
+        name:
+          type: string
+        playtime:
+          format: int64
+          type: integer
+        smallCapsuleUrl:
+          type: string
+      required:
+        - id
+        - name
+        - playtime
+        - completion
+        - favourite
+        - coOp
+        - delisted
+        - lastSyncedAt
+        - imageUrl
+        - smallCapsuleUrl
+        - headerUrl
+      type: object
+    GameDetail:
+      additionalProperties: false
+      properties:
+        achievements:
+          items:
+            $ref: "#/components/schemas/Achievement"
+          type: array
+        coOp:
+          type: boolean
+        completion:
+          format: double
+          type: number
+        delisted:
+          type: boolean
+        favourite:
+          type: boolean
+        headerUrl:
+          type: string
+        id:
+          format: int64
+          type: integer
+        imageUrl:
+          type: string
+        lastSyncedAt:
+          format: date-time
+          type: string
+        name:
+          type: string
+        playtime:
+          format: int64
+          type: integer
+        smallCapsuleUrl:
+          type: string
+      required:
+        - achievements
+        - id
+        - name
+        - playtime
+        - completion
+        - favourite
+        - coOp
+        - delisted
+        - lastSyncedAt
+        - imageUrl
+        - smallCapsuleUrl
+        - headerUrl
+      type: object
+    Library:
+      additionalProperties: false
+      properties:
+        completed:
+          items:
+            $ref: "#/components/schemas/Game"
+          type: array
+        currentRate:
+          format: double
+          type: number
+        distribution:
+          items:
+            $ref: "#/components/schemas/Count"
+          type: array
+        inProgress:
+          items:
+            $ref: "#/components/schemas/Game"
+          type: array
+        notStarted:
+          items:
+            $ref: "#/components/schemas/Game"
+          type: array
+        realRate:
+          format: double
+          type: number
+      required:
+        - notStarted
+        - inProgress
+        - completed
+        - currentRate
+        - realRate
+        - distribution
+      type: object
+    Range:
+      additionalProperties: false
+      properties:
+        games:
+          items:
+            $ref: "#/components/schemas/Game"
+          type: array
+        label:
+          type: string
+      required:
+        - label
+        - games
+      type: object
+    Rate:
+      additionalProperties: false
+      properties:
+        day:
+          format: date
+          type: string
+        rate:
+          format: double
+          type: number
+      required:
+        - day
+        - rate
+      type: object
+    RecentGame:
+      additionalProperties: false
+      properties:
+        completion:
+          format: double
+          type: number
+        headerUrl:
+          type: string
+        id:
+          format: int64
+          type: integer
+        imageUrl:
+          type: string
+        lastPlayedAt:
+          format: date-time
+          type: string
+        name:
+          type: string
+        playtime:
+          format: int64
+          type: integer
+        smallCapsuleUrl:
+          type: string
+      required:
+        - id
+        - name
+        - playtime
+        - completion
+        - lastPlayedAt
+        - imageUrl
+        - smallCapsuleUrl
+        - headerUrl
+      type: object
+    RefreshState:
+      additionalProperties: false
+      properties:
+        failed:
+          type: boolean
+        lastSyncedAt:
+          format: date-time
+          type: string
+        running:
+          type: boolean
+      required:
+        - running
+        - failed
+      type: object
+    Series:
+      additionalProperties: false
+      properties:
+        completed:
+          format: int64
+          type: integer
+        completion:
+          format: double
+          type: number
+        games:
+          items:
+            $ref: "#/components/schemas/SeriesGame"
+          type: array
+        id:
+          type: string
+        name:
+          type: string
+        played:
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - games
+        - played
+        - completed
+        - completion
+      type: object
+    SeriesGame:
+      additionalProperties: false
+      properties:
+        completion:
+          format: double
+          type: number
+        id:
+          format: int64
+          type: integer
+        name:
+          type: string
+        played:
+          type: boolean
+        position:
+          type: string
+      required:
+        - id
+        - name
+        - completion
+        - played
+        - position
+      type: object
+    Settings:
+      additionalProperties: false
+      properties:
+        steamUserId:
+          maxLength: 20
+          pattern: ^[0-9]*$
+          type: string
+      required:
+        - steamUserId
+      type: object
+    WishlistGame:
+      additionalProperties: false
+      properties:
+        headerUrl:
+          type: string
+        id:
+          format: int64
+          type: integer
+        imageUrl:
+          type: string
+        name:
+          type: string
+        smallCapsuleUrl:
+          type: string
+      required:
+        - id
+        - name
+        - imageUrl
+        - smallCapsuleUrl
+        - headerUrl
+      type: object
+info:
+  title: Games
+  version: "1"
+openapi: 3.1.0
+paths:
+  /games/distribution/{bucket}:
+    get:
+      operationId: get-games-distribution-by-bucket
+      parameters:
+        - explode: false
+          in: query
+          name: mode
+          schema:
+            default: all
+            enum:
+              - all
+              - solo
+              - co-op
+            type: string
+        - in: path
+          name: bucket
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Range"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get games distribution by bucket
+  /games/library:
+    get:
+      operationId: get-games-library
+      parameters:
+        - explode: false
+          in: query
+          name: mode
+          schema:
+            default: all
+            enum:
+              - all
+              - solo
+              - co-op
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Library"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get games library
+  /games/library/{id}:
+    get:
+      operationId: get-games-library-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get games library by ID
+  /games/library/{id}/co-op:
+    put:
+      operationId: put-games-library-by-id-co-op
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoOpChangeBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put games library by ID co op
+  /games/library/{id}/favourite:
+    put:
+      operationId: put-games-library-by-id-favourite
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FavouriteChangeBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put games library by ID favourite
+  /games/library/{id}/refresh:
+    post:
+      operationId: post-games-library-by-id-refresh
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameDetail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post games library by ID refresh
+  /games/progress:
+    get:
+      operationId: list-games-progress
+      parameters:
+        - explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            format: date
+            type: string
+        - explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Rate"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List games progress
+  /games/recent:
+    get:
+      operationId: list-games-recent
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/RecentGame"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List games recent
+  /games/refresh:
+    get:
+      operationId: get-games-refresh
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshState"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get games refresh
+    post:
+      operationId: post-games-refresh
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshState"
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post games refresh
+  /games/series:
+    get:
+      operationId: list-games-series
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Series"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List games series
+  /games/settings:
+    get:
+      operationId: get-games-settings
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get games settings
+    put:
+      operationId: put-games-settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Settings"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put games settings
+  /games/wishlist:
+    get:
+      operationId: list-games-wishlist
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/WishlistGame"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List games wishlist

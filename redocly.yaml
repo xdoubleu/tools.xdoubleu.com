@@ -20,3 +20,7 @@ apis:
     root: apps/connections/api/openapi.yaml
     x-openapi-ts:
       output: apps/connections/web/lib/api.d.ts
+  games:
+    root: apps/games/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/games/web/lib/api.d.ts

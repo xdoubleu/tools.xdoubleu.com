@@ -86,5 +86,29 @@
   {
     "path": "/slack/events",
     "file": "apps/connections/web/routes/slack-events.ts"
+  },
+  {
+    "path": "/",
+    "file": "apps/games/web/routes/library.tsx"
+  },
+  {
+    "path": "/library",
+    "file": "apps/games/web/routes/old-library.ts"
+  },
+  {
+    "path": "/stats",
+    "file": "apps/games/web/routes/stats.tsx"
+  },
+  {
+    "path": "/distribution/:bucket",
+    "file": "apps/games/web/routes/distribution.tsx"
+  },
+  {
+    "path": "/settings",
+    "file": "apps/games/web/routes/settings.tsx"
+  },
+  {
+    "path": "/:id",
+    "file": "apps/games/web/routes/game.tsx"
   }
 ]
