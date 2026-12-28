@@ -16,7 +16,6 @@ func TestStandaloneMigrates(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(db.Close)
 
-	//nolint:exhaustruct // only the app is migrated
 	app := movies.Standalone{Movies: newApp("someone", nil)}
 
 	require.NoError(t, app.ApplyMigrations(t.Context(), db))
