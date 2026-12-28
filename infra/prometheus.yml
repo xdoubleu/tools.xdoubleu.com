@@ -105,6 +105,15 @@ scrape_configs:
           - https://todos.xdoubleu.com/healthz
           - https://family.xdoubleu.com/healthz
           - https://connections.xdoubleu.com/healthz
+    relabel_configs: *blackbox_relabel
+
+  # The gateway answers for this address itself, with what a program needs to sign in.
+  - job_name: blackbox-mcp
+    metrics_path: /probe
+    params:
+      module: [mcp]
+    static_configs:
+      - targets:
           - https://mcp.xdoubleu.com/.well-known/oauth-protected-resource
     relabel_configs: *blackbox_relabel
 

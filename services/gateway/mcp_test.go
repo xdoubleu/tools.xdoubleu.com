@@ -3,6 +3,7 @@ package gateway_test
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -256,7 +257,11 @@ func (s *stack) testPrograms(t *testing.T) {
 				Servers  []string `json:"authorization_servers"`
 				Scopes   []string `json:"scopes_supported"`
 			}
-			require.NoError(t, json.NewDecoder(res.Body).Decode(&got), where)
+			body, err := io.ReadAll(res.Body)
+			require.NoError(t, err)
+			require.NoError(t, json.Unmarshal(body, &got), where)
+			assert.Regexp(t, expected(t, "mcp"), strings.ReplaceAll(
+				string(body), mcpURL, "https://mcp.xdoubleu.com"))
 			assert.Equal(t, resource, got.Resource)
 			assert.Equal(t, []string{pocketIDURL}, got.Servers)
 			assert.ElementsMatch(t, strings.Fields(all), got.Scopes)

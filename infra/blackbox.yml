@@ -33,3 +33,9 @@ modules:
     http:
       <<: *edge
       fail_if_body_not_matches_regexp: ["^ok$"]
+  mcp:
+    prober: http
+    timeout: 10s
+    http:
+      <<: *edge
+      fail_if_body_not_matches_regexp: ['"resource": ?"https://mcp\.xdoubleu\.com"']
