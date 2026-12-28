@@ -12,7 +12,7 @@ import (
 type Groups struct {
 	// Users may use the app.
 	Users string `json:"users"`
-	// Admins may manage it. Empty for an app nobody manages.
+	// Admins may manage it, and use it (Held). Empty for an app nobody manages.
 	Admins string `json:"admins"`
 	// Needs names the apps this one doesn't work without, such as family.
 	Needs []string `json:"needs"`
@@ -42,6 +42,21 @@ func Of(app string) Groups {
 		}
 	}
 	return groups
+}
+
+// Held returns the groups someone counts as being in: whoever manages an app may
+// also use it. Pocket ID has no groups within groups, so every way in for people
+// asks this.
+func Held(groups []string) []string {
+	held := slices.Clone(groups)
+	for _, app := range apps {
+		if app.Users != "" && !slices.Contains(held, app.Users) &&
+			app.Admins != "" && slices.Contains(groups, app.Admins) {
+			held = append(held, app.Users)
+		}
+	}
+	slices.Sort(held)
+	return held
 }
 
 // NeededBy returns the apps that need app, by name.

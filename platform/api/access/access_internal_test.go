@@ -30,6 +30,23 @@ func TestFamilyOpensThroughTheAppsThatNeedIt(t *testing.T) {
 	assert.Empty(t, NeededBy("food"))
 }
 
+func TestWhoManagesAnAppMayUseIt(t *testing.T) {
+	assert.Equal(t, []string{"books", "books_admin"}, Held([]string{"books_admin"}))
+	assert.Equal(t, []string{"factory", "factory_admin", "food"},
+		Held([]string{"food", "factory_admin"}))
+	// Not the other way round, and nothing comes twice or from nowhere.
+	assert.Equal(t, []string{"books"}, Held([]string{"books"}))
+	assert.Equal(t, []string{"books", "books_admin"},
+		Held([]string{"books", "books_admin"}))
+	assert.Equal(t, []string{"tools_admin"}, Held([]string{"tools_admin"}))
+	assert.Equal(t, []string{""}, Held([]string{""}))
+	assert.Empty(t, Held(nil))
+
+	allowed := []string{"books:read"}
+	assert.Equal(t, []string{"books"}, ForProgram([]string{"books_admin"}, allowed).Read)
+	assert.Empty(t, ForProgram([]string{"factory_admin"}, allowed).Read)
+}
+
 func TestWhatAnAppNeedsIsInTheList(t *testing.T) {
 	for name, app := range apps {
 		for _, needed := range app.Needs {

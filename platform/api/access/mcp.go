@@ -22,6 +22,7 @@ type Rights struct{ Read, Write []string }
 // scopes, such as "food:read". Changing an app takes reading it too.
 func ForProgram(groups, scopes []string) Rights {
 	rights := Rights{Read: []string{}, Write: []string{}}
+	groups = Held(groups)
 	for app, offered := range programs {
 		allowed := func(right string) bool {
 			return slices.Contains(offered, right) &&

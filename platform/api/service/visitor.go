@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/domain"
 )
 
@@ -33,7 +34,7 @@ func (Visitor) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
 			ID:        id,
 			Email:     r.Header.Get(emailHeader),
 			Role:      domain.RoleUser,
-			AppAccess: strings.Split(r.Header.Get(groupsHeader), ","),
+			AppAccess: access.Held(strings.Split(r.Header.Get(groupsHeader), ",")),
 		}
 		next(w, r.WithContext(
 			context.WithValue(r.Context(), constants.UserContextKey, user),
