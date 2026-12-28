@@ -158,6 +158,16 @@ linters:
               desc: apps never import each other
           allow:
             - tools.xdoubleu.com/apps/books
+        app-connections:
+          files:
+            - "**/apps/connections/**"
+            - "!**/*_test.go"
+          list-mode: lax
+          deny:
+            - pkg: tools.xdoubleu.com/apps
+              desc: apps never import each other
+          allow:
+            - tools.xdoubleu.com/apps/connections
         app-factory:
           files:
             - "**/apps/factory/**"

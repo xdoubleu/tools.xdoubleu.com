@@ -39,7 +39,7 @@ func person(role domain.Role, apps ...string) *domain.User {
 
 func booksGroups() access.Groups {
 	return access.Groups{
-		Users: "books", Admins: "books_admin", Needs: nil, Through: nil,
+		Users: "books", Admins: "books_admin", Needs: nil, Connections: nil, Through: nil,
 	}
 }
 
@@ -67,6 +67,14 @@ func TestWhoGetsIn(t *testing.T) {
 		"admin":           {person(domain.RoleAdmin), in, in, in, in},
 		"user of the app": {person(domain.RoleUser, "books"), refused, in, in, in},
 		"user of another": {person(domain.RoleUser, "food"), refused, refused, in, in},
+		"its admin group": {person(domain.RoleUser, "books_admin"), in, refused, in, in},
+		"another's admin": {person(domain.RoleUser, "food_admin"), refused, refused, in, in},
+		"an app": {
+			person(domain.RoleService, "books_admin"), refused, refused, in, in,
+		},
+		"agent as admin": {
+			person(domain.RoleAgent, "books_admin"), refused, refused, refused, in,
+		},
 		"agent with access": {
 			person(domain.RoleAgent, "books"), refused, refused, refused, in,
 		},
@@ -151,7 +159,8 @@ func TestMiddlewareRunsBehindTheGate(t *testing.T) {
 // Family has no group of its own: the apps that need it open it.
 func TestAnAppOpensThroughTheOnesThatNeedIt(t *testing.T) {
 	groups := access.Groups{
-		Users: "", Admins: "", Needs: nil, Through: []string{"food", "movies"},
+		Users: "", Admins: "", Needs: nil, Connections: nil,
+		Through: []string{"food", "movies"},
 	}
 	for want, user := range map[int]*domain.User{
 		http.StatusOK:           person(domain.RoleUser, "books", "movies"),

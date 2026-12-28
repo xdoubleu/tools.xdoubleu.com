@@ -1,0 +1,59 @@
+package connections
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"tools.xdoubleu.com/apps/connections/api/internal/domain"
+	"tools.xdoubleu.com/kit/api/crypto"
+)
+
+// timeout is for one question to another service. The server itself answers
+// within 10 seconds.
+const timeout = 5 * time.Second
+
+// Settings are what Connections gets from outside.
+type Settings struct {
+	// address is where people come back to after signing in elsewhere.
+	address                      string
+	sealer                       *crypto.Sealer
+	registered                   map[domain.Site]domain.Registration
+	pocketIDAddress, pocketIDKey string
+	// Client sends every request to other services.
+	Client *http.Client
+}
+
+// ReadSettings refuses to go on without a key to seal the tokens with. A service
+// that is missing just can't be connected, and without Pocket ID no app gets a
+// person's token.
+func ReadSettings(env func(string) string) (Settings, error) {
+	sealer, err := crypto.New(env("ENCRYPTION_KEY"))
+	if err != nil {
+		return Settings{}, fmt.Errorf("ENCRYPTION_KEY: %w", err)
+	}
+	return Settings{
+		address: "https://connections.xdoubleu.com",
+		sealer:  sealer,
+		registered: map[domain.Site]domain.Registration{
+			domain.GitHub: {
+				ID: env("GITHUB_CLIENT_ID"), Secret: env("GITHUB_CLIENT_SECRET"),
+			},
+			domain.Sentry: {
+				ID: env("SENTRY_CLIENT_ID"), Secret: env("SENTRY_CLIENT_SECRET"),
+			},
+			domain.Todoist: {
+				ID: env("TODOIST_CLIENT_ID"), Secret: env("TODOIST_CLIENT_SECRET"),
+			},
+		},
+		pocketIDAddress: env("POCKET_ID_ADDRESS"),
+		pocketIDKey:     env("POCKET_ID_READ_KEY"),
+		Client: &http.Client{
+			Timeout: timeout,
+			// Our keys go to the address we chose, not to where that one points.
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
+	}, nil
+}

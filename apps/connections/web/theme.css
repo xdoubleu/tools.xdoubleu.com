@@ -1,0 +1,5 @@
+:root:has([data-app='connections']) {
+  --brand-rgb: 63 81 201;
+  --brand-ink-rgb: 243 236 220;
+  --brand-deep-rgb: 63 81 201;
+}
