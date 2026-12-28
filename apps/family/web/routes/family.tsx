@@ -97,7 +97,7 @@ export default function FamilyPage() {
         {!canBeInvited && (
           <Alert tone="info">
             Invites can&apos;t reach you yet. Confirm your email address in{' '}
-            <Link href="https://id.xdoubleu.com" className="underline">
+            <Link href="https://id.xdoubleu.com/settings/account" className="underline">
               Pocket ID
             </Link>{' '}
             first.
