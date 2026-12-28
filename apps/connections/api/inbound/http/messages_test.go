@@ -56,7 +56,7 @@ func (w world) slackPage(p person) connectionshttp.Slack {
 
 func TestAMessageGoesToTheChosenChannel(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("connections_admin")
+	admin := someone("factory_admin")
 	w.answers(listAt, ok, invited)
 	w.answers(postAt, ok, arrived)
 	hello := `{"text":"hello"}`
@@ -86,7 +86,7 @@ func TestAMessageGoesToTheChosenChannel(t *testing.T) {
 
 func TestAnAnswerStaysInItsThreadAndItsChannel(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("connections_admin")
+	admin := someone("factory_admin")
 	w.answers(postAt, ok, arrived)
 	require.Equal(t, noContent, w.chooses(admin, "agents", "C1"))
 	for thread, want := range map[string]string{
@@ -129,8 +129,8 @@ func TestAnAppSendsOnlyWhatIsListed(t *testing.T) {
 
 func TestOnlyAnAdminChoosesAChannelThatWorks(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("connections_admin")
-	user := someone("factory,factory_admin")
+	admin := someone("factory_admin")
+	user := someone("factory")
 	assert.Equal(t, refused, w.chooses(user, "agents", "C1"))
 	status, _ := w.send(user, http.MethodGet, "/slack", "")
 	assert.Equal(t, refused, status)
@@ -154,7 +154,7 @@ func TestWhenSlackIsDown(t *testing.T) {
 	httpclient.SetBackoffBase(time.Millisecond)
 	t.Cleanup(func() { httpclient.SetBackoffBase(httpclient.DefaultBackoffBase) })
 	w := newWorld(t)
-	admin := someone("connections_admin")
+	admin := someone("factory_admin")
 	w.answers(postAt, ok, arrived)
 	require.Equal(t, noContent, w.chooses(admin, "agents", "C1"))
 
@@ -172,7 +172,7 @@ func TestWhenSlackIsDown(t *testing.T) {
 
 func TestWithoutASlackAppOrMail(t *testing.T) {
 	w := newWorld(t, "SLACK_BOT_TOKEN", "RESEND_API_KEY")
-	admin := someone("connections_admin")
+	admin := someone("factory_admin")
 	assert.False(t, w.slackPage(admin).SetUp)
 	assert.Equal(t, conflict, w.chooses(admin, "agents", "C1"))
 	status, _ := w.tell("factory", toAgents, `{"text":"x"}`)
@@ -194,7 +194,7 @@ func TestAllChannelsAreListed(t *testing.T) {
 	}
 	assert.Equal(t, []connectionshttp.Channel{
 		{ID: "G3", Name: "a-private-one"}, {ID: "C1", Name: "b"},
-	}, w.slackPage(someone("connections_admin")).Channels)
+	}, w.slackPage(someone("factory_admin")).Channels)
 }
 
 // withAddress puts p in Pocket ID with the address me@example.com.

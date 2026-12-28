@@ -214,6 +214,13 @@ describe('what Slack sends', () => {
     expect((await send()).status).toBe(401)
   })
 
+  it('leaves it to the API to refuse a request without a signature or a body', async () => {
+    api.failures = { 'POST /slack/events': 401 }
+    const res = await handle(new Request(`${site}/slack/events`, { method: 'POST' }))
+    expect(res.status).toBe(401)
+    expect(api.calls[0].headers['x-slack-signature']).toBe('')
+  })
+
   it('stops reading what is far too long, and keeps it from the API', async () => {
     let sent = 0
     const endless = new ReadableStream<Uint8Array>({

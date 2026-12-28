@@ -76,7 +76,7 @@ func (a *App) Show(ctx context.Context, member string, home services.Home) error
 
 func blocks(home services.Home) []block {
 	if !home.Admin {
-		return []block{paragraph("Only admins of Connections choose where messages go.")}
+		return []block{paragraph("Only admins of the factory choose where messages go.")}
 	}
 	shown := []block{paragraph(
 		"Where messages go. A test message is sent first. Urgent alerts are not " +
