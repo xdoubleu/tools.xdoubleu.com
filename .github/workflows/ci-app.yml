@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: nix develop --command bash -euo pipefail {0}
+        shell: nix develop .#ci --command bash -euo pipefail {0}
         working-directory: '.'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: nix develop --command bash -euo pipefail {0}
+        shell: nix develop .#ci --command bash -euo pipefail {0}
         working-directory: '.'
     services:
       postgres:
@@ -115,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: nix develop --command bash -euo pipefail {0}
+        shell: nix develop .#ci --command bash -euo pipefail {0}
         working-directory: './web'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -136,7 +136,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: nix develop --command bash -euo pipefail {0}
+        shell: nix develop .#ci --command bash -euo pipefail {0}
         working-directory: './web'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

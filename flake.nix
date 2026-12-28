@@ -82,11 +82,12 @@
           };
         };
 
-      tools =
+      tools = pkgs: builtins.attrValues (goToolsFor pkgs) ++ cachedTools pkgs;
+
+      # Without goToolsFor: those are built from GitHub's sources each time, and
+      # GitHub refuses the downloads when every CI job does that.
+      cachedTools =
         pkgs:
-        let
-          goTools = goToolsFor pkgs;
-        in
         [
           # Go 1.27.5 fixes GO-2026-7052/7051/7049/7038/7037/6859; applies only
           # while nixpkgs' go is older.
@@ -107,15 +108,12 @@
           pkgs.sqlfluff
           pkgs.buf
           pkgs.protoc-gen-go
-          goTools.protoc-gen-connect-go
           pkgs.golangci-lint
           pkgs.gci
           pkgs.actionlint
           pkgs.gosec
           pkgs.golines
           pkgs.govulncheck
-          goTools.gremlins
-          goTools.godepgraph
           pkgs.git
           pkgs.gnumake
           pkgs.jq
@@ -134,14 +132,17 @@
         ];
     in
     {
-      devShells = eachSystem (system: {
-        default = nixpkgs.legacyPackages.${system}.mkShell {
-          packages = tools nixpkgs.legacyPackages.${system};
+      devShells = eachSystem (system: nixpkgs.lib.mapAttrs (_: packagesFor:
+        nixpkgs.legacyPackages.${system}.mkShell {
+          packages = packagesFor nixpkgs.legacyPackages.${system};
           # nixpkgs' Go is the repo's toolchain; never download another one.
           GOTOOLCHAIN = "local";
           PLAYWRIGHT_BROWSERS_PATH = "${nixpkgs.legacyPackages.${system}.playwright-driver.browsers}";
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
-        };
+        }) {
+        default = tools;
+        # For CI jobs, except the one that generates code (proto-check.yml).
+        ci = cachedTools;
       });
       # The same tools as a plain bin/, for the job image's read-only store.
       packages = eachSystem (system: {
