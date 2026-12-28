@@ -58,7 +58,12 @@ describe('the script of the reader', () => {
     expect(savePositions).toHaveBeenCalledWith('/e1/p')
 
     const [props] = shown.mock.calls[0]
-    expect(props).toMatchObject({ bookId: 'c1', title: 'Walk', initialPosition: { percent: 3 } })
+    expect(props).toMatchObject({
+      bookId: 'c1',
+      pages: '/pages/c1/',
+      title: 'Walk',
+      initialPosition: { percent: 3 }
+    })
     props.onRelocate({ fraction: 0.5, section: 1 })
     expect(save).toHaveBeenCalledWith({ fraction: 0.5, section: 1 })
     props.onClose()

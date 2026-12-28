@@ -93,6 +93,10 @@ func TestTheSameBookTwice(t *testing.T) {
 	require.Len(t, groups, 1)
 	require.Len(t, groups[0].Books, 2)
 	winner, loser := groups[0].Books[0].Book, groups[0].Books[1].Book
+	assert.Equal(t, unknown, c.status(post, "/catalog/merges", body{
+		"winner": winner.ID, "losers": []string{loser.ID},
+		"coverFrom": uuid.NewString(),
+	}))
 	merged := title("Once")
 	want[bookshttp.Merged](c, ok, post, "/catalog/merges", body{
 		"winner": winner.ID, "losers": []string{loser.ID},

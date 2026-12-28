@@ -11,9 +11,12 @@ import { readerBackground, readerTextColors, type ReaderTheme } from './readerSe
 const RESOURCE_PREFIX = 'res/'
 
 /** Fetches the manifest and wraps it in a Publication that reads sections over HTTP. */
-export async function loadPublication(bookId: string): Promise<Publication> {
+export async function loadPublication(
+  bookId: string,
+  address = webPubBaseUrl(bookId)
+): Promise<Publication> {
   // In full: the frames it is shown in have no address of their own to count from.
-  const base = new URL(webPubBaseUrl(bookId), window.location.href).href
+  const base = new URL(address, window.location.href).href
   const res = await webPubFetch(`${base}manifest.json`)
   if (!res.ok) throw new Error(`manifest request failed: ${res.status}`)
   const manifest = Manifest.deserialize(await res.json())

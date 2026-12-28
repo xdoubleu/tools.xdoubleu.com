@@ -272,11 +272,11 @@
     "file": "apps/books/web/routes/review.tsx"
   },
   {
-    "path": "/books/api/cover/:id",
+    "path": "/cover/:id",
     "file": "apps/books/web/routes/files.ts"
   },
   {
-    "path": "/books/api/book/:id/webpub/*",
+    "path": "/pages/:id/*",
     "file": "apps/books/web/routes/files.ts"
   },
   {

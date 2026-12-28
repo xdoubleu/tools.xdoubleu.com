@@ -7,7 +7,10 @@ interface CoverProps {
   size?: 'sm' | 'md' | 'lg'
 }
 
+/** The API's address of a cover is a page of ours; other sites have their own. */
+const addressOf = (src: string) => src.replace(/^\/books\/api\/cover\//, '/cover/')
+
 /** The cover of a book, or the first letters of its title. */
 export const Cover = ({ title, src = '', size = 'md' }: CoverProps) => (
-  <Artwork src={src} title={title} initials={2} size={size} />
+  <Artwork src={addressOf(src)} title={title} initials={2} size={size} />
 )

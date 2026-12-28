@@ -28,7 +28,7 @@ if (place) {
       {book.format === 'pdf' && book.file ? (
         <PdfReader {...shared} file={book.file} />
       ) : (
-        <EpubReader {...shared} bookId={book.book} />
+        <EpubReader {...shared} bookId={book.book} pages={`/pages/${book.book}/`} />
       )}
     </Suspense>
   )

@@ -176,7 +176,7 @@ describe('the first page', () => {
     expect(html).toContain('The Tombs of Atuan')
     expect(html).toContain('50 of 200 pages')
     expect(html).toContain('href="/e-tombs/read"')
-    expect(html).toContain('src="/books/api/cover/c-tombs?v=1"')
+    expect(html).toContain('src="/cover/c-tombs?v=1"')
     // Finished this year: only the one of 2029.
     expect(html).toMatch(/Finished this year.*?>1</s)
   })
@@ -636,14 +636,14 @@ describe('reading', () => {
 
   it('passes on covers and pages of books, which may do nothing on their own', async () => {
     api.answers['GET /books/api/cover/c-tombs?v=1'] = 'picture'
-    const cover = await get('/books/api/cover/c-tombs?v=1')
+    const cover = await get('/cover/c-tombs?v=1')
     expect(await cover.text()).toBe('"picture"')
     expect(cover.headers.get('content-security-policy')).toBe('sandbox')
     api.answers['GET /books/api/book/c-tombs/webpub/res/OEBPS/a%20b.xhtml'] = 'text'
-    const part = await get('/books/api/book/c-tombs/webpub/res/OEBPS/a%20b.xhtml')
+    const part = await get('/pages/c-tombs/res/OEBPS/a%20b.xhtml')
     expect(part.status).toBe(200)
     api.failures['GET /books/api/cover/none'] = 404
-    expect((await get('/books/api/cover/none')).status).toBe(404)
+    expect((await get('/cover/none')).status).toBe(404)
   })
 })
 
