@@ -14,7 +14,8 @@ Who belongs together, managed by the people themselves.
 - A person is in one family at most.
 - Joining takes both sides: an invite, and the invited person accepting it while signed in.
 - Being in a family opens no app. Access to an app stays a group in Pocket ID; the family only decides whose shared data someone sees there.
-- What a family made together stays with the family when someone leaves.
+- What someone makes always stays theirs. A family is only permission for the others to see and use it, for as long as they are in the same family.
+- Whoever leaves takes what is theirs along and no longer sees what belongs to the others. Nothing is copied, moved or deleted.
 - Before someone joins or leaves, the page says what they will and will not see afterwards.
 - Leaving counts immediately, in every app.
 
