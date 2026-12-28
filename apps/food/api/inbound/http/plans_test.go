@@ -194,3 +194,34 @@ func TestAPlanOfAnotherFamily(t *testing.T) {
 	// A planned recipe can't go.
 	assert.Equal(t, conflict, me.status(del, "/recipes/"+recipe, nil))
 }
+
+// The pages open the first plan, so one that nobody uses must not hide the one that
+// the family does use.
+func TestThePlanInUseComesFirst(t *testing.T) {
+	me, partner, _ := family(t)
+	first := func(c client) string {
+		return read[[]foodhttp.Named](c, "/plans")[0].ID
+	}
+	plans := map[string]string{}
+	for name, owner := range map[string]string{
+		"A never used": me.user, "B old": me.user, "C in use": partner.user,
+	} {
+		var id string
+		require.NoError(t, testDB.QueryRow(t.Context(), `
+			INSERT INTO mealplans.plans (owner_user_id, name)
+			VALUES ($1, $2) RETURNING id`, owner, name).Scan(&id))
+		plans[name] = id
+	}
+	assert.Equal(t, plans["A never used"], first(me), "by name, when none is used")
+	for name, day := range map[string]string{
+		"B old": "2026-01-02", "C in use": "2026-12-28",
+	} {
+		_, err := testDB.Exec(t.Context(), `
+			INSERT INTO mealplans.plan_meals
+				(plan_id, meal_date, meal_slot, custom_name, servings)
+			VALUES ($1, $2, 'evening', 'Soup', 2)`, plans[name], day)
+		require.NoError(t, err)
+	}
+	assert.Equal(t, plans["C in use"], first(me))
+	assert.Equal(t, plans["C in use"], first(partner))
+}
