@@ -1,10 +1,12 @@
 package food
 
 import (
+	"context"
 	"net/http"
 	"time"
 
 	connectv2 "connectrpc.com/connect/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	foodhttp "tools.xdoubleu.com/apps/food/api/inbound/http"
 	mealplansical "tools.xdoubleu.com/apps/food/api/inbound/ical"
@@ -14,6 +16,7 @@ import (
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
 	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/rest"
@@ -47,6 +50,15 @@ type Standalone struct {
 
 	// Now is the clock that says which planned meals are still to shop for.
 	Now func() time.Time
+}
+
+// ApplyMigrations first makes the family tables that old migrations and the
+// family lookups read.
+func (s Standalone) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
+	if err := family.CreateTables(ctx, db); err != nil {
+		return err
+	}
+	return s.Food.ApplyMigrations(ctx, db)
 }
 
 // Routes adds the plain HTTP API, for the users of food.

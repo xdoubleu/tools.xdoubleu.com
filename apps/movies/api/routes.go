@@ -1,15 +1,18 @@
 package movies
 
 import (
+	"context"
 	"net/http"
 
 	connectv2 "connectrpc.com/connect/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	movieshttp "tools.xdoubleu.com/apps/movies/api/inbound/http"
 	moviesmcp "tools.xdoubleu.com/apps/movies/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/movies/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/movies/v1/moviesv1connect"
 	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/rest"
@@ -27,6 +30,15 @@ func (a *Movies) Routes(_ string, r *gate.Router) {
 // Standalone is Movies in a program of its own: only the plain HTTP API, without
 // what the old server still serves.
 type Standalone struct{ *Movies }
+
+// ApplyMigrations also makes the family tables that the shared list's lookup
+// reads.
+func (s Standalone) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
+	if err := family.CreateTables(ctx, db); err != nil {
+		return err
+	}
+	return s.Movies.ApplyMigrations(ctx, db)
+}
 
 // Routes adds the plain HTTP API, for the users of movies.
 func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
