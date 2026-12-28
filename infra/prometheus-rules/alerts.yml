@@ -70,6 +70,16 @@ groups:
       summary: Alerts do not arrive through {{ $labels.integration }}
       description: Alertmanager has failed to deliver through {{ $labels.integration }} for over 10 minutes. Its
         log says why; a 401 or 503 from the factory is a missing or wrong FACTORY_ALERT_WEBHOOK_SECRET.
+  - alert: TunnelDown
+    expr: max(cloudflared_tunnel_ha_connections) < 1
+    for: 3m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: The VPN tunnel to the server is down
+      description: cloudflared on the VPS has had no connection to Cloudflare for 3 minutes, so SSH over the VPN
+        doesn't work. See `journalctl -u cloudflared`.
   - alert: OriginCertExpiring
     expr: probe_ssl_earliest_cert_expiry{job="blackbox-origin"} - time() < 86400 * 30
     for: 5m
@@ -144,11 +154,15 @@ groups:
         prior week''s. Both come from transaction_p95_seconds, the same averages
         get_slow_transactions'' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees
         with it is stale.'
+# The api reports these. After a deploy it has no figures for some minutes, and the new
+# container has another name: hence keep_firing_for and max(), or each deploy closes and
+# reopens an alert that never went away.
 - name: service-health
   interval: 1m
   rules:
   - alert: IssueFailingPRs
-    expr: github_failing_pull_requests > 0
+    expr: max(github_failing_pull_requests) > 0
+    keep_firing_for: 15m
     labels:
       severity: warning
       routine: red-pr-repair
@@ -158,6 +172,7 @@ groups:
   - alert: FactoryPRRed
     expr: max(factory_pull_requests_red) > 0
     for: 30m
+    keep_firing_for: 15m
     labels:
       severity: warning
       routine: red-pr-repair
@@ -166,6 +181,7 @@ groups:
       description: '{{ $value }} open task pull request(s) with failing CI.'
   - alert: FactoryPRUnmergeable
     expr: max(factory_pull_requests_unmergeable) > 0
+    keep_firing_for: 15m
     labels:
       severity: warning
       routine: red-pr-repair
@@ -175,6 +191,7 @@ groups:
         behind main. red-pr-repair rebases them or moves the task to Needs you.'
   - alert: FactoryMergedUndeployed
     expr: max(factory_merged_tasks_undeployed) > 0
+    keep_firing_for: 15m
     labels:
       severity: warning
       routine: nightly-maintenance-sweep
@@ -193,6 +210,7 @@ groups:
         PR are ignored). Find it on that task''s job list.'
   - alert: FactoryJobUnverified
     expr: max(factory_jobs_unverified_outcome) > 0
+    keep_firing_for: 15m
     labels:
       severity: warning
       routine: nightly-maintenance-sweep
@@ -202,7 +220,8 @@ groups:
         jobs are ignored). Find them on the factory board job list (outcome says not verified / could
         not run).'
   - alert: IssueSentryUnresolved
-    expr: sentry_unresolved_issues > 0
+    expr: max(sentry_unresolved_issues) > 0
+    keep_firing_for: 15m
     labels:
       severity: warning
       routine: nightly-maintenance-sweep
@@ -223,6 +242,7 @@ groups:
         to list unresolved Sentry issues"; check /connections.
   - alert: IssueSecurityAlerts
     expr: sum(github_open_security_alerts) > 0
+    keep_firing_for: 15m
     labels:
       severity: critical
       routine: nightly-maintenance-sweep
@@ -243,6 +263,7 @@ groups:
   - alert: IssueMainCIRed
     expr: max(github_workflow_run_failed{branch="main"}) > 0
     for: 5m
+    keep_firing_for: 15m
     labels:
       severity: critical
       routine: red-pr-repair
@@ -250,7 +271,8 @@ groups:
       summary: CI on the main branch is failing
       description: The most recent workflow run on main failed.
   - alert: IssueOrphanedStorage
-    expr: r2_orphaned_objects > 0
+    expr: max(r2_orphaned_objects) > 0
+    keep_firing_for: 15m
     labels:
       severity: warning
       routine: nightly-maintenance-sweep

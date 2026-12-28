@@ -5,7 +5,7 @@ set -euo pipefail
 host=$1
 cd "$(dirname "$0")"
 
-ssh "$host" sudo install -m 700 /dev/stdin /usr/local/sbin/tunnel-setup <tunnel-setup.sh
+./write-file.sh "$host" 700 /usr/local/sbin/tunnel-setup <tunnel-setup.sh
 # The unit of the last run stays, for its result.
 ssh "$host" 'sudo systemctl stop tunnel-setup 2>/dev/null; sudo systemctl reset-failed tunnel-setup 2>/dev/null
 	sudo systemd-run --quiet --no-block --unit=tunnel-setup --remain-after-exit --property=Type=oneshot /usr/local/sbin/tunnel-setup'

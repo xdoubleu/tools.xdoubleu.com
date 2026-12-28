@@ -107,6 +107,11 @@ scrape_configs:
     static_configs:
       - targets: ["alertmanager:9093"]
 
+  # The VPN tunnel, a service of the host itself (cloudflare/tunnel-setup.sh).
+  - job_name: tunnel
+    static_configs:
+      - targets: ["host.docker.internal:20241"]
+
   # Prometheus's own self-monitoring.
   - job_name: prometheus
     static_configs:
