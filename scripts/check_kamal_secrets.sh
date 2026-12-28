@@ -43,6 +43,16 @@ extract_workflow_env_keys() {
 		instep && /^        run:/ { exit }
 		inenv && /^          [A-Z0-9_]+:/ { k = $1; sub(/:$/, "", k); print k }
 	' "$workflows"/*.yml | sort -u
+	# What scripts/app_keys.sh makes from the main key, when the step uses it.
+	if awk -v svc="$1" '
+		/^      - / { instep = $0 ~ "- name: Deploy " svc " via Kamal" }
+		instep && /source scripts\/app_keys\.sh/ { found = 1 }
+		END { exit !found }
+	' "$workflows"/*.yml; then
+		APPS_KEY=$(printf '0%.0s' {1..64}) bash -c \
+			'unset GITHUB_ACTIONS; source "$1/scripts/app_keys.sh"; env' _ "$root" |
+			grep -oE '^[A-Z]+_(DB_PASSWORD|GATEWAY_KEY|CLIENT_SECRET)='  | sed 's/=$//'
+	fi
 }
 
 in_list() { grep -qxF "$1" <<<"$2"; }

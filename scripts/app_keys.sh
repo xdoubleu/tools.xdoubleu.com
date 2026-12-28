@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Works out the keys of the apps in config/app-keys.json from one main key, $APPS_KEY,
+# and exports them: <APP>_DB_PASSWORD, <APP>_GATEWAY_KEY and <APP>_CLIENT_SECRET. The
+# same key comes out everywhere, so nothing has to store them. A higher number in
+# app-keys.json replaces an app's keys. Never keys that encrypt stored data: those
+# can't be replaced.
+# Usage: source scripts/app_keys.sh
+# Its own names stay inside: whoever sources this may use the same ones.
+export_app_keys() {
+	local keys name value
+	: "${APPS_KEY:?APPS_KEY is not set in GitHub}"
+	keys=$(python3 - "$(dirname "${BASH_SOURCE[0]}")/../config/app-keys.json" <<'PY'
+import hashlib, hmac, json, os, sys
+
+main = os.environ["APPS_KEY"].encode()
+if len(main) < 64:
+    sys.exit("APPS_KEY is shorter than 64 characters")
+for app, version in json.load(open(sys.argv[1])).items():
+    for use in ("DB_PASSWORD", "GATEWAY_KEY", "CLIENT_SECRET"):
+        text = f"{app}/{use}/{version}".encode()
+        print(f"{app.upper()}_{use}={hmac.new(main, text, hashlib.sha256).hexdigest()}")
+PY
+) || return 1
+	while IFS='=' read -r name value; do
+		# GitHub only hides the secrets it knows itself.
+		[ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$value"
+		export "$name=$value"
+	done <<<"$keys"
+}
+export_app_keys

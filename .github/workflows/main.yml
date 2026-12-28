@@ -521,7 +521,9 @@ jobs:
           TODOS_CLIENT_SECRET: ${{ secrets.TODOS_CLIENT_SECRET }}
           TODOS_GATEWAY_KEY: ${{ secrets.TODOS_GATEWAY_KEY }}
           MCP_GATEWAY_KEY: ${{ secrets.MCP_GATEWAY_KEY }}
+          APPS_KEY: ${{ secrets.APPS_KEY }}
         run: |
+          source scripts/app_keys.sh
           for app in POLLS TRAINS TODOS; do
             secret=${app}_CLIENT_SECRET key=${app}_GATEWAY_KEY
             : "${!secret:?$secret is not set in GitHub}" "${!key:?$key is not set in GitHub}"
@@ -728,8 +730,8 @@ jobs:
         run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
 
   # Every app with a container of its own that this commit changed, each in its own
-  # version. A new app needs cmd/<app> and two secrets, <APP>_DB_PASSWORD and
-  # <APP>_GATEWAY_KEY; nothing here.
+  # version. A new app needs cmd/<app> and a line in config/app-keys.json; nothing
+  # here.
   deploy-app:
     # After infra-apply, whose rebuild would drop what this just deployed.
     needs: [changes, ci-app, infra-apply, migration-versions]
@@ -796,7 +798,14 @@ jobs:
       # A group that left main.tf and is already deleted in Pocket ID: the next step
       # would stop on it, as the provider can't read it. This only forgets it.
       - run: tofu apply -auto-approve -input=false -refresh=false -target=pocketid_group.this
-      - run: tofu apply -auto-approve -input=false
+      - name: tofu apply
+        env:
+          APPS_KEY: ${{ secrets.APPS_KEY }}
+        run: |
+          source ../scripts/app_keys.sh
+          TF_VAR_client_secrets=$(../scripts/client_secrets.sh)
+          export TF_VAR_client_secrets
+          tofu apply -auto-approve -input=false
 
   # Runs Cloudflare's tunnel on the server. Not in infra/, whose failed apply
   # rebuilds the server. Runs only when its own files change.

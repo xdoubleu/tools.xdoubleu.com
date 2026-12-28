@@ -35,7 +35,7 @@ binds:
       policies:
         transformations:
           request:
-            remove: [x-user-id, x-user-groups]
+            remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${POLLS_GATEWAY_KEY}"'}
         # Or the app would think it is called by the name of its container.
         urlRewrite: &polls-name {authority: {full: "${POLLS_HOST}"}}
@@ -49,7 +49,7 @@ binds:
       policies:
         transformations:
           request:
-            remove: [x-user-id, x-user-groups]
+            remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${TRAINS_GATEWAY_KEY}"'}
         urlRewrite: &trains-name {authority: {full: "${TRAINS_HOST}"}}
       backends: [{host: "${TRAINS_ADDRESS}"}]
@@ -61,10 +61,34 @@ binds:
       policies:
         transformations:
           request:
-            remove: [x-user-id, x-user-groups]
+            remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
         urlRewrite: &todos-name {authority: {full: "${TODOS_HOST}"}}
       backends: [{host: "${TODOS_ADDRESS}"}]
+    - name: family-public
+      hostnames: ["${FAMILY_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${FAMILY_GATEWAY_KEY}"'}
+        urlRewrite: &family-name {authority: {full: "${FAMILY_HOST}"}}
+      backends: [{host: "${FAMILY_ADDRESS}"}]
+    - name: connections-public
+      hostnames: ["${CONNECTIONS_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${CONNECTIONS_GATEWAY_KEY}"'}
+        urlRewrite: &connections-name {authority: {full: "${CONNECTIONS_HOST}"}}
+      backends: [{host: "${CONNECTIONS_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -80,7 +104,7 @@ binds:
           logout: {path: /sign-out}
         transformations:
           request:
-            remove: [x-user-groups, x-session]
+            remove: [x-user-groups, x-user-email, x-session]
             set:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
@@ -100,7 +124,7 @@ binds:
           logout: {path: /sign-out}
         transformations:
           request:
-            remove: [x-user-groups, x-session]
+            remove: [x-user-groups, x-user-email, x-session]
             set:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
@@ -120,11 +144,51 @@ binds:
           logout: {path: /sign-out}
         transformations:
           request:
-            remove: [x-user-groups, x-session]
+            remove: [x-user-groups, x-user-email, x-session]
             set:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${TODOS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: family
+      hostnames: ["${FAMILY_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: family
+          clientSecret: "${FAMILY_CLIENT_SECRET}"
+          redirectURI: "${FAMILY_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${FAMILY_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: connections
+      hostnames: ["${CONNECTIONS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: connections
+          clientSecret: "${CONNECTIONS_CLIENT_SECRET}"
+          redirectURI: "${CONNECTIONS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${CONNECTIONS_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -283,3 +347,65 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_11830e4a1c4b9b7e=; Path=/; Max-Age=0; HttpOnly"'
+  - name: family
+    hostname: "${FAMILY_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${FAMILY_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: family
+      matches: *live
+      policies:
+        # Also the email address, but only one that Pocket ID has checked: an invite
+        # is for whoever has that address.
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/admin/users/" + request.headers["x-user-id"]'
+              addRequestHeaders: {':method': '"GET"', x-api-key: '"${POCKET_ID_READ_KEY}"'}
+              metadata:
+                groups: 'json(response.body).disabled ? [] : json(response.body).userGroups.map(g, g.name)'
+                email: 'json(response.body).emailVerified ? json(response.body).email : ""'
+          cache: {key: ['request.headers["x-user-id"]'], ttl: 5s}
+        authorization: {rules: ['"food" in extauthz.groups || "movies" in extauthz.groups || "taste" in extauthz.groups']}
+        transformations:
+          request:
+            set: {x-user-groups: 'extauthz.groups.join(",")', x-user-email: extauthz.email}
+            remove: [x-session, x-user-session]
+        urlRewrite: *family-name
+      backends: [{host: "${FAMILY_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_9a7fd5db201809d8=; Path=/; Max-Age=0; HttpOnly"'
+  - name: connections
+    hostname: "${CONNECTIONS_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${CONNECTIONS_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: connections
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"factory" in extauthz.groups || "games" in extauthz.groups || "learningpaths" in extauthz.groups || "factory_admin" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *connections-name
+      backends: [{host: "${CONNECTIONS_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_98f24d84442ef91a=; Path=/; Max-Age=0; HttpOnly"'

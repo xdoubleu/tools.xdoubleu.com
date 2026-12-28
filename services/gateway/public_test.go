@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -109,24 +110,32 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /theme-init.js",
 			"exact /time-zone.js",
 		},
-		"trains-public": {"exact /icon.svg", "exact /healthz"},
-		"todos-public":  {"exact /icon.svg", "exact /healthz"},
+		"trains-public":      {"exact /icon.svg", "exact /healthz"},
+		"todos-public":       {"exact /icon.svg", "exact /healthz"},
+		"family-public":      {"exact /icon.svg", "exact /healthz"},
+		"connections-public": {"exact /icon.svg", "exact /healthz"},
 	}, public)
 }
 
-// Each app asks for its own group, as apps.json has it, on every page that isn't
+// Each app asks for its own groups, as apps.json has them, on every page that isn't
 // public. So being kept out needs no check by hand per app.
-func TestEveryAppAsksForItsOwnGroup(t *testing.T) {
+func TestEveryAppAsksForItsOwnGroups(t *testing.T) {
 	for _, app := range binds(t)[1].Listeners {
-		users := access.Of(app.Name).Users
-		require.NotEmpty(t, users, app.Name)
+		var may []string
+		of := access.Of(app.Name)
+		for _, group := range append([]string{of.Users}, append(of.Through, of.Admins)...) {
+			if group != "" {
+				may = append(may, `"`+group+`" in extauthz.groups`)
+			}
+		}
+		require.NotEmpty(t, may, app.Name)
 		for _, r := range app.Routes {
 			if _, signsOut := r.Policies["directResponse"]; signsOut {
 				continue
 			}
 			assert.Contains(t, r.Policies, "extAuthz", app.Name)
 			assert.Equal(t,
-				map[string]any{"rules": []any{`"` + users + `" in extauthz.groups`}},
+				map[string]any{"rules": []any{strings.Join(may, " || ")}},
 				r.Policies["authorization"], app.Name)
 		}
 	}

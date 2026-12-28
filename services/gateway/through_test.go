@@ -1,0 +1,116 @@
+package gateway_test
+
+import (
+	"encoding/json"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	familyURL      = "http://family.localhost"
+	connectionsURL = "http://connections.localhost"
+)
+
+// startEcho stands in for an app: it answers with what the gateway sent it.
+func startEcho(t *testing.T) string {
+	t.Helper()
+	// The gateway's container has to reach it.
+	listener, err := net.Listen("tcp", ":0")
+	require.NoError(t, err)
+	web := httptest.NewUnstartedServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewEncoder(w).Encode(r.Header)
+		}))
+	web.Listener.Close()
+	web.Listener = listener
+	web.Start()
+	t.Cleanup(web.Close)
+	_, port, err := net.SplitHostPort(listener.Addr().String())
+	require.NoError(t, err)
+	return port
+}
+
+// addApp gives an app an entry in Pocket ID, for everyone or only some groups, and
+// returns its secret.
+func (s *stack) addApp(t *testing.T, app string, groups ...string) string {
+	t.Helper()
+	s.admin(t, http.MethodPost, "clients", object{
+		"id": app, "name": app, "isPublic": false, "pkceEnabled": true,
+		"skipConsent": true, "isGroupRestricted": len(groups) > 0,
+		"callbackURLs": []string{"http://" + app + ".localhost/oauth/callback"},
+	})
+	for _, group := range groups {
+		s.admin(t, http.MethodPut, "user-groups/"+group+"/allowed-clients",
+			object{"clientIds": []string{app}})
+	}
+	secret, ok := s.admin(
+		t, http.MethodPost, "clients/"+app+"/secrets", object{},
+	)["secret"].(string)
+	require.True(t, ok)
+	return secret
+}
+
+// told is what the app hears about the visitor who opens address.
+func (b *browser) told(t *testing.T, address string) http.Header {
+	t.Helper()
+	got := b.get(t, address)
+	if got.status != http.StatusOK || got.url != address {
+		return nil
+	}
+	var header http.Header
+	require.NoError(t, json.Unmarshal([]byte(got.body), &header))
+	return header
+}
+
+func (s *stack) testFamily(t *testing.T) {
+	page := familyURL + "/"
+	fake := http.Header{
+		"X-User-Id": {s.owner}, "X-User-Groups": {"food"},
+		"X-User-Email": {"owner@example.com"},
+	}
+	watcher := s.signedIn(t, s.watcher)
+	watcher.header = fake
+	told := watcher.told(t, page)
+	require.NotNil(t, told)
+	assert.Equal(t, []string{s.watcher}, told["X-User-Id"])
+	assert.Equal(t, []string{"movies"}, told["X-User-Groups"])
+	assert.Equal(t, []string{"watcher@example.com"}, told["X-User-Email"])
+
+	assert.True(t, s.visitor(t, fake).get(t, page).asksToSignIn())
+	health := s.visitor(t, fake).told(t, familyURL+"/healthz")
+	require.NotNil(t, health)
+	assert.Empty(t, health["X-User-Id"])
+	assert.Empty(t, health["X-User-Email"])
+	assert.Nil(t, s.signedIn(t, s.outsider).told(t, page))
+
+	// An invite would be for whoever really has the address.
+	s.admin(t, http.MethodPut, "users/"+s.watcher, object{
+		"username": "watcher", "firstName": "watcher", "displayName": "watcher",
+		"email": "owner-too@example.com", "emailVerified": false,
+	})
+	require.Eventually(t, func() bool {
+		now := watcher.told(t, page)
+		return now != nil && now.Get("X-User-Email") == ""
+	}, soon, every)
+
+	s.admin(t, http.MethodPut, "user-groups/"+s.movies+"/users",
+		object{"userIds": []string{s.owner}})
+	require.Eventually(t, func() bool {
+		return watcher.get(t, page).status == http.StatusForbidden
+	}, soon, every)
+}
+
+func (s *stack) testConnections(t *testing.T) {
+	page := connectionsURL + "/"
+	told := s.signedIn(t, s.manager).told(t, page)
+	require.NotNil(t, told)
+	assert.Equal(t, []string{"factory_admin"}, told["X-User-Groups"])
+	assert.Empty(t, told["X-User-Email"])
+	assert.Equal(t, http.StatusForbidden,
+		s.signedIn(t, s.outsider).get(t, page).status)
+}

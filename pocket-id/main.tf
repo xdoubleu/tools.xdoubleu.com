@@ -10,8 +10,8 @@ variable "cloudflare_callback_url" {
   }
 }
 
-# What the gateway signs in to Pocket ID with, per app. The gateway gets the same
-# GitHub secrets, <APP>_CLIENT_SECRET.
+# What the gateway signs in to Pocket ID with, per app. The gateway gets the same,
+# from GitHub's secrets or from scripts/app_keys.sh.
 variable "client_secrets" {
   type      = map(string)
   sensitive = true
@@ -19,7 +19,7 @@ variable "client_secrets" {
 
   validation {
     condition     = alltrue([for secret in values(var.client_secrets) : can(regex("^[A-Za-z0-9]{32,}$", secret))])
-    error_message = "A GitHub secret <APP>_CLIENT_SECRET (POLLS, TRAINS or TODOS) is missing or not 32+ letters and digits."
+    error_message = "A client secret is missing or not 32+ letters and digits: see the GitHub secrets POLLS_, TRAINS_ and TODOS_CLIENT_SECRET, or APPS_KEY for the other apps."
   }
 }
 
@@ -28,6 +28,16 @@ variable "client_secrets" {
 locals {
   # The same list the API's gate reads, so the names can't differ.
   apps = jsondecode(file("${path.module}/../platform/api/access/apps.json"))
+
+  # Who has an app that needs another may use that one too, such as Family.
+  through = {
+    for name in keys(local.apps) : name => [
+      for other in values(local.apps) : other.users if contains(try(other.needs, []), name)
+    ]
+  }
+
+  # The version of each app's keys (scripts/app_keys.sh).
+  key_versions = jsondecode(file("${path.module}/../config/app-keys.json"))
 
   # What a program may do per app; the gateway and the API read the same list.
   mcp = jsondecode(file("${path.module}/../platform/api/access/mcp.json"))
@@ -76,6 +86,20 @@ locals {
       callback = "https://todos.xdoubleu.com/oauth/callback"
       secret   = true
       groups   = [local.apps.todos.users]
+    }
+    family = {
+      name     = "Family"
+      url      = "https://family.xdoubleu.com"
+      callback = "https://family.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = local.through.family
+    }
+    connections = {
+      name     = "Connections"
+      url      = "https://connections.xdoubleu.com"
+      callback = "https://connections.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = concat(local.through.connections, [local.apps.connections.admins])
     }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
@@ -231,7 +255,7 @@ resource "pocketid_client" "this" {
   is_public = !each.value.secret
   # The version goes up to replace the secret.
   client_secret_wo         = lookup(var.client_secrets, each.key, null)
-  client_secret_wo_version = contains(keys(local.apps), each.key) && each.value.secret ? 1 : null
+  client_secret_wo_version = contains(keys(local.apps), each.key) && each.value.secret ? lookup(local.key_versions, each.key, 1) : null
   # Off for an app with a secret: Cloudflare only sends it when told to.
   pkce_enabled = each.value.callback != null
   allowed_user_groups = (
