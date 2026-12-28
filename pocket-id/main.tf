@@ -11,7 +11,7 @@ variable "cloudflare_callback_url" {
 }
 
 # What the gateway signs in to Pocket ID with, per app. The gateway gets the same,
-# from GitHub's secrets or from scripts/app_keys.sh.
+# from scripts/app_keys.sh.
 variable "client_secrets" {
   type      = map(string)
   sensitive = true
@@ -19,7 +19,7 @@ variable "client_secrets" {
 
   validation {
     condition     = alltrue([for secret in values(var.client_secrets) : can(regex("^[A-Za-z0-9]{32,}$", secret))])
-    error_message = "A client secret is missing or not 32+ letters and digits: see the GitHub secrets POLLS_, TRAINS_ and TODOS_CLIENT_SECRET, or APPS_KEY for the other apps."
+    error_message = "A client secret is missing or not 32+ letters and digits: see scripts/app_keys.sh and the GitHub secret APPS_KEY."
   }
 }
 
@@ -257,7 +257,7 @@ resource "pocketid_client" "this" {
   is_public = !each.value.secret
   # The version goes up to replace the secret.
   client_secret_wo         = lookup(var.client_secrets, each.key, null)
-  client_secret_wo_version = contains(keys(local.apps), each.key) && each.value.secret ? lookup(local.key_versions, each.key, 1) : null
+  client_secret_wo_version = contains(keys(local.apps), each.key) && each.value.secret ? local.key_versions[each.key] : null
   # Off for an app with a secret: Cloudflare only sends it when told to.
   pkce_enabled = each.value.callback != null
   allowed_user_groups = (
