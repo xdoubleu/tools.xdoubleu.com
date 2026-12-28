@@ -1,5 +1,0 @@
-*.tfstate
-*.tfstate.*
-.terraform/
-terraform.tfvars
-backend.hcl

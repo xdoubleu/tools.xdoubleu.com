@@ -35,7 +35,7 @@ locals {
   groups = toset(concat(
     # Not what an app needs of another: that gives no group.
     flatten([for app in local.apps : [for key in ["users", "admins"] : app[key] if can(app[key])]]),
-    ["tools_admin", "open_webui_admins", "open_webui_users", "cloudflare_one", "server_ssh"],
+    ["tools_admin", "open_webui_admins", "open_webui_users", "cloudflare_one"],
   ))
 
   # groups: who may sign in; null is everyone with an account.
@@ -84,7 +84,7 @@ locals {
       url      = null
       callback = null
       secret   = true
-      groups   = ["cloudflare_one"] # server_ssh alone gives no VPN
+      groups   = ["cloudflare_one"]
     }
   }
 
@@ -201,8 +201,6 @@ resource "pocketid_group" "this" {
 
   name          = each.key
   friendly_name = title(replace(each.key, "_", " "))
-  # What Cloudflare's rules read. Only set when the group is made.
-  custom_claims = each.key == "server_ssh" ? { server_ssh = "member" } : null
 
   lifecycle {
     destroy        = false # an app that leaves the list keeps its group and members

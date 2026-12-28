@@ -134,10 +134,9 @@ fi
 # the duplicate-version check.
 check migration-versions always - . env BASE_REF=HEAD ./scripts/check_migration_versions.sh
 
-# infra-lint, pocket-id-lint, cloudflare-lint, flake
+# infra-lint, pocket-id-lint, flake
 check infra-lint infra tofu . make lint/infra
 check pocket-id-lint pocket_id tofu . make lint/pocket-id
-check cloudflare-lint cloudflare tofu . make lint/cloudflare
 check flake flake nix . make flake/build
 # A workflow edit sets the flake flag too.
 check lint/workflows flake actionlint . make lint/workflows

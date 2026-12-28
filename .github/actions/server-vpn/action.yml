@@ -1,7 +1,7 @@
 name: Reach the server over the VPN
 # After checkout and before the first SSH. The server answers SSH only over the VPN
 # (infra/main.tf), so without it the job stops here, before it changes anything.
-description: Joins Cloudflare's VPN with GitHub's own key (cloudflare/main.tf)
+description: Joins Cloudflare's VPN with GitHub's own key (cloudflare/README.md)
 inputs:
   client-id:
     description: The CLOUDFLARE_DEPLOY_CLIENT_ID secret
