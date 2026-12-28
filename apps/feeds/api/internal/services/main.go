@@ -6,7 +6,6 @@ import (
 	"tools.xdoubleu.com/kit/api/threading"
 	"tools.xdoubleu.com/kit/api/webfetch"
 	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 type Services struct {
@@ -30,10 +29,9 @@ func New(
 	webFetchClient webfetch.Client,
 	inboundDomain string,
 	authService auth.Service,
-	notifications *notifications.Service,
-	users userLookup,
+	mail Mail,
 	webURL string,
-	mail ReceivedMail,
+	received ReceivedMail,
 ) *Services {
 	feedService := NewFeedService(
 		logger,
@@ -43,10 +41,9 @@ func New(
 		stores.FilterRules,
 		webFetchClient,
 		inboundDomain,
-		notifications,
-		users,
-		webURL,
 		mail,
+		webURL,
+		received,
 	)
 	return &Services{
 		Auth:  authService,
@@ -56,8 +53,7 @@ func New(
 			stores.Email,
 			feedService,
 			stores.Feeds,
-			notifications,
-			users,
+			mail,
 			webURL,
 		),
 	}

@@ -9,13 +9,23 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	feeds "tools.xdoubleu.com/apps/feeds/api"
+	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/connections"
 	"tools.xdoubleu.com/platform/api/service"
 )
 
 func main() {
 	err := service.Run("feeds",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
-			return feeds.NewStandalone(ctx, l, db, os.Getenv("EMAIL_INBOUND_DOMAIN"))
+			//nolint:exhaustruct // the old server needs the other settings
+			cfg := config.Config{
+				EmailInboundDomain: os.Getenv("EMAIL_INBOUND_DOMAIN"),
+				EmailInboundSecret: os.Getenv("EMAIL_INBOUND_SECRET"),
+				ResendAPIKey:       os.Getenv("RESEND_API_KEY"),
+			}
+			return feeds.NewStandalone(ctx, l, db, cfg, connections.NewClient(
+				os.Getenv("CONNECTIONS_ADDRESS"), os.Getenv("CONNECTIONS_KEY"),
+			))
 		},
 		os.Args[1:]...,
 	)

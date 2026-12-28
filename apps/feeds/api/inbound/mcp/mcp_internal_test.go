@@ -16,7 +16,7 @@ import (
 //nolint:exhaustruct // zero values are the point of these tests
 func TestToolsRequireUser(t *testing.T) {
 	ctx := t.Context()
-	tl := tools{}
+	tl := tools{account: sameAccount}
 	calls := map[string]func() error{
 		"feeds": func() error {
 			_, err := tl.mcpListFeeds(ctx, mcptools.NoArgs{})
@@ -60,11 +60,15 @@ func TestToolsRejectMalformedIDs(t *testing.T) {
 	ctx := context.WithValue(
 		t.Context(), constants.UserContextKey, shareddomain.User{ID: "u"},
 	)
-	tl := tools{}
+	tl := tools{account: sameAccount}
 
 	_, err := tl.mcpListItems(ctx, mcpListItemsArgs{FeedID: "nope"})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 
 	_, err = tl.mcpGetItem(ctx, mcpGetItemArgs{ItemID: "nope"})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+}
+
+func sameAccount(_ context.Context, userID string) (string, error) {
+	return userID, nil
 }

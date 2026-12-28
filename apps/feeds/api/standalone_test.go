@@ -11,15 +11,27 @@ import (
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/service"
 )
 
+// standalone is Feeds as cmd/feeds runs it.
+func standalone(t *testing.T) feeds.Standalone {
+	t.Helper()
+	//nolint:exhaustruct // what cmd/feeds sets
+	return feeds.NewStandalone(t.Context(), feedstest.App.Logger, feedstest.DB,
+		config.Config{
+			EmailInboundDomain: "mail.example.com",
+			EmailInboundSecret: feedstest.EmailWebhookSecret(),
+			ResendAPIKey:       "test-resend-key",
+		}, &feedstest.Mail{})
+}
+
 // serveAlone sends one request to Feeds as cmd/feeds runs it.
 func serveAlone(t *testing.T, groups, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	app := feeds.NewStandalone(
-		t.Context(), feedstest.App.Logger, feedstest.DB, "mail.example.com")
+	app := standalone(t)
 	mux := http.NewServeMux()
 	app.Routes("feeds",
 		gate.New(mux, app.Logger, service.Visitor{}, access.Of("feeds")))
@@ -55,4 +67,37 @@ func TestStandaloneStaysOutOfItsOwnNetwork(t *testing.T) {
 		assert.Equal(t, http.StatusUnprocessableEntity, refused.Code)
 	}
 	assert.False(t, asked)
+}
+
+// Newsletters come from a sender without an account; its signature is what counts.
+func TestStandaloneTakesNewslettersInBySignature(t *testing.T) {
+	app := standalone(t)
+	mux := http.NewServeMux()
+	app.Routes("feeds",
+		gate.New(mux, app.Logger, service.Visitor{}, access.Of("feeds")))
+	req := httptest.NewRequestWithContext(t.Context(),
+		http.MethodPost, "/feeds/email/inbound", strings.NewReader("{}"))
+	req.Header.Set("Svix-Id", "msg_1")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+}
+
+// Only the admin group sees everyone's feeds that fail.
+func TestStandaloneShowsFailingFeedsToItsAdmins(t *testing.T) {
+	app := standalone(t)
+	mux := http.NewServeMux()
+	app.Routes("feeds",
+		gate.New(mux, app.Logger, service.Visitor{}, access.Of("feeds")))
+	for groups, status := range map[string]int{
+		"feeds": http.StatusForbidden, "feeds,feeds_admin": http.StatusOK,
+	} {
+		req := httptest.NewRequestWithContext(t.Context(),
+			http.MethodGet, "/feeds/unhealthy", nil)
+		req.Header.Set("X-User-Id", feedstest.UserID)
+		req.Header.Set("X-User-Groups", groups)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		assert.Equal(t, status, rec.Code, groups)
+	}
 }

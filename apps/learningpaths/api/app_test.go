@@ -17,13 +17,10 @@ import (
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/config"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -79,12 +76,7 @@ func TestMain(m *testing.M) {
 		testCfg,
 		postgresDB,
 		sharedmocks.NewMockWebFetchClient(),
-		notifications.New(
-			context.Background(),
-			logger,
-			mailer.New("", "", ""),
-		),
-		account.NewAppUsersRepository(postgresDB),
+		nil,
 	)
 	if err = testFeeds.ApplyMigrations(context.Background(), postgresDB); err != nil {
 		panic(err)

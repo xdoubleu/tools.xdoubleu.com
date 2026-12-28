@@ -21,9 +21,8 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/kit/api/threading"
 	"tools.xdoubleu.com/kit/api/webfetch"
+	"tools.xdoubleu.com/platform/api/connections"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mailer"
-	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 // ErrInvalidFeed is returned when a subscribed URL does not parse as RSS/Atom.
@@ -67,14 +66,13 @@ type FeedService struct {
 	filterRules   filterRulesStore
 	webFetch      webfetch.Client
 	inboundDomain string
-	notifications *notifications.Service
-	users         userLookup
+	mail          Mail
 	webURL        string
-	mail          ReceivedMail
+	received      ReceivedMail
 }
 
 // NewFeedService constructs a FeedService. An empty inboundDomain disables
-// CreateEmail; a nil mail disables fetching inbound email bodies.
+// CreateEmail; a nil received disables fetching inbound email bodies.
 func NewFeedService(
 	logger *slog.Logger,
 	background *threading.Background,
@@ -83,10 +81,9 @@ func NewFeedService(
 	filterRules filterRulesStore,
 	webFetchClient webfetch.Client,
 	inboundDomain string,
-	notifications *notifications.Service,
-	users userLookup,
+	mail Mail,
 	webURL string,
-	mail ReceivedMail,
+	received ReceivedMail,
 ) *FeedService {
 	return &FeedService{
 		logger:        logger,
@@ -96,10 +93,9 @@ func NewFeedService(
 		filterRules:   filterRules,
 		webFetch:      webFetchClient,
 		inboundDomain: inboundDomain,
-		notifications: notifications,
-		users:         users,
-		webURL:        webURL,
 		mail:          mail,
+		webURL:        webURL,
+		received:      received,
 	}
 }
 
@@ -918,46 +914,29 @@ func isFeedQuiet(times []time.Time, now time.Time, minGap time.Duration) bool {
 	return now.Sub(latest) > threshold
 }
 
-// notifyProblem queues a problem email to the feed owner. MarkNotified runs
-// only after a successful send, so a failed send retries next poll;
-// mailer.ErrNotConfigured degrades rather than fails.
+// notifyProblem mails the feed's owner. A mail that wasn't sent is tried again at
+// the next poll.
 func (s *FeedService) notifyProblem(
 	ctx context.Context,
 	feed domain.Feed,
 	reason string,
 ) {
-	user, err := s.users.GetByID(ctx, feed.UserID)
-	if err != nil {
-		s.logger.WarnContext(ctx, "feed notify: user lookup failed",
+	title := titleOrDefault(feed.Title, feed.URL)
+	err := s.mail.Mail(ctx, feed.UserID,
+		fmt.Sprintf("Feed %q needs attention", title),
+		fmt.Sprintf(
+			"Your feed %q is %s.\n\nView it: %s/manage", title, reason, s.webURL,
+		),
+	)
+	if err != nil && !errors.Is(err, connections.ErrNoMail) {
+		s.logger.WarnContext(ctx, "feed notify: send failed",
 			"feedID", feed.ID, "error", err)
 		return
 	}
-
-	title := titleOrDefault(feed.Title, feed.URL)
-	subject := fmt.Sprintf("Feed %q needs attention", title)
-	body := fmt.Sprintf(
-		"Your feed %q is %s.\n\nView it: %s/feeds",
-		title, reason, s.webURL,
-	)
-	s.notifications.EnqueueTo(
-		user.Email,
-		subject,
-		body,
-		func(ctx context.Context, err error) error {
-			if err != nil {
-				if !errors.Is(err, mailer.ErrNotConfigured) {
-					s.logger.WarnContext(ctx, "feed notify: send failed",
-						"feedID", feed.ID, "error", err)
-				}
-				return nil
-			}
-			if markErr := s.feeds.MarkNotified(ctx, feed.ID); markErr != nil {
-				s.logger.WarnContext(ctx, "feed notify: mark-notified failed",
-					"feedID", feed.ID, "error", markErr)
-			}
-			return nil
-		},
-	)
+	if err = s.feeds.MarkNotified(ctx, feed.ID); err != nil {
+		s.logger.WarnContext(ctx, "feed notify: mark-notified failed",
+			"feedID", feed.ID, "error", err)
+	}
 }
 
 func itemGUID(item *gofeed.Item) string {

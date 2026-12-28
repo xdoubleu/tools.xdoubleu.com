@@ -15,12 +15,10 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/webfetch"
-	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/jobqueue"
-	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/observability"
 )
 
@@ -44,14 +42,14 @@ type Feeds struct {
 	dailyJob    *jobs.DailyEmailJob
 }
 
+// New returns Feeds; mail sends its mails.
 func New(
 	ctx context.Context,
 	authService auth.Service,
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
-	notifications *notifications.Service,
-	appUsersRepo *account.AppUsersRepository,
+	mail services.Mail,
 ) *Feeds {
 	return NewInner(
 		ctx,
@@ -60,8 +58,7 @@ func New(
 		cfg,
 		db,
 		webfetch.New(logger, userAgent, cfg.Env != config.ProdEnv),
-		notifications,
-		appUsersRepo,
+		mail,
 	)
 }
 
@@ -73,8 +70,7 @@ func NewInner(
 	cfg config.Config,
 	db postgres.DB,
 	webFetchClient webfetch.Client,
-	notifications *notifications.Service,
-	appUsersRepo *account.AppUsersRepository,
+	mail services.Mail,
 ) *Feeds {
 	//nolint:exhaustruct // jobQueue/Services/feedPollJob initialised below
 	a := &Feeds{
@@ -105,8 +101,7 @@ func NewInner(
 		webFetchClient,
 		cfg.EmailInboundDomain,
 		authService,
-		notifications,
-		appUsersRepo,
+		mail,
 		cfg.WebURL,
 		resend.New(cfg.ResendAPIKey),
 	)

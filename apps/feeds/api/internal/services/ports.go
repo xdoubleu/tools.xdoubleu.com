@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // feedsStore is the feed storage surface FeedService needs.
@@ -140,9 +139,10 @@ type filterRulesStore interface {
 	) ([]domain.FilterRuleSuggestion, error)
 }
 
-// userLookup resolves a feed owner for problem emails.
-type userLookup interface {
-	GetByID(ctx context.Context, id string) (*shareddomain.User, error)
+// Mail sends someone a mail in plain text. For someone who can't get any, it fails
+// with connections.ErrNoMail.
+type Mail interface {
+	Mail(ctx context.Context, userID, subject, text string) error
 }
 
 // ReceivedMail fetches the body of an email Resend received for an alias.

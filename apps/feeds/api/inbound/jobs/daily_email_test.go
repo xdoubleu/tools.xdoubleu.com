@@ -14,9 +14,6 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 	"tools.xdoubleu.com/kit/api/logging"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mailer"
-	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 type fakePrefs struct {
@@ -46,21 +43,10 @@ func (fakeTop) ListStrongItems(context.Context, string) ([]domain.Item, error) {
 	return []domain.Item{item}, nil
 }
 
-type fakeUsers struct{}
-
-func (fakeUsers) GetByID(context.Context, string) (*shareddomain.User, error) {
-	//nolint:exhaustruct // fixture
-	u := shareddomain.User{ID: "u", Email: "u@example.com"}
-	return &u, nil
-}
-
 func newJob(prefs fakePrefs) *jobs.DailyEmailJob {
 	logger := logging.NewNopLogger()
-	notif := notifications.New(
-		context.Background(), logger, mailer.New("", "", ""),
-	)
 	return jobs.NewDailyEmailJob(services.NewDailyEmailService(
-		logger, prefs, fakeTop{}, nil, notif, fakeUsers{}, "https://web.test",
+		logger, prefs, fakeTop{}, nil, nil, "https://web.test",
 	))
 }
 

@@ -72,7 +72,6 @@ func TestPollAll_OverlapsFeedsAndReportsProgress(t *testing.T) {
 		fetch,
 		"",
 		nil,
-		nil,
 		"",
 		nil,
 	)
@@ -101,7 +100,7 @@ func TestPollAll_CancelledContext(t *testing.T) {
 	s := NewFeedService(
 		slog.Default(), nil, pollAllStore{feedsStore: nil, feeds: feeds},
 		nil, nil, newSlowFetch(),
-		"", nil, nil, "", nil,
+		"", nil, "", nil,
 	)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

@@ -542,3 +542,38 @@ describe('the settings', () => {
     expect((await post('/settings', {})).status).toBe(400)
   })
 })
+
+describe('a newsletter that comes in', () => {
+  it('reaches the API as it came, with its signature and nothing about a visitor', async () => {
+    const body = '{"type":  "email.received"}'
+    const inbound = 'POST /feeds/email/inbound'
+    const send = () =>
+      handle(
+        new Request(`${site}/email/inbound`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Svix-Id': 'msg_1',
+            'Svix-Timestamp': '17',
+            'Svix-Signature': 'v1,x',
+            'X-User-Id': 'someone'
+          },
+          body
+        })
+      )
+    api.reset()
+    api.answers[inbound] = 'ok'
+    expect((await send()).status).toBe(200)
+    const [{ what, headers }] = api.calls
+    expect(what).toBe(inbound)
+    expect(headers['content-length']).toBe(String(body.length))
+    expect(headers).toMatchObject({
+      'svix-id': 'msg_1',
+      'svix-timestamp': '17',
+      'svix-signature': 'v1,x'
+    })
+    expect(headers).not.toHaveProperty('x-user-id')
+    api.failures = { [inbound]: 401 }
+    expect((await send()).status).toBe(401)
+  })
+})

@@ -15,32 +15,22 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/platform/api/connections"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
-// dailyEmailEnv is a feeds app mailing through a capturing server.
+// dailyEmailEnv is a feeds app whose mails a test can read.
 type dailyEmailEnv struct {
-	app     *feeds.Feeds
-	mailSrv *capturingMailServer
-	notif   *notifications.Service
+	app  *feeds.Feeds
+	mail *feedstest.Mail
 }
 
 func newDailyEmailEnv(t *testing.T) *dailyEmailEnv {
 	t.Helper()
-	mailSrv := newCapturingMailServer(t)
-	mailer.SetBaseURL(mailSrv.URL)
-	t.Cleanup(func() { mailer.SetBaseURL("https://api.resend.com") })
-
+	mail := &feedstest.Mail{}
 	cfg := testhelper.NewTestConfig()
-	cfg.ResendAPIKey = "test-resend-key"
-	notif := notifications.New(
-		t.Context(),
-		logging.NewNopLogger(),
-		mailer.New("test-resend-key", "feeds@example.com", ""),
-	)
+	cfg.WebURL = "https://feeds.test"
 	app := feeds.NewInner(
 		context.Background(),
 		sharedmocks.NewMockedAuthService(feedstest.UserID),
@@ -48,42 +38,24 @@ func newDailyEmailEnv(t *testing.T) *dailyEmailEnv {
 		cfg,
 		feedstest.DB,
 		sharedmocks.NewMockWebFetchClient(),
-		notif,
-		feedstest.AppUsersRepo,
+		mail,
 	)
-	return &dailyEmailEnv{app: app, mailSrv: mailSrv, notif: notif}
-}
-
-// mailsTo returns the captured sends addressed to email.
-func (e *dailyEmailEnv) mailsTo(email string) []map[string]any {
-	e.mailSrv.mu.Lock()
-	defer e.mailSrv.mu.Unlock()
-	var out []map[string]any
-	for _, m := range e.mailSrv.sends {
-		if to, ok := m["to"].([]any); ok && len(to) == 1 && to[0] == email {
-			out = append(out, m)
-		}
-	}
-	return out
+	return &dailyEmailEnv{app: app, mail: mail}
 }
 
 // seedDailyUser adds a user with a read history and one feed of n fresh items,
 // the first read.
-func seedDailyUser(t *testing.T, n int) (string, string) {
+func seedDailyUser(t *testing.T, n int) string {
 	t.Helper()
 	ctx := context.Background()
 	uid := uuid.NewString()
-	email := uid + "@example.com"
-	_, err := feedstest.DB.Exec(ctx,
-		`INSERT INTO global.app_users (id, email) VALUES ($1, $2)`, uid, email)
-	require.NoError(t, err)
 	var feedID string
 	require.NoError(t, feedstest.DB.QueryRow(ctx, `
 		INSERT INTO feeds.feeds (user_id, url, title, source_type)
 		VALUES ($1, $2, 'Daily feed', 'rss') RETURNING id
 	`, uid, feedstest.UniqueBlogBase()+"/feed.xml").Scan(&feedID))
 	// A loved feed (opened history) makes fresh items strong.
-	_, err = feedstest.DB.Exec(ctx, `
+	_, err := feedstest.DB.Exec(ctx, `
 		INSERT INTO feeds.items (feed_id, guid, title, source_url, published_at,
 		                         read_at)
 		SELECT $1, 'hist-' || g, 'hist', 'https://example.com/h',
@@ -105,7 +77,7 @@ func seedDailyUser(t *testing.T, n int) (string, string) {
 		`UPDATE feeds.items SET read_at = now() WHERE feed_id = $1 AND title = 'Item0'`,
 		feedID)
 	require.NoError(t, err)
-	return uid, email
+	return uid
 }
 
 func morning() time.Time {
@@ -114,7 +86,7 @@ func morning() time.Time {
 
 func TestDailyEmail_SendsTopUnreadOncePerDay(t *testing.T) {
 	env := newDailyEmailEnv(t)
-	_, email := seedDailyUser(t, 8)
+	uid := seedDailyUser(t, 8)
 	ctx := context.Background()
 
 	sent, err := env.app.Services.Email.SendDue(ctx, morning().Add(-2*time.Hour))
@@ -123,12 +95,12 @@ func TestDailyEmail_SendsTopUnreadOncePerDay(t *testing.T) {
 
 	_, err = env.app.Services.Email.SendDue(ctx, morning())
 	require.NoError(t, err)
-	env.notif.WaitUntilDone()
 
-	mails := env.mailsTo(email)
+	mails := env.mail.To(uid)
 	require.Len(t, mails, 1)
-	assert.Equal(t, "Your top 5 feed items today", mails[0]["subject"])
-	body, _ := mails[0]["text"].(string)
+	assert.Equal(t, "Your top 5 feed items today", mails[0].Subject)
+	body := mails[0].Text
+	assert.Contains(t, body, "Open them all: https://feeds.test\n")
 	assert.Equal(t, 5, strings.Count(body, "- Item"))
 	assert.NotContains(t, body, "Item0", "read items aren't listed")
 	assert.Contains(t, body, "turn this email off in the settings")
@@ -136,54 +108,55 @@ func TestDailyEmail_SendsTopUnreadOncePerDay(t *testing.T) {
 
 	_, err = env.app.Services.Email.SendDue(ctx, morning().Add(time.Hour))
 	require.NoError(t, err)
-	env.notif.WaitUntilDone()
-	assert.Len(t, env.mailsTo(email), 1, "once per day")
+	assert.Len(t, env.mail.To(uid), 1, "once per day")
 
 	_, err = env.app.Services.Email.SendDue(ctx, morning().Add(24*time.Hour))
 	require.NoError(t, err)
-	env.notif.WaitUntilDone()
-	assert.Len(t, env.mailsTo(email), 2, "again the next day")
+	assert.Len(t, env.mail.To(uid), 2, "again the next day")
 }
 
 func TestDailyEmail_SkipsUserWithoutUnreadItems(t *testing.T) {
 	env := newDailyEmailEnv(t)
-	_, email := seedDailyUser(t, 1) // its only item is read
+	uid := seedDailyUser(t, 1) // its only item is read
 
 	_, err := env.app.Services.Email.SendDue(context.Background(), morning())
 	require.NoError(t, err)
-	env.notif.WaitUntilDone()
 
-	assert.Empty(t, env.mailsTo(email))
+	assert.Empty(t, env.mail.To(uid))
 }
 
 func TestDailyEmail_OneFailingUserDoesNotStopTheOthers(t *testing.T) {
 	env := newDailyEmailEnv(t)
 	ctx := context.Background()
-	gone, goneEmail := seedDailyUser(t, 3)
-	_, email := seedDailyUser(t, 3)
-	_, err := feedstest.DB.Exec(ctx,
-		`DELETE FROM global.app_users WHERE id = $1`, gone)
+	broken, gone := seedDailyUser(t, 3), seedDailyUser(t, 3)
+	uid := seedDailyUser(t, 3)
+	env.mail.Fail(broken, feedstest.ErrMail)
+	env.mail.Fail(gone, connections.ErrNoMail)
+
+	_, err := env.app.Services.Email.SendDue(ctx, morning())
 	require.NoError(t, err)
 
-	_, err = env.app.Services.Email.SendDue(ctx, morning())
-	require.NoError(t, err)
-	env.notif.WaitUntilDone()
+	assert.Len(t, env.mail.To(uid), 1)
 
-	assert.Empty(t, env.mailsTo(goneEmail))
-	assert.Len(t, env.mailsTo(email), 1)
+	env.mail.Fail(broken, nil)
+	env.mail.Fail(gone, nil)
+	_, err = env.app.Services.Email.SendDue(ctx, morning().Add(time.Hour))
+	require.NoError(t, err)
+	assert.Len(t, env.mail.To(broken), 1, "what failed is tried again")
+	assert.Empty(t, env.mail.To(gone), "who can't get mail isn't, that day")
+	assert.Len(t, env.mail.To(uid), 1)
 }
 
 func TestDailyEmail_StopsWhenTurnedOff(t *testing.T) {
 	env := newDailyEmailEnv(t)
-	uid, email := seedDailyUser(t, 3)
+	uid := seedDailyUser(t, 3)
 	ctx := context.Background()
 
 	require.NoError(t, env.app.Services.Email.SetDailyEmail(ctx, uid, false))
 	_, err := env.app.Services.Email.SendDue(ctx, morning())
 	require.NoError(t, err)
-	env.notif.WaitUntilDone()
 
-	assert.Empty(t, env.mailsTo(email))
+	assert.Empty(t, env.mail.To(uid))
 }
 
 func TestEmailPreferences_RPC(t *testing.T) {

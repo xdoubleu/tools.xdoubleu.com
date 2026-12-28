@@ -11,8 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/mailer"
-	"tools.xdoubleu.com/platform/api/notifications"
+	"tools.xdoubleu.com/platform/api/connections"
 )
 
 const (
@@ -24,13 +23,12 @@ const (
 // DailyEmailService emails each opted-in user their strong unread items (the
 // Today card's top 5) once a morning.
 type DailyEmailService struct {
-	logger        *slog.Logger
-	prefs         emailPreferencesStore
-	top           topItemsLister
-	feeds         feedsStore
-	notifications *notifications.Service
-	users         userLookup
-	webURL        string
+	logger *slog.Logger
+	prefs  emailPreferencesStore
+	top    topItemsLister
+	feeds  feedsStore
+	mail   Mail
+	webURL string
 }
 
 func NewDailyEmailService(
@@ -38,18 +36,16 @@ func NewDailyEmailService(
 	prefs emailPreferencesStore,
 	top topItemsLister,
 	feeds feedsStore,
-	notifications *notifications.Service,
-	users userLookup,
+	mail Mail,
 	webURL string,
 ) *DailyEmailService {
 	return &DailyEmailService{
-		logger:        logger,
-		prefs:         prefs,
-		top:           top,
-		feeds:         feeds,
-		notifications: notifications,
-		users:         users,
-		webURL:        webURL,
+		logger: logger,
+		prefs:  prefs,
+		top:    top,
+		feeds:  feeds,
+		mail:   mail,
+		webURL: webURL,
 	}
 }
 
@@ -70,9 +66,9 @@ func (s *DailyEmailService) SetDailyEmail(
 	return s.prefs.SetDailyEmail(ctx, userID, enabled)
 }
 
-// SendDue queues today's email for every opted-in user not yet handled
-// today, from dailyEmailHour UTC on; it returns the number queued. A user
-// whose list has no unread item is skipped for the day. A failed user is
+// SendDue sends today's email to every opted-in user not yet handled today, from
+// dailyEmailHour UTC on; it returns the number sent. A user whose list has no
+// unread item, or who can't get mail, is skipped for the day. A failed user is
 // retried on the next run.
 func (s *DailyEmailService) SendDue(ctx context.Context, now time.Time) (int, error) {
 	now = now.UTC()
@@ -88,7 +84,7 @@ func (s *DailyEmailService) SendDue(ctx context.Context, now time.Time) (int, er
 
 	sent := 0
 	for _, userID := range due {
-		queued, sendErr := s.sendOne(ctx, userID)
+		mailed, sendErr := s.sendOne(ctx, userID)
 		if sendErr != nil {
 			s.logger.WarnContext(ctx, "daily email: user failed",
 				"userID", userID, "error", sendErr)
@@ -99,14 +95,15 @@ func (s *DailyEmailService) SendDue(ctx context.Context, now time.Time) (int, er
 				"userID", userID, "error", markErr)
 			continue
 		}
-		if queued {
+		if mailed {
 			sent++
 		}
 	}
 	return sent, nil
 }
 
-// sendOne queues one user's email; false means there was nothing to send.
+// sendOne sends one user's email; false means there was nothing to send, or nobody
+// to send it to.
 func (s *DailyEmailService) sendOne(
 	ctx context.Context,
 	userID string,
@@ -119,10 +116,6 @@ func (s *DailyEmailService) sendOne(
 		return false, nil
 	}
 
-	user, err := s.users.GetByID(ctx, userID)
-	if err != nil {
-		return false, err
-	}
 	feeds, err := s.feeds.List(ctx, userID)
 	if err != nil {
 		return false, err
@@ -132,19 +125,14 @@ func (s *DailyEmailService) sendOne(
 		titles[f.ID] = titleOrDefault(f.Title, f.URL)
 	}
 
-	s.notifications.EnqueueTo(
-		user.Email,
+	err = s.mail.Mail(ctx, userID,
 		fmt.Sprintf("Your top %d feed items today", len(unread)),
 		s.dailyBody(unread, titles),
-		func(ctx context.Context, sendErr error) error {
-			if sendErr != nil && !errors.Is(sendErr, mailer.ErrNotConfigured) {
-				s.logger.WarnContext(ctx, "daily email: send failed",
-					"userID", userID, "error", sendErr)
-			}
-			return nil
-		},
 	)
-	return true, nil
+	if errors.Is(err, connections.ErrNoMail) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (s *DailyEmailService) dailyBody(
@@ -156,7 +144,7 @@ func (s *DailyEmailService) dailyBody(
 	for _, it := range items {
 		fmt.Fprintf(&b, "- %s (%s)\n  %s\n", it.Title, titles[it.FeedID], it.SourceURL)
 	}
-	fmt.Fprintf(&b, "\nOpen them all: %s/feeds\n", s.webURL)
+	fmt.Fprintf(&b, "\nOpen them all: %s\n", s.webURL)
 	b.WriteString("You can turn this email off in the settings there.\n")
 	return b.String()
 }

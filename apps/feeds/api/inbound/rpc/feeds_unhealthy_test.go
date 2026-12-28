@@ -16,9 +16,7 @@ import (
 	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 // newAdminFeedsClient returns a client authenticated as an admin.
@@ -31,12 +29,7 @@ func newAdminFeedsClient(t *testing.T) feedsv1connect.FeedServiceClient {
 		feedstest.App.Config,
 		feedstest.DB,
 		feedstest.MockWebFetch,
-		notifications.New(
-			context.Background(),
-			feedstest.App.Logger,
-			mailer.New("", "", ""),
-		),
-		feedstest.AppUsersRepo,
+		&feedstest.Mail{},
 	)
 	ts := httptest.NewServer(gatetest.BuildMux(adminApp))
 	t.Cleanup(ts.Close)

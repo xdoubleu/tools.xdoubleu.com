@@ -173,30 +173,7 @@ POST /family.v1.FamilyService/DeclineFamilyInvite: signed in: everyone's own fam
 POST /family.v1.FamilyService/GetFamily: signed in: everyone's own family
 POST /family.v1.FamilyService/InviteToFamily: signed in: everyone's own family
 POST /family.v1.FamilyService/LeaveFamily: signed in: everyone's own family
-POST /feeds.v1.FeedService/: feeds
-POST /feeds.v1.FeedService/CreateFeed: feeds
-POST /feeds.v1.FeedService/CreateFilterRule: feeds
-POST /feeds.v1.FeedService/DeleteFeed: feeds
-POST /feeds.v1.FeedService/DeleteFilterRule: feeds
-POST /feeds.v1.FeedService/DismissDropSuggestion: feeds
-POST /feeds.v1.FeedService/DismissFilterRuleSuggestion: feeds
-POST /feeds.v1.FeedService/GetDropSuggestions: feeds
-POST /feeds.v1.FeedService/GetEmailPreferences: feeds
-POST /feeds.v1.FeedService/GetFeedItem: feeds
-POST /feeds.v1.FeedService/GetFeedStats: feeds
-POST /feeds.v1.FeedService/GetFilterRuleSuggestions: feeds
-POST /feeds.v1.FeedService/GetUnhealthyFeeds: feeds
-POST /feeds.v1.FeedService/ListCuratedFeed: feeds
-POST /feeds.v1.FeedService/ListFeedItems: feeds
-POST /feeds.v1.FeedService/ListFeeds: feeds
-POST /feeds.v1.FeedService/ListFilterRules: feeds
-POST /feeds.v1.FeedService/RecordItemSignal: feeds
-POST /feeds.v1.FeedService/RefreshFeed: feeds
-POST /feeds.v1.FeedService/RestoreFeedItem: feeds
-POST /feeds.v1.FeedService/SetEmailPreferences: feeds
-POST /feeds.v1.FeedService/UpdateFeed: feeds
-POST /feeds.v1.FeedService/UpdateItem: feeds
-POST /feeds/email/inbound: public: signed by Resend
+POST /feeds/email/inbound: public: only passes on to Feeds, which checks the signature
 POST /home.v1.HomeService/: signed in: shows only your own apps
 POST /home.v1.HomeService/GetToday: signed in: shows only your own apps
 POST /learningpaths.v1.LearningPathsService/: learningpaths

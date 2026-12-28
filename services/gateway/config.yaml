@@ -127,6 +127,20 @@ binds:
             set: {x-gateway-key: '"${FOOD_GATEWAY_KEY}"'}
         urlRewrite: &food-name {authority: {full: "${FOOD_HOST}"}}
       backends: [{host: "${FOOD_ADDRESS}"}]
+    - name: feeds-public
+      hostnames: ["${FEEDS_HOST}"]
+      matches:
+      # Newsletters come in here. Feeds checks who sent them.
+      - {path: {exact: /email/inbound}, method: POST}
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${FEEDS_GATEWAY_KEY}"'}
+        urlRewrite: &feeds-name {authority: {full: "${FEEDS_HOST}"}}
+      backends: [{host: "${FEEDS_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -287,6 +301,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${FOOD_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: feeds
+      hostnames: ["${FEEDS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: feeds
+          clientSecret: "${FEEDS_CLIENT_SECRET}"
+          redirectURI: "${FEEDS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${FEEDS_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -579,3 +613,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_03d6c486fab731ba=; Path=/; Max-Age=0; HttpOnly"'
+  - name: feeds
+    hostname: "${FEEDS_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${FEEDS_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: feeds
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"feeds" in extauthz.groups || "feeds_admin" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *feeds-name
+      backends: [{host: "${FEEDS_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_fe1ffc50674c6f7a=; Path=/; Max-Age=0; HttpOnly"'

@@ -8,7 +8,7 @@ describe('routePath', () => {
     ['../app/feeds/page.tsx', 'feeds'],
     ['../app/books/[id]/read/page.tsx', 'books/:id/read'],
     ['../app/books/stats/page.tsx', 'books/stats'],
-    ['../../apps/feeds/web/pages/page.tsx', 'feeds'],
+    ['../../apps/books/web/pages/page.tsx', 'books'],
     ['../../apps/games/web/pages/distribution/[bucket]/page.tsx', 'games/distribution/:bucket'],
     [
       '../app/books/external/[provider]/[providerId]/page.tsx',
@@ -37,13 +37,7 @@ describe('pageRoutes', () => {
 describe('redirectRoutes', () => {
   it.each([
     ['/books/feed', '/feeds'],
-    ['/feeds/curated', '/feeds'],
-    ['/feeds/settings', '/feeds'],
-    ['/feeds/stats', '/feeds'],
-    ['/feeds/health', '/feeds'],
     ['/monitoring/connections', '/connections'],
-    ['/feeds/expired', '/feeds'],
-    ['/feeds/filtered', '/feeds'],
     ['/learningpaths', '/learningpaths/list']
   ])('sends %s on to %s', async (from, to) => {
     const router = createMemoryRouter([...redirectRoutes, { path: '*', Component: () => null }], {
@@ -51,20 +45,6 @@ describe('redirectRoutes', () => {
     })
     render(<RouterProvider router={router} />)
     await waitFor(() => expect(router.state.location.pathname).toBe(to))
-  })
-
-  it.each([
-    ['/feeds/settings', '?sheet=settings'],
-    ['/feeds/health', '?sheet=settings'],
-    ['/feeds/stats', '?sheet=manage'],
-    ['/feeds/expired', '?sheet=hidden'],
-    ['/feeds/filtered?feed=f-1', '?sheet=hidden&feed=f-1']
-  ])('opens the sheet for %s', async (from, search) => {
-    const router = createMemoryRouter([...redirectRoutes, { path: '*', Component: () => null }], {
-      initialEntries: [from]
-    })
-    render(<RouterProvider router={router} />)
-    await waitFor(() => expect(router.state.location.search).toBe(search))
   })
 })
 
@@ -89,6 +69,7 @@ describe('serverPageRoutes', () => {
       '/todos/*',
       '/games/*',
       '/movies/*',
+      '/feeds/*',
       '/food/*',
       '/mealplans/*',
       '/recipes/*',
