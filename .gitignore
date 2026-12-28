@@ -29,3 +29,4 @@ apps/books/api/internal/services/testdata/pdf.local/
 # The page server's build (platform/web).
 platform/web/build/
 platform/web/.react-router/
+# Test of the coding key.
