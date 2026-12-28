@@ -30,7 +30,7 @@ So nothing here is tried again without a new reason.
 
 - Per-app sharing or a separate contacts list: each app had to reimplement it.
 - Several families per user.
-- Splitting data on leave.
+- Data that belongs to a family: on leaving it had to be split, or someone lost what they made.
 
 **Navigation**
 
