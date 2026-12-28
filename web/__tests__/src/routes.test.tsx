@@ -44,8 +44,7 @@ describe('redirectRoutes', () => {
     ['/monitoring/connections', '/connections'],
     ['/feeds/expired', '/feeds'],
     ['/feeds/filtered', '/feeds'],
-    ['/learningpaths', '/learningpaths/list'],
-    ['/recipes', '/recipes/list']
+    ['/learningpaths', '/learningpaths/list']
   ])('sends %s on to %s', async (from, to) => {
     const router = createMemoryRouter([...redirectRoutes, { path: '*', Component: () => null }], {
       initialEntries: [from]
@@ -89,7 +88,11 @@ describe('serverPageRoutes', () => {
       '/trains/*',
       '/todos/*',
       '/games/*',
-      '/movies/*'
+      '/movies/*',
+      '/food/*',
+      '/mealplans/*',
+      '/recipes/*',
+      '/shoppinglist/*'
     ])
   })
 })

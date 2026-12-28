@@ -25,13 +25,13 @@ func recipesNewMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSessi
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	testApp.RegisterMCPTools(mcptools.NewTools(srv, access.Of("food")))
+	oldServer().RegisterMCPTools(mcptools.NewTools(srv, access.Of("food")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
 			ctx context.Context, method string, req mcp.Request,
 		) (mcp.Result, error) {
 			return next(
-				context.WithValue(ctx, constants.UserContextKey, user),
+				context.WithValue(ctx, constants.UserContextKey, onOldServer(user)),
 				method,
 				req,
 			)

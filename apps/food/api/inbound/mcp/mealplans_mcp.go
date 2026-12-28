@@ -10,10 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/connecttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -30,8 +27,10 @@ type mcpSuggestArgs struct {
 
 // RegisterMealPlans exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller's family.
-func RegisterMealPlans(add *mcptools.Tools, plans *services.PlanService) {
-	h := &mealplansTools{plans: plans}
+func RegisterMealPlans(
+	add *mcptools.Tools, plans *services.PlanService, account Account,
+) {
+	h := &mealplansTools{plans: plans, account: account}
 
 	mcptools.AddReadTool(add, "food_list_plans",
 		"The meal plans in the user's family; a user with none gets a default plan.",
@@ -44,15 +43,8 @@ func RegisterMealPlans(add *mcptools.Tools, plans *services.PlanService) {
 }
 
 type mealplansTools struct {
-	plans *services.PlanService
-}
-
-func userID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
-	if user == nil {
-		return "", connect.Errorf(connect.CodeUnauthenticated, "user not authenticated")
-	}
-	return user.ID, nil
+	plans   *services.PlanService
+	account Account
 }
 
 func parsePlanID(raw string) (uuid.UUID, error) {
@@ -66,7 +58,7 @@ func parsePlanID(raw string) (uuid.UUID, error) {
 func (h *mealplansTools) listPlans(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +72,7 @@ func (h *mealplansTools) listPlans(
 func (h *mealplansTools) getPlan(
 	ctx context.Context, args mcpGetPlanArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +91,7 @@ func (h *mealplansTools) getPlan(
 func (h *mealplansTools) suggestRecipes(
 	ctx context.Context, args mcpSuggestArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}

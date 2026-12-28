@@ -14,7 +14,6 @@ import (
 	factory "tools.xdoubleu.com/apps/factory/api"
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
-	food "tools.xdoubleu.com/apps/food/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
@@ -91,7 +90,7 @@ func NewApps(
 	apps.addApp(feedsApp)
 	gamesApp := newMovedGames(ctx, authService, logger, cfg, db)
 	apps.addApp(gamesApp)
-	foodApp := food.New(ctx, authService, logger, cfg, db, familyRepo)
+	foodApp := newMovedFood(ctx, authService, logger, cfg, db)
 	apps.addApp(foodApp)
 	// trains has no schema dependencies, so its position is free. Its tools need no
 	// database.

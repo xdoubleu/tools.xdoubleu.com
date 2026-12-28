@@ -28,7 +28,7 @@ builder:
   dockerfile: services/gateway/Dockerfile
 
 proxy:
-  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, mcp.xdoubleu.com]
+  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, food.xdoubleu.com, mcp.xdoubleu.com]
   ssl:
     certificate_pem: ORIGIN_CERT_PEM
     private_key_pem: ORIGIN_KEY_PEM
@@ -70,6 +70,9 @@ env:
     MOVIES_URL: https://movies.xdoubleu.com
     MOVIES_HOST: movies.xdoubleu.com
     MOVIES_ADDRESS: movies:8000
+    FOOD_URL: https://food.xdoubleu.com
+    FOOD_HOST: food.xdoubleu.com
+    FOOD_ADDRESS: food:8000
     MCP_URL: https://mcp.xdoubleu.com
     MCP_HOST: mcp.xdoubleu.com
     # The old server, which still has the tools of every app.
@@ -94,6 +97,8 @@ env:
     - CONNECTIONS_GATEWAY_KEY
     - GAMES_CLIENT_SECRET
     - MOVIES_CLIENT_SECRET
+    - FOOD_CLIENT_SECRET
     - GAMES_GATEWAY_KEY
     - MOVIES_GATEWAY_KEY
+    - FOOD_GATEWAY_KEY
     - MCP_GATEWAY_KEY

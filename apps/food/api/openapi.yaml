@@ -1,5 +1,42 @@
 components:
   schemas:
+    Calendar:
+      additionalProperties: false
+      properties:
+        hidePast:
+          type: boolean
+        hideSlots:
+          items:
+            enum:
+              - breakfast
+              - noon
+              - evening
+            type: string
+          type: array
+        path:
+          type: string
+      required:
+        - path
+        - hideSlots
+        - hidePast
+      type: object
+    CalendarSettings:
+      additionalProperties: false
+      properties:
+        hidePast:
+          type: boolean
+        hideSlots:
+          items:
+            enum:
+              - breakfast
+              - noon
+              - evening
+            type: string
+          type: array
+      required:
+        - hideSlots
+        - hidePast
+      type: object
     ErrorDetail:
       additionalProperties: false
       properties:
@@ -623,6 +660,72 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List food plans
+  /food/plans/{id}/calendar:
+    get:
+      operationId: get-food-plans-by-id-calendar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Calendar"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get food plans by ID calendar
+    put:
+      operationId: put-food-plans-by-id-calendar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CalendarSettings"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put food plans by ID calendar
+  /food/plans/{id}/calendar/new-link:
+    post:
+      operationId: post-food-plans-by-id-calendar-new-link
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post food plans by ID calendar new link
   /food/plans/{id}/ingredient-groups:
     get:
       operationId: list-food-plans-by-id-ingredient-groups

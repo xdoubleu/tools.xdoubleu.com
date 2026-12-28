@@ -61,6 +61,7 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Delete(api, "/food/recipes/{id}", h.removeRecipe, noContent)
 
 	h.planRoutes(api)
+	h.calendarRoutes(api)
 	h.shoppingRoutes(api)
 }
 

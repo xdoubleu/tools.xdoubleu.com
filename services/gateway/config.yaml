@@ -113,6 +113,20 @@ binds:
             set: {x-gateway-key: '"${MOVIES_GATEWAY_KEY}"'}
         urlRewrite: &movies-name {authority: {full: "${MOVIES_HOST}"}}
       backends: [{host: "${MOVIES_ADDRESS}"}]
+    - name: food-public
+      hostnames: ["${FOOD_HOST}"]
+      matches:
+      # Calendars can't sign in: the link holds a secret.
+      - {path: {pathPrefix: /mealplans/ical}}
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${FOOD_GATEWAY_KEY}"'}
+        urlRewrite: &food-name {authority: {full: "${FOOD_HOST}"}}
+      backends: [{host: "${FOOD_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -253,6 +267,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${MOVIES_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: food
+      hostnames: ["${FOOD_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: food
+          clientSecret: "${FOOD_CLIENT_SECRET}"
+          redirectURI: "${FOOD_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${FOOD_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -521,3 +555,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_dc373ffdf5ddad4a=; Path=/; Max-Age=0; HttpOnly"'
+  - name: food
+    hostname: "${FOOD_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${FOOD_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: food
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"food" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *food-name
+      backends: [{host: "${FOOD_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_03d6c486fab731ba=; Path=/; Max-Age=0; HttpOnly"'

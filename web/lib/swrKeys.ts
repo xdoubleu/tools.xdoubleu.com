@@ -55,16 +55,6 @@ export const swrKeys = {
   unhealthyFeeds: '/feeds/unhealthy',
   feedEmailPreferences: '/feeds/email-preferences',
 
-  mealPlans: '/mealplans',
-  mealPlan: (id: string, offset: number) => `/mealplans/${id}?offset=${offset}`,
-  mealSuggestions: (planId: string, mealDate: string, mealSlot: string) =>
-    `/mealplans/${planId}/suggest?d=${mealDate}&s=${mealSlot}`,
-
-  recipes: '/recipes',
-  allRecipes: '/recipes?all',
-  recipe: (id: string, servings?: number) =>
-    servings ? `/recipes/${id}?servings=${servings}` : `/recipes/${id}`,
-
   learningPaths: '/learningpaths',
   learningPath: (id: string) => `/learningpaths/${id}`,
   todoistConnection: '/learningpaths/todoist-connection',
@@ -88,21 +78,5 @@ export const swrKeys = {
       ? [tasteRecommendations, domain, track, 'shared']
       : [tasteRecommendations, domain, track]) as readonly unknown[],
   tasteEvents: (domain: string, shared = false) =>
-    (shared
-      ? ['/taste/events', domain, 'shared']
-      : ['/taste/events', domain]) as readonly unknown[],
-
-  shoppingList: (ownerUserId: string) => `/shoppinglist?owner=${ownerUserId}`,
-  shoppingListExport: (planId: string, excludedGroups: readonly string[]) =>
-    `/shoppinglist/export/${planId}?excluded=${[...excludedGroups].sort().join(',')}`,
-  shoppingListExportAll: (excludedGroups: readonly string[]) =>
-    `/shoppinglist/export/all?excluded=${[...excludedGroups].sort().join(',')}`,
-  planIngredientGroups: (planId: string) => `/shoppinglist/groups/${planId}`,
-  planIngredientGroupsAll: '/shoppinglist/groups/all',
-  shoppingCategories: (ownerUserId: string) => `/shoppinglist/categories?owner=${ownerUserId}`,
-  stores: '/shoppinglist/stores',
-  storeCategories: (storeId: string) => `/shoppinglist/stores/${storeId}/categories`,
-  itemNames: '/shoppinglist/item-names',
-  itemCategories: '/shoppinglist/item-categories',
-  ingredientUnits: '/shoppinglist/ingredient-units'
+    (shared ? ['/taste/events', domain, 'shared'] : ['/taste/events', domain]) as readonly unknown[]
 } as const

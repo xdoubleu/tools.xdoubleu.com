@@ -216,6 +216,10 @@
     "file": "apps/food/web/routes/old-address.ts"
   },
   {
+    "path": "/mealplans/ical/:file",
+    "file": "apps/food/web/routes/calendar.ts"
+  },
+  {
     "path": "/",
     "file": "apps/books/web/routes/home.tsx"
   },

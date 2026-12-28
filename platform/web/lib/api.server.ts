@@ -69,6 +69,16 @@ export async function passOn({ request }: Visit, path: string, names: string[]):
   })
 }
 
+/** Gets a file from the API as it is, with these of its headers, for a program without an account. */
+export async function fileOf(path: string, names: string[]): Promise<Response> {
+  const answer = await fetch(apiUrl() + path)
+  const headers = names.map((name): [string, string] => [name, answer.headers.get(name) ?? ''])
+  return new Response(await answer.text(), {
+    status: answer.status,
+    headers: [...headers, ['Cache-Control', 'private, no-store']]
+  })
+}
+
 type Answer<T> = { data?: T; response: Response }
 
 /**

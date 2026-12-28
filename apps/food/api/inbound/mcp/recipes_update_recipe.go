@@ -43,7 +43,7 @@ type mcpUpdateRecipeArgs struct {
 func (h *recipesTools) mcpUpdateRecipe(
 	ctx context.Context, args mcpUpdateRecipeArgs,
 ) (proto.Message, error) {
-	userID, err := recipesCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}

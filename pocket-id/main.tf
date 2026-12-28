@@ -117,6 +117,13 @@ locals {
       secret   = true
       groups   = local.opens.movies
     }
+    food = {
+      name     = "Food"
+      url      = "https://food.xdoubleu.com"
+      callback = "https://food.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = local.opens.food
+    }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
     cloudflare-one = {

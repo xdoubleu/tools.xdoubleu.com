@@ -44,7 +44,7 @@ env:
     <% if app == "connections" %>
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
-    <% if app == "movies" %>
+    <% if %w[food movies].include?(app) %>
     FAMILY_ADDRESS: http://family:8002
     <% end %>
   secret:
@@ -66,7 +66,11 @@ env:
     - TMDB_API_KEY
     - FAMILY_KEY:MOVIES_FAMILY_KEY
     <% end %>
+    <% if app == "food" %>
+    - FAMILY_KEY:FOOD_FAMILY_KEY
+    <% end %>
     <% if app == "family" %>
     # The apps that may ask who someone shares with.
     - KEY_FROM_MOVIES:MOVIES_FAMILY_KEY
+    - KEY_FROM_FOOD:FOOD_FAMILY_KEY
     <% end %>
