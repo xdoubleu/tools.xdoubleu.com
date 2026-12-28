@@ -18,6 +18,9 @@ import (
 
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/jobqueue"
+	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/repositories"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -205,6 +208,54 @@ func TestRunServesUntilItIsStopped(t *testing.T) {
 
 	cancel()
 	require.NoError(t, <-stopped)
+}
+
+// workingApp has one job, which it runs right away.
+type workingApp struct {
+	testApp
+	queue *jobqueue.JobQueue
+	db    *pgxpool.Pool
+}
+
+type nightly struct{}
+
+func (nightly) ID() string                              { return "service-nightly" }
+func (nightly) Run(context.Context, *slog.Logger) error { return nil }
+func (nightly) RunEvery() time.Duration                 { return 24 * time.Hour }
+
+func (a workingApp) Start() error {
+	err := a.queue.AddJob(
+		observability.NewTrackedJob(nightly{}, a.db),
+		func(string, bool, *time.Time) {},
+	)
+	a.queue.ForceRun(nightly{}.ID())
+	return err
+}
+
+func (a workingApp) Shutdown(ctx context.Context) error { return a.queue.Wait(ctx) }
+
+func TestAnAppsJobsRunInItsOwnProgram(t *testing.T) {
+	db := testhelper.ConnectTestDB(testhelper.NewTestConfig().DBDsn)
+	t.Cleanup(db.Close)
+	logger := logging.NewNopLogger()
+	app := workingApp{
+		testApp: testApp{}, db: db,
+		queue: jobqueue.NewJobQueue(t.Context(), logger, 1, 1, db),
+	}
+	require.NoError(t, startJobs(t.Context(), app, db))
+	require.NoError(t, app.Shutdown(t.Context()))
+	last, err := repositories.NewJobRunsRepository(db).
+		LastSuccessAt(t.Context(), nightly{}.ID())
+	require.NoError(t, err)
+	assert.NotNil(t, last)
+
+	// The same job twice, as an example of jobs that can't start.
+	require.Error(t, startJobs(t.Context(), app, db))
+	// Without a database there is nothing to remember the runs in.
+	db.Close()
+	require.Error(t, startJobs(t.Context(), app, db))
+	// An app without jobs needs neither.
+	require.NoError(t, startJobs(t.Context(), testApp{}, db))
 }
 
 // The gateway lets everything under /vote through without signing in.

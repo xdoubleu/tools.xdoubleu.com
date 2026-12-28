@@ -25,6 +25,7 @@ import (
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/communication/httptools"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/middleware"
 	"tools.xdoubleu.com/platform/api/observability"
 )
@@ -52,6 +53,12 @@ type App interface {
 	ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error
 	Routes(prefix string, r *gate.Router)
 	Shutdown(ctx context.Context) error
+}
+
+// Worker is an App with jobs that run on a schedule, such as every night.
+type Worker interface {
+	// Start adds the jobs to their queue. Shutdown waits for the ones that run.
+	Start() error
 }
 
 // Run serves the app called name until the container is asked to stop. pages is
@@ -101,6 +108,9 @@ func run(
 	if err = app.ApplyMigrations(ctx, db); err != nil {
 		return fmt.Errorf("migrations: %w", err)
 	}
+	if err = startJobs(ctx, app, db); err != nil {
+		return errors.Join(err, app.Shutdown(context.WithoutCancel(ctx)))
+	}
 	api, err := apiHandler(name, app, logger)
 	if err != nil {
 		return err
@@ -119,6 +129,20 @@ func run(
 		})
 	}
 	return errors.Join(tasks.Wait(), app.Shutdown(context.WithoutCancel(ctx)))
+}
+
+func startJobs(ctx context.Context, app App, db *pgxpool.Pool) error {
+	worker, ok := app.(Worker)
+	if !ok {
+		return nil
+	}
+	if err := jobqueue.CreateTable(ctx, db); err != nil {
+		return fmt.Errorf("the table with job runs: %w", err)
+	}
+	if err := worker.Start(); err != nil {
+		return fmt.Errorf("jobs: %w", err)
+	}
+	return nil
 }
 
 func apiHandler(name string, app App, logger *slog.Logger) (http.Handler, error) {
