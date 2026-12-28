@@ -19,7 +19,6 @@ const SHARED_HOOKS = [
   'useCopyFeedback',
   'useFormFields',
   'useNow',
-  'useIngredientCatalog',
   'useKeyboardInset',
   'useLocalStorage',
   'useNotificationSettings',
@@ -28,12 +27,11 @@ const SHARED_HOOKS = [
   'useProgressSocket',
   'useSharedList',
   'useToday',
-  'useScrolledTitle',
-  'useWakeLock'
+  'useScrolledTitle'
 ]
 
 // The only cross-domain edges, importer → imported. Each follows the api:
-// shoppinglist reads mealplans, which reads recipes; learningpaths resolves
+// learningpaths resolves
 // books and feeds; books' stats page shows the feeds widget, mirroring the
 // api's books reading view; the oauth consent page delegates to agent accounts.
 // Shared code (outside any domain) may import every domain.

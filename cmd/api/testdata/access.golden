@@ -15,7 +15,7 @@ GET /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds th
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: public: the link holds the device's secret
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: public: the link holds the device's secret
 GET /learningpaths/oauth/todoist/callback: learningpaths
-GET /mealplans/ical/: public: the link holds a secret
+GET /mealplans/ical/: public: only leads to the new address
 POST /access.v1.AccessService/: tools_admin
 POST /access.v1.AccessService/DeactivateUser: tools_admin
 POST /access.v1.AccessService/ListUsers: tools_admin
@@ -213,16 +213,6 @@ POST /learningpaths.v1.TodoistService/ConnectTodoist: learningpaths
 POST /learningpaths.v1.TodoistService/DisconnectTodoist: learningpaths
 POST /learningpaths.v1.TodoistService/GetTodoistConnectionStatus: learningpaths
 POST /learningpaths.v1.TodoistService/GetTodoistSyncState: learningpaths
-POST /mealplans.v1.MealPlansService/: food
-POST /mealplans.v1.MealPlansService/CreateMeal: food
-POST /mealplans.v1.MealPlansService/DeleteMeal: food
-POST /mealplans.v1.MealPlansService/GetPlan: food
-POST /mealplans.v1.MealPlansService/ListPlans: food
-POST /mealplans.v1.MealPlansService/MoveMeal: food
-POST /mealplans.v1.MealPlansService/RotateICalToken: food
-POST /mealplans.v1.MealPlansService/SuggestRecipes: food
-POST /mealplans.v1.MealPlansService/UpdateMeal: food
-POST /mealplans.v1.MealPlansService/UpdatePlan: food
 POST /observability.v1.ConnectionsService/: factory_admin
 POST /observability.v1.ConnectionsService/DisconnectOAuthConnection: factory_admin
 POST /observability.v1.ConnectionsService/GetProviderOptions: factory_admin
@@ -248,35 +238,6 @@ POST /observability.v1.ObservabilityService/GetWorkflowRuns: tools_admin
 POST /observability.v1.ObservabilityService/ResolveSentryIssue: tools_admin
 POST /observability.v1.ObservabilityService/TriggerStorageScan: tools_admin
 POST /observability.v1.ObservabilityService/UpdateNotificationSettings: tools_admin
-POST /recipes.v1.RecipesService/: food
-POST /recipes.v1.RecipesService/CreateRecipe: food
-POST /recipes.v1.RecipesService/DeleteRecipe: food
-POST /recipes.v1.RecipesService/GetRecipe: food
-POST /recipes.v1.RecipesService/ListRecipes: food
-POST /recipes.v1.RecipesService/UpdateRecipe: food
-POST /shoppinglist.v1.ShoppingListService/: food
-POST /shoppinglist.v1.ShoppingListService/CreateCategory: food
-POST /shoppinglist.v1.ShoppingListService/CreateShoppingItem: food
-POST /shoppinglist.v1.ShoppingListService/CreateStore: food
-POST /shoppinglist.v1.ShoppingListService/DeleteCategory: food
-POST /shoppinglist.v1.ShoppingListService/DeleteShoppingItem: food
-POST /shoppinglist.v1.ShoppingListService/DeleteStore: food
-POST /shoppinglist.v1.ShoppingListService/GetCustomList: food
-POST /shoppinglist.v1.ShoppingListService/GetMealPlanExportItems: food
-POST /shoppinglist.v1.ShoppingListService/GetPlanIngredientGroups: food
-POST /shoppinglist.v1.ShoppingListService/GetStoreCategories: food
-POST /shoppinglist.v1.ShoppingListService/ListCategories: food
-POST /shoppinglist.v1.ShoppingListService/ListIngredientUnits: food
-POST /shoppinglist.v1.ShoppingListService/ListItemCategories: food
-POST /shoppinglist.v1.ShoppingListService/ListItemNames: food
-POST /shoppinglist.v1.ShoppingListService/ListStores: food
-POST /shoppinglist.v1.ShoppingListService/RenameCategory: food
-POST /shoppinglist.v1.ShoppingListService/RenameStore: food
-POST /shoppinglist.v1.ShoppingListService/SetItemAlias: food
-POST /shoppinglist.v1.ShoppingListService/SetItemCategory: food
-POST /shoppinglist.v1.ShoppingListService/SetItemExcluded: food
-POST /shoppinglist.v1.ShoppingListService/SetStoreCategories: food
-POST /shoppinglist.v1.ShoppingListService/UpdateShoppingItem: food
 POST /taste.v1.TasteService/: taste
 POST /taste.v1.TasteService/AcceptRecommendation: taste
 POST /taste.v1.TasteService/AddFavouriteShow: taste

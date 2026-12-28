@@ -10,9 +10,6 @@ import (
 	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
 	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -27,6 +24,7 @@ type mcpRecipeArgs struct {
 }
 
 type recipesTools struct {
+	account Account
 	recipes *services.RecipeService
 	videos  *services.VideoService
 }
@@ -37,8 +35,10 @@ func RegisterRecipes(
 	add *mcptools.Tools,
 	recipes *services.RecipeService,
 	videos *services.VideoService,
+	account Account,
 ) {
 	h := &recipesTools{
+		account: account,
 		recipes: recipes,
 		videos:  videos,
 	}
@@ -62,7 +62,7 @@ func RegisterRecipes(
 func (h *recipesTools) mcpListRecipes(
 	ctx context.Context, args mcpListRecipesArgs,
 ) (proto.Message, error) {
-	userID, err := recipesCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +86,7 @@ func (h *recipesTools) mcpListRecipes(
 func (h *recipesTools) mcpGetRecipe(
 	ctx context.Context, args mcpRecipeArgs,
 ) (proto.Message, error) {
-	userID, err := recipesCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -103,13 +103,4 @@ func (h *recipesTools) mcpGetRecipe(
 	return protomap.ScaledRecipeResponse(userID, &services.ScaledRecipe{
 		Recipe: recipe, CanEdit: canEdit, Servings: servings, Ingredients: ingredients,
 	}), nil
-}
-
-// recipesCallerID returns the authenticated caller's user ID.
-func recipesCallerID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
-	if user == nil {
-		return "", connect.Errorf(connect.CodeUnauthenticated, "user not authenticated")
-	}
-	return user.ID, nil
 }

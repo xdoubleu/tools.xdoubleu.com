@@ -14,12 +14,12 @@ import {
   WriteRejectedError,
   type WriteHandle
 } from '@/lib/offline/outbox'
-import { shoppingListWrites } from '../../../../apps/food/web/lib/shoppinglist/offlineWrites'
+import { accountWrites } from '@/lib/account/offlineWrites'
 import { addQueued, type QueuedWrite } from '@/lib/offline/store'
 import type { OfflineWrite } from '@/lib/offline/registry'
 
 // Writes that append their JSON `value` to cached '/list…' arrays.
-vi.mock('../../../../apps/food/web/lib/shoppinglist/offlineWrites', () => {
+vi.mock('@/lib/account/offlineWrites', () => {
   const decode = (bytes: Uint8Array): string => {
     const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes))
     return typeof parsed === 'object' && parsed !== null && 'value' in parsed
@@ -42,7 +42,7 @@ vi.mock('../../../../apps/food/web/lib/shoppinglist/offlineWrites', () => {
     // 'set' writes of `<key>:<n>` collapse per key.
     coalesceKey: (bytes: Uint8Array) => (name === 'set' ? decode(bytes).split(':')[0] : undefined)
   })
-  return { shoppingListWrites: [make('add'), make('set')] }
+  return { accountWrites: [make('add'), make('set')] }
 })
 
 vi.mock('@/lib/offline/store', () => {
@@ -85,7 +85,7 @@ type StoreMock = {
 
 const storeMock: StoreMock = await vi.importMock('@/lib/offline/store')
 
-const write: OfflineWrite = shoppingListWrites[0]
+const write: OfflineWrite = accountWrites[0]
 const send = vi.mocked(write.send)
 const fetcher = vi.fn<() => Promise<string[]>>()
 
@@ -326,7 +326,7 @@ describe('outbox', () => {
   })
 
   it('coalesces consecutive writes with the same key into the latest', async () => {
-    const set: OfflineWrite = shoppingListWrites[1]
+    const set: OfflineWrite = accountWrites[1]
     const sendSet = vi.mocked(set.send)
     send.mockRejectedValue(networkError())
     sendSet.mockRejectedValue(networkError())
@@ -357,7 +357,7 @@ describe('outbox', () => {
   })
 
   it('never coalesces a write with its own copy reloaded by a concurrent drain', async () => {
-    const set: OfflineWrite = shoppingListWrites[1]
+    const set: OfflineWrite = accountWrites[1]
     vi.mocked(set.send).mockRejectedValue(networkError())
     const queue = (value: string) =>
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the fake write encodes any JSON
@@ -387,7 +387,7 @@ describe('outbox', () => {
 
   it('coalesces writes kept only in memory', async () => {
     storeMock.mockMemoryOnly.on = true
-    const set: OfflineWrite = shoppingListWrites[1]
+    const set: OfflineWrite = accountWrites[1]
     vi.mocked(set.send).mockRejectedValue(networkError())
     await act(async () => {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the fake write encodes any JSON

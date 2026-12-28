@@ -41,6 +41,11 @@ func (app *Application) Handler() (http.Handler, error) {
 			"todos":  "https://todos.xdoubleu.com",
 			"games":  "https://games.xdoubleu.com",
 			"movies": "https://movies.xdoubleu.com",
+			// Food had a folder for each of its parts.
+			"food":         foodURL,
+			"mealplans":    foodURL,
+			"recipes":      foodURL,
+			"shoppinglist": foodURL,
 		},
 		Logs: observability.WebLogsHandler(app.logger, app.logsRepo),
 	}, app.logger)

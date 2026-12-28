@@ -11,9 +11,6 @@ import (
 	fmtamount "tools.xdoubleu.com/apps/food/api/inbound/amount"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
 	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -28,12 +25,15 @@ type exportArgs struct {
 
 type shoppinglistTools struct {
 	shopping *services.ShoppingService
+	account  Account
 }
 
 // RegisterShoppingList exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller's family.
-func RegisterShoppingList(add *mcptools.Tools, shopping *services.ShoppingService) {
-	h := &shoppinglistTools{shopping: shopping}
+func RegisterShoppingList(
+	add *mcptools.Tools, shopping *services.ShoppingService, account Account,
+) {
+	h := &shoppinglistTools{shopping: shopping, account: account}
 
 	mcptools.AddReadTool(add, "food_get_custom_list",
 		"The custom (manually added) shopping-list items.", h.getCustomList)
@@ -57,18 +57,10 @@ func RegisterShoppingList(add *mcptools.Tools, shopping *services.ShoppingServic
 		h.listIngredientUnits)
 }
 
-func shoppinglistCallerID(ctx context.Context) (string, error) {
-	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
-	if user == nil {
-		return "", errors.New("user not authenticated")
-	}
-	return user.ID, nil
-}
-
 func (h *shoppinglistTools) getCustomList(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +83,7 @@ func (h *shoppinglistTools) getCustomList(
 func (h *shoppinglistTools) getMealPlanExportItems(
 	ctx context.Context, args exportArgs,
 ) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +114,7 @@ func (h *shoppinglistTools) getMealPlanExportItems(
 func (h *shoppinglistTools) getPlanIngredientGroups(
 	ctx context.Context, args planIDArgs,
 ) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +142,7 @@ func (h *shoppinglistTools) getPlanIngredientGroups(
 func (h *shoppinglistTools) listItemNames(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +164,7 @@ func (h *shoppinglistTools) listItemNames(
 func (h *shoppinglistTools) listIngredientUnits(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	userID, err := shoppinglistCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}

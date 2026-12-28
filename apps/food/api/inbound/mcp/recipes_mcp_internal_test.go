@@ -15,7 +15,7 @@ import (
 //nolint:exhaustruct // zero values are the point of these tests
 func TestWriteToolsRequireUser(t *testing.T) {
 	ctx := t.Context()
-	tl := &recipesTools{}
+	tl := &recipesTools{account: sameAccount}
 
 	_, err := tl.mcpCreateRecipe(ctx, mcpCreateRecipeArgs{})
 	require.Error(t, err)
@@ -32,11 +32,15 @@ func TestToolsRejectMalformedRecipeID(t *testing.T) {
 	ctx := context.WithValue(
 		t.Context(), constants.UserContextKey, shareddomain.User{ID: "u"},
 	)
-	tl := &recipesTools{}
+	tl := &recipesTools{account: sameAccount}
 
 	_, err := tl.mcpUpdateRecipe(ctx, mcpUpdateRecipeArgs{ID: "nope"})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 
 	_, err = tl.mcpGetRecipe(ctx, mcpRecipeArgs{ID: "nope"})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+}
+
+func sameAccount(_ context.Context, userID string) (string, error) {
+	return userID, nil
 }

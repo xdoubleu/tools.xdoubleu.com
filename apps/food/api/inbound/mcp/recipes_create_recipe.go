@@ -58,7 +58,7 @@ type mcpCreateRecipeArgs struct {
 func (h *recipesTools) mcpCreateRecipe(
 	ctx context.Context, args mcpCreateRecipeArgs,
 ) (proto.Message, error) {
-	userID, err := recipesCallerID(ctx)
+	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}

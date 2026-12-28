@@ -13,8 +13,10 @@ import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { formatDateRange } from '@/lib/dates'
 import { food } from '../app'
+import { CalendarLink } from '../components/CalendarLink'
 import { DayCard } from '../components/DayCard'
 import { allPlans, allRecipes, foodApi, refuse } from '../lib/api.server'
+import { changeCalendar, getCalendar } from '../lib/calendar.server'
 import { addDays, readDay } from '../lib/days'
 import { mealsBetween, visitorToday } from '../lib/meals.server'
 import { DAYS_SHOWN } from '../lib/plan'
@@ -27,17 +29,24 @@ export async function loader(visit: LoaderFunctionArgs) {
   const today = visitorToday(visit)
   const from = readDay(searchParams.get('from')) ?? today
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(from, i))
-  const [meals, recipes] = await Promise.all([
+  const [meals, recipes, calendar] = await Promise.all([
     mealsBetween(visit, plan.id, [from, addDays(from, DAYS_SHOWN - 1)]),
-    allRecipes(visit)
+    allRecipes(visit),
+    getCalendar(visit, plan.id)
   ])
   const drafts = recipes.filter(({ draft }) => draft).map(({ id }) => id)
-  return { plans, plan, today, days, meals, drafts }
+  const calendarOpen = searchParams.has('calendar')
+  return { plans, plan, today, days, meals, drafts, calendar, calendarOpen }
 }
 
 export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
   const id = text(form, 'plan')
+  const intent = text(form, 'intent')
+  if (intent) {
+    await changeCalendar(visit, id, intent, form)
+    return redirect(`/?${new URLSearchParams({ plan: id, calendar: '' })}`)
+  }
   const params = { path: { id } }
   const body = { name: text(form, 'name') }
   accepted(visit, await foodApi(visit).PUT('/food/plans/{id}/name', { params, body }))
@@ -45,7 +54,8 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function PlanPage() {
-  const { plans, plan, today, days, meals, drafts } = useLoaderData<typeof loader>()
+  const { plans, plan, today, days, meals, drafts, calendar, calendarOpen } =
+    useLoaderData<typeof loader>()
   const [from] = days
   const weekHref = (day: string) => `/?${new URLSearchParams({ plan: plan.id, from: day })}`
   const planHref = (id: string) => `/?${new URLSearchParams({ plan: id })}`
@@ -106,6 +116,13 @@ export default function PlanPage() {
           </Button>
         </form>
       </details>
+      <CalendarLink
+        key={plan.id}
+        plan={plan.id}
+        calendar={calendar.settings}
+        url={calendar.url}
+        open={calendarOpen}
+      />
     </AppFrame>
   )
 }

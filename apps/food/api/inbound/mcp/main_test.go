@@ -1,12 +1,15 @@
 package mcp_test
 
 import (
+	"context"
 	"os"
+	"strings"
 	"testing"
 
 	food "tools.xdoubleu.com/apps/food/api"
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	"tools.xdoubleu.com/kit/api/database/postgres"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
 )
 
@@ -18,6 +21,18 @@ var testDB postgres.DB
 
 //nolint:gochecknoglobals //needed for tests
 var familyRepo *family.Repository
+
+// oldServer has the tools on a server where people have other IDs than in Food.
+func oldServer() food.Tools {
+	return testApp.ToolsFor(func(_ context.Context, id string) (string, error) {
+		return strings.TrimPrefix(id, "old-"), nil
+	})
+}
+
+func onOldServer(user shareddomain.User) shareddomain.User {
+	user.ID = "old-" + user.ID
+	return user
+}
 
 func TestMain(m *testing.M) {
 	testApp, testDB = foodtest.New()

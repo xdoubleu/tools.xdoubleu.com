@@ -17,7 +17,6 @@ const pages = { ...shellPages, ...appPages }
 // ../../apps/taste/web/pages/shows/page.tsx -> taste/shows
 export function routePath(file: string): string {
   return file
-    .replace(/^\.\.\/\.\.\/apps\/food\/web\/pages\//, '')
     .replace(/^\.\.\/\.\.\/apps\/([^/]+)\/web\/pages\//, '$1/')
     .replace(/^\.\.\/app\/?/, '')
     .replace(/\/?page\.tsx$/, '')
@@ -49,8 +48,7 @@ export const redirectRoutes: RouteObject[] = [
   { path: 'monitoring/connections', loader: () => redirect('/connections') },
   { path: 'feeds/expired', loader: ({ request }) => redirectToHidden(request) },
   { path: 'feeds/filtered', loader: ({ request }) => redirectToHidden(request) },
-  { path: 'learningpaths', loader: () => redirect('/learningpaths/list') },
-  { path: 'recipes', loader: () => redirect('/recipes/list') }
+  { path: 'learningpaths', loader: () => redirect('/learningpaths/list') }
 ]
 
 // An app that still has its old pages here keeps its addresses.
@@ -60,12 +58,18 @@ const hasOldPages = (file: string) => {
   return Object.keys(pages).some((old) => folders.some((folder) => old.startsWith(folder)))
 }
 
+// Food's old addresses are folders of their own, not named after the app.
+const OLD_FOLDERS: Record<string, string[]> = { food: ['mealplans', 'recipes', 'shoppinglist'] }
+
 // Pages the page server renders (config/pages.json): the browser has to load them.
 export const serverPageRoutes: RouteObject[] = [
   ...new Set(
     serverPages
       .filter((page) => !hasOldPages(page.file))
-      .map((page) => `/${page.file.split('/')[1]}/*`)
+      .flatMap((page) => {
+        const app = page.file.split('/')[1]
+        return [app, ...(OLD_FOLDERS[app] ?? [])].map((folder) => `/${folder}/*`)
+      })
   )
 ].map((path) => ({ path, loader: ({ request }) => redirectDocument(request.url) }))
 

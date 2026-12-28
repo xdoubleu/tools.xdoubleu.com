@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
@@ -53,6 +54,9 @@ func TestMain(m *testing.M) {
 	// A fixed key so OAuth tests use the real AES-GCM sealer.
 	cfg.EncryptionKey = base64.StdEncoding.EncodeToString(make([]byte, 32))
 	cfg.NotifyEmailTo = "admin@example.com"
+	// The tools of Food ask the Family app.
+	cfg.FamilyAddress = httptest.NewServer(familyApp{}).URL
+	cfg.FoodFamilyKey = "the key"
 
 	postgresDB, err := newDBPool(logging.NewNopLogger(), cfg.DBDsn, cfg.DBMaxConns)
 	if err != nil {

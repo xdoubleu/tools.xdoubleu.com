@@ -24,11 +24,7 @@ import (
 
 // Routes mounts every subject for the users of food.
 func (a *Food) Routes(_ string, r *gate.Router) {
-	// The path predates the food app: calendars are subscribed to it.
-	r.Public("the link holds a secret").Handle(
-		"GET /mealplans/ical/",
-		mealplansical.NewHandler(a.services.Plans, a.Logger),
-	)
+	a.calendar(r)
 
 	r.Users().Connect(func(s *connectv2.Server) {
 		recipesv1connect.RegisterRecipesServiceHandler(
@@ -41,6 +37,15 @@ func (a *Food) Routes(_ string, r *gate.Router) {
 			s, rpc.NewShoppingListHandler(a.services.Shopping),
 		)
 	})
+}
+
+// calendar serves a plan to calendar programs, which can't sign in.
+func (a *Food) calendar(r *gate.Router) {
+	// The path predates the food app: calendars are subscribed to it.
+	r.Public("the link holds a secret").Handle(
+		"GET /mealplans/ical/",
+		mealplansical.NewHandler(a.services.Plans, a.Logger),
+	)
 }
 
 // Standalone is Food in a program of its own: only the plain HTTP API, without
@@ -61,8 +66,11 @@ func (s Standalone) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error
 	return s.Food.ApplyMigrations(ctx, db)
 }
 
-// Routes adds the plain HTTP API, for the users of food.
-func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
+// Routes adds the plain HTTP API, for the users of food, and the calendars.
+func (s Standalone) Routes(_ string, r *gate.Router) {
+	s.api(r)
+	s.calendar(r)
+}
 
 // Describe returns the OpenAPI description of the routes.
 func (s Standalone) Describe() ([]byte, error) {
@@ -78,9 +86,22 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 	return api
 }
 
-// RegisterMCPTools exposes the subjects' tools, scoped to the caller's family.
-func (a *Food) RegisterMCPTools(t *mcptools.Tools) {
-	foodmcp.RegisterRecipes(t.Users(), a.services.Recipes, a.services.Videos)
-	foodmcp.RegisterMealPlans(t.Users(), a.services.Plans)
-	foodmcp.RegisterShoppingList(t.Users(), a.services.Shopping)
+// Tools are the app's tools for programs, on a server where people have other IDs
+// than in Food.
+type Tools struct {
+	food    *Food
+	account foodmcp.Account
+}
+
+// ToolsFor returns the tools; account says who a user of the server is in Food.
+func (a *Food) ToolsFor(account foodmcp.Account) Tools {
+	return Tools{food: a, account: account}
+}
+
+// RegisterMCPTools adds the tools of every subject to t.
+func (s Tools) RegisterMCPTools(t *mcptools.Tools) {
+	all := s.food.services
+	foodmcp.RegisterRecipes(t.Users(), all.Recipes, all.Videos, s.account)
+	foodmcp.RegisterMealPlans(t.Users(), all.Plans, s.account)
+	foodmcp.RegisterShoppingList(t.Users(), all.Shopping, s.account)
 }

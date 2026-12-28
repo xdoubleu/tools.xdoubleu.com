@@ -85,6 +85,7 @@ const planned = [
   { name: 'milk', amount: 1, unit: 'l', recipeName: 'Soup', group: '' }
 ]
 
+const CALENDAR = 'GET /food/plans/p1/calendar'
 const RECIPES = 'GET /food/recipes?limit=200&offset=0'
 const RECIPE = 'GET /food/recipes/r1'
 const WEEK = `GET /food/plans/p1/meals?from=${today}&to=2030-01-03`
@@ -132,6 +133,7 @@ beforeEach(() => {
     'GET /food/recipes/r2': soup,
     'POST /food/recipes': { id: 'r3' },
     'GET /food/plans': [{ id: 'p1', name: 'My Meal Plan' }],
+    [CALENDAR]: { path: '/mealplans/ical/secret.ics', hideSlots: ['noon'], hidePast: false },
     [WEEK]: [meal, bread, party, draftMeal],
     [DAY]: [meal, bread],
     [NEXT_DAY]: [party],
@@ -204,6 +206,58 @@ describe('the plan', () => {
     expect(changes()).toEqual([['PUT /food/plans/p1/name', { name: 'Ours' }]])
   })
 
+  it('gives the calendar link, never recorded, with what it leaves out', async () => {
+    const { document } = new JSDOM(await page('/')).window
+    const link = document.querySelector('#calendar-link')
+    expect(link?.getAttribute('value')).toBe(`${site}/mealplans/ical/secret.ics`)
+    expect(link?.hasAttribute('readonly')).toBe(true)
+    expect(link?.classList.contains('ph-no-capture')).toBe(true)
+    const checked = [...document.querySelectorAll('input[type="checkbox"]:checked')]
+    expect(checked.map((box) => box.getAttribute('value'))).toEqual(['noon'])
+    expect(link?.closest('details')?.open).toBe(false)
+    expect(words(document.body.innerHTML)).toContain(
+      'Calendars that use the old link stop working.'
+    )
+  })
+
+  it('gives the calendar link over https in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const html = await page('/?calendar=')
+    vi.stubEnv('NODE_ENV', 'test')
+    expect(html).toContain('value="https://localhost/mealplans/ical/secret.ics"')
+    expect(html).toMatch(/<details[^>]*open=""/)
+  })
+
+  it('saves what the calendar leaves out', async () => {
+    const res = await post('/?plan=p1', [
+      ['plan', 'p1'],
+      ['intent', 'calendar'],
+      ['hide', 'breakfast'],
+      ['hide', 'evening'],
+      ['hidePast', 'on']
+    ])
+    expect(leadsTo(res)).toBe('/?plan=p1&calendar=')
+    expect(changes()).toEqual([
+      ['PUT /food/plans/p1/calendar', { hideSlots: ['breakfast', 'evening'], hidePast: true }]
+    ])
+  })
+
+  it('can show everything in the calendar again', async () => {
+    await post('/', { plan: 'p1', intent: 'calendar' })
+    expect(changes()).toEqual([['PUT /food/plans/p1/calendar', { hideSlots: [], hidePast: false }]])
+  })
+
+  it('makes a new calendar link', async () => {
+    const res = await post('/', { plan: 'p1', intent: 'new-link' })
+    expect(leadsTo(res)).toBe('/?plan=p1&calendar=')
+    expect(changes()).toEqual([['POST /food/plans/p1/calendar/new-link', undefined]])
+  })
+
+  it('refuses a form that no page makes', async () => {
+    expect((await post('/', { plan: 'p1', intent: 'other' })).status).toBe(400)
+    expect(changes()).toEqual([])
+  })
+
   it.each([
     ['/recipes/list', '/recipes'],
     ['/mealplans', '/'],
@@ -211,6 +265,26 @@ describe('the plan', () => {
   ])('sends %s to %s', async (old, to) => {
     expect(leadsTo(await get(old))).toBe(to)
   })
+
+  it('gives a calendar to whoever has its link, without an account', async () => {
+    const link = '/mealplans/ical/4001e9cf-3fbe-4b09-863f-bd1654cfbf76.ics'
+    api.answers[`GET ${link}`] = 'BEGIN:VCALENDAR'
+    const res = await get(link)
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain('BEGIN:VCALENDAR')
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+    api.failures[`GET ${link}`] = 404
+    expect((await get(link)).status).toBe(404)
+  })
+
+  it.each(['none.ics', '4001e9cf-3fbe-4b09-863f-bd1654cfbf76', '..%2F..%2Ffood%2Fplans'])(
+    'asks the API for no other address than a calendar: %s',
+    async (file) => {
+      api.calls = []
+      expect((await get(`/mealplans/ical/${file}`)).status).toBe(404)
+      expect(api.calls).toEqual([])
+    }
+  )
 })
 
 describe('adding a meal', () => {

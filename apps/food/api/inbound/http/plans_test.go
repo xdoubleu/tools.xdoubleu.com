@@ -117,6 +117,36 @@ func TestSuggestions(t *testing.T) {
 		))
 }
 
+func TestCalendar(t *testing.T) {
+	me, other, stranger := family(t)
+	plan := me.plan()
+	first := read[foodhttp.Calendar](me, plan+"/calendar")
+	assert.Regexp(t, `^/mealplans/ical/[0-9a-f-]{36}\.ics$`, first.Path)
+	assert.Empty(t, first.HideSlots)
+	assert.False(t, first.HidePast)
+
+	name := read[[]foodhttp.Named](me, "/plans")[0].Name
+	assert.Equal(t, gone, other.status(put, plan+"/calendar",
+		body{"hideSlots": []string{"breakfast", "noon"}, "hidePast": true}))
+	saved := read[foodhttp.Calendar](me, plan+"/calendar")
+	assert.Equal(t, first.Path, saved.Path)
+	assert.Equal(t, []string{"breakfast", "noon"}, saved.HideSlots)
+	assert.True(t, saved.HidePast)
+	assert.Equal(t, name, read[[]foodhttp.Named](me, "/plans")[0].Name)
+
+	assert.Equal(t, refused, me.status(put, plan+"/calendar",
+		body{"hideSlots": []string{"midnight"}, "hidePast": false}))
+
+	// What a stranger is refused changes nothing.
+	assert.Equal(t, unknown, stranger.status(post, plan+"/calendar/new-link", nil))
+	assert.Equal(t, saved, read[foodhttp.Calendar](me, plan+"/calendar"))
+
+	assert.Equal(t, gone, other.status(post, plan+"/calendar/new-link", nil))
+	rotated := read[foodhttp.Calendar](me, plan+"/calendar")
+	assert.NotEqual(t, first.Path, rotated.Path)
+	assert.Equal(t, saved.CalendarSettings, rotated.CalendarSettings)
+}
+
 // TestAPlanOfAnotherFamily tries everything on someone else's plan.
 func TestAPlanOfAnotherFamily(t *testing.T) {
 	me, _, stranger := family(t)
@@ -142,6 +172,9 @@ func TestAPlanOfAnotherFamily(t *testing.T) {
 		{get, "/suggestions?slot=noon&day=" + today, nil},
 		{get, "/ingredients", nil},
 		{get, "/ingredient-groups", nil},
+		{get, "/calendar", nil},
+		{put, "/calendar", body{"hideSlots": []string{}, "hidePast": true}},
+		{post, "/calendar/new-link", nil},
 	} {
 		for _, plan := range []string{plan, "/plans/none"} {
 			assert.Equal(t, unknown, stranger.status(one.method, plan+one.path, one.in),

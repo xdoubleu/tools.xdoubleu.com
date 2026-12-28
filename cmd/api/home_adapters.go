@@ -148,8 +148,8 @@ func (a homeAttention) ListAttentionTasks(
 type homeApps struct {
 	Books         *books.Books
 	Feeds         *feeds.Feeds
-	MealPlans     *food.Food
-	ShoppingList  *food.Food
+	MealPlans     todayMealsLister
+	ShoppingList  customListCounter
 	Movies        watchingLister
 	LearningPaths *learningpaths.LearningPaths
 	Factory       *factory.Factory

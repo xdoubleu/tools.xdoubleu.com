@@ -5,9 +5,6 @@ import { accountWrites } from '@/lib/account/offlineWrites'
 import { bookWrites } from '../../../apps/books/web/lib/offlineWrites'
 import { feedWrites } from '../../../apps/feeds/web/lib/offlineWrites'
 import { learningPathWrites } from '../../../apps/learningpaths/web/lib/offlineWrites'
-import { mealPlanWrites } from '../../../apps/food/web/lib/mealplans/offlineWrites'
-import { recipeWrites } from '../../../apps/food/web/lib/recipes/offlineWrites'
-import { shoppingListWrites } from '../../../apps/food/web/lib/shoppinglist/offlineWrites'
 import { isNetworkError } from './network'
 import type { OfflineWrite } from './registry'
 import {
@@ -23,9 +20,6 @@ import {
 
 const writes: OfflineWrite[] = [
   ...accountWrites,
-  ...shoppingListWrites,
-  ...recipeWrites,
-  ...mealPlanWrites,
   ...feedWrites,
   ...bookWrites,
   ...learningPathWrites
