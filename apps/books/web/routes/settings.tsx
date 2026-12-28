@@ -8,6 +8,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { accepted, answered } from '@platform/lib/api.server'
 import { text } from '@platform/lib/forms'
@@ -24,7 +25,7 @@ import { books } from '../app'
 import script from '../browser/upload.tsx?worker&url'
 import { Problem } from '../components/Problem'
 import { Unfold } from '../components/Unfold'
-import { booksApi, isAdmin, problemWith, type Schemas } from '../lib/api.server'
+import { afterForm, booksApi, isAdmin, problemWith, type Schemas } from '../lib/api.server'
 import { allowing, FILE_STORE } from '../lib/contentSecurity'
 import { UPLOAD_ID } from '../lib/upload'
 import { plural } from '../lib/volumes'
@@ -55,6 +56,16 @@ export async function action(visit: ActionFunctionArgs) {
     accepted(visit, await api.DELETE('/books/kobo/devices/{id}', { params }))
     return redirect('/settings')
   }
+  if (text(form, 'intent') === 'logging-on') {
+    const params = { path: { id: text(form, 'device') } }
+    accepted(visit, await api.PUT('/books/kobo/devices/{id}/logging', { params }))
+    return afterForm(visit, form)
+  }
+  if (text(form, 'intent') === 'logging-off') {
+    const params = { path: { id: text(form, 'device') } }
+    accepted(visit, await api.DELETE('/books/kobo/devices/{id}/logging', { params }))
+    return afterForm(visit, form)
+  }
   const file = form.get('csv')
   if (!(file instanceof File) || file.size === 0) {
     return data({ error: 'Choose a CSV file first.' }, 422)
@@ -67,9 +78,30 @@ export async function action(visit: ActionFunctionArgs) {
 
 type DeviceProps = { device: Schemas['Device']; timeZone: string }
 
-const Device = ({ device: { id, name, serial, lastSeenAt }, timeZone }: DeviceProps) => (
-  <Card>
-    <p className="font-medium">{name}</p>
+const Logging = ({ id, logging }: Pick<Schemas['Device'], 'id' | 'logging'>) => (
+  <div className="space-y-2 py-2">
+    <p className="text-sm text-muted">
+      {logging ? 'Debug logging is on. Turning it off deletes the log.' : 'Debug logging is off.'}
+    </p>
+    <div className="flex flex-wrap items-center gap-2">
+      <KeepPlaceForm anchor={`kobo-${id}`} fields={{ device: id }}>
+        <Button
+          type="submit"
+          name="intent"
+          value={logging ? 'logging-off' : 'logging-on'}
+          variant="secondary"
+        >
+          {logging ? 'Turn logging off' : 'Turn logging on'}
+        </Button>
+      </KeepPlaceForm>
+      <PageHeaderLink href={`/settings/kobos/${id}/log`}>Read the log</PageHeaderLink>
+    </div>
+  </div>
+)
+
+const Device = ({ device: { id, name, serial, lastSeenAt, logging }, timeZone }: DeviceProps) => (
+  <Card id={`kobo-${id}`}>
+    <p className="break-words font-medium">{name}</p>
     <p className="text-sm text-muted">
       {[
         serial && `Serial ${serial}`,
@@ -78,6 +110,7 @@ const Device = ({ device: { id, name, serial, lastSeenAt }, timeZone }: DevicePr
         .filter(Boolean)
         .join(' · ')}
     </p>
+    <Logging id={id} logging={logging} />
     <Unfold title="Disconnect…">
       <form method="post" className="space-y-2">
         <Input type="hidden" name="device" value={id} readOnly />
@@ -143,6 +176,7 @@ export default function SettingsPage() {
         )}
       </SettingsSections>
       <script type="module" src={script} />
+      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

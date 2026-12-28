@@ -46,6 +46,8 @@ type Device struct {
 	Serial     string     `json:"serial,omitempty"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
+	// Whether its requests are being logged.
+	Logging bool `json:"logging"`
 }
 
 func (h *Handler) devices(ctx context.Context, _ *struct{}) (*answers[Device], error) {
@@ -53,6 +55,7 @@ func (h *Handler) devices(ctx context.Context, _ *struct{}) (*answers[Device], e
 		return Device{
 			ID: d.ID, Name: d.Name, Serial: d.Serial,
 			CreatedAt: d.CreatedAt, LastSeenAt: d.LastSeenAt,
+			Logging: d.LoggingEnabled,
 		}
 	})(h.services.Library.KoboDevices(ctx, visitor(ctx)))
 }

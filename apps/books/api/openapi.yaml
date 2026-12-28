@@ -200,6 +200,8 @@ components:
         lastSeenAt:
           format: date-time
           type: string
+        logging:
+          type: boolean
         name:
           type: string
         serial:
@@ -208,6 +210,7 @@ components:
         - id
         - name
         - createdAt
+        - logging
       type: object
     Duplicate:
       additionalProperties: false
@@ -446,6 +449,45 @@ components:
       required:
         - hasEpub
         - hasPdf
+      type: object
+    KoboLogEntry:
+      additionalProperties: false
+      properties:
+        method:
+          type: string
+        notes:
+          type: string
+        path:
+          type: string
+        query:
+          type: string
+        requestBody:
+          type: string
+        requestHeaders:
+          additionalProperties:
+            type: string
+          type: object
+        responseBody:
+          type: string
+        responseHeaders:
+          additionalProperties:
+            type: string
+          type: object
+        status:
+          format: int64
+          type: integer
+        time:
+          format: date-time
+          type: string
+        upstreamHeaders:
+          additionalProperties:
+            type: string
+          type: object
+      required:
+        - time
+        - method
+        - path
+        - status
       type: object
     Library:
       additionalProperties: false
@@ -1444,6 +1486,68 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Delete books kobo devices by ID
+  /books/kobo/devices/{id}/log:
+    get:
+      operationId: list-books-kobo-devices-by-id-log
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/KoboLogEntry"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books kobo devices by ID log
+  /books/kobo/devices/{id}/logging:
+    delete:
+      operationId: delete-books-kobo-devices-by-id-logging
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books kobo devices by ID logging
+    put:
+      operationId: put-books-kobo-devices-by-id-logging
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books kobo devices by ID logging
   /books/library:
     get:
       operationId: get-books-library
