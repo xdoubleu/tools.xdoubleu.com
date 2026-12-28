@@ -12,7 +12,7 @@
   "dependencies": {
     "@react-router/node": "8.5.5",
     "@react-router/serve": "8.5.5",
-    "isbot": "5.2.6",
+    "isbot": "5.2.7",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
