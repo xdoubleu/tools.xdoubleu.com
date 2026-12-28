@@ -28,7 +28,7 @@ const (
 
 // stack is everything in containers, on a network of its own.
 type stack struct {
-	id, adminKey, sessionKey string
+	id, adminKey, sessionKey, pollsKey string
 	// Where this computer reaches each of them.
 	pocketID, gateway, secondStep, app string
 	// People: owner and member are in the group for Polls, outsider isn't.
@@ -99,6 +99,7 @@ func startStack(t *testing.T) *stack {
 
 	secret, readKey := s.fillPocketID(t)
 	gatewayKey := random(t)
+	s.pollsKey = gatewayKey
 	s.pollsOptions = []string{
 		"-p", "127.0.0.1::8000", "-e", "ENV=test",
 		"-e", "DB_DSN=" + dsn + "polls", "-e", "GATEWAY_KEY=" + gatewayKey,
@@ -118,7 +119,14 @@ func startStack(t *testing.T) *stack {
 		"-e", "POCKET_ID_READ_KEY="+readKey,
 		"-e", "POLLS_URL="+pollsURL, "-e", "POLLS_HOST=polls.localhost",
 		"-e", "POLLS_ADDRESS=polls:8000",
-		"-e", "POLLS_CLIENT_SECRET="+secret, "-e", "POLLS_GATEWAY_KEY="+gatewayKey)
+		"-e", "POLLS_CLIENT_SECRET="+secret, "-e", "POLLS_GATEWAY_KEY="+gatewayKey,
+		// Not started here: only who gets past the gateway.
+		"-e", "TRAINS_URL=http://trains.localhost", "-e", "TRAINS_HOST=trains.localhost",
+		"-e", "TRAINS_ADDRESS=trains:8000", "-e", "TRAINS_CLIENT_SECRET="+secret,
+		"-e", "TRAINS_GATEWAY_KEY="+random(t),
+		"-e", "TODOS_URL=http://todos.localhost", "-e", "TODOS_HOST=todos.localhost",
+		"-e", "TODOS_ADDRESS=todos:8000", "-e", "TODOS_CLIENT_SECRET="+secret,
+		"-e", "TODOS_GATEWAY_KEY="+random(t))
 	s.gateway = s.port(t, "gateway", "3000")
 	s.secondStep = s.port(t, "gateway", "3001")
 	s.healthy(t, s.app)

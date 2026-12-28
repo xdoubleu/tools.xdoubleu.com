@@ -1,6 +1,8 @@
 package gateway_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"testing"
 
@@ -17,23 +19,66 @@ type route struct {
 	Policies map[string]any
 }
 
-// Whoever adds a page that needs no account has to add it here too.
-func TestWhatNeedsNoAccount(t *testing.T) {
+type listener struct {
+	Name     string
+	Hostname string
+	Policies map[string]any
+	Routes   []route
+}
+
+type bind struct {
+	Port      int
+	Listeners []listener
+}
+
+func binds(t *testing.T) []bind {
+	t.Helper()
 	raw, err := os.ReadFile("config.yaml")
 	require.NoError(t, err)
-	var config struct {
-		Binds []struct {
-			Port      int
-			Listeners []struct{ Routes []route }
-		}
-	}
+	var config struct{ Binds []bind }
 	require.NoError(t, yaml.Unmarshal(raw, &config))
+	require.Len(t, config.Binds, 2)
 	require.Equal(t, 3000, config.Binds[0].Port)
+	return config.Binds
+}
 
+// Whoever signed out in Pocket ID is sent back to step 1 without the cookie from
+// there, or they would go round in circles. The gateway makes its name from the
+// names of the route.
+func TestEveryAppForgetsItsOwnSession(t *testing.T) {
+	config := binds(t)
+	first, second := config[0].Listeners[0], config[1].Listeners
+	apps := 0
+	for _, r := range first.Routes {
+		if _, asks := r.Policies["oidc"]; !asks {
+			continue
+		}
+		require.Less(t, apps, len(second), r.Name)
+		app := second[apps]
+		apps++
+		assert.Equal(t, r.Name, app.Name)
+		assert.Contains(t, app.Policies, "authorization", r.Name)
+		assert.Contains(t, app.Policies, "extAuthz", r.Name)
+
+		key := sha256.Sum256([]byte("route/default/default/bind/3000/" +
+			first.Name + "/default/" + r.Name))
+		last := app.Routes[len(app.Routes)-1]
+		answer, ok := last.Policies["directResponse"].(map[string]any)
+		require.True(t, ok, r.Name)
+		headers, ok := answer["headers"].(map[string]any)
+		require.True(t, ok, r.Name)
+		assert.Contains(t, headers["set-cookie"],
+			"agw_oidc_s_"+hex.EncodeToString(key[:8])+"=;", r.Name)
+	}
+	assert.Len(t, second, apps)
+}
+
+// Whoever adds a page that needs no account has to add it here too.
+func TestWhatNeedsNoAccount(t *testing.T) {
 	public := map[string][]string{}
 	var routes []route
-	for _, listener := range config.Binds[0].Listeners {
-		routes = append(routes, listener.Routes...)
+	for _, each := range binds(t)[0].Listeners {
+		routes = append(routes, each.Routes...)
 	}
 	for _, r := range routes {
 		_, person := r.Policies["oidc"]
@@ -62,5 +107,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /theme-init.js",
 			"exact /time-zone.js",
 		},
+		"trains-public": {"exact /icon.svg", "exact /healthz"},
+		"todos-public":  {"exact /icon.svg", "exact /healthz"},
 	}, public)
 }

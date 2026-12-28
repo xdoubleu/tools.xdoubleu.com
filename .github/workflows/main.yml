@@ -537,8 +537,17 @@ jobs:
           POCKET_ID_READ_KEY: ${{ secrets.POCKET_ID_READ_KEY }}
           POLLS_CLIENT_SECRET: ${{ secrets.POLLS_CLIENT_SECRET }}
           POLLS_GATEWAY_KEY: ${{ secrets.POLLS_GATEWAY_KEY }}
+          TRAINS_CLIENT_SECRET: ${{ secrets.TRAINS_CLIENT_SECRET }}
+          TRAINS_GATEWAY_KEY: ${{ secrets.TRAINS_GATEWAY_KEY }}
+          TODOS_CLIENT_SECRET: ${{ secrets.TODOS_CLIENT_SECRET }}
+          TODOS_GATEWAY_KEY: ${{ secrets.TODOS_GATEWAY_KEY }}
           MCP_GATEWAY_KEY: ${{ secrets.MCP_GATEWAY_KEY }}
-        run: bundle exec kamal deploy -c config/deploy.gateway.yml --version="$GITHUB_SHA"
+        run: |
+          for app in POLLS TRAINS TODOS; do
+            secret=${app}_CLIENT_SECRET key=${app}_GATEWAY_KEY
+            : "${!secret:?$secret is not set in GitHub}" "${!key:?$key is not set in GitHub}"
+          done
+          bundle exec kamal deploy -c config/deploy.gateway.yml --version="$GITHUB_SHA"
       - name: Warn about leftover containers
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
@@ -790,7 +799,8 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
       POCKETID_CLIENT_ID: opentofu
       TF_VAR_cloudflare_callback_url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
-      TF_VAR_polls_client_secret: ${{ secrets.POLLS_CLIENT_SECRET }}
+      TF_VAR_client_secrets: >-
+        {"polls": "${{ secrets.POLLS_CLIENT_SECRET }}", "trains": "${{ secrets.TRAINS_CLIENT_SECRET }}", "todos": "${{ secrets.TODOS_CLIENT_SECRET }}"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
