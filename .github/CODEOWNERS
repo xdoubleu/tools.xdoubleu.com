@@ -1,0 +1,3 @@
+# The ruleset on main asks for a review by the code owner. Without this file it asks
+# nobody, and a bot that may push branches could merge, which deploys.
+* @xdoubleu
