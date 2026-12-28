@@ -1,3 +1,4 @@
+import { JSDOM } from 'jsdom'
 import { FakeApi } from './fakeApi'
 import { pagesOf } from './pages'
 
@@ -109,11 +110,14 @@ const leadsTo = (res: Response) => res.headers.get('location')
 const changes = () =>
   api.calls.filter(({ what }) => !what.startsWith('GET')).map(({ what, body }) => [what, body])
 /** The text of a page, without its tags. */
-const words = (html: string) =>
-  html
-    .replace(/<script[\s\S]*?<\/script>/g, '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
+function words(html: string) {
+  const { document, NodeFilter } = new JSDOM(html).window
+  document.querySelectorAll('script').forEach((script) => script.remove())
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  const found: (string | null)[] = []
+  while (texts.nextNode()) found.push(texts.currentNode.textContent)
+  return found.join(' ').replace(/\s+/g, ' ')
+}
 
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
