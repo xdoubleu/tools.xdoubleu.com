@@ -69,8 +69,8 @@ jobs:
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           # Each app's keys by name: looked up by the app's name, every secret of the
           # repository would go to the runner.
-          DB_DSN: postgres://${{ inputs.app }}:${{ inputs.app == 'polls' && secrets.POLLS_DB_PASSWORD || '' }}@postgres:5432/${{ inputs.app }}
-          GATEWAY_KEY: ${{ inputs.app == 'polls' && secrets.POLLS_GATEWAY_KEY || '' }}
+          DB_DSN: postgres://${{ inputs.app }}:${{ inputs.app == 'polls' && secrets.POLLS_DB_PASSWORD || inputs.app == 'trains' && secrets.TRAINS_DB_PASSWORD || inputs.app == 'todos' && secrets.TODOS_DB_PASSWORD || '' }}@postgres:5432/${{ inputs.app }}
+          GATEWAY_KEY: ${{ inputs.app == 'polls' && secrets.POLLS_GATEWAY_KEY || inputs.app == 'trains' && secrets.TRAINS_GATEWAY_KEY || inputs.app == 'todos' && secrets.TODOS_GATEWAY_KEY || '' }}
         run: |
           DB_PASSWORD=${DB_DSN#"postgres://$APP:"}
           export DB_PASSWORD=${DB_PASSWORD%"@postgres:5432/$APP"}

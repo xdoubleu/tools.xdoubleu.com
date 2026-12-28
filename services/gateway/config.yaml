@@ -40,6 +40,31 @@ binds:
         # Or the app would think it is called by the name of its container.
         urlRewrite: &polls-name {authority: {full: "${POLLS_HOST}"}}
       backends: [{host: "${POLLS_ADDRESS}"}]
+    # Whether the app works, and the icon that Pocket ID shows.
+    - name: trains-public
+      hostnames: ["${TRAINS_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups]
+            set: {x-gateway-key: '"${TRAINS_GATEWAY_KEY}"'}
+        urlRewrite: &trains-name {authority: {full: "${TRAINS_HOST}"}}
+      backends: [{host: "${TRAINS_ADDRESS}"}]
+    - name: todos-public
+      hostnames: ["${TODOS_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups]
+            set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
+        urlRewrite: &todos-name {authority: {full: "${TODOS_HOST}"}}
+      backends: [{host: "${TODOS_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -60,6 +85,46 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${POLLS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: trains
+      hostnames: ["${TRAINS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: trains
+          clientSecret: "${TRAINS_CLIENT_SECRET}"
+          redirectURI: "${TRAINS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${TRAINS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: todos
+      hostnames: ["${TODOS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: todos
+          clientSecret: "${TODOS_CLIENT_SECRET}"
+          redirectURI: "${TODOS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${TODOS_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -115,10 +180,13 @@ binds:
 # group counts right away.
 - port: 3001
   listeners:
-  - policies:
+  # One per app, so an app's key opens no other app.
+  - name: polls
+    hostname: "${POLLS_HOST}"
+    policies:
       authorization:
         rules: ['request.headers["x-gateway-key"] == "${POLLS_GATEWAY_KEY}"']
-      extAuthz:
+      extAuthz: &session
         host: "${POCKET_ID_ADDRESS}"
         protocol:
           http:
@@ -128,18 +196,17 @@ binds:
         cache:
           key: ['request.headers["x-user-id"]', 'request.headers["x-user-session"]']
           ttl: 5s
-      transformations:
+      transformations: &live-or-ended
         request:
           set:
             x-session: 'request.headers["x-user-session"] in extauthz.sessions ? "live" : "ended"'
     routes:
     - name: polls
-      hostnames: ["${POLLS_HOST}"]
-      matches:
+      matches: &live
       - path: {pathPrefix: /}
         headers: [{name: x-session, value: {exact: live}}]
       policies:
-        extAuthz:
+        extAuthz: &person
           host: "${POCKET_ID_ADDRESS}"
           protocol:
             http:
@@ -149,14 +216,15 @@ binds:
                 groups: 'json(response.body).disabled ? [] : json(response.body).userGroups.map(g, g.name)'
           cache: {key: ['request.headers["x-user-id"]'], ttl: 5s}
         authorization: {rules: ['"polls" in extauthz.groups']}
-        transformations:
+        transformations: &groups
           request:
             set: {x-user-groups: 'extauthz.groups.join(",")'}
             remove: [x-session, x-user-session]
         urlRewrite: *polls-name
       backends: [{host: "${POLLS_ADDRESS}"}]
     # Signed out in Pocket ID: forget the session here too, and start over. The
-    # cookie's name follows from the names of the route in step 1.
+    # cookie's name follows from the names of the route in step 1
+    # (public_test.go).
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -165,3 +233,51 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_c74090ec2cd95919=; Path=/; Max-Age=0; HttpOnly"'
+  - name: trains
+    hostname: "${TRAINS_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${TRAINS_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: trains
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"trains" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *trains-name
+      backends: [{host: "${TRAINS_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_d945b1f22a463b1a=; Path=/; Max-Age=0; HttpOnly"'
+  - name: todos
+    hostname: "${TODOS_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${TODOS_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: todos
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"todos" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *todos-name
+      backends: [{host: "${TODOS_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_11830e4a1c4b9b7e=; Path=/; Max-Age=0; HttpOnly"'

@@ -10,16 +10,16 @@ variable "cloudflare_callback_url" {
   }
 }
 
-# What the gateway signs in to Pocket ID with for Polls. The gateway gets the
-# same GitHub secret.
-variable "polls_client_secret" {
-  type      = string
+# What the gateway signs in to Pocket ID with, per app. The gateway gets the same
+# GitHub secrets, <APP>_CLIENT_SECRET.
+variable "client_secrets" {
+  type      = map(string)
   sensitive = true
   ephemeral = true # never in the state
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9]{32,}$", var.polls_client_secret))
-    error_message = "The GitHub secret POLLS_CLIENT_SECRET is missing or not 32+ letters and digits."
+    condition     = alltrue([for secret in values(var.client_secrets) : can(regex("^[A-Za-z0-9]{32,}$", secret))])
+    error_message = "A GitHub secret <APP>_CLIENT_SECRET (POLLS, TRAINS or TODOS) is missing or not 32+ letters and digits."
   }
 }
 
@@ -62,6 +62,20 @@ locals {
       callback = "https://polls.xdoubleu.com/oauth/callback"
       secret   = true
       groups   = [local.apps.polls.users]
+    }
+    trains = {
+      name     = "Trains"
+      url      = "https://trains.xdoubleu.com"
+      callback = "https://trains.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = [local.apps.trains.users]
+    }
+    todos = {
+      name     = "Todos"
+      url      = "https://todos.xdoubleu.com"
+      callback = "https://todos.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = [local.apps.todos.users]
     }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
@@ -214,8 +228,8 @@ resource "pocketid_client" "this" {
   )
   is_public = !each.value.secret
   # The version goes up to replace the secret.
-  client_secret_wo         = each.key == "polls" ? var.polls_client_secret : null
-  client_secret_wo_version = each.key == "polls" ? 1 : null
+  client_secret_wo         = lookup(var.client_secrets, each.key, null)
+  client_secret_wo_version = contains(keys(local.apps), each.key) && each.value.secret ? 1 : null
   # Off for an app with a secret: Cloudflare only sends it when told to.
   pkce_enabled = each.value.callback != null
   allowed_user_groups = (

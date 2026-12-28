@@ -69,6 +69,7 @@ func TestGateway(t *testing.T) {
 			assert.Equal(t, http.StatusForbidden, direct.get(t, list).status)
 		}
 	})
+	t.Run("the key of Polls opens no other app", s.testKeyPerApp)
 	t.Run("a poll's link leads to Polls", func(t *testing.T) {
 		assert.Contains(t, owner.get(t, poll).body,
 			`value="`+strings.Replace(link, "http://", "https://", 1))
@@ -127,6 +128,19 @@ func TestGateway(t *testing.T) {
 	t.Run("without Pocket ID only the links work", func(t *testing.T) {
 		s.testWithoutPocketID(t, link)
 	})
+}
+
+func (s *stack) testKeyPerApp(t *testing.T) {
+	for _, app := range []string{"trains", "todos"} {
+		as := http.Header{
+			"X-User-Id": {s.owner}, "X-User-Groups": {app},
+			"X-User-Session": {"x"}, "X-Gateway-Key": {s.pollsKey},
+		}
+		direct := s.visitor(t, as)
+		direct.send = map[string]string{app + ".localhost:80": s.secondStep}
+		got := direct.get(t, "http://"+app+".localhost/")
+		assert.Equal(t, http.StatusForbidden, got.status, app)
+	}
 }
 
 func (s *stack) testWithoutPocketID(t *testing.T, link string) {
