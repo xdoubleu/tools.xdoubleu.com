@@ -69,7 +69,6 @@ func accountIn(db postgres.DB) func(context.Context, string) (string, error) {
 	}
 }
 
-//nolint:gochecknoglobals // an error to compare with
 var errNotLinked = connect.Errorf(connect.CodeFailedPrecondition,
 	"link your account to Pocket ID first, in the settings")
 

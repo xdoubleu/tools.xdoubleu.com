@@ -71,7 +71,8 @@ func TestGetSteamDistributionRejectsInvalidMode(t *testing.T) {
 	)
 
 	//nolint:exhaustruct // the tool is not reached
-	_, err := tools{account: itself}.mcpGetSteamDistribution(ctx, bucketArgs{Bucket: 1, Mode: "bogus"})
+	tl := tools{account: itself}
+	_, err := tl.mcpGetSteamDistribution(ctx, bucketArgs{Bucket: 1, Mode: "bogus"})
 	require.Error(t, err)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }

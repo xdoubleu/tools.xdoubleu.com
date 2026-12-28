@@ -87,7 +87,8 @@ describe('serverPageRoutes', () => {
     expect(serverPageRoutes.map((route) => route.path)).toEqual([
       '/polls/*',
       '/trains/*',
-      '/todos/*'
+      '/todos/*',
+      '/games/*'
     ])
   })
 })
