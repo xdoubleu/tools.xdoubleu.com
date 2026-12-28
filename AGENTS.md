@@ -14,6 +14,7 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - `wardcase/` — the sandbox and harness runner factory-runner imports, and its CLI.
 - `kobo-gateway/` — the macOS menu-bar helper for Kobo devices.
 - `infra/` — the VPS, Prometheus and Alertmanager (OpenTofu).
+- `cloudflare/` — the VPN and who may use it (OpenTofu).
 
 Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit>/` before planning.
 

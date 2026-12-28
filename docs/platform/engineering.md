@@ -11,20 +11,22 @@ How Platform is built, and the technical decisions behind it.
 - Forgetting something leaves it closed: an address or MCP tool is for the app's admins until the app's access list opens it to its users or to everyone. In an app without admins it is then open to nobody. The gateway applies that list, not the app. Whose data someone may see stays a rule in the app.
 - That list also names the app's users group and, if it has one, its admins group; nothing else repeats their names.
 - An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists.
-- Pocket ID's groups and clients are applied from this repo on merge, with the groups taken from that same place. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way.
+- Pocket ID's settings, groups and clients are applied from this repo on merge, with the groups taken from that same place, so they come back if it is ever set up again. Every client has an icon. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way.
 - The platform's own pages, such as Connections, are behind the same gateway as the apps.
 - The gateway's settings are in this repo. Apps rely on nothing of it but who the visitor is and their groups, so another gateway can replace it. Its version is fixed, and an update first passes tests with a real Pocket ID.
 - A session is Pocket ID's: signing out of Pocket ID signs out of every app. Only the gateway handles its cookie.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
-- A token alone is not proof of access: the gateway asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, everything behind sign-in closes within seconds; what is public stays open.
+- A token alone is not proof of access: the gateway asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, everything behind sign-in closes within seconds; what is public stays open. One exception: a right taken from a program itself, rather than from the person or their consent, counts once its token expires, within the hour.
 - A device that can't sign in, such as a Kobo or a calendar, uses a key from Pocket ID that works for that one use only. Its owner makes it in the app, without an admin, and can withdraw it. Pocket ID checks it, asked by the gateway; the app keeps no key and never checks one.
-- The platform keeps every connection to another service, and renews its tokens. An app asks for the connection it needs, of this person or of the platform; it has no connect flow and no token table of its own.
-- That dependency goes one way: an app knows Connections, Connections knows no app. An app without the connection it needs, or that can't reach Connections, says so and keeps the rest working.
+- [Connections](../connections/engineering.md) keeps every connection to another service and sends the apps' messages. An app has no connect flow, no token table, and no key for Slack or mail.
+- An app's background jobs run in its own program, so they stop and start with that app only.
+- Every app answers a health check through the gateway without a sign-in, and an alert watches it from outside.
+- Urgent alerts go from the monitoring straight to Slack, past every app of our own.
 - Risky actions, such as adding a runner, ask for the passkey again through Pocket ID.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
 - One app is one group, however many navigation entries it has.
 - Every app has its own hostname and its own Pocket ID client, open only to its group. An existing app moves once, when it is reworked, because moving loses the installed icon, the session and unsent offline changes. Its old address sends people on.
-- One MCP address serves everything on the server: the gateway sends each request to the right app's own MCP server and shows only the tools of the apps someone may use. A new service is added there, never to each client. What a client may reach there comes from Pocket ID, not from a list of tools per client.
+- One MCP address serves everything on the server, at the root of a hostname of its own: the gateway sends each request to the right app's own MCP server and shows only the tools of the apps someone may use. A new service is added there, never to each client. What a client may reach there comes from Pocket ID, not from a list of tools per client.
 - MCP clients identify themselves with a metadata document, and only approved ones get in.
 - Other repos of the owner join by registering with the board and monitoring, never by importing platform code. Each keeps its own sign-in.
 
