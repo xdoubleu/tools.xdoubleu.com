@@ -16,7 +16,7 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 **Zero Trust → Integrations → Identity providers**
 
 - **Pocket ID**, with `groups` under both **OIDC Scopes** (Cloudflare asks for them) and **OIDC Claims** (the rules below can use them).
-- **Cloudflare**, with **Restrict to account members** on. The way in when Pocket ID is down.
+- **Cloudflare**, with **Restrict to account members** on. The only way for a person to use SSH, and the way in when Pocket ID is down.
 
 **Zero Trust → Team & Resources → Devices → Device profiles → Management → Device enrollment permissions → Manage**
 
@@ -35,11 +35,11 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 | Rule | Action | Traffic | Identity |
 |---|---|---|---|
-| SSH only for Pocket ID group server_ssh | Block | `net.dst.ip == <server> and net.dst.port == 22` | `any(identity.oidc_claims[*] == "groups=cloudflare_one") and not(any(identity.oidc_claims[*] == "groups=server_ssh"))` |
+| No SSH for who joined with Pocket ID | Block | `net.dst.ip == <server> and net.dst.port == 22` | `any(identity.oidc_claims[*] == "groups=cloudflare_one")` |
 | SSH to the server | Allow | `net.dst.ip == <server> and net.dst.port == 22` | |
 | Nothing else on the server | Block | `net.dst.ip == <server>` | |
 
-The first one names who is kept out, because the two others who can join have no Pocket ID claims: a deploy, which is no person, and a member of the Cloudflare account, who can change these rules anyway. SSH still asks for a key of its own.
+SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the first rule names who is kept out. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own.
 
 ## Devices
 
