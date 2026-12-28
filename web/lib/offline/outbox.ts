@@ -8,7 +8,6 @@ import { learningPathWrites } from '../../../apps/learningpaths/web/lib/offlineW
 import { mealPlanWrites } from '../../../apps/food/web/lib/mealplans/offlineWrites'
 import { recipeWrites } from '../../../apps/food/web/lib/recipes/offlineWrites'
 import { shoppingListWrites } from '../../../apps/food/web/lib/shoppinglist/offlineWrites'
-import { todoWrites } from '../../../apps/todos/web/lib/offlineWrites'
 import { isNetworkError } from './network'
 import type { OfflineWrite } from './registry'
 import {
@@ -29,8 +28,7 @@ const writes: OfflineWrite[] = [
   ...mealPlanWrites,
   ...feedWrites,
   ...bookWrites,
-  ...learningPathWrites,
-  ...todoWrites
+  ...learningPathWrites
 ]
 const registry = new Map(writes.map((w) => [w.id, w]))
 

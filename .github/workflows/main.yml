@@ -685,6 +685,7 @@ jobs:
           DEPLOY_CONFIG_HASH: ${{ steps.version.outputs.api_config_hash }}
           DB_PASSWORD: ${{ secrets.TOOLS_DB_PASSWORD }}
           DB_DSN: postgres://tools:${{ secrets.TOOLS_DB_PASSWORD }}@postgres:5432/postgres
+          TODOS_DB_DSN: postgres://todos:${{ secrets.TODOS_DB_PASSWORD }}@postgres:5432/todos
           KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
           # See config/deploy.api.yml.
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
@@ -744,6 +745,7 @@ jobs:
           # A copy of the whole database first, only the first time.
           ssh "deploy@$KAMAL_SERVER_IP" 'umask 077 && { [ -e before-trains.dump ] || { docker exec postgres-postgres-1 pg_dump -U postgres -Fc postgres >before-trains.tmp && mv before-trains.tmp before-trains.dump; }; }'
           ssh "deploy@$KAMAL_SERVER_IP" docker exec -i postgres-postgres-1 psql -U postgres -q <scripts/copy_trains.sql
+          ssh "deploy@$KAMAL_SERVER_IP" docker exec -i postgres-postgres-1 psql -U postgres -q <scripts/copy_todos.sql
 
       # Tells Sentry the release is live, which resolves issues whose linked
       # commit says `Fixes <SHORT-ID>`. Best effort: the deploy is

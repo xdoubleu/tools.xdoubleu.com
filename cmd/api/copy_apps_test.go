@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
@@ -157,4 +158,83 @@ func TestCopyTrains_StopsForAnAccountThatIsNotLinked(t *testing.T) {
 	require.NoError(t, err)
 	m.mustRun(t)
 	assert.Len(t, m.rows(t, "SELECT label FROM trains.saved_commutes"), 1)
+}
+
+func TestCopyTodos(t *testing.T) {
+	//nolint:exhaustruct // only its migrations are used
+	app := todos.New(t.Context(), nil, logging.NewNopLogger(), config.Config{}, nil)
+	m := newMove(t, "copy_todos.sql", app)
+	one, oneSubject := m.person(t)
+	two, twoSubject := m.person(t)
+	_, err := m.old.Exec(t.Context(), `
+		WITH p AS (
+			INSERT INTO todos.projects (owner_user_id, name, color)
+			VALUES ('`+one+`', 'House', 'red') RETURNING id
+		), b AS (
+			INSERT INTO todos.labels (owner_user_id, name)
+			VALUES ('`+one+`', 'Soon'), ('`+two+`', 'soon') RETURNING id, owner_user_id
+		), k AS (
+			INSERT INTO todos.tasks (owner_user_id, project_id, title, description,
+				due_date, priority, completed_at, deadline, recur_rule)
+			SELECT '`+one+`', id, 'Paint', E'two\nlines\t\\', '2027-01-02'::date, 4,
+				NULL::timestamptz, '2027-01-03'::date, 'every week' FROM p
+			UNION ALL
+			SELECT '`+two+`', NULL, 'Done', '', NULL, 0, now(), NULL, ''
+			RETURNING id, owner_user_id
+		), s AS (
+			INSERT INTO todos.subtasks (task_id, title, done)
+			SELECT id, 'Buy paint', true FROM k WHERE owner_user_id = '`+one+`'
+		)
+		INSERT INTO todos.task_labels (task_id, label_id)
+		SELECT k.id, b.id FROM k JOIN b USING (owner_user_id)`)
+	require.NoError(t, err)
+	// Made on the new address before the move.
+	_, err = m.own.Exec(t.Context(),
+		"INSERT INTO todos.labels (owner_user_id, name) VALUES ($1, 'SOON')", oneSubject)
+	require.NoError(t, err)
+
+	m.mustRun(t)
+	const all = `
+		SELECT concat_ws('|', t.owner_user_id, t.title, t.description, t.due_date,
+			t.priority, t.completed_at IS NOT NULL, t.deadline, t.recur_rule,
+			p.name, p.color, b.name, s.title, s.done)
+		FROM todos.tasks t
+		LEFT JOIN todos.projects p ON p.id = t.project_id
+			AND p.owner_user_id = t.owner_user_id
+		LEFT JOIN todos.task_labels tl ON tl.task_id = t.id
+		LEFT JOIN todos.labels b ON b.id = tl.label_id
+			AND b.owner_user_id = t.owner_user_id
+		LEFT JOIN todos.subtasks s ON s.task_id = t.id`
+	assert.ElementsMatch(t, []string{
+		oneSubject + "|Paint|two\nlines\t\\|2027-01-02|4|f|2027-01-03|every week" +
+			"|House|red|SOON|Buy paint|t",
+		twoSubject + "|Done||0|t||soon",
+	}, m.rows(t, all))
+
+	// The next deploy doesn't bring back what was removed since.
+	_, err = m.own.Exec(t.Context(), "DELETE FROM todos.tasks WHERE title = 'Paint'")
+	require.NoError(t, err)
+	m.mustRun(t)
+	assert.Len(t, m.rows(t, all), 1)
+
+	var left int
+	require.NoError(t, m.old.QueryRow(t.Context(),
+		"SELECT count(*) FROM todos.tasks").Scan(&left))
+	assert.Equal(t, 2, left)
+}
+
+func TestCopyTodos_StopsForAnAccountThatIsNotLinked(t *testing.T) {
+	//nolint:exhaustruct // only its migrations are used
+	app := todos.New(t.Context(), nil, logging.NewNopLogger(), config.Config{}, nil)
+	m := newMove(t, "copy_todos.sql", app)
+	person, _ := m.person(t)
+	_, err := m.old.Exec(t.Context(), `
+		INSERT INTO todos.labels (owner_user_id, name) VALUES ($1, 'a'), ('nobody', 'a')`,
+		person)
+	require.NoError(t, err)
+
+	out, err := m.run(t)
+	require.Error(t, err)
+	assert.Contains(t, out, "isn't linked to Pocket ID")
+	assert.Empty(t, m.rows(t, "SELECT name FROM todos.labels"))
 }

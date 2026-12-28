@@ -14,7 +14,7 @@ const pages = { ...shellPages, ...appPages }
 
 // An app with several entries names each entry's folder under pages.
 // ../app/books/[id]/read/page.tsx -> books/:id/read ('' for the home page)
-// ../../apps/todos/web/pages/today/page.tsx -> todos/today
+// ../../apps/taste/web/pages/shows/page.tsx -> taste/shows
 export function routePath(file: string): string {
   return file
     .replace(/^\.\.\/\.\.\/apps\/food\/web\/pages\//, '')

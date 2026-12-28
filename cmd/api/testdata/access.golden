@@ -326,26 +326,6 @@ POST /taste.v1.TasteService/SearchShows: taste
 POST /taste.v1.TasteService/SetEmailNewPicks: taste
 POST /taste.v1.TasteService/SetFeedback: taste
 POST /taste.v1.TasteService/SetSaved: taste
-POST /todos.v1.TodosService/: todos
-POST /todos.v1.TodosService/CreateLabel: todos
-POST /todos.v1.TodosService/CreateProject: todos
-POST /todos.v1.TodosService/CreateSubtask: todos
-POST /todos.v1.TodosService/CreateTask: todos
-POST /todos.v1.TodosService/DeleteLabel: todos
-POST /todos.v1.TodosService/DeleteProject: todos
-POST /todos.v1.TodosService/DeleteSubtask: todos
-POST /todos.v1.TodosService/DeleteTask: todos
-POST /todos.v1.TodosService/GetTask: todos
-POST /todos.v1.TodosService/ListLabels: todos
-POST /todos.v1.TodosService/ListProjects: todos
-POST /todos.v1.TodosService/ListTasks: todos
-POST /todos.v1.TodosService/ParseQuickAdd: todos
-POST /todos.v1.TodosService/QuickAdd: todos
-POST /todos.v1.TodosService/SetTaskDone: todos
-POST /todos.v1.TodosService/UpdateLabel: todos
-POST /todos.v1.TodosService/UpdateProject: todos
-POST /todos.v1.TodosService/UpdateSubtask: todos
-POST /todos.v1.TodosService/UpdateTask: todos
 PUT /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
 MCP factory_list_repos: factory
 MCP factory_list_tasks: factory

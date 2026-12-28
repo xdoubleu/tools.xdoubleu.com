@@ -37,6 +37,18 @@ func (l *Links) UserFor(ctx context.Context, subject string) (string, error) {
 	return userID, err
 }
 
+// SubjectOf returns the Pocket ID account userID linked, or pocketid.ErrNotLinked.
+func (l *Links) SubjectOf(ctx context.Context, userID string) (string, error) {
+	var subject string
+	err := l.db.QueryRow(ctx,
+		`SELECT subject FROM auth.pocket_id_links WHERE user_id = $1`, userID,
+	).Scan(&subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", pocketid.ErrNotLinked
+	}
+	return subject, err
+}
+
 // UsernameOf returns the Pocket ID username userID linked, or pocketid.ErrNotLinked.
 func (l *Links) UsernameOf(ctx context.Context, userID string) (string, error) {
 	var username string

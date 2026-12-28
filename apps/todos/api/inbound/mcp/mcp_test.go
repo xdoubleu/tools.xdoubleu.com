@@ -27,10 +27,15 @@ func mcpSession(t *testing.T, apps []string) *mcp.ClientSession {
 	todostest.Clean(t, testDB)
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	testApp.RegisterMCPTools(mcptools.NewTools(srv, access.Of("todos")))
+	testApp.ToolsFor(func(_ context.Context, id string) (string, error) {
+		if id != oldUserID {
+			return "", errors.New("someone else")
+		}
+		return userID, nil
+	}).RegisterMCPTools(mcptools.NewTools(srv, access.Of("todos")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			user := shareddomain.User{ID: userID, AppAccess: apps}
+			user := shareddomain.User{ID: oldUserID, AppAccess: apps}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})
