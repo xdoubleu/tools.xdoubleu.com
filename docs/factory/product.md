@@ -31,7 +31,7 @@ So nothing here is tried again without a new reason.
 
 **Alerts**
 
-- The alert system posting to Slack itself: no message to thread under.
+- The alert system posting every alert to Slack itself: no message to thread under. Only urgent ones do, for the owner.
 - A queue per alert: runs of one routine would share a branch.
 
 **Approval**

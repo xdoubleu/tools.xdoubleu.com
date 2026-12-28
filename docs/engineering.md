@@ -20,7 +20,8 @@ How the platform is built, and the technical decisions behind it.
 - Everything server-side runs on one shared VPS. Memory is the limit, so every container has a cap.
 - Something becomes an app once it needs several people, offline use, background jobs or an outside system; otherwise it is a small tool in Open WebUI.
 - Coding sessions run on another machine than production and never hold production credentials. Each has its own git worktree, ports and test database; the owner's sessions may share one container.
-- Private access (a shell, admin tools, apps with sensitive data) goes over Cloudflare's VPN, signed in to with Pocket ID. What is behind it has no public address. A deploy has a key of its own that reaches only the server's shell. The hosting provider's console is the way back in when the server is broken.
+- Private access (a shell, admin tools, apps with sensitive data) goes over Cloudflare's VPN, signed in to with Pocket ID. The owner can also use their own Cloudflare account, for when Pocket ID is down: it can change the VPN's rules anyway. What is behind it has no public address. Being on the VPN opens nothing by itself: each thing behind it has a rule for who reaches it, and the shell only for the owner and deploys. A deploy has a key of its own that reaches only that shell. The hosting provider's console is the way back in when the server is broken.
+- Everyday apps are public, behind the sign-in: Pocket ID, links for people without an account, devices and other services need a public address anyway, and a VPN on every device would be one more thing that locks everyone out.
 - Cloudflare's settings are applied apart from the server's, since they change far less often.
 - Every app, own or off the shelf, is deployed the same way, with Kamal. Files an app keeps go to private object storage, never to the server's disk.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
@@ -84,7 +85,8 @@ apps/<app>/api/
 
 ## Data
 
-- An app reads and writes only its own tables, and signs in to the database as a user that can reach nothing else. What it needs from another app it declares as a port, and gets through that app's API. If the other app is down, the rest keeps working.
+- One Postgres serves everything. Each app has its own database in it, and its own user that can't connect to another one.
+- An app reads and writes only its own data. What it needs from another app it declares as a port, and gets through that app's API. If the other app is down, the rest keeps working.
 - Apps that need each other's tables are one app.
 
 ## Web
@@ -92,6 +94,8 @@ apps/<app>/api/
 - Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader and offline use, is the exception.
 - React Router in framework mode renders pages on the server: reads in loaders, writes as form posts to actions, state in the URL, native elements first.
 - Each app serves its own pages; no page server is shared between apps. The pages hold no business rules and no data, and reach the app only through its API.
+- An app's home page is at the root of its own address. An address that people saved keeps leading to the right page.
+- Every app has the same frame and works the same way. Its colour, icon, name, pages and main button are its own, and the main button stays visible on a phone.
 - Times are saved in UTC and shown in the visitor's own zone, and the page says which zone that is. Without JavaScript they are shown in UTC.
 - Offline is an enhancement: a service worker serves cached pages and queues form posts.
 

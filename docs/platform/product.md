@@ -10,7 +10,9 @@ The shared base every app stands on: identity, navigation, sharing, agents and o
 - Withdrawn access takes effect immediately, for people and programs.
 - A link that a device uses, such as a Kobo or a calendar, belongs to one person and stops working when that person loses access.
 - Family is managed in one small app of its own: everyone manages their own by inviting and accepting, without an admin. Apps only read it.
-- Accounts at other services, such as GitHub, Sentry or Todoist, are connected and disconnected on one Connections page of the platform. A person connects their own; what the whole platform uses is connected by a group of its own, beside the platform's admins.
+- Accounts at other services, and the Slack messages and mail that apps send, are managed in one small app, [Connections](../connections/product.md).
+- Usage is recorded to see how pages are used and whether they need a redesign, not to count visits. Someone without an account is never recorded: they agreed to nothing.
+- An urgent alert also reaches the owner on Slack, and still does when the apps are down. Everything else waits for the agents as a task on the board.
 - It runs on one small server for one operator, and works offline on a phone.
 
 ## Tried and rejected

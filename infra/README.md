@@ -5,6 +5,7 @@ OpenTofu for the Hetzner VPS: firewall, OS hardening (`harden.sh`), Postgres and
 ## Decisions
 
 - **Tofu provisions the host; Kamal deploys the app.** `deploy-kamal` in `main.yml` deploys every push to `main`. App secrets live only in the `production` Environment, never as tfvars.
+- **SSH only answers over the VPN** (`cloudflare/`), for deploys too. Hetzner's console is the way in when the VPN or Pocket ID is down. Deploys join with a Cloudflare service token (`CLOUDFLARE_DEPLOY_CLIENT_ID`, `CLOUDFLARE_DEPLOY_CLIENT_SECRET`) that lasts a year; without it a deploy stops and names the key.
 - **Apply runs in CI with no approval and no PR-time plan.** A plan needs the production credentials, which a PR can't reach. Instead `infra-apply` snapshots the VPS, applies, rebuilds from the snapshot on failure (lossy, accepted: a broken `harden.sh` has no clean undo) and keeps the newest 5 snapshots.
 - **State lives in its own R2 bucket** with a token scoped to it, separate from the app's bucket, so one leaked credential doesn't imply the other.
 - **Upgrades are security-only and never reboot.** A pending kernel waits for a manual reboot. A new Ubuntu LTS only sends an email (weekly `release-upgrade-check` timer); release upgrades are too risky unattended on a single box.

@@ -2,7 +2,7 @@
 
 OpenTofu for Pocket ID's groups and clients, applied on merge. Who is in a group is managed in Pocket ID.
 
-Two things can't come from here and are made once by hand, signed in as an admin.
+Two things can't come from here and are made once by hand, signed in as an admin. Pocket ID's own settings are in `config/deploy.pocket-id.yml`; what isn't there has its default.
 
 ## The client OpenTofu signs in with
 
@@ -20,6 +20,7 @@ It has to exist before the first apply. Without it the apply fails and changes n
    | Replay protection | on |
 
 3. **API access → Add API → Pocket ID**, as itself: `groups:read`, `groups:write`, `clients:read` and `clients:write`. Nothing more: other rights would let it manage people.
+4. Give it an icon. Only an admin can change a client with rights in Pocket ID, so OpenTofu can't do this itself; its log warns while there is none.
 
 ## The gateway's read key
 
