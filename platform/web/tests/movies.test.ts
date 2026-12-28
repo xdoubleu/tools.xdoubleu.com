@@ -131,6 +131,17 @@ describe('the list', () => {
     expect(html).toContain('Nothing here yet.')
     expect(html).toContain('href="/add?list=shared"')
     expect(html).toContain('href="/stats?list=shared"')
+    // Searching keeps it too.
+    api.answers[FAMILY] = { titles: [matrix], more: false }
+    expect(await page('/?list=shared')).toMatch(/<input[^>]*name="list"[^>]*value="shared"/)
+  })
+
+  it('shows a new season, and a title without a date', async () => {
+    const title = { ...matrix, type: 'series', releaseDate: undefined, newSeason: true }
+    api.answers[LIST] = { titles: [title], more: false }
+    const html = await page('/')
+    expect(html).toContain('New season')
+    expect(html).not.toContain('1999')
   })
 
   it('narrows, sorts and has pages', async () => {
@@ -166,6 +177,19 @@ describe('adding a title', () => {
     expect(html).toContain('Want Matrix, the series')
     expect(html).toContain('Watched Matrix, the series a while ago')
     expect(html).not.toContain('Want The Matrix')
+  })
+
+  it('asks when a series was watched, not a movie', async () => {
+    const movieWithoutDate = {
+      type: 'movie',
+      tmdbId: 2,
+      title: 'Matrix 5',
+      originalTitle: 'Matrix 5'
+    }
+    api.answers[SEARCH] = [movieWithoutDate]
+    const html = await page('/add?q=matrix')
+    expect(html).toContain('Watched Matrix 5 today')
+    expect(html).not.toContain('a while ago')
   })
 
   it('asks for a longer search, and says when nothing was found', async () => {
@@ -246,6 +270,9 @@ describe('a movie', () => {
       ['POST /movies/titles?list=mine', { ...body, status: 'watched' }]
     ])
     expect(await page('/t1?copied')).toContain('family list</a>')
+    expect(await page('/t1')).toContain('Add to family list')
+    api.answers['GET /movies/titles/t1?list=family'] = movie
+    expect(await page('/t1?list=shared')).toContain('Add to my list')
   })
 
   it('goes away', async () => {

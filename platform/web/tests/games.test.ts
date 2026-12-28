@@ -143,6 +143,9 @@ describe('the library', () => {
 
   it('shows series', async () => {
     expect(await page('/?shelf=series')).toContain('1 of 1 played · 0 completed · 50% complete')
+    const unplayed = { ...series.games[0], played: false, completion: 0 }
+    api.answers[SERIES] = [{ ...series, games: [unplayed], played: 0 }]
+    expect(await page('/?shelf=series')).toContain('Unplayed')
     api.answers[SERIES] = []
     expect(await page('/?shelf=series')).toContain('No series yet.')
   })
@@ -206,6 +209,13 @@ describe('the stats', () => {
     api.answers['GET /games/progress?from=2029-01-01&to=2029-02-01'] = []
     const html = await page('/stats?from=2029-01-01&to=2029-02-01')
     expect(html).toContain('No progress in this period.')
+  })
+
+  it('keep the play mode for another period, and can be empty', async () => {
+    api.answers['GET /games/recent'] = []
+    const html = await page('/stats?mode=co-op')
+    expect(html).toMatch(/<input[^>]*name="mode"[^>]*value="co-op"/)
+    expect(html).toContain('No recently played games.')
   })
 
   it('lead to the games in a range', async () => {

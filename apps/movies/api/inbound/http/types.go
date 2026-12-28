@@ -8,7 +8,7 @@ import (
 
 // Work is a movie or series as TMDB knows it.
 type Work struct {
-	Type          string `json:"type"                  enum:"movie,series"`
+	Type          string `json:"type"          enum:"movie,series"`
 	TMDBID        int64  `json:"tmdbId"`
 	Title         string `json:"title"`
 	OriginalTitle string `json:"originalTitle"`
@@ -22,7 +22,7 @@ type Title struct {
 	Work
 
 	ID     string `json:"id"`
-	Status string `json:"status"           enum:"want,watching,watched,dropped"`
+	Status string `json:"status" enum:"want,watching,watched,dropped"`
 	// From 1 to 5; left out when not rated.
 	Rating *int `json:"rating,omitempty"`
 	// A series watched to the end, of which a season came out since.
@@ -74,14 +74,14 @@ type Detail struct {
 	Title
 
 	Overview string   `json:"overview"`
-	Genres   []string `json:"genres"                nullable:"false"`
+	Genres   []string `json:"genres"   nullable:"false"`
 	// In minutes.
 	Runtime     *int `json:"runtime,omitempty"`
 	SeasonCount *int `json:"seasonCount,omitempty"`
 	// Of a movie; a series has them per season.
-	Watches []Watch  `json:"watches"               nullable:"false"`
-	Seasons []Season `json:"seasons"               nullable:"false"`
-	Offers  []Offer  `json:"offers"                nullable:"false"`
+	Watches []Watch  `json:"watches" nullable:"false"`
+	Seasons []Season `json:"seasons" nullable:"false"`
+	Offers  []Offer  `json:"offers"  nullable:"false"`
 	// The page of TMDB about where to watch it; may be empty.
 	WatchLink string `json:"watchLink"`
 }

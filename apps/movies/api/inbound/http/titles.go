@@ -12,16 +12,16 @@ type titlesQuery struct {
 	ListQuery
 
 	Status string `query:"status" enum:"want,watching,watched,dropped"`
-	Type   string `query:"type" enum:"movie,series"`
-	Sort   string `query:"sort" enum:"added,title,release,rating" default:"added"`
+	Type   string `query:"type"   enum:"movie,series"`
+	Sort   string `query:"sort"   enum:"added,title,release,rating"    default:"added"`
 	// Only titles with this in their name.
 	Search string `query:"search" maxLength:"200"`
 	// Only watched series with a season that came out since.
 	NewSeason bool `query:"newSeason"`
 	// Only what streams on the visitor's own services.
 	OnMyServices bool  `query:"onMyServices"`
-	Limit        int32 `query:"limit" minimum:"1" maximum:"200" default:"50"`
-	Offset       int32 `query:"offset" minimum:"0"`
+	Limit        int32 `query:"limit"        minimum:"1" maximum:"200" default:"50"`
+	Offset       int32 `query:"offset"       minimum:"0"`
 }
 
 func (h *Handler) list(
