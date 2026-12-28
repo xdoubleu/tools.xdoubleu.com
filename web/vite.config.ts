@@ -8,8 +8,12 @@ import pages from '../config/pages.json' with { type: 'json' }
 import { serviceWorkerScript } from './lib/offline/serviceWorker.ts'
 
 // An app that still has its old pages here keeps working offline.
-const hasOldPages = (file: string) =>
-  existsSync(path.resolve(import.meta.dirname, '..', path.dirname(file), '../pages'))
+const hasOldPages = (file: string) => {
+  const app = file.split('/')[1]
+  return [`../apps/${app}/web/pages`, `app/${app}`].some((folder) =>
+    existsSync(path.resolve(import.meta.dirname, folder))
+  )
+}
 
 // The api serves /env.js in production (cmd/api/spa.go); the dev server
 // serves the same window.__ENV__ from the shell environment or .env files.
