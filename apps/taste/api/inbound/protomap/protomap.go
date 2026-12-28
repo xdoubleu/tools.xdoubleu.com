@@ -112,13 +112,7 @@ func FillProfile(out *tastev1.GetProfileResponse, p *domain.Profile) {
 // NextRefreshAt is when a refresh requested at requested is accepted again;
 // empty when now.
 func NextRefreshAt(requested *time.Time) string {
-	if requested == nil {
-		return ""
-	}
-	if next := requested.Add(services.RefreshCooldown); next.After(time.Now()) {
-		return formatTime(next)
-	}
-	return ""
+	return TimePtr(services.NextRefreshAt(requested))
 }
 
 // TimePtr formats t as RFC 3339, or "" when nil.

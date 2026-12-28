@@ -1,0 +1,1077 @@
+components:
+  schemas:
+    DomainStats:
+      additionalProperties: false
+      properties:
+        consumed:
+          format: int64
+          type: integer
+        disliked:
+          format: int64
+          type: integer
+        domain:
+          type: string
+        lastAt:
+          format: date-time
+          type: string
+        liked:
+          format: int64
+          type: integer
+      required:
+        - domain
+        - consumed
+        - liked
+        - disliked
+      type: object
+    EmailInputBody:
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+      required:
+        - enabled
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    Event:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        creator:
+          type: string
+        domain:
+          type: string
+        itemId:
+          type: string
+        reason:
+          type: string
+        signal:
+          format: int64
+          type: integer
+        tags:
+          items:
+            type: string
+          type: array
+        title:
+          type: string
+      required:
+        - domain
+        - itemId
+        - title
+        - creator
+        - tags
+        - signal
+        - reason
+      type: object
+    Events:
+      additionalProperties: false
+      properties:
+        events:
+          items:
+            $ref: "#/components/schemas/Event"
+          type: array
+        more:
+          type: boolean
+      required:
+        - events
+        - more
+      type: object
+    FeedbackInputBody:
+      additionalProperties: false
+      properties:
+        feedback:
+          enum:
+            - hit
+            - miss
+            - not_interested
+            - known
+          type: string
+      required:
+        - feedback
+      type: object
+    Found:
+      additionalProperties: false
+      properties:
+        artworkUrl:
+          type: string
+        author:
+          type: string
+        favourite:
+          type: boolean
+        itunesId:
+          format: int64
+          type: integer
+        title:
+          type: string
+      required:
+        - itunesId
+        - title
+        - author
+        - artworkUrl
+        - favourite
+      type: object
+    HitRate:
+      additionalProperties: false
+      properties:
+        domain:
+          type: string
+        hits:
+          format: int64
+          type: integer
+        misses:
+          format: int64
+          type: integer
+        track:
+          enum:
+            - more
+            - broaden
+          type: string
+      required:
+        - domain
+        - track
+        - hits
+        - misses
+      type: object
+    Link:
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+      required:
+        - url
+        - title
+      type: object
+    Month:
+      additionalProperties: false
+      properties:
+        counts:
+          additionalProperties:
+            format: int64
+            type: integer
+          type: object
+        month:
+          examples:
+            - 2026-12
+          type: string
+      required:
+        - month
+        - counts
+      type: object
+    Pick:
+      additionalProperties: false
+      properties:
+        accepted:
+          type: boolean
+        canAccept:
+          type: boolean
+        canMarkSeen:
+          type: boolean
+        creator:
+          type: string
+        domain:
+          type: string
+        feedback:
+          enum:
+            - hit
+            - miss
+            - not_interested
+            - known
+            - seen
+          type: string
+        id:
+          type: string
+        imageUrl:
+          type: string
+        onMyServices:
+          type: boolean
+        saved:
+          type: boolean
+        score:
+          format: int64
+          type: integer
+        sources:
+          items:
+            $ref: "#/components/schemas/Link"
+          type: array
+        title:
+          type: string
+        track:
+          enum:
+            - more
+            - broaden
+          type: string
+        url:
+          type: string
+        why:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - id
+        - domain
+        - track
+        - title
+        - creator
+        - url
+        - imageUrl
+        - why
+        - sources
+        - score
+        - saved
+        - accepted
+        - onMyServices
+        - canAccept
+        - canMarkSeen
+      type: object
+    Picks:
+      additionalProperties: false
+      properties:
+        configured:
+          type: boolean
+        email:
+          type: boolean
+        generatedAt:
+          format: date-time
+          type: string
+        lastError:
+          type: string
+        nextRefreshAt:
+          format: date-time
+          type: string
+        pending:
+          type: boolean
+        picks:
+          items:
+            $ref: "#/components/schemas/Pick"
+          type: array
+      required:
+        - picks
+        - email
+        - configured
+        - pending
+        - lastError
+      type: object
+    Profile:
+      additionalProperties: false
+      properties:
+        configured:
+          type: boolean
+        generatedAt:
+          format: date-time
+          type: string
+        lastError:
+          type: string
+        model:
+          type: string
+        nextRefreshAt:
+          format: date-time
+          type: string
+        pending:
+          type: boolean
+        sections:
+          $ref: "#/components/schemas/Sections"
+      required:
+        - model
+        - configured
+        - pending
+        - lastError
+      type: object
+    Ranked:
+      additionalProperties: false
+      properties:
+        domains:
+          items:
+            type: string
+          type: array
+        liked:
+          format: int64
+          type: integer
+        name:
+          type: string
+      required:
+        - name
+        - liked
+        - domains
+      type: object
+    Sections:
+      additionalProperties: false
+      properties:
+        bounce:
+          items:
+            type: string
+          type: array
+        drifting:
+          items:
+            type: string
+          type: array
+        know:
+          items:
+            type: string
+          type: array
+        like:
+          items:
+            type: string
+          type: array
+        summary:
+          type: string
+      required:
+        - summary
+        - know
+        - like
+        - drifting
+        - bounce
+      type: object
+    SeenInputBody:
+      additionalProperties: false
+      properties:
+        rating:
+          format: int64
+          maximum: 5
+          minimum: 0
+          type: integer
+        unknownDate:
+          type: boolean
+      required:
+        - rating
+        - unknownDate
+      type: object
+    Show:
+      additionalProperties: false
+      properties:
+        addedAt:
+          format: date-time
+          type: string
+        appleUrl:
+          type: string
+        artworkUrl:
+          type: string
+        author:
+          type: string
+        id:
+          type: string
+        itunesId:
+          format: int64
+          type: integer
+        title:
+          type: string
+      required:
+        - id
+        - itunesId
+        - title
+        - author
+        - artworkUrl
+        - appleUrl
+        - addedAt
+      type: object
+    ShowInputBody:
+      additionalProperties: false
+      properties:
+        itunesId:
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - itunesId
+      type: object
+    Stats:
+      additionalProperties: false
+      properties:
+        domains:
+          items:
+            $ref: "#/components/schemas/DomainStats"
+          type: array
+        hitRates:
+          items:
+            $ref: "#/components/schemas/HitRate"
+          type: array
+        months:
+          items:
+            $ref: "#/components/schemas/Month"
+          type: array
+        topCreators:
+          items:
+            $ref: "#/components/schemas/Ranked"
+          type: array
+        topTags:
+          items:
+            $ref: "#/components/schemas/Ranked"
+          type: array
+      required:
+        - domains
+        - months
+        - topTags
+        - topCreators
+        - hitRates
+      type: object
+    Verdict:
+      additionalProperties: false
+      properties:
+        app:
+          type: string
+        confidence:
+          format: int64
+          type: integer
+        domain:
+          type: string
+        itemId:
+          type: string
+        kept:
+          type: boolean
+        reason:
+          type: string
+        title:
+          type: string
+        verdict:
+          enum:
+            - up_next
+            - keep
+            - consider_dropping
+          type: string
+      required:
+        - domain
+        - app
+        - itemId
+        - title
+        - verdict
+        - reason
+        - confidence
+        - kept
+      type: object
+info:
+  title: Taste
+  version: "1"
+openapi: 3.1.0
+paths:
+  /taste/backlog:
+    get:
+      operationId: list-taste-backlog
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Verdict"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List taste backlog
+  /taste/backlog/{app}/{id}/kept:
+    put:
+      operationId: put-taste-backlog-by-app-by-id-kept
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: app
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put taste backlog by app by ID kept
+  /taste/events:
+    get:
+      operationId: get-taste-events
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - explode: false
+          in: query
+          name: domain
+          schema:
+            enum:
+              - books
+              - feeds
+              - games
+              - movies
+              - series
+              - podcasts
+            type: string
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            format: int32
+            maximum: 100
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: offset
+          schema:
+            format: int32
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Events"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get taste events
+  /taste/picks:
+    get:
+      operationId: get-taste-picks
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - explode: false
+          in: query
+          name: domain
+          schema:
+            enum:
+              - books
+              - feeds
+              - games
+              - movies
+              - series
+              - podcasts
+            type: string
+        - explode: false
+          in: query
+          name: track
+          schema:
+            enum:
+              - more
+              - broaden
+            type: string
+        - explode: false
+          in: query
+          name: saved
+          schema:
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Picks"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get taste picks
+  /taste/picks/email:
+    put:
+      operationId: put-taste-picks-email
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailInputBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put taste picks email
+  /taste/picks/refresh:
+    post:
+      operationId: post-taste-picks-refresh
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post taste picks refresh
+  /taste/picks/{id}/accept:
+    post:
+      operationId: post-taste-picks-by-id-accept
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pick"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post taste picks by ID accept
+  /taste/picks/{id}/feedback:
+    delete:
+      operationId: delete-taste-picks-by-id-feedback
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pick"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete taste picks by ID feedback
+    put:
+      operationId: put-taste-picks-by-id-feedback
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pick"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put taste picks by ID feedback
+  /taste/picks/{id}/saved:
+    delete:
+      operationId: delete-taste-picks-by-id-saved
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pick"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete taste picks by ID saved
+    put:
+      operationId: put-taste-picks-by-id-saved
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pick"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put taste picks by ID saved
+  /taste/picks/{id}/seen:
+    post:
+      operationId: post-taste-picks-by-id-seen
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeenInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pick"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post taste picks by ID seen
+  /taste/profile:
+    get:
+      operationId: get-taste-profile
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get taste profile
+  /taste/profile/refresh:
+    post:
+      operationId: post-taste-profile-refresh
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post taste profile refresh
+  /taste/search:
+    get:
+      operationId: list-taste-search
+      parameters:
+        - explode: false
+          in: query
+          name: query
+          required: true
+          schema:
+            maxLength: 200
+            minLength: 2
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Found"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List taste search
+  /taste/shows:
+    get:
+      operationId: list-taste-shows
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Show"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List taste shows
+    post:
+      operationId: post-taste-shows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowInputBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Show"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post taste shows
+  /taste/shows/{id}:
+    delete:
+      operationId: delete-taste-shows-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete taste shows by ID
+  /taste/stats:
+    get:
+      operationId: get-taste-stats
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get taste stats

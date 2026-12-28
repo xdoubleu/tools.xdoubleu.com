@@ -1,7 +1,9 @@
 import { monthLabel } from '@/lib/dates'
 
+type DomainId = 'books' | 'feeds' | 'games' | 'movies' | 'series' | 'podcasts'
+
 export interface DomainInfo {
-  id: string
+  id: DomainId
   label: string
   /** CSS colour for the domain's chart series. */
   color: string
