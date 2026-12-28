@@ -1,5 +1,6 @@
 import { ListTodo } from 'lucide-react'
 import { AppFrame } from '@platform/components/AppFrame'
+import { UndoNotice } from '@platform/components/UndoNotice'
 import { type BreadcrumbItem } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { GroupedList } from '@/components/ui/grouped-list'
@@ -10,7 +11,6 @@ import { cn } from '@/lib/cn'
 import { todos } from '../app'
 import type { TaskListData } from '../lib/taskList.server'
 import { TaskItem } from './TaskItem'
-import { UndoNotice } from './UndoNotice'
 
 interface TaskListProps {
   title: string
@@ -55,7 +55,14 @@ export function TaskList({ title, description, breadcrumb, path, data }: TaskLis
           ))}
         </GroupedList>
       )}
-      {notice && <UndoNotice notice={notice} list={path} />}
+      {notice && (
+        <UndoNotice
+          message={notice.message}
+          page={path}
+          undo={notice.undo}
+          fields={{ id: notice.taskId, due: notice.due, anchor: `task-${notice.taskId}` }}
+        />
+      )}
       <script src="/keep-place.js" />
     </AppFrame>
   )
