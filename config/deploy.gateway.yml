@@ -28,7 +28,7 @@ builder:
   dockerfile: services/gateway/Dockerfile
 
 proxy:
-  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, mcp.xdoubleu.com]
+  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, mcp.xdoubleu.com]
   ssl:
     certificate_pem: ORIGIN_CERT_PEM
     private_key_pem: ORIGIN_KEY_PEM
@@ -58,6 +58,12 @@ env:
     TODOS_URL: https://todos.xdoubleu.com
     TODOS_HOST: todos.xdoubleu.com
     TODOS_ADDRESS: todos:8000
+    FAMILY_URL: https://family.xdoubleu.com
+    FAMILY_HOST: family.xdoubleu.com
+    FAMILY_ADDRESS: family:8000
+    CONNECTIONS_URL: https://connections.xdoubleu.com
+    CONNECTIONS_HOST: connections.xdoubleu.com
+    CONNECTIONS_ADDRESS: connections:8000
     MCP_URL: https://mcp.xdoubleu.com
     MCP_HOST: mcp.xdoubleu.com
     # The old server, which still has the tools of every app.
@@ -76,4 +82,8 @@ env:
     - TRAINS_GATEWAY_KEY
     - TODOS_CLIENT_SECRET
     - TODOS_GATEWAY_KEY
+    - FAMILY_CLIENT_SECRET
+    - FAMILY_GATEWAY_KEY
+    - CONNECTIONS_CLIENT_SECRET
+    - CONNECTIONS_GATEWAY_KEY
     - MCP_GATEWAY_KEY

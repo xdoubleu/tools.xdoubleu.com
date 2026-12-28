@@ -8,7 +8,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 work=$(mktemp -d)
 name=plan-pocket-id-$$
 trap 'docker rm -fv "$name" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
-mkdir -p "$work/platform/api"
+mkdir -p "$work/platform/api" "$work/config"
+cp config/app-keys.json "$work/config"
 cp -R pocket-id "$work"
 cp -R platform/api/access "$work/platform/api"
 for icon in apps/*/web/icon.svg; do
@@ -44,7 +45,10 @@ export TF_VAR_cloudflare_callback_url=https://test.cloudflareaccess.com/cdn-cgi/
 # As main.yml fills it in, with made-up values: an app that is missing there fails here.
 TF_VAR_client_secrets=$(sed -n 's/^ *\({"polls": .*}\)$/\1/p' .github/workflows/main.yml |
 	sed 's/\${{[^}]*}}/00000000000000000000000000000000/g')
-export TF_VAR_client_secrets
+APPS_KEY=$(printf '0%.0s' {1..64})
+export TF_VAR_client_secrets APPS_KEY
+source scripts/app_keys.sh
+TF_VAR_client_secrets=$(scripts/client_secrets.sh)
 
 rm -rf "$work/pocket-id/.terraform"
 tofu -chdir="$work/pocket-id" init -input=false >/dev/null

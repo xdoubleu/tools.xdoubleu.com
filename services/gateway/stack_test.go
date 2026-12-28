@@ -35,6 +35,8 @@ type stack struct {
 	owner, member, outsider, group string
 	// The owner is in the group for food; the stranger has no user of ours.
 	food, stranger string
+	// The watcher has Movies, and with it Family; the manager has Connections.
+	watcher, movies, manager string
 	// How Polls is started.
 	pollsOptions []string
 }
@@ -98,6 +100,7 @@ func startStack(t *testing.T) *stack {
 	s.healthy(t, s.pocketID)
 
 	secret, readKey := s.fillPocketID(t)
+	echo := "host.docker.internal:" + startEcho(t)
 	gatewayKey := random(t)
 	s.pollsKey = gatewayKey
 	s.pollsOptions = []string{
@@ -126,7 +129,15 @@ func startStack(t *testing.T) *stack {
 		"-e", "TRAINS_GATEWAY_KEY="+random(t),
 		"-e", "TODOS_URL=http://todos.localhost", "-e", "TODOS_HOST=todos.localhost",
 		"-e", "TODOS_ADDRESS=todos:8000", "-e", "TODOS_CLIENT_SECRET="+secret,
-		"-e", "TODOS_GATEWAY_KEY="+random(t))
+		"-e", "TODOS_GATEWAY_KEY="+random(t),
+		"-e", "FAMILY_URL="+familyURL, "-e", "FAMILY_HOST=family.localhost",
+		"-e", "FAMILY_ADDRESS="+echo, "-e", "FAMILY_GATEWAY_KEY="+random(t),
+		"-e", "FAMILY_CLIENT_SECRET="+s.addApp(t, "family", s.movies),
+		"-e", "CONNECTIONS_URL="+connectionsURL,
+		"-e", "CONNECTIONS_HOST=connections.localhost",
+		"-e", "CONNECTIONS_ADDRESS="+echo, "-e", "CONNECTIONS_GATEWAY_KEY="+random(t),
+		// Pocket ID lets everyone in here, to see that the gateway doesn't.
+		"-e", "CONNECTIONS_CLIENT_SECRET="+s.addApp(t, "connections"))
 	s.gateway = s.port(t, "gateway", "3000")
 	s.secondStep = s.port(t, "gateway", "3001")
 	s.healthy(t, s.app)
@@ -247,6 +258,9 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 	s.owner = person("owner", s.group, s.food, group("factory"))
 	s.member, s.outsider = person("member", s.group), person("outsider")
 	s.stranger = person("stranger", s.food)
+	s.movies = group("movies")
+	s.watcher = person("watcher", s.movies)
+	s.manager = person("manager", group("factory_admin"))
 	s.addProgram(t)
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "polls", "name": "Polls", "isPublic": false, "pkceEnabled": true,

@@ -125,13 +125,15 @@ func TestGateway(t *testing.T) {
 			return owner.get(t, list).status == http.StatusForbidden
 		}, soon, every)
 	})
+	t.Run("Family is for who has an app that needs it", s.testFamily)
+	t.Run("Connections is for its admins too", s.testConnections)
 	t.Run("without Pocket ID only the links work", func(t *testing.T) {
 		s.testWithoutPocketID(t, link)
 	})
 }
 
 func (s *stack) testKeyPerApp(t *testing.T) {
-	for _, app := range []string{"trains", "todos"} {
+	for _, app := range []string{"trains", "todos", "family", "connections"} {
 		as := http.Header{
 			"X-User-Id": {s.owner}, "X-User-Groups": {app},
 			"X-User-Session": {"x"}, "X-Gateway-Key": {s.pollsKey},

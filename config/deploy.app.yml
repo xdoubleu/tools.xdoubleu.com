@@ -41,6 +41,9 @@ env:
   clear:
     ENV: production
     POSTHOG_HOST: https://eu.i.posthog.com
+    <% if app == "connections" %>
+    POCKET_ID_ADDRESS: http://pocket-id:1411
+    <% end %>
   secret:
     - RELEASE
     - SENTRY_DSN
@@ -49,3 +52,7 @@ env:
     - DB_DSN
     # Proves that a request comes from the gateway.
     - GATEWAY_KEY
+    <% if app == "connections" %>
+    # Seals the tokens it keeps. Without the same key they can't be read again.
+    - ENCRYPTION_KEY:CONNECTIONS_ENCRYPTION_KEY
+    <% end %>
