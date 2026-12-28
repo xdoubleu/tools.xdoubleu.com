@@ -1,6 +1,6 @@
 services:
   node-exporter:
-    # Scraped at node-exporter:9100 over the kamal network.
+    # Scraped at node-exporter:9100 over the monitoring network.
     image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
     restart: unless-stopped
     mem_limit: 128m
@@ -20,9 +20,9 @@ services:
       - /:/host/root:ro
     networks:
       # Never publish a host port: node_exporter has no auth.
-      - kamal
+      - monitoring
 
 networks:
-  # Pre-created (infra/README.md); external because Kamal also uses it.
-  kamal:
+  # Created by main.tf; external because Prometheus also uses it.
+  monitoring:
     external: true
