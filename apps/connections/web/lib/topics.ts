@@ -4,4 +4,4 @@ const TOPICS = new Map([
 ])
 
 /** A type of Slack message, as the page shows it. */
-export const topicOf = (id: string | null | undefined) => TOPICS.get(id ?? '')
+export const topicOf = (id: string) => TOPICS.get(id)
