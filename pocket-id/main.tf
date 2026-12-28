@@ -74,12 +74,24 @@ locals {
     }
   }
 
-  # An app of our own serves its icon itself; without one in its folder `tofu
-  # validate` fails. Pocket ID downloads it again when the address changes, so the
-  # address names the content.
-  icons = {
+  # An app of our own serves its icon itself. Pocket ID downloads it again when the
+  # address changes, so the address names the content.
+  own_icons = {
     for app in setsubtract(setintersection(keys(local.clients), keys(local.apps)), ["tools"]) :
     app => "${local.clients[app].url}/icon.svg?v=${filemd5("${path.module}/../apps/${app}/web/icon.svg")}"
+  }
+
+  # From Pocket ID's own icon library, at a fixed version.
+  library = "https://cdn.jsdelivr.net/gh/selfhst/icons@806af680effd2115b0a45d2947c393a706b83116/svg"
+  other_icons = {
+    tools          = "https://tools.xdoubleu.com/icon.svg"
+    open-webui     = "${local.library}/open-webui.svg"
+    cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
+  }
+
+  # Every client has one: `tofu validate` fails on a client without.
+  icons = {
+    for key in keys(local.clients) : key => merge(local.own_icons, local.other_icons)[key]
   }
 
   # What is in Pocket ID now. A client made by hand can have another ID.
@@ -109,6 +121,37 @@ locals {
       contains(try(local.existing_clients[key].allowed_user_groups, []), id)
     ]
   ])
+
+  # What someone set on a client in Pocket ID that is lost when Pocket ID is.
+  by_hand = flatten([
+    for key, client in local.existing_clients : [
+      for what, there in {
+        "a dark logo"       = client.has_dark_logo
+        "logout addresses"  = length(coalesce(client.logout_callback_urls, [])) > 0
+        "federated sign-in" = length(coalesce(client.federated_identities, [])) > 0
+        "no consent screen" = client.skip_consent
+        "notes"             = try(length(client.notes), 0) > 0
+      } : "${what} of ${local.clients[key].name}" if there
+    ] if client != null
+  ])
+}
+
+# Only a warning in the log: nothing here overwrites these.
+check "nothing_by_hand" {
+  assert {
+    condition     = length(local.by_hand) == 0
+    error_message = "Set by hand in Pocket ID and not in main.tf: ${join(", ", local.by_hand)}."
+  }
+}
+
+# Pocket ID lets only an admin change a client that has rights in Pocket ID.
+check "opentofu_icon" {
+  assert {
+    condition = anytrue([
+      for c in data.pocketid_clients.existing.clients : c.has_logo if c.id == "opentofu"
+    ])
+    error_message = "The client OpenTofu has no icon. Set it by hand in Pocket ID."
+  }
 }
 
 # Stops before anything changes when Pocket ID has something this file doesn't
@@ -163,7 +206,7 @@ resource "pocketid_client" "this" {
   client_id  = try(local.existing_clients[each.key].id, each.key)
   name       = each.value.name
   launch_url = each.value.url
-  logo_url   = lookup(local.icons, each.key, null)
+  logo_url   = local.icons[each.key]
   callback_urls = (
     each.value.callback == null
     ? [var.cloudflare_callback_url]
