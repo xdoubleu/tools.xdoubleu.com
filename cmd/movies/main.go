@@ -19,8 +19,9 @@ func main() {
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
 			//nolint:exhaustruct // the key to TMDB is its only setting
 			cfg := config.Config{TMDBAPIKey: os.Getenv("TMDB_API_KEY")}
-			// Until Family answers this, families come from the shared database.
-			families := family.NewFamilyRepository(db)
+			families := family.NewClient(
+				os.Getenv("FAMILY_ADDRESS"), os.Getenv("FAMILY_KEY"),
+			)
 			return movies.Standalone{Movies: movies.New(ctx, nil, l, cfg, db, families)}
 		},
 		os.Args[1:]...,

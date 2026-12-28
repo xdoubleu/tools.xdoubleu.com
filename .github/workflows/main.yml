@@ -709,8 +709,10 @@ jobs:
           source scripts/app_keys.sh
           DB_PASSWORD=$TODOS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" todos
           DB_PASSWORD=$GAMES_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" games
+          DB_PASSWORD=$MOVIES_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" movies
           export TODOS_DB_DSN="postgres://todos:$TODOS_DB_PASSWORD@postgres:5432/todos"
           export GAMES_DB_DSN="postgres://games:$GAMES_DB_PASSWORD@postgres:5432/games"
+          export MOVIES_DB_DSN="postgres://movies:$MOVIES_DB_PASSWORD@postgres:5432/movies"
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked

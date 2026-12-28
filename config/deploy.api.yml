@@ -105,6 +105,9 @@ env:
     - TODOS_DB_DSN
     # The same for Games; Taste reads there too (cmd/api/moved_games.go).
     - GAMES_DB_DSN
+    # And for Movies, with its key to ask Family who shares a list (moved_movies.go).
+    - MOVIES_DB_DSN
+    - MOVIES_FAMILY_KEY
     # Signs session JWTs; rotating it signs everyone out.
     - JWT_SECRET
     # fosite HMAC key, separate from JWT_SECRET; rotating it invalidates every

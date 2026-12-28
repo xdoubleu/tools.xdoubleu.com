@@ -52,7 +52,12 @@ type Config struct {
 	TodosDBDsn string
 	// GamesDBDsn is the same for Games, where Taste reads too.
 	GamesDBDsn string
-	Release    string
+	// MoviesDBDsn is the same for Movies.
+	MoviesDBDsn string
+	// FamilyAddress is where Movies' tools ask Family who shares a list, with the key
+	// that Movies has there.
+	FamilyAddress, MoviesFamilyKey string
+	Release                        string
 	// JWTSecret signs local session access-token JWTs.
 	JWTSecret string
 	// OAuthHMACSecret keys the embedded OAuth 2.1 server's HMAC token strategy.
@@ -311,6 +316,9 @@ func (c parser) envRole() string {
 func (c *parser) loadMovedApps(cfg *Config) {
 	cfg.TodosDBDsn = c.envSecret("TODOS_DB_DSN", "")
 	cfg.GamesDBDsn = c.envSecret("GAMES_DB_DSN", "")
+	cfg.MoviesDBDsn = c.envSecret("MOVIES_DB_DSN", "")
+	cfg.FamilyAddress = c.envStr("FAMILY_ADDRESS", "http://family:8002")
+	cfg.MoviesFamilyKey = c.envSecret("MOVIES_FAMILY_KEY", "")
 }
 
 func New(logger *slog.Logger) Config {

@@ -11,7 +11,6 @@ const NOT_PERSISTED = [
   '/books/kobo/',
   '/books/file',
   '/books/content',
-  '/movies/search',
   '/taste/shows/search',
   '/monitoring/',
   '/factory/',

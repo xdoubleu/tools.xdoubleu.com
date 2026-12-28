@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Works out the keys of the apps in config/app-keys.json from one main key, $APPS_KEY,
-# and exports them: <APP>_DB_PASSWORD, <APP>_GATEWAY_KEY and <APP>_CLIENT_SECRET. The
+# and exports them: <APP>_DB_PASSWORD, <APP>_GATEWAY_KEY, <APP>_CLIENT_SECRET and
+# <APP>_FAMILY_KEY, with which the app asks Family who someone shares with. The
 # same key comes out everywhere, so nothing has to store them. A higher number in
 # app-keys.json replaces an app's keys. Never keys that encrypt stored data: those
 # can't be replaced.
@@ -16,7 +17,7 @@ main = os.environ["APPS_KEY"].encode()
 if len(main) < 64:
     sys.exit("APPS_KEY is shorter than 64 characters")
 for app, version in json.load(open(sys.argv[1])).items():
-    for use in ("DB_PASSWORD", "GATEWAY_KEY", "CLIENT_SECRET"):
+    for use in ("DB_PASSWORD", "GATEWAY_KEY", "CLIENT_SECRET", "FAMILY_KEY"):
         text = f"{app}/{use}/{version}".encode()
         print(f"{app.upper()}_{use}={hmac.new(main, text, hashlib.sha256).hexdigest()}")
 PY

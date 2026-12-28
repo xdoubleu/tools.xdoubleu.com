@@ -44,6 +44,9 @@ env:
     <% if app == "connections" %>
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
+    <% if app == "movies" %>
+    FAMILY_ADDRESS: http://family:8002
+    <% end %>
   secret:
     - RELEASE
     - SENTRY_DSN
@@ -58,4 +61,12 @@ env:
     <% end %>
     <% if app == "games" %>
     - STEAM_API_KEY
+    <% end %>
+    <% if app == "movies" %>
+    - TMDB_API_KEY
+    - FAMILY_KEY:MOVIES_FAMILY_KEY
+    <% end %>
+    <% if app == "family" %>
+    # The apps that may ask who someone shares with.
+    - KEY_FROM_MOVIES:MOVIES_FAMILY_KEY
     <% end %>

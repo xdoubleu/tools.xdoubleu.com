@@ -106,6 +106,7 @@ scrape_configs:
           - https://family.xdoubleu.com/healthz
           - https://connections.xdoubleu.com/healthz
           - https://games.xdoubleu.com/healthz
+          - https://movies.xdoubleu.com/healthz
     relabel_configs: *blackbox_relabel
 
   # The gateway answers for this address itself, with what a program needs to sign in.

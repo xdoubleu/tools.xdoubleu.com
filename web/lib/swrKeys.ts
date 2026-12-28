@@ -1,4 +1,3 @@
-import type { BacklogFilter } from '../../apps/movies/web/lib/format'
 // SWR cache keys. Readers and mutate() calls must both use these: SWR
 // serializes keys, so drift silently breaks revalidation.
 
@@ -69,19 +68,6 @@ export const swrKeys = {
   learningPaths: '/learningpaths',
   learningPath: (id: string) => `/learningpaths/${id}`,
   todoistConnection: '/learningpaths/todoist-connection',
-
-  moviesBacklog: ({ status, mediaType, sort, onMyServices }: BacklogFilter, shared = false) =>
-    (shared
-      ? ['/movies/backlog', status, mediaType, sort, onMyServices, 'shared']
-      : ['/movies/backlog', status, mediaType, sort, onMyServices]) as readonly unknown[],
-  moviesSettings: '/movies/settings',
-  moviesProviders: '/movies/providers',
-  moviesSearch: (query: string, shared = false) =>
-    (shared
-      ? ['/movies/search', query, 'shared']
-      : ['/movies/search', query]) as readonly unknown[],
-  moviesTitle: (id: string, shared = false) => `/movies/title/${id}${shared ? '/shared' : ''}`,
-  moviesStats: (shared = false) => `/movies/stats${shared ? '/shared' : ''}`,
 
   factoryTasks: '/factory/tasks',
   factoryRepos: '/factory/repos',

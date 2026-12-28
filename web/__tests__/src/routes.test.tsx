@@ -88,7 +88,8 @@ describe('serverPageRoutes', () => {
       '/polls/*',
       '/trains/*',
       '/todos/*',
-      '/games/*'
+      '/games/*',
+      '/movies/*'
     ])
   })
 })

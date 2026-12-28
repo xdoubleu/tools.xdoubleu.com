@@ -21,8 +21,9 @@ func main() {
 			// Anything but production may fetch from private addresses.
 			//nolint:exhaustruct // Food has no other settings
 			cfg := config.Config{Env: config.ProdEnv}
-			// Until Family answers this, families come from the shared database.
-			families := family.NewFamilyRepository(db)
+			families := family.NewClient(
+				os.Getenv("FAMILY_ADDRESS"), os.Getenv("FAMILY_KEY"),
+			)
 			return food.Standalone{
 				Food: food.New(ctx, nil, l, cfg, db, families),
 				Now:  time.Now,
