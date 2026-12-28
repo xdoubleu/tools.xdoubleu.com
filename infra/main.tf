@@ -8,55 +8,20 @@ locals {
   # Pulls first so a moved tag (postgres:17) is picked up. A failed pull keeps
   # the local images: failing the apply would rebuild the VPS from its snapshot.
   compose_up = "{ timeout 300 docker compose pull --quiet || echo 'docker compose pull failed; keeping the local images' >&2; } && docker compose up -d --remove-orphans"
-
-  # Every address Cloudflare connects from: https://www.cloudflare.com/ips/. One missing
-  # here is a part of the visitors who get an error 522.
-  cloudflare_ips = [
-    "173.245.48.0/20",
-    "103.21.244.0/22",
-    "103.22.200.0/22",
-    "103.31.4.0/22",
-    "141.101.64.0/18",
-    "108.162.192.0/18",
-    "190.93.240.0/20",
-    "188.114.96.0/20",
-    "197.234.240.0/22",
-    "198.41.128.0/17",
-    "162.158.0.0/15",
-    "104.16.0.0/13",
-    "104.24.0.0/14",
-    "172.64.0.0/13",
-    "131.0.72.0/22",
-    "2400:cb00::/32",
-    "2606:4700::/32",
-    "2803:f800::/32",
-    "2405:b500::/32",
-    "2405:8100::/32",
-    "2a06:98c0::/29",
-    "2c0f:f248::/32",
-  ]
 }
 
 # Attached by ID to the manually created server (infra/README.md).
 resource "hcloud_firewall" "vps" {
   name = "tools-xdoubleu-com-vps"
 
-  # No port 22: SSH goes through the VPN (cloudflare/README.md). If that breaks, add a
-  # rule for it in Hetzner's console; the next apply takes it away again.
-  # The web only from Cloudflare: Pocket ID and Open WebUI trust the visitor's address
-  # it passes on, which a direct visitor could make up.
+  # No open ports: the web and SSH come in through Cloudflare's tunnel, which connects
+  # outwards (cloudflare/README.md). If it breaks, add a rule for 22, 80 or 443 in
+  # Hetzner's console; the next apply takes it away again.
+  # Only ping. Keep one rule: without any, the provider leaves the old ones in place.
   rule {
     direction  = "in"
-    protocol   = "tcp"
-    port       = "80"
-    source_ips = local.cloudflare_ips
-  }
-
-  rule {
-    direction  = "in"
-    protocol   = "tcp"
-    port       = "443"
-    source_ips = local.cloudflare_ips
+    protocol   = "icmp"
+    source_ips = ["0.0.0.0/0", "::/0"]
   }
 }
 
