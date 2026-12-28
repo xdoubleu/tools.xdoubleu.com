@@ -14,39 +14,24 @@ alerting:
         - targets: ["alertmanager:9093"]
 
 scrape_configs:
-  # Kamal app containers are found via Docker SD on the `service` label, which
-  # Kamal requires on every image; container names are
-  # <service>-<role>-<version>, so no stable DNS alias exists. The `job` label
-  # matches what dashboards and alert rules expect.
+  # The api's containers, by their name on the `kamal` network (deploy.api.yml). One
+  # name gives every running container, so also both versions during a deploy.
+  # Not through Docker's socket: whoever has that has the whole server.
   - job_name: api
     # The api is the root service, so /metrics is public via kamal-proxy and
     # gated on this token. An unset secret fails open on the api side.
     authorization:
       type: Bearer
       credentials_file: /etc/prometheus/ingest_secret
-    docker_sd_configs: &app_sd
-      - host: unix:///var/run/docker.sock
-        # Otherwise stopped previous-version containers show as down targets.
-        filters:
-          - name: status
-            values: ["running"]
-        # Irrelevant: relabeling rewrites __address__ to the container IP and port.
-        port: 0
+    dns_sd_configs:
+      - names: [tools-api, tools-api-workers]
+        type: A
+        port: 8000
+        refresh_interval: 15s
     relabel_configs:
-      - source_labels: [__meta_docker_container_label_service]
-        regex: tools-xdoubleu-com-api
-        action: keep
-      - source_labels: [__meta_docker_network_name]
-        regex: kamal
-        action: keep
-      - source_labels: [__meta_docker_network_ip]
-        target_label: __address__
-        replacement: "$1:8000"
-      # Strip Docker's leading slash from the container name.
-      - source_labels: [__meta_docker_container_name]
-        regex: "/?(.*)"
-        target_label: instance
-        replacement: "$1"
+      # `instance` is an address; this says which of the two it is.
+      - source_labels: [__meta_dns_name]
+        target_label: role
     # job_duration_seconds' own `job` label collides with the scrape label and
     # would become `exported_job`; rename it for queries.
     metric_relabel_configs:

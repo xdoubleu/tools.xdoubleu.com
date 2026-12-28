@@ -11,10 +11,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    # Runs as `nobody`; needs the host's docker gid (passed in by
-    # prometheus-setup.sh) to read the socket for docker_sd_configs.
-    group_add:
-      - "${DOCKER_GID}"
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
@@ -26,10 +22,6 @@ services:
       - ./ingest_secret:/etc/prometheus/ingest_secret:ro
       - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
-      # For docker_sd_configs. Socket access is effectively host root; acceptable
-      # only while Prometheus has no host port, sits on the internal network, and
-      # the VPS is single-tenant. Otherwise add a socket proxy.
-      - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - kamal
 

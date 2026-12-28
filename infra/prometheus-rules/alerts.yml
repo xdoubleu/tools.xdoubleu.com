@@ -54,10 +54,9 @@ groups:
       routine: nightly-maintenance-sweep
     annotations:
       summary: No scrape target exists for {{ $labels.job }}
-      description: "Prometheus has discovered no target at all for job {{ $labels.job }}. Service discovery\
-        \ is broken (infra/prometheus.yml docker_sd_configs), not merely the target \u2014 check that\
-        \ the Kamal container carries its `service` label, is on the `kamal` network, and that Prometheus\
-        \ can read the Docker socket."
+      description: Prometheus has discovered no target at all for job {{ $labels.job }}. No container answers to
+        its names (dns_sd_configs in infra/prometheus.yml), so the api is not running or lost its `network-alias`
+        (config/deploy.api.yml).
   - alert: AlertsNotDelivered
     # Says so on the way that still works: Slack when it is the factory, and the
     # other way round.

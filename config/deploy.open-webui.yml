@@ -13,6 +13,9 @@ servers:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 768m
+      cap-drop: ALL
+      security-opt: no-new-privileges
+      pids-limit: 512
 
 ssh:
   user: deploy
@@ -23,7 +26,7 @@ registry:
   password:
     - KAMAL_REGISTRY_PASSWORD
 
-# Only re-tags the upstream image: Kamal needs its own label on it.
+# The upstream image, but not as root.
 builder:
   arch: amd64
   context: services/open-webui

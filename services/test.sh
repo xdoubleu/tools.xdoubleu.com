@@ -25,7 +25,8 @@ fail() {
 	exit 1
 }
 
-image() { git show "$2:services/$1/Dockerfile" 2>/dev/null | sed -n 's/^FROM //p' | grep . || sed -n 's/^FROM //p' "services/$1/Dockerfile"; }
+# Built as the deploy does. A service that is new has no version at $2 yet.
+image() { { git show "$2:services/$1/Dockerfile" 2>/dev/null || cat "services/$1/Dockerfile"; } | docker build -q -; }
 
 # start <service> <container> <image>
 start() {
@@ -35,8 +36,16 @@ start() {
 		for key, value in clear.items():
 		    print(f"{key}={str(value).lower() if isinstance(value, bool) else value}")
 	PY
+	# The same limits as live, so a service that needs a right it doesn't get fails here.
+	python3 - "$1" >"$work/$1.flags" <<-'PY'
+		import sys, yaml
+		options = yaml.safe_load(open(f"config/deploy.{sys.argv[1]}.yml"))["servers"]["web"]["options"]
+		for key in ("cap-drop", "security-opt", "pids-limit"):
+		    print(f"--{key}={options[key]}")
+	PY
 	sed -i.bak -e "s#https://id.xdoubleu.com#$id#" -e "s#https://ai.xdoubleu.com#$ai#" "$work/$1.env"
-	docker run -d --name "$net-$2" --network "$net" --env-file "$work/$1.env" --env-file "$work/secrets" \
+	# shellcheck disable=SC2046 # one flag per line, without spaces
+	docker run -d --name "$net-$2" --network "$net" $(cat "$work/$1.flags") --env-file "$work/$1.env" --env-file "$work/secrets" \
 		"${@:4}" --network-alias "$2.test" "$3" >/dev/null
 }
 curl_in() { docker run --rm -i --network "$net" --entrypoint sh "$@"; }
