@@ -70,7 +70,9 @@ describe('the home page', () => {
     expect(html).toContain(pictureOf('inviter'))
     expect(html).not.toContain('Confirm your email')
     api.answers[FAMILY] = { ...alone, canBeInvited: false }
-    expect(await read('/')).toContain('Confirm your email')
+    const page = await read('/')
+    expect(page).toContain('Confirm your email')
+    expect(page).toContain('href="https://id.xdoubleu.com/settings/account"')
   })
 
   it('takes back an invite, also one that is gone already', async () => {

@@ -66,7 +66,9 @@ env:
     ALLOW_USER_SIGNUPS: disabled
     ALLOW_OWN_ACCOUNT_EDIT: true
     REQUIRE_USER_EMAIL: true
-    EMAIL_VERIFICATION: disabled
+    # Family only shows invites for an address that is confirmed. Until then someone who
+    # isn't an admin can't sign in to any app; an admin can also confirm it for them.
+    EMAIL_VERIFICATION: required
     # A passkey, or a passkey on another device, and no code by mail.
     EMAIL_LOGIN_CODES: disabled
     EMAIL_LOGIN_CODES_FOR_ADMINS: false
