@@ -96,7 +96,10 @@ const NEEDED = 'GET /food/plans/p1/ingredients'
 const GROUPS = 'GET /food/plans/p1/ingredient-groups'
 const AISLES = 'GET /food/stores/s1/categories'
 
-const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
+const visitor: Record<string, string> = {
+  Cookie: `time_zone=${encodeURIComponent(zone)}`,
+  'X-User-Id': 'u1'
+}
 const get = (path: string, headers = visitor) => handle(new Request(site + path, { headers }))
 const page = async (path: string, headers = visitor) => (await get(path, headers)).text()
 type Fields = Record<string, string> | [string, string][]
@@ -627,6 +630,8 @@ describe('the shopping list', () => {
     const first = await post('/shoppinglist', tick)
     expect(leadsTo(first)).toBe('/shoppinglist#item-aaaaaaaa')
     expect(first.headers.get('set-cookie')).toMatch(/^food_ticks=aaaaaaaa;/)
+    const withoutCookies = { 'X-User-Id': visitor['X-User-Id'] }
+    expect(await page('/shoppinglist', withoutCookies)).not.toContain('aria-pressed="true"')
     const ticked = { ...visitor, Cookie: `${visitor.Cookie}; food_ticks=aaaaaaaa.cccccccc` }
     expect(await page('/shoppinglist', ticked)).toMatch(/value="aaaaaaaa"[^>]*aria-pressed="true"/)
     const second = await post('/shoppinglist', tick, ticked)
