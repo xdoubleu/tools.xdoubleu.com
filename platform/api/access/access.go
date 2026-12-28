@@ -16,6 +16,9 @@ type Groups struct {
 	Admins string `json:"admins"`
 	// Needs names the apps this one doesn't work without, such as family.
 	Needs []string `json:"needs"`
+	// Connections are the accounts at other services, such as github, that this
+	// app may ask Connections for. It then also needs connections.
+	Connections []string `json:"connections"`
 	// Through are the users of the apps that need this one. They may use it too.
 	Through []string `json:"-"`
 }
@@ -48,6 +51,22 @@ func NeededBy(app string) []string {
 	}
 	slices.Sort(needing)
 	return needing
+}
+
+// MayAskFor reports whether app may ask Connections for the account at site.
+func MayAskFor(app, site string) bool {
+	return slices.Contains(apps[app].Connections, site)
+}
+
+// Connecting returns the users of the apps that ask for an account at site.
+func Connecting(site string) []string {
+	var groups []string
+	for _, app := range NeededBy("connections") {
+		if users := apps[app].Users; users != "" && MayAskFor(app, site) {
+			groups = append(groups, users)
+		}
+	}
+	return groups
 }
 
 func mustParse(data []byte) map[string]Groups {

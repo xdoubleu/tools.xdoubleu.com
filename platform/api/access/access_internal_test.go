@@ -1,6 +1,7 @@
 package access
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,13 +9,13 @@ import (
 
 func TestOf(t *testing.T) {
 	assert.Equal(t, Groups{
-		Users: "books", Admins: "books_admin", Needs: nil, Through: nil,
+		Users: "books", Admins: "books_admin", Needs: nil, Connections: nil, Through: nil,
 	}, Of("books"))
 	assert.Equal(t, Groups{
-		Users: "food", Admins: "", Needs: []string{"family"}, Through: nil,
+		Users: "food", Admins: "", Needs: []string{"family"}, Connections: nil, Through: nil,
 	}, Of("food"))
 	assert.Equal(t, Groups{
-		Users: "", Admins: "", Needs: nil, Through: nil,
+		Users: "", Admins: "", Needs: nil, Connections: nil, Through: nil,
 	}, Of("unknown"))
 }
 
@@ -22,7 +23,7 @@ func TestFamilyOpensThroughTheAppsThatNeedIt(t *testing.T) {
 	needing := []string{"food", "movies", "taste"}
 	assert.Equal(t, needing, NeededBy("family"))
 	assert.Equal(t, Groups{
-		Users: "", Admins: "", Needs: nil, Through: needing,
+		Users: "", Admins: "", Needs: nil, Connections: nil, Through: needing,
 	}, Of("family"))
 	assert.Empty(t, NeededBy("food"))
 }
@@ -32,6 +33,22 @@ func TestWhatAnAppNeedsIsInTheList(t *testing.T) {
 		for _, needed := range app.Needs {
 			assert.Contains(t, apps, needed, name)
 		}
+	}
+}
+
+func TestOnlyAListedAppMayAskForAConnection(t *testing.T) {
+	assert.True(t, MayAskFor("factory", "github"))
+	assert.False(t, MayAskFor("factory", "todoist"))
+	assert.False(t, MayAskFor("polls", "github"))
+	assert.False(t, MayAskFor("unknown", "github"))
+	assert.False(t, MayAskFor("factory", ""))
+	assert.Equal(t, []string{"learningpaths"}, Connecting("todoist"))
+	assert.Empty(t, Connecting("unknown"))
+
+	// One without the other would give an app a key for nothing, or no key.
+	for name, app := range apps {
+		assert.Equal(t, slices.Contains(app.Needs, "connections"),
+			len(app.Connections) > 0, name)
 	}
 }
 

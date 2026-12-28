@@ -44,7 +44,9 @@ func (u User) CanUse(group string) bool {
 		(u.Role == RoleAdmin || slices.Contains(u.AppAccess, group))
 }
 
-// CanManage reports whether u is in group, the admins of an app.
+// CanManage reports whether u is in group, the admins of an app. The old
+// sign-in has no such groups, only a role. An agent or app is never one.
 func (u User) CanManage(group string) bool {
-	return group != "" && u.Role == RoleAdmin
+	return group != "" && (u.Role == RoleAdmin ||
+		u.Role == RoleUser && slices.Contains(u.AppAccess, group))
 }
