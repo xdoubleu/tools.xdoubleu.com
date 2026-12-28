@@ -15,8 +15,8 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Standalone is Books in a program of its own: only the plain HTTP API and the
-// files of books, without what the old server still serves.
+// Standalone is Books in a program of its own: only the plain HTTP API, the files
+// of books and the sync of Kobos, without what the old server still serves.
 type Standalone struct{ *Books }
 
 // Settings are what Books needs of others.
@@ -45,10 +45,13 @@ func NewStandalone(
 	return Standalone{New(ctx, nil, logger, cfg, db)}
 }
 
-// Routes adds the plain HTTP API and the files of books.
+// DirectPath is where Kobos sync. The secret in the address says whose it is.
+func (s Standalone) DirectPath() string { return "/books/kobo/" }
+
+// Routes adds the plain HTTP API, the files of books and the sync of Kobos.
 func (s Standalone) Routes(prefix string, r *gate.Router) {
 	s.api(r)
-	booksserver.New(s.services, s.kobo, s.Logger).RegisterFiles(prefix, r)
+	booksserver.New(s.services, s.kobo, s.Logger).Register(prefix, r)
 }
 
 // Describe returns the OpenAPI description of the routes.

@@ -62,6 +62,14 @@ type Worker interface {
 	Start() error
 }
 
+// Direct is an App that devices or other programs call as they please, with any
+// method, header or body. Those requests skip the page server.
+type Direct interface {
+	// DirectPath is what the addresses for them start with. The gateway lets
+	// everyone in there, so the app checks who it is.
+	DirectPath() string
+}
+
 // Run serves the app called name until the container is asked to stop. pages is
 // the command that starts its page server.
 func Run(
@@ -121,7 +129,7 @@ func run(
 	tasks.Go(func() error { return runPages(ctx, pages) })
 	servers := map[string]http.Handler{
 		apiAddress: api,
-		address:    front(set.gatewayKey, pagesURL(), logger),
+		address:    front(set.gatewayKey, pagesURL(), directly(app, api), logger),
 	}
 	if asked, ok := app.(Asked); ok {
 		servers[askersAddress] = askersHandler(name, asked, set.askerKeys, logger)
