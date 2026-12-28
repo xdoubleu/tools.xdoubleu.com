@@ -87,6 +87,8 @@ type ListFilter struct {
 	Status    string
 	MediaType string
 	Sort      string
+	// Search keeps only titles with this in their name.
+	Search string
 	// NewSeason keeps only entries with HasNewSeason.
 	NewSeason bool
 	// OnMyServices keeps only entries with OnMyServices.

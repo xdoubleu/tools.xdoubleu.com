@@ -9,7 +9,9 @@ const config: Config = {
     'trains.xdoubleu.com',
     'todos.xdoubleu.com',
     'family.xdoubleu.com',
-    'connections.xdoubleu.com'
+    'connections.xdoubleu.com',
+    'games.xdoubleu.com',
+    'movies.xdoubleu.com'
   ]
 }
 

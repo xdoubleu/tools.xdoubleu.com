@@ -1,13 +1,18 @@
 package games
 
 import (
+	"net/http"
+
 	connectv2 "connectrpc.com/connect/v2"
 
+	gameshttp "tools.xdoubleu.com/apps/games/api/inbound/http"
 	gamesmcp "tools.xdoubleu.com/apps/games/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/games/api/inbound/rpc"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/platform/api/rest"
 )
 
 func (a *Games) Routes(prefix string, r *gate.Router) {
@@ -20,6 +25,27 @@ func (a *Games) Routes(prefix string, r *gate.Router) {
 			a.connectHandler(),
 		)
 	})
+}
+
+// Standalone is Games in a program of its own: only the plain HTTP API, without
+// what the old server still serves.
+type Standalone struct{ *Games }
+
+// Routes adds the plain HTTP API, for the users of games.
+func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
+
+// Describe returns the OpenAPI description of the routes.
+func (s Standalone) Describe() ([]byte, error) {
+	return s.api(gate.New(
+		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
+	)).Describe()
+}
+
+// api adds the routes to r and returns their description.
+func (s Standalone) api(r *gate.Router) *rest.API {
+	api := rest.New("Games")
+	gameshttp.New(s.services, s.Background, s.Logger).Owned(api.On(r.Users()))
+	return api
 }
 
 // RegisterMCPTools exposes the app's read-only RPCs as MCP tools, scoped to

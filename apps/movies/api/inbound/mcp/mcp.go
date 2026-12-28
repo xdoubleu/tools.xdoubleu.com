@@ -200,6 +200,7 @@ func (h *tools) mcpListBacklog(
 		Status:       args.Status,
 		MediaType:    args.MediaType,
 		Sort:         args.Sort,
+		Search:       "",
 		NewSeason:    args.NewSeason,
 		OnMyServices: args.OnMyServices,
 		Limit:        args.Limit,

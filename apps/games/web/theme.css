@@ -1,0 +1,5 @@
+:root:has([data-app='games']) {
+  --brand-rgb: 20 163 168;
+  --brand-ink-rgb: 28 23 16;
+  --brand-deep-rgb: 12 110 114;
+}

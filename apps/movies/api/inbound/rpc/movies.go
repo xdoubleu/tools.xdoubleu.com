@@ -122,6 +122,7 @@ func (h *Handler) ListBacklog(
 		Status:       req.Status,
 		MediaType:    req.MediaType,
 		Sort:         req.Sort,
+		Search:       "",
 		NewSeason:    req.NewSeason,
 		OnMyServices: req.OnMyServices,
 		Limit:        req.Limit,

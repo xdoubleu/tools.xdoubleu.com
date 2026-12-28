@@ -23,6 +23,7 @@ func (app *Movies) ListWatching(
 		Status:       domain.StatusWatching,
 		MediaType:    "",
 		Sort:         "",
+		Search:       "",
 		NewSeason:    false,
 		OnMyServices: false,
 		Limit:        limit,

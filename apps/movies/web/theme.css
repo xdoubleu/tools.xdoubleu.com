@@ -1,0 +1,5 @@
+:root:has([data-app='movies']) {
+  --brand-rgb: 194 24 91;
+  --brand-ink-rgb: 255 253 248;
+  --brand-deep-rgb: 194 24 91;
+}

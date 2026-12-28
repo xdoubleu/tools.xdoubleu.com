@@ -22,7 +22,7 @@ func (a *Movies) ListBacklog(
 		entries, hasMore, err := a.services.Movies.List(
 			ctx, userID, domain.ListFilter{
 				Status: domain.StatusWant, MediaType: "", Sort: domain.SortAdded,
-				NewSeason: false, OnMyServices: false,
+				Search: "", NewSeason: false, OnMyServices: false,
 				Limit: pagination.MaxLimit, Offset: offset,
 			},
 		)

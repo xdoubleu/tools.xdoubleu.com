@@ -28,7 +28,7 @@ func (a *Movies) ListConsumption(
 		entries, hasMore, listErr := a.services.Movies.List(
 			ctx, userID, domain.ListFilter{
 				Status: "", MediaType: "", Sort: domain.SortAdded,
-				NewSeason: false, OnMyServices: false,
+				Search: "", NewSeason: false, OnMyServices: false,
 				Limit: pagination.MaxLimit, Offset: offset,
 			},
 		)
