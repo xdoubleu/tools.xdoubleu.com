@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import OfflineBooksSync from '../../apps/books/web/components/OfflineBooksSync'
 import DeployNotification from '@/components/DeployNotification'
 import BreadcrumbRecorder from '@/components/report/BreadcrumbRecorder'
 import Navbar from '@/components/Navbar'
@@ -53,10 +52,6 @@ function Shell({ children }: ShellProps) {
   const [collapsed, setCollapsed] = useLocalStorage('shell:sidebar-collapsed', false)
   useSidebarShortcut(() => setCollapsed(!collapsed))
 
-  const booksAccess =
-    currentUser !== undefined &&
-    (currentUser.role === 'admin' || currentUser.appAccess.includes('books'))
-
   const signedIn = currentUser !== undefined
 
   return (
@@ -86,7 +81,6 @@ function Shell({ children }: ShellProps) {
       <DeployNotification />
       <ServiceWorkerRegistrar />
       <OutboxSync />
-      {booksAccess && <OfflineBooksSync />}
     </>
   )
 }

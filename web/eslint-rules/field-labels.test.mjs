@@ -4,7 +4,7 @@ import { ruleTester } from './rule-tester.mjs'
 ruleTester.run('ui/field-labels', rule, {
   valid: [
     '<Input aria-label="Search" placeholder="Search…" />',
-    '<Combobox aria-labelledby="heading" />',
+    '<DateInput aria-labelledby="heading" />',
     '<Field label="Name" htmlFor="name"><Input id="name" /></Field>',
     '<><Label htmlFor="notes">Notes</Label><Textarea id="notes" /></>',
     '<><Field label="From" htmlFor={fromId}><DateInput id={fromId} /></Field></>',
@@ -27,7 +27,7 @@ ruleTester.run('ui/field-labels', rule, {
       errors: [{ messageId: 'unlabelled' }]
     },
     { code: '<Select value={unit} onChange={setUnit} />', errors: [{ messageId: 'unlabelled' }] },
-    { code: '<Combobox value={v} suggestions={s} />', errors: [{ messageId: 'unlabelled' }] },
+    { code: '<DateInput value={v} />', errors: [{ messageId: 'unlabelled' }] },
     { code: '<DateInput value={d} onChange={setD} />', errors: [{ messageId: 'unlabelled' }] },
     { code: '<Label>Ingredients</Label>', errors: [{ messageId: 'orphanLabel' }] },
     { code: '<Label id="ing">Ingredients</Label>', errors: [{ messageId: 'orphanLabel' }] },

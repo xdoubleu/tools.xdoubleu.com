@@ -1,4 +1,4 @@
-import { listBookFileKeys, listBookFiles, loadEntry } from '@/lib/offline/store'
+import { loadEntry } from '@/lib/offline/store'
 
 type FailingOpenRequest = { error: null; onerror?: () => void }
 
@@ -14,7 +14,5 @@ describe('offline store when IndexedDB fails to open', () => {
     expect(await loadEntry('k')).toBeUndefined()
     expect(await loadEntry('k')).toBeUndefined()
     expect(open).toHaveBeenCalledTimes(2)
-    expect(await listBookFiles()).toEqual([])
-    expect(await listBookFileKeys()).toEqual([])
   })
 })

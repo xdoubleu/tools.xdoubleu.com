@@ -10,7 +10,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import ResourceLinkPicker, { BookLinkSearch } from './ResourceLinkPicker'
+import ResourceLinkPicker from './ResourceLinkPicker'
 
 interface LearningPathFormProps {
   learningPath?: LearningPath
@@ -58,10 +58,6 @@ function scheduleTypes(modules: ModuleRow[], schedules: Record<string, string>):
   return [...new Set([...types, ...Object.keys(schedules)])].filter(Boolean)
 }
 
-type ItemPosition = { m: number; i: number }
-
-type PickedBook = { id: string; title: string }
-
 export default function LearningPathForm({
   learningPath,
   onSave,
@@ -102,9 +98,7 @@ export default function LearningPathForm({
         }))
       : [emptyResource()]
   )
-  // pickingBook is the module/item index whose "Link book" search is open.
   const [saving, setSaving] = useState(false)
-  const [pickingBook, setPickingBook] = useState<ItemPosition | null>(null)
 
   const createLearningPath = useCreateLearningPath()
   const updateLearningPath = useUpdateLearningPath()
@@ -146,19 +140,6 @@ export default function LearningPathForm({
     setModules(updated)
   }
 
-  const linkItemBook = (moduleIdx: number, itemIdx: number, book: PickedBook) => {
-    const updated = [...modules]
-    const items = [...updated[moduleIdx].items]
-    items[itemIdx] = {
-      ...items[itemIdx],
-      linkedBookId: book.id,
-      linkedBookTitle: book.title,
-      completed: false
-    }
-    updated[moduleIdx] = { ...updated[moduleIdx], items }
-    setModules(updated)
-  }
-
   const unlinkItemBook = (moduleIdx: number, itemIdx: number) => {
     const updated = [...modules]
     const items = [...updated[moduleIdx].items]
@@ -172,28 +153,6 @@ export default function LearningPathForm({
   const updateResourceText = (idx: number, value: string) => {
     const updated = [...resources]
     updated[idx] = { ...updated[idx], text: value }
-    setResources(updated)
-  }
-  const linkResourceBook = (idx: number, book: PickedBook) => {
-    const updated = [...resources]
-    updated[idx] = {
-      ...updated[idx],
-      linkedBookId: book.id,
-      linkedBookTitle: book.title,
-      linkedFeedItemId: undefined,
-      linkedFeedItemTitle: undefined
-    }
-    setResources(updated)
-  }
-  const linkResourceFeedItem = (idx: number, item: PickedBook) => {
-    const updated = [...resources]
-    updated[idx] = {
-      ...updated[idx],
-      linkedFeedItemId: item.id,
-      linkedFeedItemTitle: item.title,
-      linkedBookId: undefined,
-      linkedBookTitle: undefined
-    }
     setResources(updated)
   }
   const unlinkResource = (idx: number) => {
@@ -338,15 +297,7 @@ export default function LearningPathForm({
                       onChange={(e) => updateItem(mIdx, iIdx, 'description', e.target.value)}
                       className="flex-1 min-w-40"
                     />
-                    {pickingBook?.m === mIdx && pickingBook.i === iIdx ? (
-                      <BookLinkSearch
-                        onPick={(book) => {
-                          linkItemBook(mIdx, iIdx, book)
-                          setPickingBook(null)
-                        }}
-                        onCancel={() => setPickingBook(null)}
-                      />
-                    ) : item.linkedBookTitle ? (
+                    {item.linkedBookTitle && (
                       <span className="inline-flex items-center gap-1 text-sm">
                         <Badge className="max-w-full break-words">📚 {item.linkedBookTitle}</Badge>
                         <Button
@@ -357,14 +308,6 @@ export default function LearningPathForm({
                           Unlink
                         </Button>
                       </span>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => setPickingBook({ m: mIdx, i: iIdx })}
-                      >
-                        Link book
-                      </Button>
                     )}
                     {module.items.length > 1 && (
                       <RemoveButton
@@ -447,8 +390,6 @@ export default function LearningPathForm({
                     ? { id: resource.linkedFeedItemId, title: resource.linkedFeedItemTitle ?? '' }
                     : undefined
                 }
-                onLinkBook={(book) => linkResourceBook(idx, book)}
-                onLinkFeedItem={(item) => linkResourceFeedItem(idx, item)}
                 onUnlink={() => unlinkResource(idx)}
               />
             </Card>

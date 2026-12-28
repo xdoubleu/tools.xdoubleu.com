@@ -1,4 +1,4 @@
-export type SeriesGroup = 'in-progress' | 'wanted' | 'finished' | 'dropped'
+type SeriesGroup = 'in-progress' | 'wanted' | 'finished' | 'dropped'
 
 type SeriesGroupOption = { id: SeriesGroup; label: string }
 

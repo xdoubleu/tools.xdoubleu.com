@@ -178,26 +178,6 @@ Search, facet chips and the result count above a collection. The search filters 
 | `children` | `ReactNode` |  | Extra controls (selects, a sort) after the facets. |
 | `count` | `number` | yes | Items shown after search and filters. |
 
-### `combobox.tsx`
-
-#### `Combobox`
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `value` | `string` | yes |  |
-| `onChange` | `(value: string) => void` | yes |  |
-| `onSelect` | `(value: string) => void` |  | Called when the user picks a suggestion (click, keyboard, or blur snap). |
-| `suggestions` | `string[]` | yes |  |
-| `placeholder` | `string` |  |  |
-| `className` | `string` |  |  |
-| `id` | `string` |  | The input's `id`, for a `Field` label. |
-| `autoFocus` | `boolean` |  |  |
-| `onEnter` | `() => void` |  | Called when Enter is pressed and no suggestion is highlighted. |
-| `'aria-label'` | `string` |  |  |
-| `filterSuggestions` | `boolean` |  | `false` shows `suggestions` as given, for results already filtered elsewhere (e.g. a server search). |
-| `listInFlow` | `boolean` |  | Renders the list in the flow instead of floating, so it isn't clipped inside a scrolling sheet. |
-| `inputProps` | `InputHTMLAttributes<HTMLInputElement>` |  | Passed to the field's own input, e.g. `required` or autocomplete hints. |
-
 ### `connection-row.tsx`
 
 #### `ConnectionRow`
@@ -226,21 +206,6 @@ Native date input on every viewport; its value is always 'YYYY-MM-DD' or ''.
 | `id` | `string` |  |  |
 | `className` | `string` |  |  |
 | `'aria-label'` | `string` |  |  |
-
-### `date-range-fields.tsx`
-
-#### `DateRangeFields`
-
-Labelled From/To date pair: stacked on phones, side by side from `sm`.
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `idPrefix` | `string` | yes | Prefix for the two input ids (`<prefix>-from`, `<prefix>-to`); unique per page. |
-| `start` | `string` | yes |  |
-| `onStartChange` | `(value: string) => void` | yes |  |
-| `end` | `string` | yes |  |
-| `onEndChange` | `(value: string) => void` | yes |  |
-| `className` | `string` |  |  |
 
 ### `detail-header.tsx`
 
@@ -606,20 +571,6 @@ One group on a settings page. Stack them in `SettingsSections`, which owns the s
 #### `SettingsSections`
 
 Vertical stack of `SettingsSection`s with the standard gap between them.
-
-### `shelf-sidebar.tsx`
-
-#### `ShelfSidebar`
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `shelves` | `SidebarShelf[]` | yes |  |
-| `allTags` | `SidebarTag[]` |  |  |
-| `selectedShelfId` | `string \| null` | yes |  |
-| `selectedTag` | `string \| null` | yes |  |
-| `onSelectShelf` | `(id: string) => void` | yes |  |
-| `onSelectTag` | `(tag: string) => void` | yes |  |
-| `onManage` | `() => void` |  | Omit on read-only views (public profile) to hide shelf/tag editing. |
 
 ### `skeleton.tsx`
 

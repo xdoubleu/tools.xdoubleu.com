@@ -16,47 +16,6 @@ vi.mock('../hooks/useLearningPaths', () => ({
   useUpdateLearningPath: () => mockUpdateLearningPath
 }))
 
-type MockResourceLinkPickerLinkedBook = { id: string; title: string }
-
-type MockResourceLinkPickerProps = {
-  linkedBook?: MockResourceLinkPickerLinkedBook
-  linkedFeedItem?: MockResourceLinkPickerLinkedBook
-  onLinkBook: (v: MockResourceLinkPickerLinkedBook) => void
-  onLinkFeedItem: (v: MockResourceLinkPickerLinkedBook) => void
-  onUnlink: () => void
-}
-
-type BookLinkSearchProps = { onPick: (v: MockResourceLinkPickerLinkedBook) => void }
-
-// Thin stand-in so the form's link/unlink wiring can be tested without
-// driving the picker's search UI (covered by its own tests).
-vi.mock('./ResourceLinkPicker', () => {
-  const MockResourceLinkPicker = (props: MockResourceLinkPickerProps) => (
-    <div>
-      {props.linkedBook && <span>Linked book: {props.linkedBook.title}</span>}
-      {props.linkedFeedItem && <span>Linked feed item: {props.linkedFeedItem.title}</span>}
-      <button type="button" onClick={() => props.onLinkBook({ id: 'b1', title: 'Dune' })}>
-        Mock link book
-      </button>
-      <button type="button" onClick={() => props.onLinkFeedItem({ id: 'f1', title: 'An Article' })}>
-        Mock link feed item
-      </button>
-      <button type="button" onClick={props.onUnlink}>
-        Mock unlink
-      </button>
-    </div>
-  )
-  return {
-    __esModule: true,
-    default: MockResourceLinkPicker,
-    BookLinkSearch: ({ onPick }: BookLinkSearchProps) => (
-      <button type="button" onClick={() => onPick({ id: 'b1', title: 'Dune' })}>
-        Mock pick item book
-      </button>
-    )
-  }
-})
-
 beforeEach(() => vi.clearAllMocks())
 
 describe('LearningPathForm (new)', () => {
@@ -121,105 +80,6 @@ describe('LearningPathForm (new)', () => {
     expect(screen.getAllByPlaceholderText('e.g. Book: The Go Programming Language')).toHaveLength(1)
   })
 
-  it('links a book to a resource and submits its id', async () => {
-    const onSave = vi.fn()
-    mockCreateLearningPath.mockResolvedValue({ learningPath: { id: 'new-id' } })
-    render(<LearningPathForm onSave={onSave} onCancel={vi.fn()} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mock link book' }))
-    expect(screen.getByText('Linked book: Dune')).toBeInTheDocument()
-
-    fireEvent.submit(screen.getByRole('button', { name: 'Save learning path' }).closest('form')!)
-
-    await waitFor(() => {
-      expect(mockCreateLearningPath).toHaveBeenCalledWith(
-        expect.objectContaining({
-          resources: [expect.objectContaining({ text: '', linkedBookId: 'b1' })]
-        })
-      )
-      expect(onSave).toHaveBeenCalledWith('new-id')
-    })
-  })
-
-  it('links a feed item, which clears a previously linked book on the same resource', () => {
-    render(<LearningPathForm onSave={vi.fn()} onCancel={vi.fn()} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mock link book' }))
-    expect(screen.getByText('Linked book: Dune')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mock link feed item' }))
-    expect(screen.getByText('Linked feed item: An Article')).toBeInTheDocument()
-    expect(screen.queryByText('Linked book: Dune')).not.toBeInTheDocument()
-  })
-
-  it('unlinks a resource', () => {
-    render(<LearningPathForm onSave={vi.fn()} onCancel={vi.fn()} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mock link book' }))
-    expect(screen.getByText('Linked book: Dune')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mock unlink' }))
-    expect(screen.queryByText('Linked book: Dune')).not.toBeInTheDocument()
-  })
-
-  it('includes a resource with only a linked book (no text) in the submitted payload', async () => {
-    mockCreateLearningPath.mockResolvedValue({ learningPath: { id: 'new-id' } })
-    render(<LearningPathForm onSave={vi.fn()} onCancel={vi.fn()} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Mock link book' }))
-    fireEvent.submit(screen.getByRole('button', { name: 'Save learning path' }).closest('form')!)
-
-    await waitFor(() => {
-      expect(mockCreateLearningPath).toHaveBeenCalledWith(
-        expect.objectContaining({
-          resources: [{ text: '', linkedBookId: 'b1', linkedFeedItemId: undefined }]
-        })
-      )
-    })
-  })
-
-  it('links a book to an item and submits its id', async () => {
-    const onSave = vi.fn()
-    mockCreateLearningPath.mockResolvedValue({ learningPath: { id: 'new-id' } })
-    render(<LearningPathForm onSave={onSave} onCancel={vi.fn()} />)
-
-    fireEvent.change(screen.getByPlaceholderText('Module title (e.g. Month 1)'), {
-      target: { value: 'M1' }
-    })
-    fireEvent.change(screen.getByPlaceholderText('Description'), {
-      target: { value: 'Read Dune' }
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Link book' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Mock pick item book' }))
-
-    fireEvent.submit(screen.getByRole('button', { name: 'Save learning path' }).closest('form')!)
-
-    await waitFor(() => {
-      expect(mockCreateLearningPath).toHaveBeenCalledWith(
-        expect.objectContaining({
-          modules: [
-            expect.objectContaining({
-              items: [expect.objectContaining({ linkedBookId: 'b1' })]
-            })
-          ]
-        })
-      )
-      expect(onSave).toHaveBeenCalledWith('new-id')
-    })
-  })
-
-  it('unlinks a book from an item', () => {
-    render(<LearningPathForm onSave={vi.fn()} onCancel={vi.fn()} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Link book' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Mock pick item book' }))
-    expect(screen.getByText('📚 Dune')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Unlink' }))
-    expect(screen.queryByText('📚 Dune')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Link book' })).toBeInTheDocument()
-  })
-
   it('calls createLearningPath and onSave on submit, dropping empty rows', async () => {
     const onSave = vi.fn()
     mockCreateLearningPath.mockResolvedValue({ learningPath: { id: 'new-id' } })
@@ -282,10 +142,10 @@ describe('LearningPathForm (edit)', () => {
     expect(screen.getByDisplayValue('M1')).toBeInTheDocument()
     expect(screen.getByDisplayValue('item 1')).toBeInTheDocument()
     expect(screen.getByDisplayValue('A note')).toBeInTheDocument()
-    expect(screen.getByText('Linked book: Dune')).toBeInTheDocument()
+    expect(screen.getByText('📚 Dune')).toBeInTheDocument()
   })
 
-  it('pre-fills a book-linked item in edit mode', () => {
+  it('shows a linked book and takes it away', () => {
     const withBookItem = create(LearningPathSchema, {
       id: 'lp-1',
       title: 'Reading Path',
@@ -305,6 +165,28 @@ describe('LearningPathForm (edit)', () => {
     })
     render(<LearningPathForm learningPath={withBookItem} onSave={vi.fn()} onCancel={vi.fn()} />)
     expect(screen.getByText('📚 Dune')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink' }))
+    expect(screen.queryByText('📚 Dune')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['keeps', 'b1'],
+    ['drops', undefined]
+  ])('%s the link of a resource (saved with %s)', async (_, linkedBookId) => {
+    mockUpdateLearningPath.mockResolvedValue({ learningPath: { id: 'lp-1' } })
+    render(<LearningPathForm learningPath={learningPath} onSave={vi.fn()} onCancel={vi.fn()} />)
+
+    if (!linkedBookId) fireEvent.click(screen.getByRole('button', { name: 'Unlink' }))
+    fireEvent.submit(screen.getByRole('button', { name: 'Save learning path' }).closest('form')!)
+
+    await waitFor(() => {
+      expect(mockUpdateLearningPath).toHaveBeenCalledWith(
+        expect.objectContaining({
+          resources: [expect.objectContaining({ text: 'A note', linkedBookId })]
+        })
+      )
+    })
   })
 
   it('calls updateLearningPath preserving the completed flag on submit', async () => {

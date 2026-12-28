@@ -36,7 +36,6 @@ describe('pageRoutes', () => {
 
 describe('redirectRoutes', () => {
   it.each([
-    ['/books/feed', '/feeds'],
     ['/monitoring/connections', '/connections'],
     ['/learningpaths', '/learningpaths/list']
   ])('sends %s on to %s', async (from, to) => {
@@ -73,7 +72,8 @@ describe('serverPageRoutes', () => {
       '/food/*',
       '/mealplans/*',
       '/recipes/*',
-      '/shoppinglist/*'
+      '/shoppinglist/*',
+      '/books/*'
     ])
   })
 })

@@ -17,9 +17,6 @@ const GATEWAY_URL = `https://127.0.0.1:${GATEWAY_PORT}`
  */
 export const REQUIRED_GATEWAY_VERSION = 2
 
-// The download button's .dmg; the self-updater fetches the raw binary instead.
-export const GATEWAY_DOWNLOAD_PATH = '/downloads/kobo-gateway.dmg'
-
 export interface GatewayKobo {
   volumePath: string
   serial: string
