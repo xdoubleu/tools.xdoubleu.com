@@ -34,6 +34,22 @@ runs:
         # The client prints it, and this log is public.
         echo "::add-mask::$team"
         echo "team=$team" >> "$GITHUB_OUTPUT"
+    # Every job starts on an empty machine. From GitHub's cache this doesn't depend on
+    # how fast Ubuntu's servers are; without a cache it downloads as usual.
+    - name: Say where the VPN program comes from
+      shell: bash
+      run: |
+        list="deb [signed-by=/etc/apt/keyrings/cloudflare.asc] https://pkg.cloudflareclient.com/ $(lsb_release -cs) main"
+        sudo install -Dm644 "$GITHUB_ACTION_PATH/cloudflare.asc" /etc/apt/keyrings/cloudflare.asc
+        echo "$list" | sudo tee /etc/apt/sources.list.d/cloudflare-client.list >/dev/null
+    - name: Install the VPN program
+      uses: awalsh128/cache-apt-pkgs-action@e2386ded6683564b40299d8b8e2ecd74275cd899 # v2.1.0
+      with:
+        # Renovate updates it (renovate.json5).
+        packages: cloudflare-warp=2026.9.3927.0
+        # Its service only starts through its own install script.
+        execute_install_scripts: true
+    # Finds the program there, so it only joins.
     - name: Join the VPN
       id: join
       # Its clean-up afterwards fails now and then, which must not fail a deploy. The
