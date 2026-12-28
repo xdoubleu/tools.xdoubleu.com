@@ -13,7 +13,8 @@ import (
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 )
 
-// GatewayPath is where the gateway brings what arrives at mcp.xdoubleu.com.
+// GatewayPath is where the gateway brings what arrives at mcp.xdoubleu.com. From
+// outside the server, /api comes before it.
 const GatewayPath = "/gateway/mcp"
 
 const minGatewayKeyLength = 32
