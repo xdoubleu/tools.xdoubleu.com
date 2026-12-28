@@ -537,6 +537,7 @@ jobs:
           POCKET_ID_READ_KEY: ${{ secrets.POCKET_ID_READ_KEY }}
           POLLS_CLIENT_SECRET: ${{ secrets.POLLS_CLIENT_SECRET }}
           POLLS_GATEWAY_KEY: ${{ secrets.POLLS_GATEWAY_KEY }}
+          MCP_GATEWAY_KEY: ${{ secrets.MCP_GATEWAY_KEY }}
         run: bundle exec kamal deploy -c config/deploy.gateway.yml --version="$GITHUB_SHA"
       - name: Warn about leftover containers
         env:
@@ -679,6 +680,7 @@ jobs:
           # See config/deploy.api.yml.
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           OAUTH_HMAC_SECRET: ${{ secrets.OAUTH_HMAC_SECRET }}
+          MCP_GATEWAY_KEY: ${{ secrets.MCP_GATEWAY_KEY }}
           # See config/deploy.api.yml.
           OAUTH_OIDC_PRIVATE_KEY: ${{ secrets.OAUTH_OIDC_PRIVATE_KEY }}
           OAUTH_ROUTINES_CLIENT_SECRET: ${{ secrets.OAUTH_ROUTINES_CLIENT_SECRET }}

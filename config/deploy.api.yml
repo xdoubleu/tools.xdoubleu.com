@@ -29,6 +29,8 @@ servers:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 512m
+      # How the gateway (deploy.gateway.yml) reaches it.
+      network-alias: tools-api
   workers:
     hosts:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
@@ -104,6 +106,8 @@ env:
     # fosite HMAC key, separate from JWT_SECRET; rotating it invalidates every
     # MCP OAuth token.
     - OAUTH_HMAC_SECRET
+    # Proves that a request to the MCP address comes from the gateway.
+    - MCP_GATEWAY_KEY
     # Signs OIDC ID tokens (public half at /oauth2/jwks). Unset: an ephemeral
     # key per boot.
     - OAUTH_OIDC_PRIVATE_KEY

@@ -24,6 +24,7 @@ import (
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
 	oauth2http "tools.xdoubleu.com/platform/api/identity/oauth2as/http"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
+	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/middleware"
@@ -108,6 +109,9 @@ func (app *Application) serviceRoutes(mux *http.ServeMux) {
 	mux.Handle(appsResourceMetadataPath, appsPRM)
 	mux.Handle(platformmcp.RootResourceMetadataPath, appsPRM)
 	mux.Handle(appsMCPPath, app.appsMCPRoute())
+	mux.Handle(platformmcp.GatewayPath, platformmcp.GatewayRoute(
+		app.config.MCPGatewayKey, pocketidadapters.NewLinks(app.db), app.appsMCPHandler(),
+	))
 	// RFC 9728 path-insertion alias: clients insert /.well-known/... before the
 	// resource path ("/api"), so register that URL too.
 	mux.Handle(

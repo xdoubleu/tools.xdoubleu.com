@@ -40,6 +40,7 @@ func TestGateway(t *testing.T) {
 	link := owner.shareLink(t, poll)
 
 	// The order matters: later ones take access away.
+	t.Run("programs", s.testPrograms)
 	t.Run("only people in the group", func(t *testing.T) {
 		outsider := s.signedIn(t, s.outsider)
 		assert.False(t, outsider.get(t, list).inside())
@@ -124,12 +125,17 @@ func TestGateway(t *testing.T) {
 		}, soon, every)
 	})
 	t.Run("without Pocket ID only the links work", func(t *testing.T) {
-		member := s.signedIn(t, s.member)
-		require.True(t, member.get(t, list).inside())
-		docker(t, "stop", "-t", "1", s.name("pocket-id"))
-		require.Eventually(t, func() bool {
-			return member.get(t, list).status >= http.StatusForbidden
-		}, soon, every)
-		assert.True(t, s.visitor(t, nil).get(t, link).inside())
+		s.testWithoutPocketID(t, link)
 	})
+}
+
+func (s *stack) testWithoutPocketID(t *testing.T, link string) {
+	t.Helper()
+	member := s.signedIn(t, s.member)
+	require.True(t, member.get(t, list).inside())
+	docker(t, "stop", "-t", "1", s.name("pocket-id"))
+	require.Eventually(t, func() bool {
+		return member.get(t, list).status >= http.StatusForbidden
+	}, soon, every)
+	assert.True(t, s.visitor(t, nil).get(t, link).inside())
 }

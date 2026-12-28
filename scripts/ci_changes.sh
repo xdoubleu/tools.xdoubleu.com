@@ -36,8 +36,8 @@ kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
-pocket_id=0; any '^(pocket-id/|platform/api/access/apps\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
-services=0; any '^(services/|platform/api/service/|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
+pocket_id=0; any '^(pocket-id/|platform/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
+services=0; any '^(services/|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 config_api=0; any '^config/deploy\.api\.yml$' '' || config_api=1
 # Apps with a program of their own (cmd/<app>) that the gateway sends visitors to.
 # Each is built and deployed for its own files and for what every such app shares.

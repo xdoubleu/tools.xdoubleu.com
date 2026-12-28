@@ -4,6 +4,7 @@
 /.well-known/oauth-protected-resource/apps/mcp: 200, 200
 /apps/mcp: 401, 401
 /books/kobo/{token}/: 403, 403
+/gateway/mcp: 403, 403
 GET /.well-known/oauth-authorization-server: 200, 200
 GET /.well-known/oauth-authorization-server/api: 200, 200
 GET /.well-known/openid-configuration: 200, 200

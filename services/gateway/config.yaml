@@ -61,6 +61,55 @@ binds:
               x-user-session: jwt.sid
               x-gateway-key: '"${POLLS_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
+  # Programs, such as Claude, act for the person who allowed them. No session: the
+  # program sends its token with every request, and Pocket ID is asked every 5
+  # seconds whether it still counts and in which groups the person is. Only a right
+  # taken from the program itself, in Pocket ID's settings, waits for a new token.
+  - name: mcp
+    hostname: "${MCP_HOST}"
+    policies:
+      transformations:
+        request:
+          # The first check takes the token off the request; the second needs it.
+          set: {x-token: 'request.headers["authorization"]'}
+    routes:
+    - name: mcp
+      matches:
+      - {path: {exact: /mcp}}
+      - {path: {exact: /.well-known/oauth-protected-resource/mcp}}
+      policies:
+        mcpAuthentication:
+          issuer: "${POCKET_ID_URL}"
+          audiences: ["${MCP_URL}/mcp"]
+          resourceMetadata:
+            resource: "${MCP_URL}/mcp"
+            scopesSupported: [openid, groups, "${MCP_SCOPES}"]
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: 'request.headers["x-token"]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.headers["x-token"]'], ttl: 5s}
+        # Only a token for a person who shared their groups.
+        authorization: {rules: ['extauthz.user == jwt.sub && size(extauthz.groups) > 0']}
+        transformations:
+          request:
+            remove: [x-token]
+            set:
+              x-user-id: jwt.sub
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-user-scopes: jwt.scope
+              x-gateway-key: '"${MCP_GATEWAY_KEY}"'
+      backends:
+      - mcp:
+          statefulMode: stateless
+          targets:
+          - name: tools
+            mcp: {host: "http://${MCP_ADDRESS}/gateway/mcp"}
 # Step 2, only for step 1: is that session still there in Pocket ID, and may this
 # person use the app? Asked again every 5 seconds, so signing out or leaving a
 # group counts right away.

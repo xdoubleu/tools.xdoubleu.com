@@ -29,6 +29,9 @@ locals {
   # The same list the API's gate reads, so the names can't differ.
   apps = jsondecode(file("${path.module}/../platform/api/access/apps.json"))
 
+  # What a program may do per app; the gateway and the API read the same list.
+  mcp = jsondecode(file("${path.module}/../platform/api/access/mcp.json"))
+
   groups = toset(concat(
     flatten([for app in local.apps : values(app)]),
     ["tools_admin", "open_webui_admins", "open_webui_users", "cloudflare_one"],
@@ -181,4 +184,22 @@ resource "pocketid_client" "this" {
     # Set by hand, if at all.
     ignore_changes = [logout_callback_urls, federated_identities]
   }
+}
+
+# mcp.xdoubleu.com, for programs that act for a person. They choose on Pocket ID's
+# consent screen what a program gets, per app.
+resource "pocketid_api" "mcp" {
+  name     = "My apps"
+  resource = "https://mcp.xdoubleu.com/mcp"
+  # Only those in CIMD_URL_ALLOWLIST (config/deploy.pocket-id.yml).
+  allow_cimd_clients = true
+
+  permissions = merge([
+    for app, rights in local.mcp : {
+      for right in rights : "${app}:${right}" => {
+        name                     = "${title(app)}: ${right == "read" ? "read" : "change"}"
+        allowed_for_cimd_clients = true
+      }
+    }
+  ]...)
 }

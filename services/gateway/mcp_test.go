@@ -1,0 +1,320 @@
+package gateway_test
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/oauth2"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/emptypb"
+
+	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/identity/pocketid"
+	platformmcp "tools.xdoubleu.com/platform/api/mcp"
+	"tools.xdoubleu.com/platform/api/mcptools"
+)
+
+const (
+	mcpHost = "mcp.localhost"
+	mcpURL  = "http://" + mcpHost
+	program = "program"
+	// Where the program wants people back; nothing listens there.
+	programURL = "http://localhost:9/callback"
+	identity   = "openid groups"
+)
+
+// linked says that every Pocket ID account but the stranger's has a user.
+type linked struct{ stranger *string }
+
+func (l linked) UserFor(_ context.Context, subject string) (string, error) {
+	if subject == *l.stranger {
+		return "", pocketid.ErrNotLinked
+	}
+	return "user-of-" + subject, nil
+}
+
+// startTools serves tools as the old server does, on this computer, and returns the
+// port.
+func (s *stack) startTools(t *testing.T, key string) string {
+	t.Helper()
+	server := platformmcp.NewServer(slog.New(slog.DiscardHandler), "tools")
+	done := func(context.Context, mcptools.NoArgs) (proto.Message, error) {
+		return &emptypb.Empty{}, nil
+	}
+	for _, app := range []string{"books", "factory", "food"} {
+		tools := mcptools.NewTools(server, access.Of(app)).Users()
+		mcptools.AddReadTool(tools, app+"_see", "see", done)
+		mcptools.AddWriteTool(tools, app+"_change", "change", done)
+	}
+	// The gateway's container has to reach it.
+	listener, err := net.Listen("tcp", ":0")
+	require.NoError(t, err)
+	web := httptest.NewUnstartedServer(platformmcp.GatewayRoute(
+		key, linked{stranger: &s.stranger}, platformmcp.StreamableHandler(
+			slog.New(slog.DiscardHandler), server)))
+	web.Listener.Close()
+	web.Listener = listener
+	web.Start()
+	t.Cleanup(web.Close)
+	_, port, err := net.SplitHostPort(listener.Addr().String())
+	require.NoError(t, err)
+	return port
+}
+
+// addProgram lets a program ask people for what the gateway offers.
+func (s *stack) addProgram(t *testing.T) {
+	t.Helper()
+	permissions := []object{}
+	for _, scope := range mcpScopes() {
+		permissions = append(permissions, object{"key": scope, "name": scope})
+	}
+	api, ok := s.admin(t, http.MethodPost, "apis",
+		object{"name": "My apps", "resource": mcpURL + "/mcp"})["id"].(string)
+	require.True(t, ok)
+	saved, ok := s.admin(t, http.MethodPut, "apis/"+api+"/permissions",
+		object{"permissions": permissions})["permissions"].([]any)
+	require.True(t, ok)
+	ids := []any{}
+	for _, permission := range saved {
+		each, isObject := permission.(object)
+		require.True(t, isObject)
+		ids = append(ids, each["id"])
+	}
+	s.admin(t, http.MethodPost, "clients", object{
+		"id": program, "name": "Program", "isPublic": true, "pkceEnabled": true,
+		"callbackURLs": []string{programURL}, "accessTokenDurationMinutes": 1,
+	})
+	s.admin(t, http.MethodPut, "apis/"+api+"/clients/"+program, object{
+		"userDelegatedAccess": true, "userDelegatedPermissionIds": ids,
+	})
+}
+
+// mcpScopes is what deploy.gateway.yml tells the gateway to offer.
+func mcpScopes() []string {
+	scopes := []string{}
+	for app, rights := range access.Programs() {
+		for _, right := range rights {
+			scopes = append(scopes, app+":"+right)
+		}
+	}
+	return scopes
+}
+
+// allow signs person in to the program, where they leave only allowed ticked, and
+// returns the program's token. Without a resource it is a token for signing in only.
+func (s *stack) allow(t *testing.T, person, resource, allowed string) string {
+	t.Helper()
+	b := s.visitor(t, nil)
+	s.signIn(t, b, person)
+	b.client.CheckRedirect = func(r *http.Request, _ []*http.Request) error {
+		if r.URL.Host != pocketIDHost || r.URL.Path == "/interaction" {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}
+	verifier := oauth2.GenerateVerifier()
+	query := url.Values{
+		"client_id": {program}, "response_type": {"code"}, "state": {random(t)},
+		"redirect_uri": {programURL}, "code_challenge_method": {"S256"},
+		"code_challenge": {oauth2.S256ChallengeFromVerifier(verifier)},
+		"scope":          {allowed},
+		"prompt":         {"consent"},
+	}
+	if resource != "" {
+		query.Set("resource", resource)
+		query.Set("scope", identity+" "+strings.Join(mcpScopes(), " "))
+	}
+	asks := b.location(t, pocketIDURL+"/authorize?"+query.Encode())
+	id := asks.Query().Get("interaction")
+	require.NotEmpty(t, id, asks)
+	next, ok := s.ask(t, b.client, http.MethodPost, "oidc/interactions/"+id+"/complete",
+		object{"step": "consent", "scopes": strings.Fields(allowed)})["redirectUrl"].(string)
+	require.True(t, ok)
+	if strings.HasPrefix(next, "/") {
+		next = pocketIDURL + next
+	}
+	code := b.location(t, next).Query().Get("code")
+	require.NotEmpty(t, code)
+
+	answer := b.post(t, pocketIDURL+"/api/oidc/token", url.Values{
+		"grant_type": {"authorization_code"}, "client_id": {program}, "code": {code},
+		"redirect_uri": {programURL}, "code_verifier": {verifier},
+	})
+	var token struct {
+		Access string `json:"access_token"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(answer.body), &token))
+	require.NotEmpty(t, token.Access, answer.body)
+	return token.Access
+}
+
+func (b *browser) location(t *testing.T, address string) *url.URL {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, address, nil)
+	require.NoError(t, err)
+	res, err := b.client.Do(req)
+	require.NoError(t, err)
+	defer res.Body.Close()
+	to, err := res.Location()
+	require.NoError(t, err, "%s: %d", address, res.StatusCode)
+	return to
+}
+
+// asProgram sends requests to the MCP address with token.
+type asProgram struct{ address, token string }
+
+func (p asProgram) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.URL.Host, r.Host = p.address, mcpHost
+	// Nobody can say who they are.
+	r.Header.Set("X-User-Id", "someone")
+	r.Header.Set("X-User-Groups", "food,books,factory")
+	r.Header.Set("X-User-Scopes", "food:read food:write books:read")
+	if p.token != "" {
+		r.Header.Set("Authorization", "Bearer "+p.token)
+	}
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+func (s *stack) status(t *testing.T, token string) (int, http.Header) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, mcpURL+"/mcp",
+		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	res, err := asProgram{address: s.gateway, token: token}.RoundTrip(req)
+	require.NoError(t, err)
+	defer res.Body.Close()
+	return res.StatusCode, res.Header
+}
+
+// usable tries every tool and returns the names of those listed and of those that
+// worked.
+func (s *stack) usable(t *testing.T, token string) ([]string, []string) {
+	t.Helper()
+	//nolint:exhaustruct // the defaults are fine
+	client := mcp.NewClient(&mcp.Implementation{Name: "program", Version: "0"}, nil)
+	//nolint:exhaustruct // the defaults are fine
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{
+		Endpoint:   mcpURL + "/mcp",
+		HTTPClient: &http.Client{Transport: asProgram{address: s.gateway, token: token}},
+	}, nil)
+	require.NoError(t, err)
+	defer session.Close()
+	tools, err := session.ListTools(t.Context(), nil)
+	require.NoError(t, err)
+	listed, worked := []string{}, []string{}
+	for _, tool := range tools.Tools {
+		listed = append(listed, tool.Name)
+	}
+	for _, app := range []string{"books", "factory", "food"} {
+		for _, name := range []string{app + "_see", app + "_change"} {
+			//nolint:exhaustruct // the defaults are fine
+			res, callErr := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name})
+			if callErr == nil && !res.IsError {
+				worked = append(worked, name)
+			}
+		}
+	}
+	return listed, worked
+}
+
+func (s *stack) testPrograms(t *testing.T) {
+	all := identity + " " + strings.Join(mcpScopes(), " ")
+	resource := mcpURL + "/mcp"
+	full := s.allow(t, s.owner, resource, all)
+	short := s.allow(t, s.member, resource, all)
+	works, _ := s.status(t, short)
+	require.Equal(t, http.StatusOK, works)
+
+	t.Run("a program finds out where to sign in", func(t *testing.T) {
+		status, header := s.status(t, "")
+		assert.Equal(t, http.StatusUnauthorized, status)
+		where := mcpURL + "/.well-known/oauth-protected-resource/mcp"
+		assert.Contains(t, header.Get("WWW-Authenticate"), `resource_metadata="`+where+`"`)
+
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, where, nil)
+		require.NoError(t, err)
+		res, err := asProgram{address: s.gateway, token: ""}.RoundTrip(req)
+		require.NoError(t, err)
+		defer res.Body.Close()
+		var got struct {
+			Resource string   `json:"resource"`
+			Servers  []string `json:"authorization_servers"`
+			Scopes   []string `json:"scopes_supported"`
+		}
+		require.NoError(t, json.NewDecoder(res.Body).Decode(&got))
+		assert.Equal(t, resource, got.Resource)
+		assert.Equal(t, []string{pocketIDURL}, got.Servers)
+		assert.ElementsMatch(t, strings.Fields(all), got.Scopes)
+	})
+	t.Run("only what the person has and allowed", func(t *testing.T) {
+		listed, worked := s.usable(t, full)
+		assert.ElementsMatch(t, []string{"food_see", "food_change"}, listed)
+		assert.Equal(t, []string{"food_see", "food_change"}, worked)
+
+		_, worked = s.usable(t, s.allow(t, s.owner, resource,
+			identity+" food:read books:read"))
+		assert.Equal(t, []string{"food_see"}, worked)
+
+		_, worked = s.usable(t, s.allow(t, s.owner, resource, identity+" food:write"))
+		assert.Empty(t, worked)
+
+		_, worked = s.usable(t, s.allow(t, s.member, resource, all))
+		assert.Empty(t, worked)
+	})
+	t.Run("only a token for this address, of a linked person", func(t *testing.T) {
+		for name, token := range map[string]string{
+			"made up":            "x.y.z",
+			"changed":            full[:len(full)-8] + "AAAAAAAA",
+			"for signing in":     s.allow(t, s.owner, "", identity),
+			"without groups":     s.allow(t, s.owner, resource, "openid food:read"),
+			"of someone unknown": s.allow(t, s.stranger, resource, all),
+		} {
+			status, _ := s.status(t, token)
+			assert.Contains(t, []int{
+				http.StatusUnauthorized, http.StatusForbidden,
+			}, status, name)
+		}
+	})
+	t.Run("leaving the group", func(t *testing.T) {
+		token := s.allow(t, s.owner, resource, all)
+		_, worked := s.usable(t, token)
+		require.NotEmpty(t, worked)
+		s.admin(t, http.MethodPut, "user-groups/"+s.food+"/users",
+			object{"userIds": []string{}})
+		require.Eventually(t, func() bool {
+			_, worked = s.usable(t, token)
+			return len(worked) == 0
+		}, soon, every)
+	})
+	t.Run("withdrawing what the program was allowed", func(t *testing.T) {
+		token := s.allow(t, s.owner, resource, all)
+		status, _ := s.status(t, token)
+		require.Equal(t, http.StatusOK, status)
+		b := s.visitor(t, nil)
+		s.signIn(t, b, s.owner)
+		s.ask(t, b.client, http.MethodDelete, "users/me/authorized-clients/"+program, nil)
+		require.Eventually(t, func() bool {
+			status, _ = s.status(t, token)
+			return status == http.StatusUnauthorized
+		}, soon, every)
+	})
+	t.Run("a token stops when it expires", func(t *testing.T) {
+		require.Eventually(t, func() bool {
+			status, _ := s.status(t, short)
+			return status == http.StatusUnauthorized
+		}, 6*soon, every)
+	})
+}

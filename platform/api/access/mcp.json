@@ -1,0 +1,11 @@
+{
+  "books": ["read"],
+  "feeds": ["read"],
+  "food": ["read", "write"],
+  "games": ["read"],
+  "learningpaths": ["read", "write"],
+  "movies": ["read", "write"],
+  "taste": ["read", "write"],
+  "todos": ["read", "write"],
+  "trains": ["read"]
+}

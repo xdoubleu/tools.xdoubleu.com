@@ -33,6 +33,8 @@ type stack struct {
 	pocketID, gateway, secondStep, app string
 	// People: owner and member are in the group for Polls, outsider isn't.
 	owner, member, outsider, group string
+	// The owner is in the group for food; the stranger has no user of ours.
+	food, stranger string
 	// How Polls is started.
 	pollsOptions []string
 }
@@ -103,7 +105,13 @@ func startStack(t *testing.T) *stack {
 	}
 	s.run(t, "polls", id+"-polls", s.pollsOptions...)
 	s.app = s.port(t, "polls", "8000")
+	mcpKey := random(t)
 	s.run(t, "gateway", id+"-gateway",
+		"--add-host", "host.docker.internal:host-gateway",
+		"-e", "MCP_URL="+mcpURL, "-e", "MCP_HOST="+mcpHost,
+		"-e", "MCP_ADDRESS=host.docker.internal:"+s.startTools(t, mcpKey),
+		"-e", "MCP_SCOPES="+strings.Join(mcpScopes(), `", "`),
+		"-e", "MCP_GATEWAY_KEY="+mcpKey,
 		"-p", "127.0.0.1::3000", "-p", "127.0.0.1::3001",
 		"-e", "OIDC_COOKIE_SECRET="+s.sessionKey,
 		"-e", "POCKET_ID_URL="+pocketIDURL, "-e", "POCKET_ID_ADDRESS="+pocketIDHost,
@@ -223,8 +231,15 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 			"isAdmin": name == "owner", "userGroupIds": groups,
 		}), "id")
 	}
-	s.owner, s.member = person("owner", s.group), person("member", s.group)
-	s.outsider = person("outsider")
+	group := func(name string) string {
+		return text(s.admin(t, http.MethodPost, "user-groups",
+			object{"name": name, "friendlyName": name}), "id")
+	}
+	s.food = group("food")
+	s.owner = person("owner", s.group, s.food, group("factory"))
+	s.member, s.outsider = person("member", s.group), person("outsider")
+	s.stranger = person("stranger", s.food)
+	s.addProgram(t)
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "polls", "name": "Polls", "isPublic": false, "pkceEnabled": true,
 		"skipConsent": true, "isGroupRestricted": true,
