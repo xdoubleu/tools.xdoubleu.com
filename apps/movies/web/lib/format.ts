@@ -1,41 +1,8 @@
 export const STATUSES = ['want', 'watching', 'watched', 'dropped'] as const
 export type Status = (typeof STATUSES)[number]
 
-export interface BacklogFilter {
-  status: string
-  mediaType: string
-  sort: string
-  /** Only titles streaming on the user's services. */
-  onMyServices: boolean
-}
-
-export const DEFAULT_BACKLOG_FILTER: BacklogFilter = {
-  status: '',
-  mediaType: '',
-  sort: 'added',
-  onMyServices: false
-}
-
-/** Whether the filter narrows the backlog; the sort alone doesn't. */
-export function hasActiveFilter({ status, mediaType, onMyServices }: BacklogFilter): boolean {
-  return status !== '' || mediaType !== '' || onMyServices
-}
-
 /** Status tab for watched series with a new season; not a stored status. */
 export const NEW_SEASONS = 'new'
-
-/** The ListBacklog request fields for a filter. */
-export function backlogRequest({ status, mediaType, sort, onMyServices }: BacklogFilter) {
-  const newSeason = status === NEW_SEASONS
-  return { status: newSeason ? '' : status, mediaType, sort, newSeason, onMyServices }
-}
-
-type SeasonAirState = { number: number; aired: boolean; watchedAt: string[] }
-
-/** A season a watched series hasn't caught up on: aired, counted, unticked. */
-export function isNewSeason(status: string, season: SeasonAirState): boolean {
-  return status === 'watched' && season.number > 0 && season.aired && season.watchedAt.length === 0
-}
 
 export const STATUS_LABELS: Record<Status, string> = {
   want: 'Want',
@@ -50,13 +17,6 @@ export function statusLabel(status: string): string {
 
 export function mediaTypeLabel(mediaType: string): string {
   return mediaType === 'series' ? 'Series' : 'Movie'
-}
-
-type Titled = { title: string }
-
-/** The name to show: the API picks the original title for Dutch productions, English otherwise. */
-export function titleName(t: Titled): string {
-  return t.title
 }
 
 /** A provider logo on TMDB's CDN. */
@@ -77,14 +37,4 @@ export function isUnreleased(releaseDate: string, today: string): boolean {
 /** "1999", "Releases 2027-05-01", or "" when TMDB has no date. */
 export function releaseLabel(releaseDate: string, today: string): string {
   return isUnreleased(releaseDate, today) ? `Releases ${releaseDate}` : releaseDate.slice(0, 4)
-}
-
-export function todayISO(now: Date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
-/** A watch's day as YYYY-MM-DD in local time; '' for an unknown date. */
-export function watchDay(watchedAt: string): string {
-  return watchedAt ? todayISO(new Date(watchedAt)) : ''
 }

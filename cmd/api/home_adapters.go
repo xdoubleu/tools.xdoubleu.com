@@ -150,7 +150,7 @@ type homeApps struct {
 	Feeds         *feeds.Feeds
 	MealPlans     *food.Food
 	ShoppingList  *food.Food
-	Movies        *movies.Movies
+	Movies        watchingLister
 	LearningPaths *learningpaths.LearningPaths
 	Factory       *factory.Factory
 }

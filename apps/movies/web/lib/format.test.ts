@@ -1,16 +1,4 @@
-import {
-  NEW_SEASONS,
-  backlogRequest,
-  isNewSeason,
-  isUnreleased,
-  mediaTypeLabel,
-  posterUrl,
-  releaseLabel,
-  statusLabel,
-  titleName,
-  todayISO,
-  watchDay
-} from './format'
+import { isUnreleased, mediaTypeLabel, posterUrl, releaseLabel, statusLabel } from './format'
 
 describe('movies format helpers', () => {
   it('labels statuses and media types', () => {
@@ -37,65 +25,5 @@ describe('movies format helpers', () => {
     expect(releaseLabel('', '2026-10-07')).toBe('')
     expect(isUnreleased('', '2026-10-07')).toBe(false)
     expect(releaseLabel('2026-10-07', '2026-10-07')).toBe('2026')
-  })
-
-  it('formats dates in local time', () => {
-    expect(todayISO(new Date(2026, 0, 5))).toBe('2026-01-05')
-    expect(watchDay(new Date(2026, 9, 7, 12).toISOString())).toBe('2026-10-07')
-    expect(watchDay('')).toBe('')
-  })
-})
-
-describe('titleName', () => {
-  it('shows the title as provided', () => {
-    expect(titleName({ title: 'Nonkels' })).toBe('Nonkels')
-  })
-})
-
-describe('backlogRequest', () => {
-  it('passes a stored status through', () => {
-    expect(
-      backlogRequest({
-        status: 'watched',
-        mediaType: 'series',
-        sort: 'title',
-        onMyServices: true
-      })
-    ).toEqual({
-      status: 'watched',
-      mediaType: 'series',
-      sort: 'title',
-      newSeason: false,
-      onMyServices: true
-    })
-  })
-
-  it('turns the New seasons tab into the new-season filter', () => {
-    expect(
-      backlogRequest({ status: NEW_SEASONS, mediaType: '', sort: 'added', onMyServices: false })
-    ).toEqual({
-      status: '',
-      mediaType: '',
-      sort: 'added',
-      newSeason: true,
-      onMyServices: false
-    })
-  })
-})
-
-describe('isNewSeason', () => {
-  const season = { number: 2, aired: true, watchedAt: [] as string[] }
-
-  it('is an aired, counted, unticked season of a watched series', () => {
-    expect(isNewSeason('watched', season)).toBe(true)
-  })
-
-  it.each([
-    ['not watched', 'watching', season],
-    ['specials', 'watched', { ...season, number: 0 }],
-    ['unaired', 'watched', { ...season, aired: false }],
-    ['ticked', 'watched', { ...season, watchedAt: [''] }]
-  ])('is not when %s', (_name, status, s) => {
-    expect(isNewSeason(status, s)).toBe(false)
   })
 })

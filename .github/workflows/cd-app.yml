@@ -70,6 +70,7 @@ jobs:
           APPS_KEY: ${{ secrets.APPS_KEY }}
           CONNECTIONS_ENCRYPTION_KEY: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_ENCRYPTION_KEY || '' }}
           STEAM_API_KEY: ${{ inputs.app == 'games' && secrets.STEAM_API_KEY || '' }}
+          TMDB_API_KEY: ${{ inputs.app == 'movies' && secrets.TMDB_API_KEY || '' }}
         run: |
           source scripts/app_keys.sh
           password=${APP^^}_DB_PASSWORD key=${APP^^}_GATEWAY_KEY
@@ -77,5 +78,5 @@ jobs:
           export DB_DSN="postgres://$APP:$DB_PASSWORD@postgres:5432/$APP"
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
           # What it had on the old server, before its first start. Later this does nothing.
-          if [ "$APP" = games ]; then scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP"; fi
+          case $APP in games | movies) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
           bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"

@@ -115,6 +115,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		"family-public":      {"exact /icon.svg", "exact /healthz"},
 		"connections-public": {"exact /icon.svg", "exact /healthz"},
 		"games-public":       {"exact /icon.svg", "exact /healthz"},
+		"movies-public":      {"exact /icon.svg", "exact /healthz"},
 	}, public)
 }
 

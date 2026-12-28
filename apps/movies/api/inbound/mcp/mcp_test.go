@@ -4,6 +4,7 @@ package mcp_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -78,11 +79,14 @@ func newMCPUser(t *testing.T, uid string, client services.Catalog) mcpUser {
 	require.NoError(t, err)
 
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	newApp(uid, client).RegisterMCPTools(mcptools.NewTools(srv, access.Of("movies")))
+	// On the old server people have other IDs than in Movies.
+	newApp(uid, client).ToolsFor(func(_ context.Context, id string) (string, error) {
+		return strings.TrimPrefix(id, "old-"), nil
+	}).RegisterMCPTools(mcptools.NewTools(srv, access.Of("movies")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only ID and AppAccess matter for the gate
-			user := shareddomain.User{ID: uid, AppAccess: []string{"movies"}}
+			user := shareddomain.User{ID: "old-" + uid, AppAccess: []string{"movies"}}
 			return next(
 				context.WithValue(ctx, constants.UserContextKey, user),
 				method,

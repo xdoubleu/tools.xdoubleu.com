@@ -101,6 +101,18 @@ binds:
             set: {x-gateway-key: '"${GAMES_GATEWAY_KEY}"'}
         urlRewrite: &games-name {authority: {full: "${GAMES_HOST}"}}
       backends: [{host: "${GAMES_ADDRESS}"}]
+    - name: movies-public
+      hostnames: ["${MOVIES_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${MOVIES_GATEWAY_KEY}"'}
+        urlRewrite: &movies-name {authority: {full: "${MOVIES_HOST}"}}
+      backends: [{host: "${MOVIES_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -221,6 +233,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${GAMES_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: movies
+      hostnames: ["${MOVIES_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: movies
+          clientSecret: "${MOVIES_CLIENT_SECRET}"
+          redirectURI: "${MOVIES_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${MOVIES_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -465,3 +497,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_f012dc9336903051=; Path=/; Max-Age=0; HttpOnly"'
+  - name: movies
+    hostname: "${MOVIES_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${MOVIES_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: movies
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"movies" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *movies-name
+      backends: [{host: "${MOVIES_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_dc373ffdf5ddad4a=; Path=/; Max-Age=0; HttpOnly"'

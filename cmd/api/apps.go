@@ -16,7 +16,6 @@ import (
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	food "tools.xdoubleu.com/apps/food/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	movies "tools.xdoubleu.com/apps/movies/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/cmd/wiring"
@@ -110,7 +109,7 @@ func NewApps(
 	)
 	apps.addApp(learningpathsApp)
 	// movies has no schema dependencies.
-	moviesApp := movies.New(ctx, authService, logger, cfg, db, familyRepo)
+	moviesApp := newMovedMovies(ctx, authService, logger, cfg, db, familyRepo)
 	apps.addApp(moviesApp)
 	// todos has no schema dependencies.
 	apps.addApp(newMovedTodos(ctx, authService, logger, cfg, db))

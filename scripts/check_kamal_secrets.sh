@@ -56,7 +56,7 @@ extract_workflow_env_keys() {
 	' "$workflows"/*.yml; then
 		APPS_KEY=$(printf '0%.0s' {1..64}) bash -c \
 			'unset GITHUB_ACTIONS; source "$1/scripts/app_keys.sh"; env' _ "$root" |
-			grep -oE '^[A-Z]+_(DB_PASSWORD|GATEWAY_KEY|CLIENT_SECRET)='  | sed 's/=$//'
+			grep -oE '^[A-Z]+_(DB_PASSWORD|GATEWAY_KEY|CLIENT_SECRET|FAMILY_KEY)='  | sed 's/=$//'
 	fi
 }
 

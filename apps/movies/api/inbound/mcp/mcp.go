@@ -47,13 +47,19 @@ type mcpGetTitleArgs struct {
 	Shared bool   `json:"shared,omitempty" jsonschema:"read the family's shared list instead of the solo one"`
 }
 
+// Account returns who a user of the server with the tools is in Movies.
+type Account func(ctx context.Context, userID string) (string, error)
+
 type tools struct {
-	movies *services.MovieService
+	movies  *services.MovieService
+	account Account
 }
 
 // Register exposes the app's read and write tools, scoped to the caller.
-func Register(add *mcptools.Tools, svc *services.MovieService) {
-	h := &tools{movies: svc}
+func Register(
+	add *mcptools.Tools, svc *services.MovieService, account Account,
+) {
+	h := &tools{movies: svc, account: account}
 
 	mcptools.AddReadTool(add, "movies_search_titles",
 		"Search TMDB for movies and series. Results already in the user's "+
@@ -94,19 +100,19 @@ func Register(add *mcptools.Tools, svc *services.MovieService) {
 			"dates. The id comes from movies_list_backlog.", h.mcpRemoveTitle)
 }
 
-func userID(ctx context.Context) (string, error) {
+func (h *tools) userID(ctx context.Context) (string, error) {
 	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.NewError(
 			connect.CodeUnauthenticated, "user not authenticated",
 		)
 	}
-	return user.ID, nil
+	return h.account(ctx, user.ID)
 }
 
 // owner is the key of the caller's solo or, when shared, family list.
 func (h *tools) owner(ctx context.Context, shared bool) (string, error) {
-	uid, err := userID(ctx)
+	uid, err := h.userID(ctx)
 	if err != nil || !shared {
 		return uid, err
 	}
@@ -162,7 +168,7 @@ func (h *tools) mcpGetStats(
 func (h *tools) mcpGetSettings(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.userID(ctx)
 	if err != nil {
 		return nil, err
 	}

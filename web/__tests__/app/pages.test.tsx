@@ -38,7 +38,8 @@ describe('pages', () => {
   const files = Object.keys(pages).filter((f) => !OWN_TESTS.some((o) => f.endsWith(o)))
 
   it('finds every page', () => {
-    expect(files.length).toBeGreaterThan(50)
+    // Each app that moves takes its pages along; none at all means the search broke.
+    expect(files.length).toBeGreaterThan(0)
   })
 
   it.each(files)('%s renders', async (file) => {

@@ -57,7 +57,19 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 	return api
 }
 
-// RegisterMCPTools exposes the app's read and write tools, scoped to the caller.
-func (a *Movies) RegisterMCPTools(t *mcptools.Tools) {
-	moviesmcp.Register(t.Users(), a.services.Movies)
+// Tools are the app's tools for programs, on a server where people have other IDs
+// than in Movies.
+type Tools struct {
+	movies  *Movies
+	account moviesmcp.Account
+}
+
+// ToolsFor returns the tools; account says who a user of the server is in Movies.
+func (a *Movies) ToolsFor(account moviesmcp.Account) Tools {
+	return Tools{movies: a, account: account}
+}
+
+// RegisterMCPTools adds the tools to t.
+func (s Tools) RegisterMCPTools(t *mcptools.Tools) {
+	moviesmcp.Register(t.Users(), s.movies.services.Movies, s.account)
 }
