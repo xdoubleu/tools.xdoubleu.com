@@ -118,6 +118,22 @@ resource "null_resource" "kamal_network" {
   }
 }
 
+# Monitoring's own, so the apps can't reach it.
+resource "null_resource" "monitoring_network" {
+  depends_on = [null_resource.harden]
+
+  connection {
+    type  = "ssh"
+    host  = var.server_ip
+    user  = "deploy"
+    agent = true
+  }
+
+  provisioner "remote-exec" {
+    inline = ["docker network inspect monitoring >/dev/null 2>&1 || docker network create monitoring"]
+  }
+}
+
 # Uploads the script/env for the timer harden.sh enables, kept here so edits
 # don't change harden.sh's trigger hash.
 resource "null_resource" "release_upgrade_check" {
@@ -207,7 +223,7 @@ resource "null_resource" "postgres" {
 
 # Host metrics exporter; no secrets, so no .env file.
 resource "null_resource" "node_exporter" {
-  depends_on = [null_resource.harden, null_resource.kamal_network]
+  depends_on = [null_resource.harden, null_resource.monitoring_network]
 
   triggers = {
     compose_hash = filesha256("${path.module}/node-exporter-compose.yml")
@@ -245,7 +261,7 @@ locals {
 # Prometheus + postgres_exporter; reuses random_password.postgres for
 # postgres_exporter's DATA_SOURCE_NAME.
 resource "null_resource" "prometheus" {
-  depends_on = [null_resource.harden, null_resource.kamal_network, null_resource.postgres]
+  depends_on = [null_resource.harden, null_resource.kamal_network, null_resource.monitoring_network, null_resource.postgres]
 
   triggers = {
     compose_hash  = filesha256("${path.module}/prometheus-compose.yml")

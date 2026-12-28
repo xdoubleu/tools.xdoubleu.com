@@ -1,6 +1,6 @@
 services:
   prometheus:
-    # Internal `kamal` network only, no host port; the api's
+    # Internal networks only, no host port; the api's
     # prom_query tool and Alertmanager reach it at prometheus:9090.
     image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     restart: unless-stopped
@@ -23,6 +23,8 @@ services:
       - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     networks:
+      - monitoring
+      # The api: Prometheus reads its figures, and it asks Prometheus.
       - kamal
 
   alertmanager:
@@ -47,7 +49,7 @@ services:
       - ./alertmanager_slack:/etc/alertmanager/slack_webhook:ro
       - alertmanager_data:/alertmanager
     networks:
-      - kamal
+      - monitoring
 
   postgres-exporter:
     # Server-level Postgres stats.
@@ -61,8 +63,9 @@ services:
         max-file: "3"
     env_file: .env
     networks:
-      # Reaches `postgres:5432` over the shared network.
-      - kamal
+      - monitoring
+      # Reaches `postgres:5432` here.
+      - postgres_default
 
   blackbox-exporter:
     # Probes the origin directly and through Cloudflare; see prometheus.yml's
@@ -80,9 +83,16 @@ services:
     volumes:
       - ./blackbox.yml:/etc/blackbox/blackbox.yml:ro
     networks:
-      - kamal
+      - monitoring
 
 networks:
+  # Out of reach for the apps: these answer anyone, without a password.
+  # Created by main.tf, as the node-exporter uses it too.
+  monitoring:
+    external: true
+  # Postgres' own (postgres-compose.yml).
+  postgres_default:
+    external: true
   # Pre-created (infra/README.md); external because Kamal also uses it.
   kamal:
     external: true
