@@ -6,6 +6,7 @@ import (
 	"context"
 	"embed"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -25,7 +26,8 @@ var embedMigrations embed.FS
 // Connections is the app.
 type Connections struct {
 	app.Base
-	handler *connectionshttp.Handler
+	accounts *services.Accounts
+	handler  *connectionshttp.Handler
 }
 
 // New returns the app on db.
@@ -40,8 +42,28 @@ func New(
 	)
 	return &Connections{
 		//nolint:exhaustruct // it has settings of its own
-		Base:    app.NewBase(ctx, nil, logger, config.Config{}),
-		handler: connectionshttp.New(accounts, logger),
+		Base:     app.NewBase(ctx, nil, logger, config.Config{}),
+		accounts: accounts,
+		handler:  connectionshttp.New(accounts, logger),
+	}
+}
+
+// DisconnectLeavers looks again and again, until ctx ends, for people who left the
+// apps that needed their accounts. Those apps get no token the moment someone
+// leaves; this also deletes what is left.
+func (a *Connections) DisconnectLeavers(ctx context.Context, every time.Duration) {
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		if err := a.accounts.DisconnectLeavers(ctx); err != nil {
+			a.Logger.ErrorContext(ctx, "could not check who left",
+				slog.Any("error", err))
+		}
 	}
 }
 

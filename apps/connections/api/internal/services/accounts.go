@@ -39,6 +39,8 @@ type Store interface {
 	Remove(ctx context.Context, key domain.Key) (*oauth2.Token, error)
 	// List returns the accounts of person, or the platform's for an empty one.
 	List(ctx context.Context, person string) ([]domain.Status, error)
+	// Personal returns whose accounts there are, without the platform's.
+	Personal(ctx context.Context) ([]domain.Key, error)
 }
 
 // Site is how to sign in at another service.
@@ -243,6 +245,33 @@ func (a *Accounts) stillHas(ctx context.Context, person, app string) error {
 		return domain.ErrNotConnected
 	}
 	return nil
+}
+
+// DisconnectLeavers disconnects the accounts of people who no longer have any app
+// that asks for one: nobody but them could, and they no longer see it. Without a
+// clear answer about someone, theirs stay.
+func (a *Accounts) DisconnectLeavers(ctx context.Context) error {
+	keys, err := a.store.Personal(ctx)
+	if err != nil {
+		return err
+	}
+	var failed []error
+	for _, key := range keys {
+		groups, unclear := a.people.Groups(ctx, key.Person)
+		if unclear != nil {
+			failed = append(failed, unclear)
+			continue
+		}
+		if MayConnect(key.Site, groups) {
+			continue
+		}
+		_, err = a.Disconnect(ctx, key)
+		// They may have done it themselves meanwhile.
+		if err != nil && !errors.Is(err, domain.ErrNotConnected) {
+			failed = append(failed, err)
+		}
+	}
+	return errors.Join(failed...)
 }
 
 func (a *Accounts) renew(

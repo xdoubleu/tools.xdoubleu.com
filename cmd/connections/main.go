@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -26,7 +27,9 @@ func run() error {
 	}
 	return service.Run("connections",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
-			return connections.New(ctx, l, set, db)
+			app := connections.New(ctx, l, set, db)
+			go app.DisconnectLeavers(ctx, time.Hour)
+			return app
 		},
 		os.Args[1:]...,
 	)

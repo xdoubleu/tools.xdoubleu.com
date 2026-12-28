@@ -5,7 +5,9 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -102,6 +104,38 @@ func TestDisconnectedMeansNoToken(t *testing.T) {
 	assert.False(t, w.disconnects(me, "/personal/todoist").Cancelled)
 	status, _ := w.ask("learningpaths", todoistOf(me))
 	assert.Equal(t, notFound, status)
+}
+
+func TestWhoLeavesTheLastAppIsDisconnected(t *testing.T) {
+	w := newWorld(t)
+	stays, leaves, unclear := someone("learningpaths"), someone("learningpaths,games"),
+		someone("learningpaths")
+	for _, p := range []person{stays, leaves, unclear} {
+		w.connects(p, "/personal/todoist", todoistToken, lasting)
+	}
+	w.connects(someone("factory_admin"), "/platform/github", githubToken, lasting)
+	w.inPocketID(stays, false, "learningpaths")
+	w.inPocketID(leaves, false, "games")
+
+	ctx, stop := context.WithCancel(t.Context())
+	var watching sync.WaitGroup
+	watching.Go(func() { w.app.DisconnectLeavers(ctx, time.Millisecond) })
+	left := func() []string {
+		rows, err := testDB.Query(t.Context(), `
+			SELECT COALESCE(person_id, 'platform') FROM connections.accounts`)
+		require.NoError(t, err)
+		people, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		require.NoError(t, err)
+		return people
+	}
+	require.Eventually(t, func() bool { return len(left()) == 3 },
+		5*time.Second, 10*time.Millisecond)
+	stop()
+	watching.Wait()
+	// Pocket ID gave no clear answer about one of them.
+	assert.ElementsMatch(t, []string{stays.id, unclear.id, "platform"}, left())
+	assert.NotEmpty(t, w.asked("POST api.todoist.com/api/v1/revoke"),
+		"cancelled at Todoist too")
 }
 
 func TestATokenIsRenewedOnceAndTheRestStaysHere(t *testing.T) {

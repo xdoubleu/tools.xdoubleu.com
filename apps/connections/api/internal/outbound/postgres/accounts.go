@@ -180,6 +180,20 @@ func (a *Accounts) List(
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Status])
 }
 
+// Personal returns whose accounts there are, without the platform's.
+func (a *Accounts) Personal(ctx context.Context) ([]domain.Key, error) {
+	rows, err := a.db.Query(ctx, `
+		SELECT site, person_id
+		FROM connections.accounts
+		WHERE person_id IS NOT NULL
+		ORDER BY person_id, site
+	`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Key])
+}
+
 // person is NULL for the platform.
 func person(id string) *string {
 	if id == "" {
