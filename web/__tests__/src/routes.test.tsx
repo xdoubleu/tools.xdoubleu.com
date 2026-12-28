@@ -83,8 +83,12 @@ describe('serverPageRoutes', () => {
     expect(res.headers.get('X-Remix-Reload-Document')).toBe('true')
   })
 
-  it('leaves an app alone that still has its old pages here', () => {
-    expect(serverPageRoutes.map((route) => route.path)).not.toContain('/trains/*')
+  it('has the browser load every app that moved', () => {
+    expect(serverPageRoutes.map((route) => route.path)).toEqual([
+      '/polls/*',
+      '/trains/*',
+      '/todos/*'
+    ])
   })
 })
 

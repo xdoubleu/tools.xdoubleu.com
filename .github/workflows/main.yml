@@ -685,6 +685,7 @@ jobs:
           DEPLOY_CONFIG_HASH: ${{ steps.version.outputs.api_config_hash }}
           DB_PASSWORD: ${{ secrets.TOOLS_DB_PASSWORD }}
           DB_DSN: postgres://tools:${{ secrets.TOOLS_DB_PASSWORD }}@postgres:5432/postgres
+          TODOS_DB_DSN: postgres://todos:${{ secrets.TODOS_DB_PASSWORD }}@postgres:5432/todos
           KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
           # See config/deploy.api.yml.
           JWT_SECRET: ${{ secrets.JWT_SECRET }}

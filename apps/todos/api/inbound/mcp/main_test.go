@@ -15,7 +15,11 @@ var testApp *todos.Todos
 //nolint:gochecknoglobals //needed for tests
 var testDB postgres.DB
 
-const userID = todostest.UserID
+const (
+	userID = todostest.UserID
+	// oldUserID is the same person on the server that has the tools.
+	oldUserID = "old-user"
+)
 
 func TestMain(m *testing.M) {
 	testApp, testDB = todostest.New()

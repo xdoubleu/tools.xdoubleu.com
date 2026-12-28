@@ -24,16 +24,6 @@ export const swrKeys = {
   // Not under /api: kamal-proxy routes that to the Go service.
   webRelease: '/release',
 
-  trainsStations: (query: string) => ['/trains/stations', query] as const,
-  trainsJourneys: (
-    originStopId: string,
-    destinationStopId: string,
-    time: string,
-    arriveBy: boolean
-  ) => ['/trains/journeys', originStopId, destinationStopId, time, arriveBy] as const,
-  trainsJourneyDetail: (journeyId: string) => ['/trains/journey', journeyId] as const,
-  trainsSavedCommutes: '/trains/saved-commutes',
-
   books: '/books',
   booksProgress: (dateStart?: string, dateEnd?: string) =>
     ['/books/progress', dateStart, dateEnd] as const,
@@ -113,12 +103,6 @@ export const swrKeys = {
       : ['/movies/search', query]) as readonly unknown[],
   moviesTitle: (id: string, shared = false) => `/movies/title/${id}${shared ? '/shared' : ''}`,
   moviesStats: (shared = false) => `/movies/stats${shared ? '/shared' : ''}`,
-
-  todosTasks: (view: string, projectId: string, labelId: string, today: string) =>
-    ['/todos/tasks', view, projectId, labelId, today] as const,
-  todosProjects: '/todos/projects',
-  todosLabels: '/todos/labels',
-  todosParse: (text: string, today: string) => ['/todos/parse', text, today] as const,
 
   factoryTasks: '/factory/tasks',
   factoryRepos: '/factory/repos',

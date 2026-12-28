@@ -14,7 +14,7 @@ const pages = { ...shellPages, ...appPages }
 
 // An app with several entries names each entry's folder under pages.
 // ../app/books/[id]/read/page.tsx -> books/:id/read ('' for the home page)
-// ../../apps/todos/web/pages/today/page.tsx -> todos/today
+// ../../apps/taste/web/pages/shows/page.tsx -> taste/shows
 export function routePath(file: string): string {
   return file
     .replace(/^\.\.\/\.\.\/apps\/food\/web\/pages\//, '')
@@ -54,8 +54,11 @@ export const redirectRoutes: RouteObject[] = [
 ]
 
 // An app that still has its old pages here keeps its addresses.
-const hasOldPages = (file: string) =>
-  Object.keys(appPages).some((old) => old.startsWith(`../../${file.split('/routes/')[0]}/pages/`))
+const hasOldPages = (file: string) => {
+  const app = file.split('/')[1]
+  const folders = [`../../apps/${app}/web/pages/`, `../app/${app}/`]
+  return Object.keys(pages).some((old) => folders.some((folder) => old.startsWith(folder)))
+}
 
 // Pages the page server renders (config/pages.json): the browser has to load them.
 export const serverPageRoutes: RouteObject[] = [

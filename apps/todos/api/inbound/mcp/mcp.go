@@ -73,13 +73,17 @@ type updateTaskArgs struct {
 	LabelIDs    *[]string `json:"label_ids,omitempty"   jsonschema:"replaces the task's labels; empty removes them all"`
 }
 
+// Account returns who a user of the server with the tools is in Todos.
+type Account func(ctx context.Context, userID string) (string, error)
+
 type tools struct {
-	todos *services.TodosService
+	todos   *services.TodosService
+	account Account
 }
 
 // Register exposes the app's read and write tools, scoped to the caller.
-func Register(add *mcptools.Tools, svc *services.TodosService) {
-	t := &tools{todos: svc}
+func Register(add *mcptools.Tools, svc *services.TodosService, account Account) {
+	t := &tools{todos: svc, account: account}
 
 	mcptools.AddReadTool(add, "todos_list_tasks",
 		"The user's tasks with subtasks. Without a view, every open task; view "+
@@ -106,12 +110,12 @@ func Register(add *mcptools.Tools, svc *services.TodosService) {
 			"Only the fields passed change.", t.updateTask)
 }
 
-func userID(ctx context.Context) (string, error) {
+func (t *tools) userID(ctx context.Context) (string, error) {
 	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.Errorf(connect.CodeUnauthenticated, "user not authenticated")
 	}
-	return user.ID, nil
+	return t.account(ctx, user.ID)
 }
 
 func mapError(err error) error {
@@ -124,7 +128,7 @@ func mapError(err error) error {
 func (t *tools) listTasks(
 	ctx context.Context, args listTasksArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -164,8 +168,8 @@ func (t *tools) listTasks(
 }
 
 // task resolves the caller and task id of a tool taking one.
-func task(ctx context.Context, rawID string) (string, uuid.UUID, error) {
-	uid, err := userID(ctx)
+func (t *tools) task(ctx context.Context, rawID string) (string, uuid.UUID, error) {
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return "", uuid.Nil, err
 	}
@@ -174,7 +178,7 @@ func task(ctx context.Context, rawID string) (string, uuid.UUID, error) {
 }
 
 func (t *tools) getTask(ctx context.Context, args getTaskArgs) (proto.Message, error) {
-	uid, id, err := task(ctx, args.ID)
+	uid, id, err := t.task(ctx, args.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +190,7 @@ func (t *tools) getTask(ctx context.Context, args getTaskArgs) (proto.Message, e
 }
 
 func (t *tools) listProjects(ctx context.Context, _ noArgs) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +206,7 @@ func (t *tools) listProjects(ctx context.Context, _ noArgs) (proto.Message, erro
 }
 
 func (t *tools) listLabels(ctx context.Context, _ noArgs) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +222,7 @@ func (t *tools) listLabels(ctx context.Context, _ noArgs) (proto.Message, error)
 }
 
 func (t *tools) addTask(ctx context.Context, args addTaskArgs) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +245,7 @@ func (t *tools) addTask(ctx context.Context, args addTaskArgs) (proto.Message, e
 func (t *tools) completeTask(
 	ctx context.Context, args completeTaskArgs,
 ) (proto.Message, error) {
-	uid, id, err := task(ctx, args.ID)
+	uid, id, err := t.task(ctx, args.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -255,7 +259,7 @@ func (t *tools) completeTask(
 func (t *tools) updateTask(
 	ctx context.Context, args updateTaskArgs,
 ) (proto.Message, error) {
-	uid, id, err := task(ctx, args.ID)
+	uid, id, err := t.task(ctx, args.ID)
 	if err != nil {
 		return nil, err
 	}

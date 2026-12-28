@@ -4,13 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@bufbuild/protobuf": "2.17.0",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
-    "react-router": "8.5.5",
-    "swr": "2.5.1"
-  },
-  "devDependencies": {
-    "@testing-library/react": "16.3.3"
+    "react-router": "8.5.5"
   }
 }

@@ -19,7 +19,6 @@ import (
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
-	todos "tools.xdoubleu.com/apps/todos/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/cmd/wiring"
 	"tools.xdoubleu.com/kit/api/crypto"
@@ -96,8 +95,12 @@ func NewApps(
 	apps.addApp(gamesApp)
 	foodApp := food.New(ctx, authService, logger, cfg, db, familyRepo)
 	apps.addApp(foodApp)
-	// trains has no schema dependencies, so its position is free.
-	apps.addApp(trains.New(ctx, authService, logger, cfg, db))
+	// trains has no schema dependencies, so its position is free. Its tools need no
+	// database.
+	trainsApp := trains.New(ctx, authService, logger, cfg, db)
+	apps.addApp(movedApp{
+		App: trainsApp, MCPToolProvider: trainsApp, migrate: false,
+	})
 	// learningpaths has no schema dependencies. It takes booksApp/feedsApp to
 	// resolve linked resources, and authSealer for its own per-user Todoist
 	// OAuth connections.
@@ -111,7 +114,7 @@ func NewApps(
 	moviesApp := movies.New(ctx, authService, logger, cfg, db, familyRepo)
 	apps.addApp(moviesApp)
 	// todos has no schema dependencies.
-	apps.addApp(todos.New(ctx, authService, logger, cfg, db))
+	apps.addApp(newMovedTodos(ctx, authService, logger, cfg, db))
 
 	// factory is platform: no schema dependencies, and it imports no app
 	// (depguard).

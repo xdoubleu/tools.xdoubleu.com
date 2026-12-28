@@ -45,7 +45,19 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 	return api
 }
 
-// RegisterMCPTools exposes the app's read and write tools, scoped to the caller.
-func (a *Todos) RegisterMCPTools(t *mcptools.Tools) {
-	todosmcp.Register(t.Users(), a.services.Todos)
+// Tools are the app's read and write tools, scoped to the caller, on a server that
+// knows people by another id than Todos does.
+type Tools struct {
+	todos   *Todos
+	account todosmcp.Account
+}
+
+// ToolsFor returns the tools; account says who a user of the server is in Todos.
+func (a *Todos) ToolsFor(account todosmcp.Account) Tools {
+	return Tools{todos: a, account: account}
+}
+
+// RegisterMCPTools adds the tools to t.
+func (s Tools) RegisterMCPTools(t *mcptools.Tools) {
+	todosmcp.Register(t.Users(), s.todos.services.Todos, s.account)
 }
