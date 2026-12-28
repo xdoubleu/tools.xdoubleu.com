@@ -116,6 +116,14 @@ describe('loadPublication', () => {
     )
   })
 
+  it('gets the pages of a book from the address of the page it is on', async () => {
+    mockWebPubFetch.mockResolvedValue(response({ ok: true, json: () => Promise.resolve({ a: 1 }) }))
+    await loadPublication('b', '/pages/b/')
+    expect(mockWebPubFetch).toHaveBeenLastCalledWith(
+      `${window.location.origin}/pages/b/manifest.json`
+    )
+  })
+
   it('rejects on a failed request or an invalid manifest', async () => {
     mockWebPubFetch.mockResolvedValueOnce(response({ ok: false, status: 404 }))
     await expect(loadPublication('b')).rejects.toThrow('404')

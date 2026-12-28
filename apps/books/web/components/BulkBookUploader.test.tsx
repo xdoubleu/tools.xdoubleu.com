@@ -2,10 +2,6 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 
 const mockUploadBookFile = vi.fn()
 
-vi.mock('../hooks/useBooks', () => ({
-  useUploadBookFile: () => mockUploadBookFile
-}))
-
 vi.mock('../lib/zipFiles', () => ({
   // Keep in sync with MAX_UPLOAD_BYTES in web/lib/backlog/zipFiles.ts.
   MAX_UPLOAD_BYTES: 250 * 1024 * 1024,
@@ -40,20 +36,20 @@ describe('BulkBookUploader', () => {
   })
 
   it('renders drop zone and browse buttons', () => {
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     expect(screen.getByTestId('drop-zone')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Browse files' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Browse folder' })).toBeInTheDocument()
   })
 
   it('renders file and folder inputs', () => {
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     expect(screen.getByTestId('file-input')).toBeInTheDocument()
     expect(screen.getByTestId('folder-input')).toBeInTheDocument()
   })
 
   it('ignores files with unsupported extensions', async () => {
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeFile('notes.txt', 'text/plain')],
@@ -68,7 +64,7 @@ describe('BulkBookUploader', () => {
   it('uploads each book file individually and shows progress', async () => {
     mockUploadBookFile.mockResolvedValue({})
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeFile('a.epub'), makeFile('b.pdf', 'application/pdf')],
@@ -94,7 +90,7 @@ describe('BulkBookUploader', () => {
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('unsupported format'))
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeFile('good.epub'), makeFile('bad.epub')],
@@ -115,7 +111,7 @@ describe('BulkBookUploader', () => {
   it('shows Failed when all files fail', async () => {
     mockUploadBookFile.mockRejectedValue(new Error('network error'))
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', { value: [makeFile('book.epub')], configurable: true })
 
@@ -132,7 +128,7 @@ describe('BulkBookUploader', () => {
   it('resets to idle when Import more is clicked', async () => {
     mockUploadBookFile.mockRejectedValue(new Error('oops'))
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', { value: [makeFile('book.epub')], configurable: true })
     await act(async () => {
@@ -147,7 +143,7 @@ describe('BulkBookUploader', () => {
   })
 
   it('rejects oversize file immediately without uploading', async () => {
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeOversizeFile('huge.epub')],
@@ -167,7 +163,7 @@ describe('BulkBookUploader', () => {
   it('skips oversize file and still uploads valid ones', async () => {
     mockUploadBookFile.mockResolvedValue({})
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeOversizeFile('big.epub'), makeFile('small.epub')],
@@ -192,7 +188,7 @@ describe('BulkBookUploader', () => {
       new Error('[invalid_argument] book could not be recognized from metadata')
     )
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeFile('no-meta.pdf', 'application/pdf')],
@@ -213,7 +209,7 @@ describe('BulkBookUploader', () => {
   it('does not show a retry form for a non-recognition failure', async () => {
     mockUploadBookFile.mockRejectedValueOnce(new Error('unsupported format'))
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeFile('bad.epub')],
@@ -235,7 +231,7 @@ describe('BulkBookUploader', () => {
       .mockRejectedValueOnce(new Error('book could not be recognized from metadata'))
       .mockResolvedValueOnce({ matchedExisting: false })
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeFile('no-meta.pdf', 'application/pdf')],
@@ -276,7 +272,7 @@ describe('BulkBookUploader', () => {
       .mockRejectedValueOnce(new Error('book could not be recognized from metadata'))
       .mockRejectedValueOnce(new Error('still could not be recognized from metadata'))
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const input = screen.getByTestId('file-input') as HTMLInputElement
     Object.defineProperty(input, 'files', {
       value: [makeFile('no-meta.pdf', 'application/pdf')],
@@ -309,7 +305,7 @@ describe('BulkBookUploader', () => {
   })
 
   it('highlights the drop zone while a drag is over it', () => {
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const dropZone = screen.getByTestId('drop-zone')
 
     fireEvent.dragOver(dropZone)
@@ -322,7 +318,7 @@ describe('BulkBookUploader', () => {
   it('accepts drag-and-drop files and uploads each', async () => {
     mockUploadBookFile.mockResolvedValue({})
 
-    render(<BulkBookUploader />)
+    render(<BulkBookUploader upload={mockUploadBookFile} />)
     const dropZone = screen.getByTestId('drop-zone')
 
     const dt = { files: [makeFile('dropped.epub')] }

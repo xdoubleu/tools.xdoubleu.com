@@ -123,7 +123,7 @@ beforeEach(() => {
 describe('ReadiumBookReader', () => {
   it('opens at the resume locator and shows the title and controls', async () => {
     await renderReader({ initialPosition: { percent: 40 } })
-    expect(mockLoadPublication).toHaveBeenCalledWith('b1')
+    expect(mockLoadPublication).toHaveBeenCalledWith('b1', undefined)
     expect(mockResumeLocator).toHaveBeenCalledWith(expect.anything(), { percent: 40 })
     expect(nav?.initial).toEqual({ href: 'res/ch2.xhtml' })
     expect(screen.getByText('Dune')).toBeInTheDocument()

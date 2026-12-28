@@ -309,6 +309,13 @@ func (s *BookService) applyMergedMetadata(
 	if resolved.Series == nil {
 		resolved.Series = ms.series
 	}
+	if resolved.CoverURL == nil {
+		winner, err := s.books.GetBookByID(ctx, winnerID)
+		if err != nil {
+			return fmt.Errorf("load the winner's cover: %w", err)
+		}
+		resolved.CoverURL = winner.CoverURL
+	}
 	if err := s.books.UpdateBookByID(ctx, *resolved); err != nil {
 		return fmt.Errorf("apply resolved metadata: %w", err)
 	}

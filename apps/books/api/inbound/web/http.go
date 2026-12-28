@@ -29,7 +29,12 @@ func New(
 
 // Register mounts every route under /{prefix}/.
 func (app *Handlers) Register(prefix string, r *gate.Router) {
+	app.RegisterFiles(prefix, r)
+	app.koboRoutes(prefix, r)
+}
+
+// RegisterFiles mounts only what pages show: covers, and the insides of books.
+func (app *Handlers) RegisterFiles(prefix string, r *gate.Router) {
 	app.coverRoutes(prefix, r)
 	app.webPubRoutes(prefix, r)
-	app.koboRoutes(prefix, r)
 }

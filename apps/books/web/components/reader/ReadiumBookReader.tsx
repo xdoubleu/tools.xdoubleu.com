@@ -24,6 +24,8 @@ import ReaderShell, { type ReaderStatus } from './ReaderShell'
 
 interface ReadiumBookReaderProps {
   bookId: string
+  /** Where its pages are, if not at the API. */
+  pages?: string
   title: string
   onClose: () => void
   /** Fires on every page change after the book opens. */
@@ -59,6 +61,7 @@ type TocEntry = { label?: string; href?: string }
 /** Full-screen Readium reader for an original EPUB served as a WebPub. */
 export default function ReadiumBookReader({
   bookId,
+  pages,
   title,
   onClose,
   onRelocate,
@@ -122,7 +125,7 @@ export default function ReadiumBookReader({
 
     void (async () => {
       try {
-        const pub = await loadPublication(bookId)
+        const pub = await loadPublication(bookId, pages)
         const items = tocItems(pub.manifest.toc?.items)
         const [initial, positions] = await Promise.all([
           resumeLocator(pub, initialPositionRef.current),
@@ -202,7 +205,7 @@ export default function ReadiumBookReader({
       window.removeEventListener('keydown', onKey)
       guarded(() => created?.destroy())
     }
-  }, [bookId])
+  }, [bookId, pages])
 
   useEffect(() => {
     prefsRef.current = readiumPreferences(theme, fontSize)

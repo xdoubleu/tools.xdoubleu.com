@@ -1,0 +1,5 @@
+:root:has([data-app='books']) {
+  --brand-rgb: 139 92 246;
+  --brand-ink-rgb: 18 15 10;
+  --brand-deep-rgb: 116 68 226;
+}

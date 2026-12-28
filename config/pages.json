@@ -214,5 +214,97 @@
   {
     "path": "/mealplans/:id",
     "file": "apps/food/web/routes/old-address.ts"
+  },
+  {
+    "path": "/",
+    "file": "apps/books/web/routes/home.tsx"
+  },
+  {
+    "path": "/library",
+    "file": "apps/books/web/routes/library.tsx"
+  },
+  {
+    "path": "/shelves",
+    "file": "apps/books/web/routes/shelves.tsx"
+  },
+  {
+    "path": "/stats",
+    "file": "apps/books/web/routes/stats.tsx"
+  },
+  {
+    "path": "/add",
+    "file": "apps/books/web/routes/add.tsx"
+  },
+  {
+    "path": "/external/:provider/:id",
+    "file": "apps/books/web/routes/external.tsx"
+  },
+  {
+    "path": "/series/:name",
+    "file": "apps/books/web/routes/series.tsx"
+  },
+  {
+    "path": "/author/:name",
+    "file": "apps/books/web/routes/author.tsx"
+  },
+  {
+    "path": "/settings",
+    "file": "apps/books/web/routes/settings.tsx"
+  },
+  {
+    "path": "/settings/upload",
+    "file": "apps/books/web/routes/upload.ts"
+  },
+  {
+    "path": "/admin",
+    "file": "apps/books/web/routes/admin.tsx"
+  },
+  {
+    "path": "/admin/books",
+    "file": "apps/books/web/routes/admin-books.tsx"
+  },
+  {
+    "path": "/admin/duplicates",
+    "file": "apps/books/web/routes/duplicates.tsx"
+  },
+  {
+    "path": "/admin/review",
+    "file": "apps/books/web/routes/review.tsx"
+  },
+  {
+    "path": "/cover/:id",
+    "file": "apps/books/web/routes/files.ts"
+  },
+  {
+    "path": "/pages/:id/*",
+    "file": "apps/books/web/routes/files.ts"
+  },
+  {
+    "path": "/:id",
+    "file": "apps/books/web/routes/book.tsx"
+  },
+  {
+    "path": "/:id/edit",
+    "file": "apps/books/web/routes/edit-book.tsx"
+  },
+  {
+    "path": "/:id/sources",
+    "file": "apps/books/web/routes/sources.tsx"
+  },
+  {
+    "path": "/:id/article",
+    "file": "apps/books/web/routes/article.tsx"
+  },
+  {
+    "path": "/:id/read",
+    "file": "apps/books/web/routes/read.tsx"
+  },
+  {
+    "path": "/:id/file",
+    "file": "apps/books/web/routes/file.ts"
+  },
+  {
+    "path": "/:id/position",
+    "file": "apps/books/web/routes/position.ts"
   }
 ]

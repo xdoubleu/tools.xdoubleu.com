@@ -3,7 +3,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 const mockImportBooks = vi.fn()
 
 vi.mock('../hooks/useBooks', () => ({
-  useImportBooks: () => mockImportBooks
+  useImportBooks: () => mockImportBooks,
+  useUploadBookFile: () => vi.fn()
 }))
 
 vi.mock('./BulkBookUploader', () => ({

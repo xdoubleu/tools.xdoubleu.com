@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
@@ -98,7 +99,7 @@ func RequireAdmin(caller *shareddomain.User) error {
 	if caller == nil {
 		return ErrUnauthenticated
 	}
-	if caller.Role != shareddomain.RoleAdmin {
+	if !caller.CanManage(access.Of("books").Admins) {
 		return ErrAdminRequired
 	}
 	return nil

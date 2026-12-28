@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useCurrentUser } from '@/hooks/useAuth'
-import { useImportBooks } from '../hooks/useBooks'
+import { useImportBooks, useUploadBookFile } from '../hooks/useBooks'
 import BulkBookUploader from './BulkBookUploader'
 import KoboSetup from './KoboSetup'
 import KoboDevices from './KoboDevices'
@@ -15,6 +15,7 @@ import { SettingsSection, SettingsSections } from '@/components/ui/settings-sect
 
 export default function BooksSettingsClient() {
   const importBooks = useImportBooks()
+  const uploadBook = useUploadBookFile()
   const { data: currentUser } = useCurrentUser()
 
   const [importStatus, setImportStatus] = useState('')
@@ -77,7 +78,7 @@ export default function BooksSettingsClient() {
           title="Upload ebooks"
           description="Upload EPUB or PDF files to your digital library. Books are auto-recognized and added as own-digital."
         >
-          <BulkBookUploader />
+          <BulkBookUploader upload={uploadBook} />
         </SettingsSection>
 
         <SettingsSection
