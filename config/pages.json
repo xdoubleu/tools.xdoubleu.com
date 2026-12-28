@@ -74,5 +74,13 @@
   {
     "path": "/leave",
     "file": "apps/family/web/routes/leave.tsx"
+  },
+  {
+    "path": "/",
+    "file": "apps/connections/web/routes/connections.tsx"
+  },
+  {
+    "path": "/callback/:site",
+    "file": "apps/connections/web/routes/callback.ts"
   }
 ]

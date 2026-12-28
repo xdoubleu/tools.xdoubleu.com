@@ -16,3 +16,7 @@ apis:
     root: apps/family/api/openapi.yaml
     x-openapi-ts:
       output: apps/family/web/lib/api.d.ts
+  connections:
+    root: apps/connections/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/connections/web/lib/api.d.ts
