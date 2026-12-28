@@ -1,0 +1,2232 @@
+components:
+  schemas:
+    Anchor:
+      additionalProperties: false
+      properties:
+        href:
+          maxLength: 2000
+          type: string
+        offset:
+          format: int64
+          minimum: 0
+          type: integer
+        page:
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - page
+        - href
+      type: object
+    Book:
+      additionalProperties: false
+      properties:
+        addedAt:
+          format: date-time
+          type: string
+        book:
+          $ref: "#/components/schemas/CatalogBook"
+        currentPage:
+          format: int64
+          type: integer
+        fileVersions:
+          additionalProperties:
+            type: string
+          type: object
+        finishedAt:
+          items:
+            format: date-time
+            type: string
+          type: array
+        formats:
+          items:
+            type: string
+          type: array
+        id:
+          type: string
+        physicalPageCount:
+          format: int64
+          type: integer
+        progressMode:
+          type: string
+        progressPercent:
+          format: int64
+          type: integer
+        rating:
+          format: int64
+          type: integer
+        readSuggestion:
+          $ref: "#/components/schemas/Suggestion"
+        status:
+          type: string
+        tags:
+          items:
+            type: string
+          type: array
+      required:
+        - id
+        - book
+        - status
+        - tags
+        - formats
+        - finishedAt
+        - progressMode
+        - currentPage
+        - progressPercent
+        - addedAt
+      type: object
+    CatalogBook:
+      additionalProperties: false
+      properties:
+        authors:
+          items:
+            type: string
+          type: array
+        cover:
+          type: string
+        description:
+          type: string
+        hasContent:
+          type: boolean
+        id:
+          type: string
+        isbn13:
+          type: string
+        pageCount:
+          format: int64
+          type: integer
+        series:
+          $ref: "#/components/schemas/Series"
+        sourceUrl:
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+        - authors
+        - hasContent
+      type: object
+    Changed:
+      additionalProperties: false
+      properties:
+        books:
+          format: int32
+          minimum: 0
+          type: integer
+      required:
+        - books
+      type: object
+    Chapter:
+      additionalProperties: false
+      properties:
+        position:
+          $ref: "#/components/schemas/Position"
+        title:
+          type: string
+      required:
+        - title
+        - position
+      type: object
+    ChoiceBody:
+      additionalProperties: false
+      properties:
+        source:
+          maxLength: 50
+          type: string
+      required:
+        - source
+      type: object
+    Content:
+      additionalProperties: false
+      properties:
+        html:
+          type: string
+      required:
+        - html
+      type: object
+    Copy:
+      additionalProperties: false
+      properties:
+        anchors:
+          items:
+            $ref: "#/components/schemas/Anchor"
+          maxItems: 50
+          type: array
+        chapters:
+          items:
+            $ref: "#/components/schemas/Chapter"
+          type: array
+        hasPrintPages:
+          type: boolean
+        pageCount:
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+        syncable:
+          type: boolean
+        textStartPage:
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+      required:
+        - syncable
+        - hasPrintPages
+        - chapters
+        - anchors
+      type: object
+    Day:
+      additionalProperties: false
+      properties:
+        day:
+          format: date
+          type: string
+        total:
+          type: string
+      required:
+        - day
+        - total
+      type: object
+    Device:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        lastSeenAt:
+          format: date-time
+          type: string
+        name:
+          type: string
+        serial:
+          type: string
+      required:
+        - id
+        - name
+        - createdAt
+      type: object
+    Duplicate:
+      additionalProperties: false
+      properties:
+        books:
+          items:
+            $ref: "#/components/schemas/Book"
+          type: array
+        reason:
+          type: string
+      required:
+        - reason
+        - books
+      type: object
+    EditedBody:
+      additionalProperties: false
+      properties:
+        authors:
+          items:
+            type: string
+          maxItems: 100
+          type: array
+        coverUrl:
+          maxLength: 2000
+          type: string
+        description:
+          maxLength: 50000
+          type: string
+        isbn13:
+          maxLength: 20
+          type: string
+        pageCount:
+          format: int64
+          minimum: 0
+          type: integer
+        series:
+          $ref: "#/components/schemas/Series"
+        title:
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+        - title
+        - authors
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    ExternalBook:
+      additionalProperties: false
+      properties:
+        authors:
+          items:
+            type: string
+          type: array
+        coverUrl:
+          type: string
+        description:
+          type: string
+        isbn13:
+          type: string
+        provider:
+          type: string
+        series:
+          $ref: "#/components/schemas/Series"
+        title:
+          type: string
+      required:
+        - provider
+        - title
+        - authors
+      type: object
+    File:
+      additionalProperties: false
+      properties:
+        expiresAt:
+          format: date-time
+          type: string
+        format:
+          type: string
+        url:
+          type: string
+      required:
+        - url
+        - format
+        - expiresAt
+      type: object
+    FinishedBody:
+      additionalProperties: false
+      properties:
+        days:
+          items:
+            format: date
+            type: string
+          maxItems: 100
+          type: array
+      required:
+        - days
+      type: object
+    FinishedUploadBody:
+      additionalProperties: false
+      properties:
+        author:
+          maxLength: 1000
+          type: string
+        checksum:
+          maxLength: 64
+          type: string
+        contentType:
+          maxLength: 200
+          type: string
+        filename:
+          maxLength: 500
+          type: string
+        id:
+          maxLength: 500
+          type: string
+        title:
+          maxLength: 1000
+          type: string
+      required:
+        - filename
+        - contentType
+      type: object
+    Finishes:
+      additionalProperties: false
+      properties:
+        days:
+          items:
+            $ref: "#/components/schemas/Day"
+          type: array
+        from:
+          format: date
+          type: string
+        to:
+          format: date
+          type: string
+      required:
+        - from
+        - to
+        - days
+      type: object
+    Found:
+      additionalProperties: false
+      properties:
+        books:
+          items:
+            $ref: "#/components/schemas/Book"
+          type: array
+        more:
+          type: boolean
+      required:
+        - books
+        - more
+      type: object
+    Imported:
+      additionalProperties: false
+      properties:
+        books:
+          format: int64
+          type: integer
+      required:
+        - books
+      type: object
+    ImportedFileBody:
+      additionalProperties: false
+      properties:
+        csv:
+          minLength: 1
+          type: string
+      required:
+        - csv
+      type: object
+    Kepub:
+      additionalProperties: false
+      properties:
+        hasEpub:
+          type: boolean
+        hasPdf:
+          type: boolean
+        status:
+          enum:
+            - ready
+            - converting
+            - failed
+          type: string
+      required:
+        - hasEpub
+        - hasPdf
+      type: object
+    Library:
+      additionalProperties: false
+      properties:
+        finished:
+          items:
+            $ref: "#/components/schemas/Book"
+          type: array
+        reading:
+          items:
+            $ref: "#/components/schemas/Book"
+          type: array
+        shelves:
+          items:
+            $ref: "#/components/schemas/Shelf"
+          type: array
+        wishlist:
+          items:
+            $ref: "#/components/schemas/Book"
+          type: array
+      required:
+        - reading
+        - wishlist
+        - finished
+        - shelves
+      type: object
+    MergeBody:
+      additionalProperties: false
+      properties:
+        coverFrom:
+          format: uuid
+          type: string
+        losers:
+          items:
+            format: uuid
+            type: string
+          minItems: 1
+          type: array
+        metadata:
+          $ref: "#/components/schemas/Metadata"
+        status:
+          maxLength: 200
+          type: string
+        winner:
+          format: uuid
+          type: string
+      required:
+        - winner
+        - losers
+      type: object
+    Merged:
+      additionalProperties: false
+      properties:
+        deletedFiles:
+          format: int32
+          minimum: 0
+          type: integer
+      required:
+        - deletedFiles
+      type: object
+    Metadata:
+      additionalProperties: false
+      properties:
+        authors:
+          items:
+            type: string
+          maxItems: 100
+          type: array
+        description:
+          maxLength: 50000
+          type: string
+        isbn13:
+          maxLength: 20
+          type: string
+        pageCount:
+          format: int64
+          minimum: 0
+          type: integer
+        series:
+          $ref: "#/components/schemas/Series"
+        title:
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+        - title
+        - authors
+      type: object
+    NewBookBody:
+      additionalProperties: false
+      properties:
+        author:
+          maxLength: 1000
+          type: string
+        coverUrl:
+          maxLength: 2000
+          type: string
+        description:
+          maxLength: 50000
+          type: string
+        isbn13:
+          maxLength: 20
+          type: string
+        provider:
+          maxLength: 50
+          type: string
+        series:
+          $ref: "#/components/schemas/Series"
+        status:
+          maxLength: 200
+          type: string
+        title:
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+        - provider
+        - title
+      type: object
+    NewNameBody:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 200
+          minLength: 1
+          type: string
+      required:
+        - name
+      type: object
+    NewReadingBody:
+      additionalProperties: false
+      properties:
+        location:
+          maxLength: 2000
+          type: string
+        percent:
+          format: int64
+          maximum: 100
+          minimum: 0
+          type: integer
+        position:
+          $ref: "#/components/schemas/Position"
+        readAt:
+          format: date-time
+          type: string
+        source:
+          enum:
+            - web
+            - kobo
+            - manual
+            - physical
+          type: string
+      required:
+        - source
+        - percent
+      type: object
+    NewScanBody:
+      additionalProperties: false
+      properties:
+        everything:
+          type: boolean
+      required:
+        - everything
+      type: object
+    NewUploadBody:
+      additionalProperties: false
+      properties:
+        checksum:
+          maxLength: 64
+          type: string
+        contentType:
+          maxLength: 200
+          type: string
+        filename:
+          maxLength: 500
+          type: string
+        size:
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - filename
+        - contentType
+        - size
+      type: object
+    NextVolume:
+      additionalProperties: false
+      properties:
+        owned:
+          type: boolean
+        position:
+          format: double
+          type: number
+        title:
+          type: string
+      required:
+        - title
+        - owned
+      type: object
+    OtherNameBody:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 200
+          minLength: 1
+          type: string
+      required:
+        - name
+      type: object
+    PickBody:
+      additionalProperties: false
+      properties:
+        author:
+          maxLength: 1000
+          type: string
+        index:
+          format: int64
+          minimum: 0
+          type: integer
+        source:
+          maxLength: 50
+          type: string
+        title:
+          maxLength: 1000
+          type: string
+      required:
+        - source
+      type: object
+    Position:
+      additionalProperties: false
+      properties:
+        href:
+          maxLength: 2000
+          type: string
+        offset:
+          format: int64
+          minimum: 0
+          type: integer
+        page:
+          format: int64
+          minimum: 0
+          type: integer
+      type: object
+    PrintedCopy:
+      additionalProperties: false
+      properties:
+        anchors:
+          items:
+            $ref: "#/components/schemas/Anchor"
+          maxItems: 50
+          type: array
+        pageCount:
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+        textStartPage:
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+      required:
+        - anchors
+      type: object
+    ProgressBody:
+      additionalProperties: false
+      properties:
+        mode:
+          enum:
+            - pages
+            - percent
+          type: string
+        page:
+          format: int64
+          maximum: 100000
+          minimum: 0
+          type: integer
+        percent:
+          format: int64
+          maximum: 100
+          minimum: 0
+          type: integer
+      required:
+        - mode
+      type: object
+    Proposal:
+      additionalProperties: false
+      properties:
+        book:
+          type: string
+        library:
+          $ref: "#/components/schemas/SourceBook"
+        sources:
+          items:
+            $ref: "#/components/schemas/SourceBook"
+          type: array
+      required:
+        - book
+        - library
+        - sources
+      type: object
+    Read:
+      additionalProperties: false
+      properties:
+        reading:
+          $ref: "#/components/schemas/Reading"
+      type: object
+    Reading:
+      additionalProperties: false
+      properties:
+        location:
+          type: string
+        percent:
+          format: int64
+          type: integer
+        physicalExcerpt:
+          type: string
+        physicalPage:
+          format: int64
+          type: integer
+        position:
+          $ref: "#/components/schemas/Position"
+        readAt:
+          format: date-time
+          type: string
+        source:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - source
+        - percent
+        - updatedAt
+      type: object
+    ScanState:
+      additionalProperties: false
+      properties:
+        lastRun:
+          format: date-time
+          type: string
+        running:
+          type: boolean
+      required:
+        - running
+      type: object
+    Series:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        position:
+          format: double
+          type: number
+        positionEnd:
+          format: double
+          type: number
+        total:
+          format: int64
+          type: integer
+      required:
+        - name
+      type: object
+    SeriesStat:
+      additionalProperties: false
+      properties:
+        agree:
+          format: int64
+          type: integer
+        disagree:
+          format: int64
+          type: integer
+        hardcoverOnly:
+          format: int64
+          type: integer
+        unchecked:
+          format: int64
+          type: integer
+        wikidataOnly:
+          format: int64
+          type: integer
+      required:
+        - agree
+        - disagree
+        - hardcoverOnly
+        - wikidataOnly
+        - unchecked
+      type: object
+    SeriesSummary:
+      additionalProperties: false
+      properties:
+        incomplete:
+          type: boolean
+        name:
+          type: string
+        next:
+          $ref: "#/components/schemas/NextVolume"
+        state:
+          enum:
+            - wanted
+            - in-progress
+            - finished
+            - dropped
+            - not-a-series
+          type: string
+        total:
+          format: int64
+          type: integer
+      required:
+        - name
+        - state
+        - incomplete
+      type: object
+    Shelf:
+      additionalProperties: false
+      properties:
+        books:
+          items:
+            $ref: "#/components/schemas/Book"
+          type: array
+        name:
+          type: string
+      required:
+        - name
+        - books
+      type: object
+    SourceBook:
+      additionalProperties: false
+      properties:
+        authors:
+          items:
+            type: string
+          type: array
+        coverUrl:
+          type: string
+        description:
+          type: string
+        differs:
+          items:
+            type: string
+          type: array
+        index:
+          format: int64
+          type: integer
+        isbn13:
+          type: string
+        pageCount:
+          format: int64
+          type: integer
+        series:
+          $ref: "#/components/schemas/Series"
+        source:
+          type: string
+        title:
+          type: string
+      required:
+        - source
+        - index
+        - title
+        - authors
+        - differs
+      type: object
+    SourceStat:
+      additionalProperties: false
+      properties:
+        found:
+          format: int64
+          type: integer
+        missed:
+          format: int64
+          type: integer
+        source:
+          type: string
+        unique:
+          format: int64
+          type: integer
+      required:
+        - source
+        - found
+        - unique
+        - missed
+      type: object
+    Stats:
+      additionalProperties: false
+      properties:
+        books:
+          format: int64
+          type: integer
+        both:
+          format: int64
+          type: integer
+        missedBoth:
+          format: int64
+          type: integer
+        nowhere:
+          format: int64
+          type: integer
+        series:
+          $ref: "#/components/schemas/SeriesStat"
+        sources:
+          items:
+            $ref: "#/components/schemas/SourceStat"
+          type: array
+        unscanned:
+          format: int64
+          type: integer
+      required:
+        - books
+        - sources
+        - both
+        - missedBoth
+        - nowhere
+        - unscanned
+        - series
+      type: object
+    StatusBody:
+      additionalProperties: false
+      properties:
+        favourite:
+          type: boolean
+        rating:
+          format: int64
+          maximum: 5
+          minimum: 0
+          type: integer
+        status:
+          maxLength: 200
+          minLength: 1
+          type: string
+      required:
+        - status
+        - favourite
+      type: object
+    Suggestion:
+      additionalProperties: false
+      properties:
+        figures:
+          format: int64
+          type: integer
+        format:
+          type: string
+        pages:
+          format: int64
+          type: integer
+      required:
+        - format
+        - figures
+        - pages
+      type: object
+    Upload:
+      additionalProperties: false
+      properties:
+        alreadyThere:
+          type: boolean
+        id:
+          type: string
+        url:
+          type: string
+      required:
+        - alreadyThere
+      type: object
+    Uploaded:
+      additionalProperties: false
+      properties:
+        entry:
+          type: string
+        format:
+          type: string
+        known:
+          type: boolean
+        title:
+          type: string
+      required:
+        - entry
+        - title
+        - format
+        - known
+      type: object
+    Volume:
+      additionalProperties: false
+      properties:
+        book:
+          $ref: "#/components/schemas/Book"
+        coveredBy:
+          $ref: "#/components/schemas/Book"
+        external:
+          $ref: "#/components/schemas/ExternalBook"
+        position:
+          format: double
+          type: number
+      type: object
+    WholeSeries:
+      additionalProperties: false
+      properties:
+        incomplete:
+          type: boolean
+        name:
+          type: string
+        notASeries:
+          type: boolean
+        total:
+          format: int64
+          type: integer
+        volumes:
+          items:
+            $ref: "#/components/schemas/Volume"
+          type: array
+      required:
+        - name
+        - volumes
+        - incomplete
+        - notASeries
+      type: object
+info:
+  title: Books
+  version: "1"
+openapi: 3.1.0
+paths:
+  /books/catalog/books:
+    get:
+      operationId: list-books-catalog-books
+      parameters:
+        - explode: false
+          in: query
+          name: sources
+          required: true
+          schema:
+            items:
+              type: string
+            maxItems: 5
+            type:
+              - array
+              - "null"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/CatalogBook"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books catalog books
+  /books/catalog/books/{id}:
+    put:
+      operationId: put-books-catalog-books-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditedBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books catalog books by ID
+  /books/catalog/books/{id}/choice:
+    post:
+      operationId: post-books-catalog-books-by-id-choice
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChoiceBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books catalog books by ID choice
+  /books/catalog/books/{id}/sources:
+    get:
+      operationId: get-books-catalog-books-by-id-sources
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: title
+          schema:
+            maxLength: 1000
+            type: string
+        - explode: false
+          in: query
+          name: author
+          schema:
+            maxLength: 1000
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Proposal"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books catalog books by ID sources
+    post:
+      operationId: post-books-catalog-books-by-id-sources
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PickBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books catalog books by ID sources
+  /books/catalog/duplicates:
+    get:
+      operationId: list-books-catalog-duplicates
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Duplicate"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books catalog duplicates
+  /books/catalog/merges:
+    post:
+      operationId: post-books-catalog-merges
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergeBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Merged"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books catalog merges
+  /books/catalog/proposals:
+    get:
+      operationId: list-books-catalog-proposals
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Proposal"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books catalog proposals
+  /books/catalog/scan:
+    delete:
+      operationId: delete-books-catalog-scan
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books catalog scan
+    get:
+      operationId: get-books-catalog-scan
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanState"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books catalog scan
+    post:
+      operationId: post-books-catalog-scan
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewScanBody"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books catalog scan
+  /books/catalog/stats:
+    get:
+      operationId: get-books-catalog-stats
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books catalog stats
+  /books/external:
+    get:
+      operationId: list-books-external
+      parameters:
+        - explode: false
+          in: query
+          name: q
+          schema:
+            maxLength: 200
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/ExternalBook"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books external
+  /books/external/{provider}/{id}:
+    get:
+      operationId: get-books-external-by-provider-by-id
+      parameters:
+        - in: path
+          name: provider
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalBook"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books external by provider by ID
+  /books/import:
+    post:
+      operationId: post-books-import
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportedFileBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Imported"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books import
+  /books/kobo/devices:
+    get:
+      operationId: list-books-kobo-devices
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Device"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books kobo devices
+  /books/kobo/devices/{id}:
+    delete:
+      operationId: delete-books-kobo-devices-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books kobo devices by ID
+  /books/library:
+    get:
+      operationId: get-books-library
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Library"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books library
+    post:
+      operationId: post-books-library
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewBookBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books library
+  /books/library/{id}:
+    delete:
+      operationId: delete-books-library-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books library by ID
+  /books/library/{id}/content:
+    get:
+      operationId: get-books-library-by-id-content
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Content"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books library by ID content
+  /books/library/{id}/copy:
+    get:
+      operationId: get-books-library-by-id-copy
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Copy"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books library by ID copy
+    put:
+      operationId: put-books-library-by-id-copy
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrintedCopy"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books library by ID copy
+  /books/library/{id}/file:
+    get:
+      operationId: get-books-library-by-id-file
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: format
+          schema:
+            enum:
+              - pdf
+              - epub
+              - kepub
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/File"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books library by ID file
+  /books/library/{id}/finished:
+    put:
+      operationId: put-books-library-by-id-finished
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishedBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books library by ID finished
+  /books/library/{id}/kepub:
+    get:
+      operationId: get-books-library-by-id-kepub
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Kepub"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books library by ID kepub
+    post:
+      operationId: post-books-library-by-id-kepub
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books library by ID kepub
+  /books/library/{id}/kobo-sync:
+    delete:
+      operationId: delete-books-library-by-id-kobo-sync
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books library by ID kobo sync
+    put:
+      operationId: put-books-library-by-id-kobo-sync
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books library by ID kobo sync
+  /books/library/{id}/progress:
+    put:
+      operationId: put-books-library-by-id-progress
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books library by ID progress
+  /books/library/{id}/reading:
+    get:
+      operationId: get-books-library-by-id-reading
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Read"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books library by ID reading
+    put:
+      operationId: put-books-library-by-id-reading
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewReadingBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books library by ID reading
+  /books/library/{id}/status:
+    put:
+      operationId: put-books-library-by-id-status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books library by ID status
+  /books/library/{id}/tags/{name}:
+    delete:
+      operationId: delete-books-library-by-id-tags-by-name
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books library by ID tags by name
+    put:
+      operationId: put-books-library-by-id-tags-by-name
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books library by ID tags by name
+  /books/progress:
+    get:
+      operationId: get-books-progress
+      parameters:
+        - explode: false
+          in: query
+          name: from
+          schema:
+            format: date
+            type: string
+        - explode: false
+          in: query
+          name: to
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Finishes"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books progress
+  /books/search:
+    get:
+      operationId: get-books-search
+      parameters:
+        - explode: false
+          in: query
+          name: q
+          schema:
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: page
+          schema:
+            default: 1
+            format: int32
+            maximum: 10000
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Found"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books search
+  /books/series:
+    get:
+      operationId: list-books-series
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/SeriesSummary"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books series
+  /books/series/{name}:
+    get:
+      operationId: get-books-series-by-name
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WholeSeries"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books series by name
+    put:
+      operationId: put-books-series-by-name
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books series by name
+  /books/series/{name}/drop:
+    delete:
+      operationId: delete-books-series-by-name-drop
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books series by name drop
+    put:
+      operationId: put-books-series-by-name-drop
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books series by name drop
+  /books/series/{name}/not-a-series:
+    delete:
+      operationId: delete-books-series-by-name-not-a-series
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books series by name not a series
+    put:
+      operationId: put-books-series-by-name-not-a-series
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books series by name not a series
+  /books/shelves:
+    post:
+      operationId: post-books-shelves
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewNameBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books shelves
+  /books/shelves/{name}:
+    delete:
+      operationId: delete-books-shelves-by-name
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+        - explode: false
+          in: query
+          name: target
+          required: true
+          schema:
+            maxLength: 200
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books shelves by name
+    put:
+      operationId: put-books-shelves-by-name
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtherNameBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books shelves by name
+  /books/tags/{name}:
+    delete:
+      operationId: delete-books-tags-by-name
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books tags by name
+    put:
+      operationId: put-books-tags-by-name
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtherNameBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Changed"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put books tags by name
+  /books/uploads:
+    post:
+      operationId: post-books-uploads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewUploadBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Upload"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books uploads
+  /books/uploads/finished:
+    post:
+      operationId: post-books-uploads-finished
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishedUploadBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Uploaded"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books uploads finished

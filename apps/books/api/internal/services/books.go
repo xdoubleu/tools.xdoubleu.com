@@ -1291,6 +1291,18 @@ func (s *BookService) MergeBooks(
 		}
 	}
 
+	// The cover is often that of a loser, so before those are gone.
+	if resolvedCoverSourceBookID != nil &&
+		*resolvedCoverSourceBookID != winnerBookID {
+		if coverErr := s.applyCoverSource(
+			ctx, winnerBookID, *resolvedCoverSourceBookID,
+		); coverErr != nil {
+			return totalDeletedFiles, affectedUsers, fmt.Errorf(
+				"apply resolved cover: %w", coverErr,
+			)
+		}
+	}
+
 	for _, loserID := range loserBookIDs {
 		if _, delErr := s.books.DeleteOrphanedBook(ctx, loserID); delErr != nil {
 			return totalDeletedFiles, affectedUsers, fmt.Errorf(
@@ -1303,16 +1315,6 @@ func (s *BookService) MergeBooks(
 		ctx, winnerBookID, resolvedMetadata, mergedSeries,
 	); updateErr != nil {
 		return totalDeletedFiles, affectedUsers, updateErr
-	}
-	if resolvedCoverSourceBookID != nil &&
-		*resolvedCoverSourceBookID != winnerBookID {
-		if coverErr := s.applyCoverSource(
-			ctx, winnerBookID, *resolvedCoverSourceBookID,
-		); coverErr != nil {
-			return totalDeletedFiles, affectedUsers, fmt.Errorf(
-				"apply resolved cover: %w", coverErr,
-			)
-		}
 	}
 
 	return totalDeletedFiles, affectedUsers, nil
