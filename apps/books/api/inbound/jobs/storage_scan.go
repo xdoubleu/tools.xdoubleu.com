@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -27,6 +29,9 @@ const (
 	// maxOrphanKeys caps how many orphaned keys a snapshot retains — OrphanCount
 	// still tallies every orphan found, only the sample list truncates.
 	maxOrphanKeys = 50
+	// maxDeletes is more than an upload that went wrong leaves behind in a day. More
+	// than that means that the database isn't the one of this bucket, or lost rows.
+	maxDeletes = 20
 )
 
 // objectLister is the slice of objectstore.Client the scan needs to read the
@@ -41,28 +46,22 @@ type storageKeyLister interface {
 	AllStorageKeys(ctx context.Context) ([]string, error)
 }
 
-// snapshotStore persists a completed scan.
-type snapshotStore interface {
-	Insert(ctx context.Context, snap domain.StorageSnapshot) error
-}
+var errManyOrphans = errors.New("too many files without a book: deleted none")
 
-// StorageScanJob snapshots the bucket daily (size, per-prefix breakdown,
-// orphans and stale uploads) for the admin dashboard.
+// StorageScanJob looks at the bucket daily: its size, the files that belong to no
+// book, which it deletes, and stale uploads. It logs what it found.
 type StorageScanJob struct {
 	store     objectLister
 	bookFiles storageKeyLister
-	snapshots snapshotStore
 }
 
 func NewStorageScanJob(
 	store objectLister,
 	bookFiles storageKeyLister,
-	snapshots snapshotStore,
 ) *StorageScanJob {
 	return &StorageScanJob{
 		store:     store,
 		bookFiles: bookFiles,
-		snapshots: snapshots,
 	}
 }
 
@@ -71,14 +70,23 @@ func (j *StorageScanJob) ID() string { return "books-storage-scan" }
 func (j *StorageScanJob) RunEvery() time.Duration { return scanInterval }
 
 func (j *StorageScanJob) Run(ctx context.Context, logger *slog.Logger) error {
+	_, err := j.Scan(ctx, logger)
+	return err
+}
+
+// Scan is Run that also returns what it found.
+func (j *StorageScanJob) Scan(
+	ctx context.Context, logger *slog.Logger,
+) (*domain.StorageSnapshot, error) {
+	// The files first: one that is added in between then counts as young.
 	objects, err := j.store.List(ctx, "")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	keys, err := j.bookFiles.AllStorageKeys(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	referenced := make(map[string]bool, len(keys))
 	for _, k := range keys {
@@ -87,6 +95,9 @@ func (j *StorageScanJob) Run(ctx context.Context, logger *slog.Logger) error {
 
 	snap, deletable := buildSnapshot(objects, referenced, time.Now())
 
+	if len(deletable) > maxDeletes {
+		return &snap, fmt.Errorf("%w: %d", errManyOrphans, len(deletable))
+	}
 	for _, obj := range deletable {
 		if delErr := storage.DeleteWithRetry(ctx, j.store, obj.Key); delErr != nil {
 			logger.ErrorContext(ctx, "failed to delete orphaned object",
@@ -100,13 +111,14 @@ func (j *StorageScanJob) Run(ctx context.Context, logger *slog.Logger) error {
 	}
 
 	logger.InfoContext(ctx, "storage scan complete",
+		slog.Int64("bytes", snap.TotalSizeBytes),
 		slog.Int64("objects", snap.ObjectCount),
 		slog.Int64("orphans", snap.OrphanCount),
 		slog.Int64("stale_uploads", snap.StaleUploadCount),
 		slog.Int64("orphans_deleted", snap.DeletedOrphanCount),
 	)
 
-	return j.snapshots.Insert(ctx, snap)
+	return &snap, nil
 }
 
 // buildSnapshot aggregates a listing and returns the orphans past

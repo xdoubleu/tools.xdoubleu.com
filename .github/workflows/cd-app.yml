@@ -76,6 +76,11 @@ jobs:
           RESEND_API_KEY: ${{ contains(fromJSON('["connections", "feeds"]'), inputs.app) && secrets.RESEND_API_KEY || '' }}
           EMAIL_INBOUND_DOMAIN: ${{ inputs.app == 'feeds' && secrets.EMAIL_INBOUND_DOMAIN || '' }}
           EMAIL_INBOUND_SECRET: ${{ inputs.app == 'feeds' && secrets.EMAIL_INBOUND_SECRET || '' }}
+          HARDCOVER_API_KEY: ${{ inputs.app == 'books' && secrets.HARDCOVER_API_KEY || '' }}
+          R2_ACCOUNT_ID: ${{ inputs.app == 'books' && secrets.R2_ACCOUNT_ID || '' }}
+          R2_ACCESS_KEY_ID: ${{ inputs.app == 'books' && secrets.R2_ACCESS_KEY_ID || '' }}
+          R2_SECRET_ACCESS_KEY: ${{ inputs.app == 'books' && secrets.R2_SECRET_ACCESS_KEY || '' }}
+          R2_BUCKET: ${{ inputs.app == 'books' && secrets.R2_BUCKET || '' }}
         run: |
           source scripts/app_keys.sh
           password=${APP^^}_DB_PASSWORD key=${APP^^}_GATEWAY_KEY
@@ -83,5 +88,5 @@ jobs:
           export DB_DSN="postgres://$APP:$DB_PASSWORD@postgres:5432/$APP"
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
           # What it had on the old server, before its first start. Later this does nothing.
-          case $APP in games | movies | food | feeds) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
+          case $APP in games | movies | food | feeds | books) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
           bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"

@@ -174,15 +174,14 @@ func (h *obsConnectHandler) storageStats(
 	}, nil
 }
 
+// TriggerStorageScan refuses: Books looks at its files itself, every day. From here
+// the scan would take what was added there for files of nobody, and delete them.
 func (h *obsConnectHandler) TriggerStorageScan(
 	_ context.Context,
 	_ *observabilityv1.TriggerStorageScanRequest,
 ) (*observabilityv1.TriggerStorageScanResponse, error) {
-	// The bucket walk outlasts any request budget; GetStorageStats shows the
-	// snapshot once it lands.
-	h.deps.StorageScan.StartStorageScan()
-
-	return &observabilityv1.TriggerStorageScanResponse{}, nil
+	return nil, connect.Errorf(connect.CodeFailedPrecondition,
+		"Books looks at its files itself, every day")
 }
 
 func protoStorageSnapshot(s *domain.StorageSnapshot) *observabilityv1.StorageSnapshot {

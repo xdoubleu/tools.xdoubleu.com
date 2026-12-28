@@ -736,11 +736,13 @@ jobs:
           DB_PASSWORD=$MOVIES_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" movies
           DB_PASSWORD=$FOOD_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" food
           DB_PASSWORD=$FEEDS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" feeds
+          DB_PASSWORD=$BOOKS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" books
           export TODOS_DB_DSN="postgres://todos:$TODOS_DB_PASSWORD@postgres:5432/todos"
           export GAMES_DB_DSN="postgres://games:$GAMES_DB_PASSWORD@postgres:5432/games"
           export MOVIES_DB_DSN="postgres://movies:$MOVIES_DB_PASSWORD@postgres:5432/movies"
           export FOOD_DB_DSN="postgres://food:$FOOD_DB_PASSWORD@postgres:5432/food"
           export FEEDS_DB_DSN="postgres://feeds:$FEEDS_DB_PASSWORD@postgres:5432/feeds"
+          export BOOKS_DB_DSN="postgres://books:$BOOKS_DB_PASSWORD@postgres:5432/books"
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked

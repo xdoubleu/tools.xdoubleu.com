@@ -1,5 +1,5 @@
 {
-  "books": { "users": "books", "admins": "books_admin", "sends": ["mail"] },
+  "books": { "users": "books", "admins": "books_admin" },
   "connections": { "admins": "factory_admin" },
   "factory": {
     "users": "factory",

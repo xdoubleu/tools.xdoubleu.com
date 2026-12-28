@@ -42,9 +42,10 @@ const (
 	dbRetrySleep     = 2 * time.Second
 	dbMaxRetry       = 20 * time.Second
 
-	maxBodyBytes    = 1 << 20
-	readTimeout     = 5 * time.Second
-	writeTimeout    = 10 * time.Second
+	maxBodyBytes = 1 << 20
+	readTimeout  = 5 * time.Second
+	// As long as an upload of a large book takes to be looked at.
+	writeTimeout    = 30 * time.Second
 	shutdownTimeout = 10 * time.Second
 	flushTimeout    = 2 * time.Second
 )

@@ -14,7 +14,8 @@ servers:
     # Not on the internet: only the gateway reaches it, by the name below.
     proxy: false
     options:
-      memory: 256m
+      # Books converts and analyses books, which took a server of its own before.
+      memory: <%= app == "books" ? "1536m" : "256m" %>
       cap-drop: ALL
       security-opt: no-new-privileges
       pids-limit: 512
@@ -49,6 +50,10 @@ env:
     <% end %>
     <% if %w[food movies].include?(app) %>
     FAMILY_ADDRESS: http://family:8002
+    <% end %>
+    <% if app == "books" %>
+    # A soft limit, below the container's: Go then clears up sooner.
+    GOMEMLIMIT: 1100MiB
     <% end %>
     <% if app == "feeds" %>
     CONNECTIONS_ADDRESS: http://connections:8002
@@ -87,6 +92,14 @@ env:
     - EMAIL_INBOUND_DOMAIN
     - EMAIL_INBOUND_SECRET
     - RESEND_API_KEY
+    <% end %>
+    <% if app == "books" %>
+    - HARDCOVER_API_KEY
+    # Where the files of books are.
+    - R2_ACCOUNT_ID
+    - R2_ACCESS_KEY_ID
+    - R2_SECRET_ACCESS_KEY
+    - R2_BUCKET
     <% end %>
     <% if app == "family" %>
     # The apps that may ask who someone shares with.

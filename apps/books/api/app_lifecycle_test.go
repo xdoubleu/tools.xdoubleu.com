@@ -47,9 +47,8 @@ func TestStart_RegistersJobs(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// TestStartWorkers_RegistersHeavyJobs: the workers role registers the jobs
-// Start leaves out, so both can share one job queue's ID space.
-func TestStartWorkers_RegistersHeavyJobs(t *testing.T) {
+// On its own, Books runs the memory-heavy jobs too, on the same queue.
+func TestStandaloneStartsEveryJob(t *testing.T) {
 	bl := books.NewInner(
 		context.Background(),
 		sharedmocks.NewMockedAuthService(userID),
@@ -66,6 +65,5 @@ func TestStartWorkers_RegistersHeavyJobs(t *testing.T) {
 			PublicAPIBaseURL: "",
 		},
 	)
-	require.NoError(t, bl.StartWorkers())
-	require.NoError(t, bl.Start())
+	require.NoError(t, books.Standalone{Books: bl}.Start())
 }

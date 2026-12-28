@@ -131,6 +131,8 @@ func TestCopyAppData_StopsForAnAccountThatIsNotLinked(t *testing.T) {
 			(user_id) VALUES ('nobody')`},
 		"feeds": {"feeds.email_preferences", `INSERT INTO feeds.email_preferences
 			(user_id) VALUES ('nobody')`},
+		"books": {"books.shelves", `INSERT INTO books.shelves (user_id, name)
+			VALUES ('nobody', 'secret shelf')`},
 		"food": {"recipes.recipes", `INSERT INTO recipes.recipes (user_id, name)
 			VALUES ('nobody', 'secret dish')`},
 	} {
@@ -200,7 +202,7 @@ func TestCopyAppData_Refuses(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, out, "no database")
 
-	m.app = "books"
+	m.app = "taste"
 	out, err = m.run(t)
 	require.Error(t, err)
 	assert.Contains(t, out, "usage")

@@ -10,30 +10,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	books "tools.xdoubleu.com/apps/books/api"
-	"tools.xdoubleu.com/apps/books/api/bookstest"
 	observabilityv1 "tools.xdoubleu.com/gen/observability/v1"
 	"tools.xdoubleu.com/gen/observability/v1/observabilityv1connect"
 	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mocks"
 )
-
-// stubStorageScanRunner records scan starts without R2.
-type stubStorageScanRunner struct {
-	started int
-}
-
-func (s *stubStorageScanRunner) StartStorageScan() {
-	s.started++
-}
-
-// withStorageScanRunner stubs testApp's books app for the test.
-func withStorageScanRunner(t *testing.T, runner storageScanRunner) {
-	t.Helper()
-	orig := testApp.booksApp
-	testApp.booksApp = runner
-	t.Cleanup(func() { testApp.booksApp = orig })
-}
 
 func observabilityClient(
 	t *testing.T,
@@ -177,12 +157,10 @@ func TestObservabilityTriggerStorageScan_NonAdmin(t *testing.T) {
 	requirePermissionDenied(t, err)
 }
 
-// The scan walks the whole bucket, so the RPC only starts it.
+// It would delete the books that were added since Books left.
 func TestObservabilityTriggerStorageScan_AsAdmin(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
-	runner := &stubStorageScanRunner{started: 0}
-	withStorageScanRunner(t, runner)
 
 	client := observabilityClient(t)
 	req := &observabilityv1.TriggerStorageScanRequest{}
@@ -190,41 +168,7 @@ func TestObservabilityTriggerStorageScan_AsAdmin(t *testing.T) {
 		withCookies(context.Background(), accessToken),
 		req,
 	)
-	require.NoError(t, err)
-	assert.Equal(t, 1, runner.started)
-}
-
-// Books.StartStorageScan returns at once; the scan runs on the job queue and
-// lands in job_runs. Here, not in apps/books, because it needs the global
-// migrations.
-func TestStartStorageScan_RunsInBackground(t *testing.T) {
-	booksWithFakeStore := books.NewInner(
-		context.Background(),
-		mocks.NewMockedAuthService(testUserID),
-		testApp.logger,
-		testApp.config,
-		testApp.db,
-		books.Clients{
-			Wikidata:         nil,
-			UniCat:           nil,
-			Hardcover:        nil,
-			ObjectStore:      bookstest.NewObjectStore(),
-			WebFetch:         nil,
-			KoboStoreBaseURL: "",
-			PublicAPIBaseURL: "",
-		},
-	)
-	require.NoError(t, booksWithFakeStore.Start())
-	since := time.Now().Add(-time.Second)
-
-	booksWithFakeStore.StartStorageScan()
-
-	require.Eventually(t, func() bool {
-		last, err := testApp.jobRunsRepo.LastSuccessAt(
-			context.Background(), "books-storage-scan",
-		)
-		return err == nil && last != nil && last.After(since)
-	}, 10*time.Second, 50*time.Millisecond)
+	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 }
 
 func TestObservabilityGetDatabaseStats_AsAdmin(t *testing.T) {

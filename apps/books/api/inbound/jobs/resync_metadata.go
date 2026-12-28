@@ -2,23 +2,18 @@ package jobs
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/platform/api/mailer"
-	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/progressws"
 )
 
 // ResyncMetadataJob scans the catalog against UniCat and Hardcover and stores
 // proposals for the admin wizard, reporting progress over the progress
-// WebSocket, then mails the admin a report. StartResync Arms it and force-runs
+// WebSocket, and logs a report. StartResync Arms it and force-runs
 // it; an unarmed tick runs the weekly scan inside its window. Of book metadata
 // it only fills an empty series.
 type ResyncMetadataJob struct {
@@ -26,8 +21,6 @@ type ResyncMetadataJob struct {
 	ws   *progressws.Service
 	now  func() time.Time
 
-	mail    ReportMailer
-	webURL  string
 	lastRun time.Time // last scheduled run, guarded by mu
 
 	armed   atomic.Bool
@@ -48,18 +41,12 @@ type ResyncScanner interface {
 	) (services.ResyncReport, error)
 }
 
-// ReportMailer queues an email to the admin.
-type ReportMailer interface {
-	EnqueueEmail(subject, body string, onResult notifications.OnResult)
-}
-
 const (
 	// The scheduled scan runs on Sunday between these UTC hours; the job ticks
 	// hourly and runs at most once per scheduledGap.
 	scheduleHourFrom = 2
 	scheduleHourTo   = 8
 	scheduledGap     = 6 * 24 * time.Hour
-	maxReportErrors  = 5
 )
 
 func NewResyncMetadataJob(
@@ -80,13 +67,6 @@ func NewResyncMetadataJobFor(
 ) *ResyncMetadataJob {
 	//nolint:exhaustruct //armed + running are atomic.Bool; zero value = false
 	return &ResyncMetadataJob{scan: scan, ws: ws, now: time.Now}
-}
-
-// SetReporter mails each finished run's report; webURL is the web app's base
-// URL, for the link to the wizard.
-func (j *ResyncMetadataJob) SetReporter(mail ReportMailer, webURL string) {
-	j.mail = mail
-	j.webURL = webURL
 }
 
 // SetClock replaces the clock the weekly window is read from.
@@ -177,79 +157,7 @@ func (j *ResyncMetadataJob) Run(parent context.Context, logger *slog.Logger) err
 	}
 
 	report, err := j.scan.ScanResync(ctx, logger, onProgress, force)
-	if report.Proposals > 0 {
-		logger.InfoContext(ctx, "flagged books with resync differences",
-			slog.Int("count", report.Proposals),
-		)
-	}
-
-	// A cancel from the wizard is the admin's own doing: no mail.
-	if ctx.Err() != nil && parent.Err() == nil {
-		return err
-	}
-	j.sendReport(parent, report, err)
+	logger.InfoContext(ctx, "checked the catalogue",
+		slog.String("report", report.Text()))
 	return err
-}
-
-// sendReport mails the outcome; a clean run that changed nothing gets one line.
-func (j *ResyncMetadataJob) sendReport(
-	ctx context.Context,
-	report services.ResyncReport,
-	runErr error,
-) {
-	if j.mail == nil {
-		return
-	}
-	subject, body := ResyncReportMail(report, runErr, ctx.Err(), j.webURL)
-	j.mail.EnqueueEmail(subject, body, func(_ context.Context, err error) error {
-		if errors.Is(err, mailer.ErrNotConfigured) {
-			return nil
-		}
-		return err
-	})
-}
-
-// ResyncReportMail builds the report mail from a run's result: runErr is what
-// the scan returned and ctxErr the run context's error (a deadline hit).
-func ResyncReportMail(
-	report services.ResyncReport,
-	runErr, ctxErr error,
-	webURL string,
-) (string, string) {
-	link := strings.TrimRight(webURL, "/") + "/books/admin"
-	var status string
-	switch {
-	case errors.Is(ctxErr, context.DeadlineExceeded):
-		status = "hit its deadline before scanning every book"
-	case runErr != nil && report.Books == 0:
-		status = "failed"
-	case runErr != nil:
-		status = "finished with errors"
-	default:
-		status = "finished"
-	}
-	subject := "[Books] Metadata resync " + status
-
-	if runErr == nil && ctxErr == nil && !report.Changed() {
-		return subject, fmt.Sprintf(
-			"Metadata resync finished: %d books scanned, nothing to review.",
-			report.Books,
-		)
-	}
-
-	var b strings.Builder
-	fmt.Fprintf(&b, "The metadata resync %s.\n\n", status)
-	if report.Books > 0 {
-		b.WriteString(report.Text())
-	}
-	if runErr != nil {
-		lines := strings.Split(runErr.Error(), "\n")
-		if len(lines) > maxReportErrors {
-			lines = append(lines[:maxReportErrors],
-				fmt.Sprintf("… and %d more", len(lines)-maxReportErrors))
-		}
-		fmt.Fprintf(&b, "\nErrors:\n%s\n", strings.Join(lines, "\n"))
-	}
-	fmt.Fprintf(&b, "\nReview the proposals: %s\n", link)
-	return subject, b.String()
 }

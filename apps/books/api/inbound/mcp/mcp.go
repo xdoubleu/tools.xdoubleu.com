@@ -69,7 +69,11 @@ type tools struct {
 	wikidata     *services.WikidataSeriesService
 	catalog      *services.CatalogService
 	coverBaseURL string
+	account      Account
 }
+
+// Account returns who a user of the server with the tools is in Books.
+type Account func(ctx context.Context, userID string) (string, error)
 
 // Register exposes the books app's read-only RPCs on the combined apps MCP
 // server. Every tool returns the calling user's own library data; the catalog
@@ -78,6 +82,7 @@ func Register(
 	add *mcptools.Tools,
 	svc *services.Services,
 	coverBaseURL string,
+	account Account,
 ) {
 	t := &tools{
 		books:        svc.Books,
@@ -86,6 +91,7 @@ func Register(
 		wikidata:     svc.WikidataSeries,
 		catalog:      svc.Catalog,
 		coverBaseURL: coverBaseURL,
+		account:      account,
 	}
 	registerReadingLibraryTools(add, t)
 	registerReadingCatalogTools(add, t)
@@ -165,18 +171,20 @@ func mcpOptStr(s string) *string {
 	return &s
 }
 
-// authed returns the calling user's ID, or the unauthenticated error.
-func authed(ctx context.Context) (string, error) {
+// authed returns who calls, as Books knows them, or the unauthenticated error.
+func (h *tools) authed(ctx context.Context) (string, error) {
 	user := caller(ctx)
 	if user == nil {
 		return "", protomap.MapError(services.ErrUnauthenticated)
 	}
-	return user.ID, nil
+	return h.account(ctx, user.ID)
 }
 
 // authedBook is authed plus the parsed book_id argument.
-func authedBook(ctx context.Context, rawBookID string) (string, uuid.UUID, error) {
-	userID, err := authed(ctx)
+func (h *tools) authedBook(
+	ctx context.Context, rawBookID string,
+) (string, uuid.UUID, error) {
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return "", uuid.Nil, err
 	}
@@ -190,7 +198,7 @@ func authedBook(ctx context.Context, rawBookID string) (string, uuid.UUID, error
 func (h *tools) mcpGetLibrary(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -206,7 +214,7 @@ func (h *tools) mcpGetLibrary(
 func (h *tools) mcpGetBooksProgress(
 	ctx context.Context, args mcpProgressArgs,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +231,7 @@ func (h *tools) mcpGetBooksProgress(
 func (h *tools) mcpSearchLibrary(
 	ctx context.Context, args mcpQueryArgs,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -243,7 +251,7 @@ func (h *tools) mcpSearchLibrary(
 func (h *tools) mcpSearchExternal(
 	ctx context.Context, args mcpQueryArgs,
 ) (proto.Message, error) {
-	if _, err := authed(ctx); err != nil {
+	if _, err := h.authed(ctx); err != nil {
 		return nil, err
 	}
 	if args.Query == "" {
@@ -260,7 +268,7 @@ func (h *tools) mcpSearchExternal(
 func (h *tools) mcpGetSeries(
 	ctx context.Context, args mcpSeriesArgs,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -278,7 +286,7 @@ func (h *tools) mcpGetSeries(
 func (h *tools) mcpGetExternalBook(
 	ctx context.Context, args mcpExternalBookArgs,
 ) (proto.Message, error) {
-	if _, err := authed(ctx); err != nil {
+	if _, err := h.authed(ctx); err != nil {
 		return nil, err
 	}
 	book, err := h.books.GetExternal(ctx, args.Provider, args.ProviderID)
@@ -291,7 +299,7 @@ func (h *tools) mcpGetExternalBook(
 func (h *tools) mcpGetReadingState(
 	ctx context.Context, args mcpBookIDArgs,
 ) (proto.Message, error) {
-	userID, bookID, err := authedBook(ctx, args.BookID)
+	userID, bookID, err := h.authedBook(ctx, args.BookID)
 	if err != nil {
 		return nil, err
 	}
@@ -362,7 +370,7 @@ func (h *tools) mcpFindDuplicates(
 func (h *tools) mcpGetBookFile(
 	ctx context.Context, args mcpBookFileArgs,
 ) (proto.Message, error) {
-	userID, bookID, err := authedBook(ctx, args.BookID)
+	userID, bookID, err := h.authedBook(ctx, args.BookID)
 	if err != nil {
 		return nil, err
 	}
@@ -376,7 +384,7 @@ func (h *tools) mcpGetBookFile(
 func (h *tools) mcpGetKEPUBStatus(
 	ctx context.Context, args mcpBookIDArgs,
 ) (proto.Message, error) {
-	userID, bookID, err := authedBook(ctx, args.BookID)
+	userID, bookID, err := h.authedBook(ctx, args.BookID)
 	if err != nil {
 		return nil, err
 	}
@@ -390,7 +398,7 @@ func (h *tools) mcpGetKEPUBStatus(
 func (h *tools) mcpListKoboDevices(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -404,7 +412,7 @@ func (h *tools) mcpListKoboDevices(
 func (h *tools) mcpListKoboStoreBooks(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -418,7 +426,7 @@ func (h *tools) mcpListKoboStoreBooks(
 func (h *tools) mcpGetKoboDeviceLogs(
 	ctx context.Context, args mcpDeviceIDArgs,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -438,7 +446,7 @@ type mcpEmpty struct{}
 func (h *tools) mcpCompareSeriesSources(
 	ctx context.Context, _ mcpEmpty,
 ) (proto.Message, error) {
-	userID, err := authed(ctx)
+	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}

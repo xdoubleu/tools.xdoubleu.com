@@ -146,7 +146,7 @@ func (a homeAttention) ListAttentionTasks(
 
 // homeApps wires the apps the home summary reads.
 type homeApps struct {
-	Books         *books.Books
+	Books         currentlyReadingLister
 	Feeds         todayUnreadBuilder
 	MealPlans     todayMealsLister
 	ShoppingList  customListCounter

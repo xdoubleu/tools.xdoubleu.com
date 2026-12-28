@@ -9,9 +9,9 @@ import (
 
 func TestOf(t *testing.T) {
 	assert.Equal(t, Groups{
-		Users: "books", Admins: "books_admin", Needs: nil, Connections: nil,
+		Users: "feeds", Admins: "feeds_admin", Needs: nil, Connections: nil,
 		Sends: []string{"mail"}, Through: nil,
-	}, Of("books"))
+	}, Of("feeds"))
 	assert.Equal(t, Groups{
 		Users: "food", Admins: "", Needs: []string{"family"}, Connections: nil,
 		Sends: nil, Through: nil,
@@ -90,7 +90,7 @@ func TestSendingGivesAKeyButOpensNoPage(t *testing.T) {
 	assert.False(t, MaySend("polls", "mail"))
 	assert.False(t, MaySend("unknown", ""))
 	assert.Equal(t, []string{
-		"books", "factory", "feeds", "games", "learningpaths", "taste",
+		"factory", "feeds", "games", "learningpaths", "taste",
 	}, AskersOf("connections"))
 	assert.NotContains(t, Of("connections").Through, "feeds")
 	assert.Equal(t, NeededBy("family"), AskersOf("family"))

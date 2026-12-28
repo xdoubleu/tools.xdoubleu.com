@@ -13,8 +13,8 @@ import (
 	"tools.xdoubleu.com/platform/api/gate"
 )
 
-// coverCtxTimeout bounds the whole cover read path below the server's 10s
-// write timeout; past it the write fails silently and the <img> hangs.
+// coverCtxTimeout bounds the whole cover read path well below the server's write
+// timeout; past it the write fails silently and the <img> hangs.
 // coverFetchTimeout covers only the external fetch.
 const coverCtxTimeout = 8 * time.Second
 

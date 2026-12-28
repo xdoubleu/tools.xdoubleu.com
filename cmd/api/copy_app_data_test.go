@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
+	books "tools.xdoubleu.com/apps/books/api"
 	familyapp "tools.xdoubleu.com/apps/family/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	food "tools.xdoubleu.com/apps/food/api"
@@ -41,6 +42,9 @@ func standalone(t *testing.T, name string) migrator {
 		return movies.Standalone{
 			Movies: movies.New(ctx, nil, logger, cfg, nil, nil),
 		}
+	case "books":
+		//nolint:exhaustruct // only its migrations are used
+		return books.NewStandalone(ctx, logger, nil, books.Settings{})
 	case "feeds":
 		return feeds.NewStandalone(ctx, logger, nil, cfg, nil)
 	default:
@@ -199,7 +203,7 @@ func column(t *testing.T, db *pgxpool.Pool, sql string) []string {
 func (m *move) tables(t *testing.T) []string {
 	t.Helper()
 	schemas := map[string]string{
-		"games": "'games'", "movies": "'movies'", "feeds": "'feeds'",
+		"games": "'games'", "movies": "'movies'", "feeds": "'feeds'", "books": "'books'",
 		"food": "'recipes', 'mealplans', 'shoppinglist'",
 	}[m.app]
 	also := "false"
@@ -216,7 +220,7 @@ func (m *move) copied(t *testing.T) bool {
 	t.Helper()
 	return len(column(t, m.own, `
 		SELECT nspname::text FROM pg_namespace WHERE nspname IN
-		('games', 'movies', 'feeds', 'recipes', 'mealplans', 'shoppinglist',
+		('games', 'movies', 'feeds', 'books', 'recipes', 'mealplans', 'shoppinglist',
 		'global')`)) > 0
 }
 

@@ -127,6 +127,7 @@ func TestGateway(t *testing.T) {
 	})
 	t.Run("Family is for who has an app that needs it", s.testFamily)
 	t.Run("Connections is for its admins too", s.testConnections)
+	t.Run("a Kobo syncs without signing in", s.testKobo)
 	t.Run("without Pocket ID only the links work", func(t *testing.T) {
 		s.testWithoutPocketID(t, link)
 	})
@@ -135,7 +136,7 @@ func TestGateway(t *testing.T) {
 func (s *stack) testKeyPerApp(t *testing.T) {
 	for _, app := range []string{
 		"trains", "todos", "family", "connections", "games", "movies", "food",
-		"feeds",
+		"feeds", "books",
 	} {
 		as := http.Header{
 			"X-User-Id": {s.owner}, "X-User-Groups": {app},

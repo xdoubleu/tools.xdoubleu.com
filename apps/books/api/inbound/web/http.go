@@ -33,6 +33,11 @@ func (app *Handlers) Register(prefix string, r *gate.Router) {
 	app.koboRoutes(prefix, r)
 }
 
+// Covers mounts only the covers.
+func (app *Handlers) Covers(prefix string, r *gate.Router) {
+	app.coverRoutes(prefix, r)
+}
+
 // RegisterFiles mounts only what pages show: covers, and the insides of books.
 func (app *Handlers) RegisterFiles(prefix string, r *gate.Router) {
 	app.coverRoutes(prefix, r)

@@ -1,6 +1,7 @@
 package jobs_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -13,7 +14,6 @@ import (
 	"tools.xdoubleu.com/apps/books/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/observability"
 )
 
@@ -79,16 +79,6 @@ func (f *fakeScanner) ScanResync(
 		<-f.release
 	}
 	return f.report, f.err
-}
-
-type fakeMailer struct {
-	subjects []string
-	bodies   []string
-}
-
-func (m *fakeMailer) EnqueueEmail(subject, body string, _ notifications.OnResult) {
-	m.subjects = append(m.subjects, subject)
-	m.bodies = append(m.bodies, body)
 }
 
 func sampleReport() services.ResyncReport {
@@ -161,74 +151,21 @@ func TestResyncMetadataJob_ScheduledDoesNotOverlapManual(t *testing.T) {
 	assert.Equal(t, []bool{true}, scan.force)
 }
 
-func TestResyncMetadataJob_MailsReport(t *testing.T) {
-	scan := &fakeScanner{ //nolint:exhaustruct // partial
-		report: sampleReport()}
-	mail := &fakeMailer{} //nolint:exhaustruct // partial
+func TestResyncMetadataJob_LogsReport(t *testing.T) {
+	//nolint:exhaustruct // partial
+	scan := &fakeScanner{report: sampleReport(), err: errors.New("db down")}
 	j := jobs.NewResyncMetadataJobFor(scan, nil)
-	j.SetReporter(mail, "https://web.example/")
 	j.Arm(false)
 
-	require.NoError(t, j.Run(context.Background(), logging.NewNopLogger()))
-	require.Len(t, mail.subjects, 1)
-	assert.Equal(t, "[Books] Metadata resync finished", mail.subjects[0])
-	body := mail.bodies[0]
-	assert.Contains(t, body, "Books scanned: 10")
-	assert.Contains(t, body, "unicat: 6 matched, 3 not found, 1 errors")
-	assert.Contains(t, body, "title: 2 (e.g. Dune; Emma)")
-	assert.Contains(t, body, "Series filled automatically: 4")
-	assert.Contains(t, body, "https://web.example/books/admin")
-}
-
-func TestResyncMetadataJob_NothingChanged_OneLine(t *testing.T) {
-	scan := &fakeScanner{ //nolint:exhaustruct // partial
-		report: services.ResyncReport{ //nolint:exhaustruct // partial
-			Books: 7,
-		}}
-	mail := &fakeMailer{} //nolint:exhaustruct // partial
-	j := jobs.NewResyncMetadataJobFor(scan, nil)
-	j.SetReporter(mail, "https://web.example")
-	j.Arm(false)
-
-	require.NoError(t, j.Run(context.Background(), logging.NewNopLogger()))
-	require.Len(t, mail.bodies, 1)
-	assert.NotContains(t, mail.bodies[0], "\n")
-	assert.Contains(t, mail.bodies[0], "7 books scanned, nothing to review")
-}
-
-func TestResyncMetadataJob_FailedRunStillReports(t *testing.T) {
-	scan := &fakeScanner{ //nolint:exhaustruct // partial
-		err: errors.New("db down")}
-	mail := &fakeMailer{} //nolint:exhaustruct // partial
-	j := jobs.NewResyncMetadataJobFor(scan, nil)
-	j.SetReporter(mail, "https://web.example")
-	j.Arm(false)
-
-	require.Error(t, j.Run(context.Background(), logging.NewNopLogger()))
-	require.Len(t, mail.subjects, 1)
-	assert.Equal(t, "[Books] Metadata resync failed", mail.subjects[0])
-	assert.Contains(t, mail.bodies[0], "db down")
-}
-
-func TestResyncMetadataJob_DeadlineReports(t *testing.T) {
-	scan := &fakeScanner{ //nolint:exhaustruct // partial
-		report: sampleReport()}
-	mail := &fakeMailer{} //nolint:exhaustruct // partial
-	j := jobs.NewResyncMetadataJobFor(scan, nil)
-	j.SetReporter(mail, "https://web.example")
-	j.Arm(false)
-
-	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-1))
-	defer cancel()
-	require.NoError(t, j.Run(ctx, logging.NewNopLogger()))
-	require.Len(t, mail.subjects, 1)
-	assert.Contains(t, mail.subjects[0], "hit its deadline")
-}
-
-func TestResyncReportMail_PartialErrors(t *testing.T) {
-	subject, body := jobs.ResyncReportMail(
-		sampleReport(), errors.New("book a: boom"), nil, "https://w.example",
-	)
-	assert.Equal(t, "[Books] Metadata resync finished with errors", subject)
-	assert.Contains(t, body, "book a: boom")
+	var out bytes.Buffer
+	require.ErrorContains(t,
+		j.Run(t.Context(), slog.New(slog.NewTextHandler(&out, nil))), "db down")
+	for _, part := range []string{
+		"Books scanned: 10",
+		"unicat: 6 matched, 3 not found, 1 errors",
+		"title: 2 (e.g. Dune; Emma)",
+		"Series filled automatically: 4",
+	} {
+		assert.Contains(t, out.String(), part)
+	}
 }
