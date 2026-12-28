@@ -201,8 +201,6 @@ resource "pocketid_group" "this" {
 
   name          = each.key
   friendly_name = title(replace(each.key, "_", " "))
-  # What Cloudflare's rules read. Only set when the group is made.
-  custom_claims = each.key == "server_ssh" ? { server_ssh = "member" } : null
 
   lifecycle {
     destroy        = false # an app that leaves the list keeps its group and members

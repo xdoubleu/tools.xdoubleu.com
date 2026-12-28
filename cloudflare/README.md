@@ -15,7 +15,7 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 **Zero Trust → Integrations → Identity providers**
 
-- **Pocket ID**, with `cloudflare_one` and `server_ssh` under **OIDC Claims**. In Pocket ID each of those groups has a custom claim of its own name with the value `member`; `pocket-id/` sets the one of `server_ssh`. Not Pocket ID's `groups`: Cloudflare only gets those when it asks for them, and that can't be set on its pages.
+- **Pocket ID**, with `groups` under both **OIDC Scopes** (Cloudflare asks for them) and **OIDC Claims** (the rules below can use them).
 - **Cloudflare**, with **Restrict to account members** on. The way in when Pocket ID is down.
 
 **Zero Trust → Team & Resources → Devices → Device profiles → Management → Device enrollment permissions → Manage**
@@ -25,7 +25,7 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
   | Policy | Action | Include | Require |
   |---|---|---|---|
-  | Pocket ID group cloudflare_one | Allow | Login Methods: Pocket ID | OIDC Claim of Pocket ID: `cloudflare_one` = `member` |
+  | Pocket ID group cloudflare_one | Allow | Login Methods: Pocket ID | OIDC Claim of Pocket ID: `groups` = `cloudflare_one` |
   | GitHub deploys | Service Auth | Service Token: GitHub deploys | |
   | Members of this Cloudflare account | Allow | Login Methods: Cloudflare | |
 
@@ -35,7 +35,7 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 | Rule | Action | Traffic | Identity |
 |---|---|---|---|
-| SSH only for Pocket ID group server_ssh | Block | `net.dst.ip == <server> and net.dst.port == 22` | `any(identity.oidc_claims[*] == "cloudflare_one=member") and not(any(identity.oidc_claims[*] == "server_ssh=member"))` |
+| SSH only for Pocket ID group server_ssh | Block | `net.dst.ip == <server> and net.dst.port == 22` | `any(identity.oidc_claims[*] == "groups=cloudflare_one") and not(any(identity.oidc_claims[*] == "groups=server_ssh"))` |
 | SSH to the server | Allow | `net.dst.ip == <server> and net.dst.port == 22` | |
 | Nothing else on the server | Block | `net.dst.ip == <server>` | |
 
