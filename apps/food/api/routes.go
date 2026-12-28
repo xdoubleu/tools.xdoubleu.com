@@ -1,16 +1,22 @@
 package food
 
 import (
+	"net/http"
+	"time"
+
 	connectv2 "connectrpc.com/connect/v2"
 
+	foodhttp "tools.xdoubleu.com/apps/food/api/inbound/http"
 	mealplansical "tools.xdoubleu.com/apps/food/api/inbound/ical"
 	foodmcp "tools.xdoubleu.com/apps/food/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/food/api/inbound/rpc"
 	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
 	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
 	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/platform/api/rest"
 )
 
 // Routes mounts every subject for the users of food.
@@ -32,6 +38,32 @@ func (a *Food) Routes(_ string, r *gate.Router) {
 			s, rpc.NewShoppingListHandler(a.services.Shopping),
 		)
 	})
+}
+
+// Standalone is Food in a program of its own: only the plain HTTP API, without
+// what the old server still serves.
+type Standalone struct {
+	*Food
+
+	// Now is the clock that says which planned meals are still to shop for.
+	Now func() time.Time
+}
+
+// Routes adds the plain HTTP API, for the users of food.
+func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
+
+// Describe returns the OpenAPI description of the routes.
+func (s Standalone) Describe() ([]byte, error) {
+	return s.api(gate.New(
+		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
+	)).Describe()
+}
+
+// api adds the routes to r and returns their description.
+func (s Standalone) api(r *gate.Router) *rest.API {
+	api := rest.New("Food")
+	foodhttp.New(s.services, s.Logger, s.Now).Owned(api.On(r.Users()))
+	return api
 }
 
 // RegisterMCPTools exposes the subjects' tools, scoped to the caller's family.

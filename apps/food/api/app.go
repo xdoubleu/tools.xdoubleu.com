@@ -5,6 +5,7 @@ import (
 	"embed"
 	"log/slog"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	foodpg "tools.xdoubleu.com/apps/food/api/internal/outbound/postgres"
@@ -14,7 +15,6 @@ import (
 	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/family"
 )
 
 // appName is the one grant, route prefix and MCP app of all three subjects.
@@ -29,6 +29,12 @@ var mealplansMigrations embed.FS
 //go:embed migrations/shoppinglist/*.sql
 var shoppinglistMigrations embed.FS
 
+// Families tells which family someone is in, who they share everything but their
+// stores with.
+type Families interface {
+	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)
+}
+
 // Food is the app: recipes, meal plans and the shopping list.
 type Food struct {
 	app.Base
@@ -41,14 +47,14 @@ func New(
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
-	familyRepo *family.Repository,
+	families Families,
 ) *Food {
 	repos := foodpg.New(db)
 	return &Food{
 		Base: app.NewBase(ctx, authService, logger, cfg),
 		services: services.New(
 			authService,
-			familyRepo,
+			families,
 			repos.Recipes,
 			videofetch.New(cfg.Env != config.ProdEnv),
 			repos.Plans,

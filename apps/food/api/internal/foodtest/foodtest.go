@@ -30,11 +30,7 @@ const UserID = "4001e9cf-3fbe-4b09-863f-bd1654cfbf76"
 func New() (*food.Food, postgres.DB) {
 	cfg := testhelper.NewTestConfig()
 	db := testhelper.ConnectTestDB(cfg.DBDsn)
-	app := food.New(
-		context.Background(),
-		sharedmocks.NewMockedAuthService(UserID),
-		logging.NewNopLogger(), cfg, db, family.NewFamilyRepository(db),
-	)
+	app := NewFor(db, UserID)
 
 	for _, schema := range []string{"shoppinglist", "mealplans", "recipes"} {
 		if _, err := db.Exec(
@@ -65,6 +61,16 @@ func New() (*food.Food, postgres.DB) {
 		panic(err)
 	}
 	return app, db
+}
+
+// NewFor returns the app with user signed in, on a database that New prepared.
+func NewFor(db postgres.DB, user string) *food.Food {
+	return food.New(
+		context.Background(),
+		sharedmocks.NewMockedAuthService(user),
+		logging.NewNopLogger(), testhelper.NewTestConfig(), db,
+		family.NewFamilyRepository(db),
+	)
 }
 
 // NewRecipesClient serves handler and returns a recipes client for it.
