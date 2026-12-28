@@ -20,6 +20,12 @@ type Settings struct {
 	sealer                       *crypto.Sealer
 	registered                   map[domain.Site]domain.Registration
 	pocketIDAddress, pocketIDKey string
+	// slackToken is of our own Slack app; without it nothing goes to Slack.
+	slackToken string
+	// slackSecret shows that a request comes from Slack; without it none counts.
+	slackSecret string
+	// Without mailKey or mailFrom there is no mail.
+	mailKey, mailFrom string
 	// Client sends every request to other services.
 	Client *http.Client
 }
@@ -48,6 +54,10 @@ func ReadSettings(env func(string) string) (Settings, error) {
 		},
 		pocketIDAddress: env("POCKET_ID_ADDRESS"),
 		pocketIDKey:     env("POCKET_ID_READ_KEY"),
+		slackToken:      env("SLACK_BOT_TOKEN"),
+		slackSecret:     env("SLACK_SIGNING_SECRET"),
+		mailKey:         env("RESEND_API_KEY"),
+		mailFrom:        env("EMAIL_FROM"),
 		Client: &http.Client{
 			Timeout: timeout,
 			// Our keys go to the address we chose, not to where that one points.

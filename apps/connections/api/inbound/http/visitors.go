@@ -19,22 +19,32 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Handler answers for the accounts.
+// Handler answers for the accounts and the messages.
 type Handler struct {
-	accounts *services.Accounts
-	errors   rest.Errors
+	accounts      *services.Accounts
+	notifications *services.Notifications
+	errors        rest.Errors
 }
 
 // New returns the handler on the rules.
-func New(accounts *services.Accounts, logger *slog.Logger) *Handler {
-	return &Handler{accounts: accounts, errors: rest.NewErrors(logger,
+func New(
+	accounts *services.Accounts, notifications *services.Notifications,
+	logger *slog.Logger,
+) *Handler {
+	errors := rest.NewErrors(logger,
 		rest.Status{Err: domain.ErrUnknown, Status: http.StatusNotFound},
 		rest.Status{Err: domain.ErrNotConnected, Status: http.StatusNotFound},
 		rest.Status{Err: domain.ErrNotAllowed, Status: http.StatusForbidden},
 		rest.Status{Err: domain.ErrNotSetUp, Status: http.StatusConflict},
 		rest.Status{Err: domain.ErrSignIn, Status: http.StatusUnprocessableEntity},
 		rest.Status{Err: domain.ErrUnavailable, Status: http.StatusServiceUnavailable},
-	)}
+		rest.Status{Err: domain.ErrNoTopic, Status: http.StatusNotFound},
+		rest.Status{Err: domain.ErrNoMail, Status: http.StatusNotFound},
+		rest.Status{Err: domain.ErrMaySend, Status: http.StatusForbidden},
+		rest.Status{Err: domain.ErrNoChannel, Status: http.StatusConflict},
+		rest.Status{Err: domain.ErrNotInvited, Status: http.StatusConflict},
+	)
+	return &Handler{accounts: accounts, notifications: notifications, errors: errors}
 }
 
 // Personal adds the visitor's own connections.

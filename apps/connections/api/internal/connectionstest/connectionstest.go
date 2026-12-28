@@ -64,6 +64,10 @@ func Env() map[string]string {
 		"TODOIST_CLIENT_SECRET": "todoist-secret",
 		"POCKET_ID_ADDRESS":     "http://pocket-id",
 		"POCKET_ID_READ_KEY":    "read-key",
+		"SLACK_BOT_TOKEN":       "slack-token",
+		"SLACK_SIGNING_SECRET":  "slack-secret",
+		"RESEND_API_KEY":        "mail-key",
+		"EMAIL_FROM":            "apps@example.com",
 	}
 }
 

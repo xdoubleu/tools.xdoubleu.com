@@ -82,5 +82,9 @@
   {
     "path": "/callback/:site",
     "file": "apps/connections/web/routes/callback.ts"
+  },
+  {
+    "path": "/slack/events",
+    "file": "apps/connections/web/routes/slack-events.ts"
   }
 ]

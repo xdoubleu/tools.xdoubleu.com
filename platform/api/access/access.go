@@ -19,6 +19,9 @@ type Groups struct {
 	// Connections are the accounts at other services, such as github, that this
 	// app may ask Connections for. It then also needs connections.
 	Connections []string `json:"connections"`
+	// Sends are the messages this app may have Connections send: a type of Slack
+	// message, or mail. That gives it a key, but opens no page to its users.
+	Sends []string `json:"sends"`
 	// Through are the users of the apps that need this one. They may use it too.
 	Through []string `json:"-"`
 }
@@ -51,6 +54,26 @@ func NeededBy(app string) []string {
 	}
 	slices.Sort(needing)
 	return needing
+}
+
+// AskersOf returns the apps that get a key for app: those that need it, and for
+// Connections also those that send messages.
+func AskersOf(app string) []string {
+	asking := NeededBy(app)
+	if app == "connections" {
+		for other, groups := range apps {
+			if len(groups.Sends) > 0 && !slices.Contains(asking, other) {
+				asking = append(asking, other)
+			}
+		}
+	}
+	slices.Sort(asking)
+	return asking
+}
+
+// MaySend reports whether app may have Connections send this kind of message.
+func MaySend(app, message string) bool {
+	return slices.Contains(apps[app].Sends, message)
 }
 
 // MayAskFor reports whether app may ask Connections for the account at site.

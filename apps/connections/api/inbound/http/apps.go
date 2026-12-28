@@ -8,10 +8,13 @@ import (
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
 )
 
-// ForApps adds the one question other apps can ask. They can't change anything.
+// ForApps adds what other apps can ask: a token, or to send a message. They can't
+// change anything.
 func (h *Handler) ForApps(api huma.API) {
 	huma.Get(api, "/platform/{site}/token", h.platformToken)
 	huma.Get(api, "/people/{userId}/{site}/token", h.personalToken)
+	huma.Post(api, "/messages/{topic}", h.message)
+	huma.Post(api, "/people/{userId}/mail", h.mail)
 }
 
 type personPath struct {

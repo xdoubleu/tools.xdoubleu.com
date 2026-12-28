@@ -39,7 +39,8 @@ func person(role domain.Role, apps ...string) *domain.User {
 
 func booksGroups() access.Groups {
 	return access.Groups{
-		Users: "books", Admins: "books_admin", Needs: nil, Connections: nil, Through: nil,
+		Users: "books", Admins: "books_admin", Needs: nil, Connections: nil,
+		Sends: nil, Through: nil,
 	}
 }
 
@@ -159,7 +160,7 @@ func TestMiddlewareRunsBehindTheGate(t *testing.T) {
 // Family has no group of its own: the apps that need it open it.
 func TestAnAppOpensThroughTheOnesThatNeedIt(t *testing.T) {
 	groups := access.Groups{
-		Users: "", Admins: "", Needs: nil, Connections: nil,
+		Users: "", Admins: "", Needs: nil, Connections: nil, Sends: nil,
 		Through: []string{"food", "movies"},
 	}
 	for want, user := range map[int]*domain.User{
