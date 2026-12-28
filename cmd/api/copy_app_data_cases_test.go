@@ -19,10 +19,35 @@ func seeded(t *testing.T, app string) *move {
 	return m
 }
 
+// asLive gives two tables of Games the columns they have on the server, which are
+// older than the migrations.
+func (m *move) asLive(t *testing.T) {
+	t.Helper()
+	exec1(t, m.old, `
+		ALTER TABLE games.steam_achievements ALTER user_id TYPE VARCHAR;
+		ALTER TABLE games.steam_games ALTER user_id TYPE VARCHAR`)
+}
+
+// A column nobody thought of may not keep an old ID unnoticed.
+func TestCopyAppData_StopsOnAnOldIDThatIsLeft(t *testing.T) {
+	m := seeded(t, "games")
+	exec1(t, m.old, m.fill(`
+		ALTER TABLE games.steam_games ADD COLUMN lent_to TEXT;
+		UPDATE games.steam_games SET lent_to = 'ONE'`))
+
+	out, err := m.run(t)
+
+	require.Error(t, err)
+	assert.Contains(t, out, "still have an old ID")
+	assert.NotContains(t, out, m.one)
+	assert.False(t, m.copied(t))
+}
+
 func TestCopyAppData(t *testing.T) {
 	for app := range copySeeds() {
 		t.Run(app, func(t *testing.T) {
 			m := newMove(t, app)
+			m.asLive(t)
 			exec1(t, m.old, m.fill(copySeeds()[app]))
 			newFamily := m.joinFamily(t, m.oneSubject, m.twoSubject)
 			renamed := []string{m.one, m.oneSubject, m.two, m.twoSubject}
@@ -209,4 +234,20 @@ func TestAppsStartOnAnEmptyDatabase(t *testing.T) {
 
 		assert.ElementsMatch(t, members, rowsOf(t, m.old, "global.family_members"))
 	})
+}
+
+// Someone without Pocket ID who only has a family has nothing to lose in the app.
+func TestCopyAppData_AMemberWithoutDataStopsNothing(t *testing.T) {
+	for _, app := range []string{"movies", "food"} {
+		t.Run(app, func(t *testing.T) {
+			m := seeded(t, app)
+			exec1(t, m.old, `
+				WITH f AS (INSERT INTO global.families DEFAULT VALUES RETURNING id)
+				INSERT INTO global.family_members (user_id, family_id)
+				SELECT gen_random_uuid(), id FROM f`)
+
+			assert.Contains(t, m.mustRun(t), "1 rows of an account without Pocket ID")
+			assert.True(t, m.copied(t))
+		})
+	}
 }

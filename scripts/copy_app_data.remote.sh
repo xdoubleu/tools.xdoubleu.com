@@ -91,7 +91,8 @@ begin
 		select format('%I.%I', table_schema, table_name) as tbl,
 			format('%I', column_name) as col
 		from information_schema.columns
-		where column_name in ('user_id', 'owner_user_id') and data_type = 'text'
+		where column_name in ('user_id', 'owner_user_id')
+			and data_type in ('text', 'character varying')
 			and (table_schema = any(
 					string_to_array(current_setting('copy.schemas'), ' '))
 				or table_schema = 'global' and table_name = 'family_members')
@@ -104,7 +105,10 @@ begin
 		$q$, r.tbl, r.col, r.col) into n;
 		if n > 0 then
 			raise notice '%: % rows of an account without Pocket ID', r.tbl, n;
-			unlinked := unlinked + n;
+			-- Being in a family is no data of the app: that stops nothing.
+			if r.tbl <> 'global.family_members' then
+				unlinked := unlinked + n;
+			end if;
 		end if;
 		execute format(
 			'update %s t set %s = l.subject from pg_temp.links l
@@ -115,6 +119,16 @@ begin
 			'% rows belong to an account that isn''t linked to Pocket ID',
 			unlinked;
 	end if;
+
+	-- Wherever it is: an old ID that is left is data its owner can't see.
+	for r in select name from pg_temp.counts order by name loop
+		execute format('select count(*) from %s t where exists (
+			select from pg_temp.links l where l.user_id <> l.subject
+				and strpos(t::text, l.user_id) > 0)', r.name) into n;
+		if n > 0 then
+			raise exception '%: % rows still have an old ID', r.name, n;
+		end if;
+	end loop;
 end $$;
 SQL
 	if [ "$app" = movies ]; then shared_lists; fi
