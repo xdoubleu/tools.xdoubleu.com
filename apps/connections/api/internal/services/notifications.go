@@ -172,7 +172,7 @@ func (n *Notifications) Choose(
 		return domain.ErrNotSetUp
 	}
 	to := domain.Thread{Channel: channel, Message: ""}
-	if _, err = n.post(ctx, to, about(topic)+" arrive here from now on."); err != nil {
+	if _, err = n.post(ctx, to, About(topic)+" arrive here from now on."); err != nil {
 		return err
 	}
 	if err = n.channels.Choose(ctx, topic, channel, by); err != nil {
@@ -183,7 +183,8 @@ func (n *Notifications) Choose(
 	return nil
 }
 
-func about(topic domain.Topic) string {
+// About says what a topic is.
+func About(topic domain.Topic) string {
 	if topic == domain.Agents {
 		return "Messages from the factory and its agents"
 	}

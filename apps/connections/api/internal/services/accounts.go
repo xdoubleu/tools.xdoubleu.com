@@ -256,12 +256,12 @@ func (a *Accounts) DisconnectLeavers(ctx context.Context) error {
 	}
 	var failed []error
 	for _, key := range keys {
-		groups, unclear := a.people.Groups(ctx, key.Person)
+		who, unclear := a.people.Person(ctx, key.Person)
 		if unclear != nil {
 			failed = append(failed, unclear)
 			continue
 		}
-		if MayConnect(key.Site, groups) {
+		if MayConnect(key.Site, who.Groups) {
 			continue
 		}
 		_, err = a.Disconnect(ctx, key)

@@ -35,6 +35,23 @@ export function apiClient<Paths extends object>({ request, context }: Visit): Cl
   return client
 }
 
+/**
+ * Passes a request on to the API as it came, with only these headers, for a sender
+ * whose signature the API checks itself.
+ */
+export async function passOn({ request }: Visit, path: string, names: string[]): Promise<Response> {
+  const headers = names.map((name): [string, string] => [name, request.headers.get(name) ?? ''])
+  const answer = await fetch(apiUrl() + path, {
+    method: 'POST',
+    headers,
+    body: await request.arrayBuffer()
+  })
+  return new Response(await answer.text(), {
+    status: answer.status,
+    headers: { 'Content-Type': 'text/plain' }
+  })
+}
+
 type Answer<T> = { data?: T; response: Response }
 
 /**

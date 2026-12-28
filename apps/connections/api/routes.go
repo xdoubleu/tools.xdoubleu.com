@@ -11,7 +11,13 @@ import (
 
 // Routes adds what visitors can do: whoever has an app that needs a connection
 // with their own, and only admins with the platform's and the Slack channels.
-func (a *Connections) Routes(_ string, r *gate.Router) { a.forVisitors(r) }
+func (a *Connections) Routes(_ string, r *gate.Router) {
+	a.forVisitors(r)
+	if a.slackEvents != nil {
+		r.Public("only what Slack signed counts").
+			Handle("POST /slack/events", a.slackEvents)
+	}
+}
 
 func (a *Connections) forVisitors(r *gate.Router) *rest.API {
 	api := rest.New("Connections")

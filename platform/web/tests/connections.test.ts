@@ -183,6 +183,38 @@ describe('Slack channels', () => {
   })
 })
 
+describe('what Slack sends', () => {
+  it('reaches the API as it came, with its signature and nothing about a visitor', async () => {
+    const body = '{"type":"url_verification",  "challenge":"abc"}'
+    const send = () =>
+      handle(
+        new Request(`${site}/slack/events`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Slack-Signature': 'v0=1',
+            'X-Slack-Request-Timestamp': '17',
+            'X-User-Id': 'someone'
+          },
+          body
+        })
+      )
+    api.answers['POST /slack/events'] = 'abc'
+    const res = await send()
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain('abc')
+    const [{ headers }] = api.calls
+    expect(headers['content-length']).toBe(String(body.length))
+    expect(headers).toMatchObject({
+      'x-slack-signature': 'v0=1',
+      'x-slack-request-timestamp': '17'
+    })
+    expect(headers).not.toHaveProperty('x-user-id')
+    api.failures = { 'POST /slack/events': 401 }
+    expect((await send()).status).toBe(401)
+  })
+})
+
 describe('disconnecting', () => {
   const DELETE = 'DELETE /personal/todoist'
   const disconnect = () => post({ site: 'todoist', intent: 'disconnect' })

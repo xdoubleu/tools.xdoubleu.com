@@ -31,6 +31,8 @@ type Connections struct {
 	app.Base
 	accounts *services.Accounts
 	handler  *connectionshttp.Handler
+	// slackEvents is nil without a Slack app.
+	slackEvents *connectionshttp.SlackEvents
 }
 
 // New returns the app on db.
@@ -44,19 +46,27 @@ func New(
 		people,
 		logger,
 	)
-	var slack services.Slack
-	if set.slackToken != "" {
-		slack = slackapp.New(set.slackToken, set.Client, logger)
+	//nolint:exhaustruct // it has settings of its own
+	base := app.NewBase(ctx, nil, logger, config.Config{})
+	mail := mailer.New(set.mailKey, set.mailFrom, "")
+	channels := connectionsdb.NewChannels(db)
+	if set.slackToken == "" {
+		messages := services.NewNotifications(channels, nil, mail, people, logger)
+		return &Connections{
+			Base: base, accounts: accounts,
+			handler:     connectionshttp.New(accounts, messages, logger),
+			slackEvents: nil,
+		}
 	}
-	notifications := services.NewNotifications(
-		connectionsdb.NewChannels(db), slack,
-		mailer.New(set.mailKey, set.mailFrom, ""), people, logger,
-	)
+	pages := slackapp.New(set.slackToken, set.Client, logger)
+	messages := services.NewNotifications(channels, pages, mail, people, logger)
 	return &Connections{
-		//nolint:exhaustruct // it has settings of its own
-		Base:     app.NewBase(ctx, nil, logger, config.Config{}),
-		accounts: accounts,
-		handler:  connectionshttp.New(accounts, notifications, logger),
+		Base: base, accounts: accounts,
+		handler: connectionshttp.New(accounts, messages, logger),
+		slackEvents: connectionshttp.NewSlackEvents(
+			set.slackSecret, services.NewSlackHome(messages, pages, people, logger),
+			base.Background,
+		),
 	}
 }
 

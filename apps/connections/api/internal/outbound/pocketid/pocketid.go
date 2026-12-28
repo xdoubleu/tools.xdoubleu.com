@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -30,62 +32,93 @@ func New(address, key string, client *http.Client) *People {
 	return &People{address: address, key: key, client: client}
 }
 
+type user struct {
+	ID            string `json:"id"`
+	Email         string `json:"email"`
+	EmailVerified bool   `json:"emailVerified"`
+	Disabled      bool   `json:"disabled"`
+	UserGroups    []struct {
+		Name string `json:"name"`
+	} `json:"userGroups"`
+}
+
 // Person returns who has this ID: nobody for someone who is disabled or doesn't
 // exist, and an error when Pocket ID gives no clear answer.
 func (p *People) Person(ctx context.Context, person string) (domain.Person, error) {
 	nobody := domain.Person{ID: "", Email: "", Groups: nil}
-	if p.address == "" || p.key == "" {
-		return nobody, errNoKey
-	}
 	// It becomes part of the address.
 	id, err := uuid.Parse(person)
 	if err != nil {
 		return nobody, err
 	}
-	req, err := http.NewRequestWithContext(
-		ctx, http.MethodGet, p.address+"/api/admin/users/"+id.String(), nil,
-	)
+	var has user
+	found, err := p.get(ctx, "/"+id.String(), &has)
+	if err != nil || !found {
+		return nobody, err
+	}
+	if has.ID != id.String() {
+		return nobody, errors.New("pocket id answered about someone else")
+	}
+	if has.Disabled {
+		return nobody, nil
+	}
+	groups := make([]string, 0, len(has.UserGroups))
+	for _, group := range has.UserGroups {
+		groups = append(groups, group.Name)
+	}
+	who := domain.Person{ID: has.ID, Email: "", Groups: groups}
+	if has.EmailVerified {
+		who.Email = has.Email
+	}
+	return who, nil
+}
+
+// ByEmail returns who has this verified address, or nobody.
+func (p *People) ByEmail(ctx context.Context, email string) (domain.Person, error) {
+	nobody := domain.Person{ID: "", Email: "", Groups: nil}
+	var page struct {
+		Data []user `json:"data"`
+	}
+	// Searching also finds addresses that only look like it.
+	_, err := p.get(ctx, "?"+url.Values{"search": {email}}.Encode(), &page)
 	if err != nil {
 		return nobody, err
+	}
+	for _, user := range page.Data {
+		if strings.EqualFold(user.Email, email) {
+			who, unclear := p.Person(ctx, user.ID)
+			if unclear != nil || !strings.EqualFold(who.Email, email) {
+				return nobody, unclear
+			}
+			return who, nil
+		}
+	}
+	return nobody, nil
+}
+
+// get reads what is at path under the users into out, and reports whether there
+// is anything.
+func (p *People) get(ctx context.Context, path string, out any) (bool, error) {
+	if p.address == "" || p.key == "" {
+		return false, errNoKey
+	}
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodGet, p.address+"/api/admin/users"+path, nil,
+	)
+	if err != nil {
+		return false, err
 	}
 	req.Header.Set("X-Api-Key", p.key)
 	res, err := p.client.Do(req)
 	if err != nil {
-		return nobody, err
+		return false, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode == http.StatusNotFound {
-		return nobody, nil
+		return false, nil
 	}
 	if res.StatusCode != http.StatusOK {
-		return nobody, fmt.Errorf("pocket id answered %d", res.StatusCode)
+		return false, fmt.Errorf("pocket id answered %d", res.StatusCode)
 	}
-	var user struct {
-		ID            string `json:"id"`
-		Email         string `json:"email"`
-		EmailVerified bool   `json:"emailVerified"`
-		Disabled      bool   `json:"disabled"`
-		UserGroups    []struct {
-			Name string `json:"name"`
-		} `json:"userGroups"`
-	}
-	if err = json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).
-		Decode(&user); err != nil {
-		return nobody, err
-	}
-	if user.ID != id.String() {
-		return nobody, errors.New("pocket id answered about someone else")
-	}
-	if user.Disabled {
-		return nobody, nil
-	}
-	groups := make([]string, 0, len(user.UserGroups))
-	for _, group := range user.UserGroups {
-		groups = append(groups, group.Name)
-	}
-	found := domain.Person{ID: user.ID, Email: "", Groups: groups}
-	if user.EmailVerified {
-		found.Email = user.Email
-	}
-	return found, nil
+	return true, json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(out)
 }
