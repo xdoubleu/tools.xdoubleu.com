@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v3"
+
+	"tools.xdoubleu.com/platform/api/access"
 )
 
 type route struct {
@@ -110,4 +112,22 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		"trains-public": {"exact /icon.svg", "exact /healthz"},
 		"todos-public":  {"exact /icon.svg", "exact /healthz"},
 	}, public)
+}
+
+// Each app asks for its own group, as apps.json has it, on every page that isn't
+// public. So being kept out needs no check by hand per app.
+func TestEveryAppAsksForItsOwnGroup(t *testing.T) {
+	for _, app := range binds(t)[1].Listeners {
+		users := access.Of(app.Name).Users
+		require.NotEmpty(t, users, app.Name)
+		for _, r := range app.Routes {
+			if _, signsOut := r.Policies["directResponse"]; signsOut {
+				continue
+			}
+			assert.Contains(t, r.Policies, "extAuthz", app.Name)
+			assert.Equal(t,
+				map[string]any{"rules": []any{`"` + users + `" in extauthz.groups`}},
+				r.Policies["authorization"], app.Name)
+		}
+	}
 }
