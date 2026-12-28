@@ -19,9 +19,7 @@ import (
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/notifications"
 )
 
 const (
@@ -78,8 +76,7 @@ func as(t *testing.T, who auth.Service, cfg config.Config) client {
 	return serve(t, feeds.NewInner(
 		t.Context(), who, feedstest.App.Logger, cfg, feedstest.DB,
 		feedstest.MockWebFetch,
-		notifications.New(t.Context(), feedstest.App.Logger, mailer.New("", "", "")),
-		feedstest.AppUsersRepo,
+		&feedstest.Mail{},
 	))
 }
 

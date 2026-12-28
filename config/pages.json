@@ -160,6 +160,10 @@
     "file": "apps/feeds/web/routes/article.tsx"
   },
   {
+    "path": "/email/inbound",
+    "file": "apps/feeds/web/routes/newsletters.ts"
+  },
+  {
     "path": "/",
     "file": "apps/food/web/routes/plan.tsx"
   },

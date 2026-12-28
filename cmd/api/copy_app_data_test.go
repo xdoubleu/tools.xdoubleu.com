@@ -42,7 +42,7 @@ func standalone(t *testing.T, name string) migrator {
 			Movies: movies.New(ctx, nil, logger, cfg, nil, nil),
 		}
 	case "feeds":
-		return feeds.NewStandalone(ctx, logger, nil, "")
+		return feeds.NewStandalone(ctx, logger, nil, cfg, nil)
 	default:
 		//nolint:exhaustruct // only its migrations are used
 		return food.Standalone{Food: food.New(ctx, nil, logger, cfg, nil, nil)}

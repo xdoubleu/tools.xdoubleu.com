@@ -21,7 +21,6 @@ const SHARED_HOOKS = [
   'useNow',
   'useKeyboardInset',
   'useLocalStorage',
-  'useNotificationSettings',
   'usePaginatedList',
   'usePocketId',
   'useProgressSocket',

@@ -16,8 +16,8 @@ import (
 func findFeedsApp(t *testing.T) *feeds.Feeds {
 	t.Helper()
 	for _, a := range *testApp.apps {
-		if fa, ok := a.(*feeds.Feeds); ok {
-			return fa
+		if fa, ok := a.(movedFeeds); ok {
+			return fa.feeds
 		}
 	}
 	t.Fatal("feeds app not found in testApp.apps")

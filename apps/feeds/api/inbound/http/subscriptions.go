@@ -76,9 +76,9 @@ func (h *Handler) refresh(ctx context.Context, in *Path) (*struct{}, error) {
 	return h.done(ctx, h.feeds.StartRefresh(ctx, visitor(ctx), idOf(in.ID)))
 }
 
-// unhealthy lists everyone's feeds that fail, for an admin.
+// unhealthy lists everyone's feeds that fail.
 func (h *Handler) unhealthy(
 	ctx context.Context, _ *struct{},
 ) (*answers[UnhealthyFeed], error) {
-	return many(ctx, h, unhealthyFrom)(h.feeds.ListUnhealthyAs(ctx, user(ctx)))
+	return many(ctx, h, unhealthyFrom)(h.feeds.ListUnhealthy(ctx))
 }

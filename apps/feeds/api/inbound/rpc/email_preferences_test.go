@@ -37,7 +37,7 @@ func (failingPrefs) MarkDailySent(context.Context, string, time.Time) error {
 
 func newHandler() *rpc.Handler {
 	email := services.NewDailyEmailService(
-		logging.NewNopLogger(), failingPrefs{}, nil, nil, nil, nil, "",
+		logging.NewNopLogger(), failingPrefs{}, nil, nil, nil, "",
 	)
 	return rpc.NewHandler(nil, email, logging.NewNopLogger())
 }

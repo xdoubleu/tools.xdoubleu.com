@@ -30,9 +30,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	"tools.xdoubleu.com/platform/api/mailer"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -400,7 +398,6 @@ func Setup() {
 	AppUsersRepo = account.NewAppUsersRepository(postgresDB)
 
 	MockWebFetch = sharedmocks.NewMockWebFetchClient()
-	// Not-configured mailer; notify tests build their own FeedService.
 	App = feeds.NewInner(
 		context.Background(),
 		auth,
@@ -408,12 +405,7 @@ func Setup() {
 		cfg,
 		postgresDB,
 		MockWebFetch,
-		notifications.New(
-			context.Background(),
-			logging.NewNopLogger(),
-			mailer.New("", "", ""),
-		),
-		AppUsersRepo,
+		&Mail{},
 	)
 
 	if _, err := postgresDB.Exec(

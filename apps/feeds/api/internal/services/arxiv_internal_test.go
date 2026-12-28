@@ -159,7 +159,7 @@ func TestArxivPacer(t *testing.T) {
 func TestBuildItem_ArxivFeedUsesEntryWithoutFetching(t *testing.T) {
 	webFetch := mocks.NewMockWebFetchClient()
 	s := NewFeedService(
-		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, nil, "", nil,
+		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, "", nil,
 	)
 	//nolint:exhaustruct // only the fields buildItem reads
 	item := &gofeed.Item{
@@ -191,7 +191,7 @@ func TestCreate_ArxivAPIErrorRejected(t *testing.T) {
 			`</entry></feed>`,
 	))
 	s := NewFeedService(
-		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, nil, "", nil,
+		slog.Default(), nil, nil, nil, nil, webFetch, "", nil, "", nil,
 	)
 
 	_, err := s.Create(context.Background(), "user", feedURL, "")

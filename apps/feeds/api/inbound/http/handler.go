@@ -42,12 +42,15 @@ func New(s *services.Services, logger *slog.Logger) *Handler {
 			Status: http.StatusServiceUnavailable,
 		},
 		rest.Status{Err: services.ErrItemNotFiltered, Status: http.StatusConflict},
-		rest.Status{Err: services.ErrAdminRequired, Status: http.StatusForbidden},
 	)}
 }
 
-// Owned adds the routes, which all act on the visitor's own feeds, except the one
-// for admins: the service decides who is one.
+// Managed adds what is about everyone's feeds, for the admins.
+func (h *Handler) Managed(api huma.API) {
+	huma.Get(api, "/feeds/unhealthy", h.unhealthy)
+}
+
+// Owned adds the routes that act on the visitor's own feeds.
 func (h *Handler) Owned(api huma.API) {
 	huma.Get(api, "/feeds/stream", h.stream)
 	huma.Get(api, "/feeds/items", h.items)
@@ -69,7 +72,6 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Put(api, subscriptions+"/{id}", h.change, noContent)
 	huma.Delete(api, subscriptions+"/{id}", h.unsubscribe, noContent)
 	huma.Post(api, subscriptions+"/{id}/refresh", h.refresh, accepted)
-	huma.Get(api, "/feeds/unhealthy", h.unhealthy)
 
 	huma.Get(api, "/feeds/rules", h.rules)
 	huma.Post(api, "/feeds/rules", h.addRule, created)

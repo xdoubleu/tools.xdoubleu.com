@@ -3,7 +3,6 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import { mutate, type Arguments } from 'swr'
 import { accountWrites } from '@/lib/account/offlineWrites'
 import { bookWrites } from '../../../apps/books/web/lib/offlineWrites'
-import { feedWrites } from '../../../apps/feeds/web/lib/offlineWrites'
 import { learningPathWrites } from '../../../apps/learningpaths/web/lib/offlineWrites'
 import { isNetworkError } from './network'
 import type { OfflineWrite } from './registry'
@@ -18,12 +17,7 @@ import {
   type QueuedWrite
 } from './store'
 
-const writes: OfflineWrite[] = [
-  ...accountWrites,
-  ...feedWrites,
-  ...bookWrites,
-  ...learningPathWrites
-]
+const writes: OfflineWrite[] = [...accountWrites, ...bookWrites, ...learningPathWrites]
 const registry = new Map(writes.map((w) => [w.id, w]))
 
 // A write failing with a server error this many times is given up on.

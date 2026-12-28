@@ -35,11 +35,11 @@ func (s *FeedService) HandleInboundEmail(ctx context.Context, in InboundEmail) {
 		return
 	}
 
-	if s.mail == nil {
+	if s.received == nil {
 		s.recordEmailFetchFailure(ctx, feed.ID, errors.New("resend not configured"))
 		return
 	}
-	htmlBody, err := s.mail.HTML(ctx, in.EmailID)
+	htmlBody, err := s.received.HTML(ctx, in.EmailID)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "email inbound: fetch body failed",
 			"feedID", feed.ID, "emailID", in.EmailID, "error", err)

@@ -28,7 +28,7 @@ func TestAppAccess_AdminGrantedPath(t *testing.T) {
 	rr := doInProcess(
 		t,
 		http.MethodPost,
-		"/feeds.v1.FeedService/ListFeeds",
+		"/learningpaths.v1.LearningPathsService/ListLearningPaths",
 		"{}",
 		"application/json",
 		&accessToken,
@@ -40,12 +40,12 @@ func TestAppAccess_AdminGrantedPath(t *testing.T) {
 // plain 403, not a redirect a fetch() client would silently follow.
 func TestAppAccess_DeniedReturns403(t *testing.T) {
 	demoteToUser(t)
-	revokeAppAccess(t, testUserID, "feeds")
+	revokeAppAccess(t, testUserID, "learningpaths")
 
 	rr := doInProcess(
 		t,
 		http.MethodPost,
-		"/feeds.v1.FeedService/ListFeeds",
+		"/learningpaths.v1.LearningPathsService/ListLearningPaths",
 		"{}",
 		"application/json",
 		&accessToken,

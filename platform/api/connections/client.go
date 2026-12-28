@@ -1,0 +1,86 @@
+// Package connections asks the Connections app, for the apps that run on their own.
+package connections
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"time"
+
+	"tools.xdoubleu.com/kit/api/httpclient"
+)
+
+const (
+	// askTimeout is longer than Connections itself takes at most, 10 seconds.
+	askTimeout = 15 * time.Second
+	// maxSubject is what Connections accepts, in characters.
+	maxSubject = 200
+)
+
+var (
+	// ErrNoMail is for someone who can't get mail from this app: there is no
+	// address, or they may not use the app anymore. Trying again doesn't help.
+	ErrNoMail = errors.New("this person can't get mail")
+
+	errNoKey   = errors.New("no key to ask Connections with")
+	errRefused = errors.New("refused by Connections")
+)
+
+// Client asks the Connections app at address, with the key this app has there.
+type Client struct {
+	address, key string
+	http         *http.Client
+}
+
+// NewClient asks the Connections app at address, such as http://connections:8002.
+func NewClient(address, key string) *Client {
+	return &Client{
+		address: address, key: key,
+		http: httpclient.Instrument("connections", &http.Client{
+			Timeout: askTimeout,
+			// The key is for Connections alone.
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}),
+	}
+}
+
+// Mail sends userID a mail in plain text. Connections knows the address; this app
+// doesn't.
+func (c *Client) Mail(ctx context.Context, userID, subject, text string) error {
+	if c.key == "" {
+		return errNoKey
+	}
+	if short := []rune(subject); len(short) > maxSubject {
+		subject = string(short[:maxSubject])
+	}
+	body, err := json.Marshal(map[string]string{"subject": subject, "text": text})
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		c.address+"/people/"+url.PathEscape(userID)+"/mail", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := c.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("asking Connections: %w", err)
+	}
+	defer res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusNoContent:
+		return nil
+	case http.StatusNotFound:
+		return ErrNoMail
+	default:
+		return fmt.Errorf("%w: status %d", errRefused, res.StatusCode)
+	}
+}

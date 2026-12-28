@@ -10,7 +10,6 @@ export const swrKeys = {
   userManagementUsers: '/user-management/users',
   userManagementAgents: '/user-management/agents',
   monitoringOAuthConnections: '/monitoring/oauth-connections',
-  monitoringNotificationSettings: '/monitoring/notification-settings',
   family: '/family',
   today: '/home/today',
   // Not under /api: kamal-proxy routes that to the Go service.
@@ -39,21 +38,7 @@ export const swrKeys = {
   bookSeriesList: '/books/series-list',
   bookSeries: (name: string) => ['/books/series', name] as const,
 
-  feeds: '/feeds',
-  feedItems: (feedId?: string, bookmarkedOnly?: boolean) =>
-    `/feeds/items?feed=${feedId ?? ''}&bookmarked=${bookmarkedOnly ?? false}`,
-  // Under '/feeds/items' so mutateFeedItems' prefix sweep refreshes it too.
-  feedFilteredItems: (feedId?: string) => `/feeds/items/filtered?feed=${feedId ?? ''}`,
-  feedExpiredItems: (feedId?: string) => `/feeds/items/expired?feed=${feedId ?? ''}`,
-  feedCurated: '/feeds/curated',
-  // Singular so mutateFeedItems' '/feeds/items' prefix sweep keeps bodies.
-  feedItem: (id: string) => `/feeds/item/${id}`,
-  feedStats: '/feeds/stats',
-  feedFilterRules: '/feeds/filter-rules',
-  feedFilterRuleSuggestions: '/feeds/filter-rule-suggestions',
-  feedDropSuggestions: '/feeds/drop-suggestions',
-  unhealthyFeeds: '/feeds/unhealthy',
-  feedEmailPreferences: '/feeds/email-preferences',
+  feedItems: '/feeds/items',
 
   learningPaths: '/learningpaths',
   learningPath: (id: string) => `/learningpaths/${id}`,

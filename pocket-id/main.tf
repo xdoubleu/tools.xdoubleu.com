@@ -124,6 +124,13 @@ locals {
       secret   = true
       groups   = local.opens.food
     }
+    feeds = {
+      name     = "Feeds"
+      url      = "https://feeds.xdoubleu.com"
+      callback = "https://feeds.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = local.opens.feeds
+    }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
     cloudflare-one = {

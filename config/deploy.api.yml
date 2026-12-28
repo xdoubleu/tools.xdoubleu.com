@@ -111,6 +111,8 @@ env:
     # The same two for Food (moved_food.go).
     - FOOD_DB_DSN
     - FOOD_FAMILY_KEY
+    # And the database of Feeds (moved_feeds.go).
+    - FEEDS_DB_DSN
     # Signs session JWTs; rotating it signs everyone out.
     - JWT_SECRET
     # fosite HMAC key, separate from JWT_SECRET; rotating it invalidates every

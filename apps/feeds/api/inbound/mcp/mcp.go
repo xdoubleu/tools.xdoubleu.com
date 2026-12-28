@@ -35,10 +35,18 @@ type mcpListItemsArgs struct {
 	FilteredOnly bool   `json:"filtered_only,omitempty" jsonschema:"only items filter rules hide, with the rule; ignores unread_only"`
 }
 
+// Account returns who a user of the server with the tools is in Feeds.
+type Account func(ctx context.Context, userID string) (string, error)
+
 // Register exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller.
-func Register(add *mcptools.Tools, feeds *services.FeedService, logger *slog.Logger) {
-	t := tools{feeds: feeds, logger: logger}
+func Register(
+	add *mcptools.Tools,
+	feeds *services.FeedService,
+	logger *slog.Logger,
+	account Account,
+) {
+	t := tools{feeds: feeds, logger: logger, account: account}
 
 	mcptools.AddReadTool(add, "feeds_list_feeds",
 		"The user's RSS/Atom and email-newsletter feed subscriptions.",
@@ -68,20 +76,22 @@ func Register(add *mcptools.Tools, feeds *services.FeedService, logger *slog.Log
 }
 
 type tools struct {
-	feeds  *services.FeedService
-	logger *slog.Logger
+	feeds   *services.FeedService
+	logger  *slog.Logger
+	account Account
 }
 
 type mcpGetItemArgs struct {
 	ItemID string `json:"item_id" jsonschema:"the item's id"`
 }
 
-func userID(ctx context.Context) (string, error) {
+// caller returns who calls a tool, as Feeds knows them.
+func (a Account) caller(ctx context.Context) (string, error) {
 	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.NewError(connect.CodeUnauthenticated, "unauthorized")
 	}
-	return user.ID, nil
+	return a(ctx, user.ID)
 }
 
 func parseID(raw, what string) (uuid.UUID, error) {
@@ -97,7 +107,7 @@ func parseID(raw, what string) (uuid.UUID, error) {
 func (t tools) mcpListFeeds(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +125,7 @@ func (t tools) mcpListFeeds(
 func (t tools) mcpListItems(
 	ctx context.Context, args mcpListItemsArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +157,7 @@ func (t tools) mcpListItems(
 func (t tools) mcpGetItem(
 	ctx context.Context, args mcpGetItemArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +179,7 @@ func (t tools) mcpGetItem(
 func (t tools) mcpListFilterRules(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +197,7 @@ func (t tools) mcpListFilterRules(
 func (t tools) mcpGetFilterRuleSuggestions(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +215,7 @@ func (t tools) mcpGetFilterRuleSuggestions(
 func (t tools) mcpListCurated(
 	ctx context.Context, args mcpListCuratedArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +235,7 @@ func (t tools) mcpListCurated(
 func (t tools) mcpGetDropSuggestions(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
 	}

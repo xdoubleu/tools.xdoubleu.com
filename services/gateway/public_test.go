@@ -119,6 +119,9 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		"food-public": {
 			"pathPrefix /mealplans/ical", "exact /icon.svg", "exact /healthz",
 		},
+		"feeds-public": {
+			"exact /email/inbound", "exact /icon.svg", "exact /healthz",
+		},
 	}, public)
 }
 

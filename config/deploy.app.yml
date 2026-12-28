@@ -47,6 +47,9 @@ env:
     <% if %w[food movies].include?(app) %>
     FAMILY_ADDRESS: http://family:8002
     <% end %>
+    <% if app == "feeds" %>
+    CONNECTIONS_ADDRESS: http://connections:8002
+    <% end %>
   secret:
     - RELEASE
     - SENTRY_DSN
@@ -58,6 +61,12 @@ env:
     <% if app == "connections" %>
     # Seals the tokens it keeps. Without the same key they can't be read again.
     - ENCRYPTION_KEY:CONNECTIONS_ENCRYPTION_KEY
+    # Looks up someone's address, to send a mail. It can only read people.
+    - POCKET_ID_READ_KEY:CONNECTIONS_POCKET_ID_READ_KEY
+    - RESEND_API_KEY
+    - EMAIL_FROM
+    # The apps that may ask something, such as to send a mail.
+    - KEY_FROM_FEEDS:FEEDS_CONNECTIONS_KEY
     <% end %>
     <% if app == "games" %>
     - STEAM_API_KEY
@@ -68,6 +77,13 @@ env:
     <% end %>
     <% if app == "food" %>
     - FAMILY_KEY:FOOD_FAMILY_KEY
+    <% end %>
+    <% if app == "feeds" %>
+    - CONNECTIONS_KEY:FEEDS_CONNECTIONS_KEY
+    # Newsletters: their domain, how Resend signs, and the key to fetch the text.
+    - EMAIL_INBOUND_DOMAIN
+    - EMAIL_INBOUND_SECRET
+    - RESEND_API_KEY
     <% end %>
     <% if app == "family" %>
     # The apps that may ask who someone shares with.

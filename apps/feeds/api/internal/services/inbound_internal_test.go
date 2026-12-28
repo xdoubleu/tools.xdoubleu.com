@@ -115,7 +115,7 @@ func newInboundFixture() *inboundFixture {
 	svc := NewFeedService(
 		slog.Default(), nil, feeds, items, fakeRules{filterRulesStore: nil},
 		nil, "mail.example.com",
-		nil, nil, "", mail,
+		nil, "", mail,
 	)
 	return &inboundFixture{svc: svc, feeds: feeds, items: items, mail: mail, feed: feed}
 }
@@ -204,7 +204,7 @@ func TestHandleInboundEmail_FetchFailureIsRecordedOnTheFeed(t *testing.T) {
 
 func TestHandleInboundEmail_WithoutMailPortRecordsFailure(t *testing.T) {
 	fx := newInboundFixture()
-	fx.svc.mail = nil
+	fx.svc.received = nil
 
 	//nolint:exhaustruct // only the fields under test
 	fx.svc.HandleInboundEmail(context.Background(), InboundEmail{

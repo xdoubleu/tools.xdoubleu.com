@@ -86,7 +86,7 @@ func NewApps(
 		booksApp.SetReportMailer(notifications, cfg.WebURL)
 	}
 	apps.addApp(booksApp)
-	feedsApp := feeds.New(ctx, authService, logger, cfg, db, notifications, appUsersRepo)
+	feedsApp := newMovedFeeds(ctx, authService, logger, cfg, db)
 	apps.addApp(feedsApp)
 	gamesApp := newMovedGames(ctx, authService, logger, cfg, db)
 	apps.addApp(gamesApp)
@@ -159,7 +159,7 @@ func NewApps(
 		booksApp, feedsApp, gamesApp, moviesApp,
 	))
 
-	return &platform, &apps, booksApp, feedsApp, homeApps{
+	return &platform, &apps, booksApp, feedsApp.feeds, homeApps{
 		Books:         booksApp,
 		Feeds:         feedsApp,
 		MealPlans:     foodApp,
