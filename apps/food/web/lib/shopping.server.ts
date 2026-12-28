@@ -2,16 +2,12 @@ import { answered, type Visit } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { todayIn } from '@platform/lib/today'
 import { allPlans, foodApi, type Schemas } from './api.server'
-import { getCatalog, type Catalog } from './catalog.server'
+import { getNames } from './names.server'
 import { nameKey } from './lines'
 import {
   formatAsTxt,
   formatForAppleNotes,
-  formatGroupedAsTxt,
-  formatGroupedForAppleNotes,
-  groupByStore,
   prepareForExport,
-  toExportGroups,
   type ShoppingItem
 } from './shoppinglist/shoppingExport'
 
@@ -50,7 +46,7 @@ export async function plannedGroups(visit: Visit) {
 }
 
 /** The items people added, under the name they are bought as. */
-function ownItems(items: Schemas['ShoppingItem'][], { names }: Catalog): ShoppingItem[] {
+function ownItems(items: Schemas['ShoppingItem'][], names: Schemas['ItemName'][]): ShoppingItem[] {
   const merged = new Map(names.map((one) => [one.name, one.mergedInto]))
   return items.map(({ name, amount, unit }) => ({
     name: merged.get(nameKey(name)) || name,
@@ -59,45 +55,18 @@ function ownItems(items: Schemas['ShoppingItem'][], { names }: Catalog): Shoppin
   }))
 }
 
-/** The whole list to shop with, in the order of the store that the address names. */
+/** The whole list to shop with. */
 export async function loadExport(visit: Visit) {
-  const api = foodApi(visit)
-  const store = new URL(visit.request.url).searchParams.get('store') ?? ''
-  const [shopping, catalog, meals, stores] = await Promise.all([
-    api.GET('/food/shopping'),
-    getCatalog(visit),
-    plannedItems(visit),
-    api.GET('/food/stores')
+  const [shopping, names, meals] = await Promise.all([
+    foodApi(visit).GET('/food/shopping'),
+    getNames(visit),
+    plannedItems(visit)
   ])
-  const own = ownItems(answered(visit, shopping), catalog)
-  const shown = {
-    store,
-    stores: answered(visit, stores),
-    items: prepareForExport(own, meals),
-    uncategorized: 0,
-    unordered: 0
-  }
+  const own = ownItems(answered(visit, shopping), names)
   const today = new Date(`${todayIn(visitorTimeZone(visit.request))}T12:00`)
-  const flat = {
-    ...shown,
-    groups: null,
+  return {
+    items: prepareForExport(own, meals),
     text: formatAsTxt(own, meals),
     note: formatForAppleNotes(own, meals, today)
-  }
-  if (!store) return flat
-
-  const params = { path: { id: store } }
-  const aisles = answered(visit, await api.GET('/food/stores/{id}/categories', { params }))
-  if (aisles.length === 0) return { ...flat, noAisles: true }
-  const categories = Object.fromEntries(catalog.names.map((one) => [one.name, one.categoryId]))
-  const grouping = groupByStore(own, meals, aisles, categories)
-  const groups = toExportGroups(grouping)
-  return {
-    ...shown,
-    uncategorized: grouping.uncategorized.length,
-    unordered: grouping.unordered.length,
-    groups,
-    text: formatGroupedAsTxt(groups),
-    note: formatGroupedForAppleNotes(groups, today)
   }
 }

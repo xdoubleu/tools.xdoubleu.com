@@ -78,7 +78,7 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function AddMealPage() {
-  const { recipes, catalog, suggestions, place, slot, kind, today } = useLoaderData<typeof loader>()
+  const { recipes, names, suggestions, place, slot, kind, today } = useLoaderData<typeof loader>()
   const attempt = useActionData<typeof action>()
   const day = dayLabel(place.day, today)
   const here = addMealHref(place, slot ?? WHOLE_DAY)
@@ -104,7 +104,7 @@ export default function AddMealPage() {
             kind={kind}
             draft={attempt?.draft ?? NEW_MEAL}
             recipes={recipes}
-            catalog={catalog}
+            names={names}
           />
           <div className="flex flex-wrap gap-2">
             <Button type="submit">Save</Button>

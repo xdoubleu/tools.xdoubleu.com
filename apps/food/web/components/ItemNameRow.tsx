@@ -2,20 +2,13 @@ import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { Button } from '@/components/ui/button'
 import { GroupedListItem } from '@/components/ui/grouped-list'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
 import type { Schemas } from '../lib/api.server'
-
-/** The one form that saves the category of every item on the page. */
-export const CATEGORIES_FORM = 'categories'
 
 interface ItemNameRowProps {
   item: Schemas['ItemName']
-  categories: Schemas['Named'][]
 }
 
-type ItemProps = Pick<ItemNameRowProps, 'item'>
-
-function MoreActions({ item: { name } }: ItemProps) {
+function MoreActions({ item: { name } }: ItemNameRowProps) {
   return (
     <details className="open:basis-full open:pb-2">
       <summary
@@ -46,9 +39,9 @@ function MoreActions({ item: { name } }: ItemProps) {
   )
 }
 
-/** A name that items have: its category, or how to get it back on the list. */
-export function ItemNameRow({ item, categories }: ItemNameRowProps) {
-  const { name, mergedInto, excluded, categoryId } = item
+/** A name that items have: how it is bought, or how to get it back on the list. */
+export function ItemNameRow({ item }: ItemNameRowProps) {
+  const { name, mergedInto, excluded } = item
   const label = <span className="min-w-0 flex-1 basis-20 break-words font-medium">{name}</span>
   if (mergedInto || excluded) {
     return (
@@ -72,25 +65,6 @@ export function ItemNameRow({ item, categories }: ItemNameRowProps) {
   return (
     <GroupedListItem>
       {label}
-      {categories.length > 0 && (
-        <>
-          <Input type="hidden" name="item" value={name} form={CATEGORIES_FORM} readOnly />
-          <Select
-            name="category"
-            form={CATEGORIES_FORM}
-            aria-label={`Category of ${name}`}
-            defaultValue={categoryId}
-            className="min-w-0 flex-1 basis-28"
-          >
-            <option value="">None</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </Select>
-        </>
-      )}
       <MoreActions item={item} />
     </GroupedListItem>
   )

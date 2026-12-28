@@ -7,12 +7,10 @@ interface GroupLinksProps {
   groups: Schemas['Group'][]
   /** The names of the groups that are left out. */
   without: string[]
-  /** Which store the page is for, if any. */
-  store?: string
 }
 
 /** Turns parts of the planned recipes, such as a sauce, on or off the list. */
-export function GroupLinks({ path, groups, without, store = '' }: GroupLinksProps) {
+export function GroupLinks({ path, groups, without }: GroupLinksProps) {
   if (groups.length === 0) return null
   const recipes = new Map<string, Set<string>>()
   for (const { name, recipeName } of groups) {
@@ -21,7 +19,6 @@ export function GroupLinks({ path, groups, without, store = '' }: GroupLinksProp
   const hrefOf = (name: string) => {
     const left = without.includes(name) ? without.filter((one) => one !== name) : [...without, name]
     const params = new URLSearchParams(left.map((one) => ['without', one]))
-    if (store) params.set('store', store)
     return params.size ? `${path}?${params}` : path
   }
   return (

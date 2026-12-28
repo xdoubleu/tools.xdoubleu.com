@@ -1,4 +1,3 @@
-import { Store, Tags } from 'lucide-react'
 import {
   data,
   redirect,
@@ -8,74 +7,77 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
-import { answered } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
-import { Button } from '@/components/ui/button'
+import { ChoiceLinks } from '@platform/components/ChoiceLinks'
+import { Alert } from '@/components/ui/alert'
+import { GroupedList } from '@/components/ui/grouped-list'
 import { PageHeader } from '@/components/ui/page-header'
-import { SettingsSection, SettingsSections } from '@/components/ui/settings-section'
+import { EmptyState } from '@/components/ui/states'
 import { food } from '../app'
-import { NamedSection } from '../components/NamedSection'
-import { foodApi } from '../lib/api.server'
-import { changeNamed } from '../lib/named.server'
+import { ItemNameRow } from '../components/ItemNameRow'
+import { getNames } from '../lib/names.server'
+import { itemGroups } from '../lib/itemGroups'
+import { changeItemNames } from '../lib/itemNames.server'
 
 const PATH = '/shoppinglist/settings'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const api = foodApi(visit)
-  const [categories, stores] = await Promise.all([
-    api.GET('/food/categories'),
-    api.GET('/food/stores')
-  ])
-  return { categories: answered(visit, categories), stores: answered(visit, stores) }
+  const names = await getNames(visit)
+  const groups = itemGroups(names)
+  const asked = new URL(visit.request.url).searchParams.get('group')
+  // The last item of a group may just have left it.
+  const shown = groups.find(({ key }) => key === asked) ?? groups[0]
+  return {
+    groups: groups.map(({ key, title, items }) => ({ key, title, count: items.length })),
+    shown,
+    // What isn't on the list by its own name can't take in another.
+    targets: names.filter((one) => !one.excluded && !one.mergedInto).map(({ name }) => name)
+  }
 }
 
 export async function action(visit: ActionFunctionArgs) {
-  const form = await visit.request.formData()
-  const kind = text(form, 'kind') === 'store' ? 'store' : 'category'
-  const error = await changeNamed(visit, kind, form)
-  return error ? data({ kind, error }, 400) : redirect(PATH)
+  const error = await changeItemNames(visit)
+  const { pathname, search } = new URL(visit.request.url)
+  return error ? data({ error }, 400) : redirect(pathname + search)
 }
 
 export default function SettingsPage() {
-  const { categories, stores } = useLoaderData<typeof loader>()
+  const { groups, shown, targets } = useLoaderData<typeof loader>()
   const attempt = useActionData<typeof action>()
-  const errorOf = (kind: string) => (attempt?.kind === kind ? attempt.error : undefined)
   return (
     <AppFrame app={food}>
-      <title>Shopping list settings</title>
+      <title>All items</title>
       <PageHeader
-        title="Settings"
-        breadcrumb={[{ label: 'Shopping list', href: '/shoppinglist' }, { label: 'Settings' }]}
+        title="All items"
+        breadcrumb={[{ label: 'Shopping list', href: '/shoppinglist' }, { label: 'All items' }]}
+        description="Every name that your recipes, meals and shopping list use. Buy two as one, or leave one off the list."
       />
-      <SettingsSections>
-        <SettingsSection
-          title="Items"
-          description="Give items a category, buy two names as one, or leave them off the list."
-        >
-          <Button asChild variant="secondary">
-            <a href="/shoppinglist/items">All items</a>
-          </Button>
-        </SettingsSection>
-        <NamedSection
-          kind="category"
-          title="Categories"
-          description="Your family shares these."
-          icon={Tags}
-          list={categories}
-          deleteNote="Its items then have no category, and it goes from the order of every store."
-          error={errorOf('category')}
-        />
-        <NamedSection
-          kind="store"
-          title="Stores"
-          description="Only yours. Open one to set in which order you walk past the categories."
-          icon={Store}
-          list={stores}
-          deleteNote="Its order goes too."
-          hrefOf={(id) => `/shoppinglist/stores/${id}`}
-          error={errorOf('store')}
-        />
-      </SettingsSections>
+      {shown ? (
+        <div className="space-y-4">
+          <ChoiceLinks
+            aria-label="Groups"
+            choices={groups.map(({ key, title, count }) => ({
+              label: title,
+              count,
+              active: key === shown.key,
+              href: `${PATH}?${new URLSearchParams({ group: key })}`
+            }))}
+          />
+          {attempt && <Alert tone="danger">{attempt.error}</Alert>}
+          <datalist id="targets">
+            {targets.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          <GroupedList aria-label={shown.title}>
+            {shown.items.map((item) => (
+              <ItemNameRow key={item.name} item={item} />
+            ))}
+          </GroupedList>
+        </div>
+      ) : (
+        <EmptyState>Nothing here yet. Add a recipe or an item first.</EmptyState>
+      )}
+      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

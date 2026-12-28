@@ -5,21 +5,19 @@ import { GroupedListItem } from '@/components/ui/grouped-list'
 import { Input } from '@/components/ui/input'
 import { formatQuantity } from '@/lib/format'
 import type { Schemas } from '../lib/api.server'
-import type { Catalog } from '../lib/catalog.server'
 import { linesOf } from '../lib/lines'
 import { tickKey } from '../lib/ticks'
 import { ItemFields } from './ItemFields'
 
 interface ShoppingRowProps {
   item: Schemas['ShoppingItem']
-  catalog: Catalog
   ticked: boolean
 }
 
 /** An item to tick off, change or remove. */
-export function ShoppingRow({ item, catalog, ticked }: ShoppingRowProps) {
+export function ShoppingRow({ item, ticked }: ShoppingRowProps) {
   const { id, name, amount, unit } = item
-  const [line] = linesOf([item], catalog.names)
+  const [line] = linesOf([item])
   const anchor = `item-${tickKey(id)}`
   return (
     <GroupedListItem id={anchor} className="scroll-mt-4 gap-0 py-0 pl-2">
@@ -53,7 +51,7 @@ export function ShoppingRow({ item, catalog, ticked }: ShoppingRowProps) {
             maxLength={200}
             required
           />
-          <ItemFields id={anchor} line={line} catalog={catalog} />
+          <ItemFields id={anchor} line={line} />
           <div className="flex gap-2">
             <Button type="submit" name="intent" value="change">
               Save

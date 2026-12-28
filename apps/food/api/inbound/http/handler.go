@@ -84,24 +84,11 @@ func (h *Handler) shoppingRoutes(api huma.API) {
 	huma.Put(api, "/food/shopping/{id}", h.changeShopping)
 	huma.Delete(api, "/food/shopping/{id}", h.removeShopping, noContent)
 
-	huma.Get(api, "/food/categories", h.listCategories)
-	huma.Post(api, "/food/categories", h.addCategory, created)
-	huma.Put(api, "/food/categories/{id}", h.renameCategory)
-	huma.Delete(api, "/food/categories/{id}", h.removeCategory, noContent)
-
 	// The name of an item is in the body: it may hold a slash.
 	huma.Get(api, "/food/item-names", h.listNames)
-	huma.Put(api, "/food/item-names/category", h.setNameCategory, noContent)
 	huma.Put(api, "/food/item-names/excluded", h.setNameExcluded, noContent)
 	huma.Put(api, "/food/item-names/merged", h.mergeName, noContent)
 	huma.Get(api, "/food/ingredient-units", h.listUnits)
-
-	huma.Get(api, "/food/stores", h.listStores)
-	huma.Post(api, "/food/stores", h.addStore, created)
-	huma.Put(api, "/food/stores/{id}", h.renameStore)
-	huma.Delete(api, "/food/stores/{id}", h.removeStore, noContent)
-	huma.Get(api, "/food/stores/{id}/categories", h.listAisles)
-	huma.Put(api, "/food/stores/{id}/categories", h.setAisles, noContent)
 }
 
 type answer[T any] struct{ Body T }

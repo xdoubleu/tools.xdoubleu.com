@@ -1,17 +1,5 @@
 components:
   schemas:
-    ChangedAislesBody:
-      additionalProperties: false
-      properties:
-        ids:
-          items:
-            type: string
-          maxItems: 200
-          type: array
-          uniqueItems: true
-      required:
-        - ids
-      type: object
     ErrorDetail:
       additionalProperties: false
       properties:
@@ -140,8 +128,6 @@ components:
     ItemName:
       additionalProperties: false
       properties:
-        categoryId:
-          type: string
         excluded:
           type: boolean
         mergedInto:
@@ -150,7 +136,6 @@ components:
           type: string
       required:
         - name
-        - categoryId
         - excluded
         - mergedInto
       type: object
@@ -249,19 +234,6 @@ components:
           pattern: \S
           type: string
       required:
-        - name
-      type: object
-    NameCategoryBody:
-      additionalProperties: false
-      properties:
-        categoryId:
-          type: string
-        name:
-          maxLength: 200
-          pattern: \S
-          type: string
-      required:
-        - categoryId
         - name
       type: object
     NameExcludedBody:
@@ -556,94 +528,6 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /food/categories:
-    get:
-      operationId: list-food-categories
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Named"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List food categories
-    post:
-      operationId: post-food-categories
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Name"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Named"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post food categories
-  /food/categories/{id}:
-    delete:
-      operationId: delete-food-categories-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete food categories by ID
-    put:
-      operationId: put-food-categories-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Name"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Named"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put food categories by ID
   /food/ingredient-units:
     get:
       operationId: list-food-ingredient-units
@@ -682,25 +566,6 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List food item names
-  /food/item-names/category:
-    put:
-      operationId: put-food-item-names-category
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NameCategoryBody"
-        required: true
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put food item names category
   /food/item-names/excluded:
     put:
       operationId: put-food-item-names-excluded
@@ -1264,140 +1129,3 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put food shopping by ID
-  /food/stores:
-    get:
-      operationId: list-food-stores
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Named"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List food stores
-    post:
-      operationId: post-food-stores
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Name"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Named"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post food stores
-  /food/stores/{id}:
-    delete:
-      operationId: delete-food-stores-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete food stores by ID
-    put:
-      operationId: put-food-stores-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Name"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Named"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put food stores by ID
-  /food/stores/{id}/categories:
-    get:
-      operationId: list-food-stores-by-id-categories
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Named"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List food stores by ID categories
-    put:
-      operationId: put-food-stores-by-id-categories
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ChangedAislesBody"
-        required: true
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put food stores by ID categories

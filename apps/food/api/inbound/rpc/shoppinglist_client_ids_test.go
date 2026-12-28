@@ -23,7 +23,9 @@ func TestCreateShoppingItem_ClientIDRepeatIsIdempotent(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		_, _ = testDB.Exec(
-			context.Background(), "DELETE FROM shoppinglist.custom_items WHERE id = $1", id,
+			context.Background(),
+			"DELETE FROM shoppinglist.custom_items WHERE id = $1",
+			id,
 		)
 	})
 	second, err := client.CreateShoppingItem(t.Context(), req)

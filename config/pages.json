@@ -204,14 +204,6 @@
     "file": "apps/food/web/routes/settings.tsx"
   },
   {
-    "path": "/shoppinglist/items",
-    "file": "apps/food/web/routes/items.tsx"
-  },
-  {
-    "path": "/shoppinglist/stores/:id",
-    "file": "apps/food/web/routes/store.tsx"
-  },
-  {
     "path": "/recipes/list",
     "file": "apps/food/web/routes/old-address.ts"
   },

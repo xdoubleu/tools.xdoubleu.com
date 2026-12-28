@@ -2,16 +2,16 @@ import { data, redirect, type LoaderFunctionArgs } from 'react-router'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
 import { text } from '@platform/lib/forms'
 import { foodApi } from './api.server'
-import { getCatalog, saveCategories } from './catalog.server'
+import { getNames } from './names.server'
 import { readRecipe, recipeBody, type RecipeDraft } from './recipe'
 
 /** What the form needs besides the recipe. */
 export async function loadRecipeForm(visit: Visit) {
-  const [catalog, units] = await Promise.all([
-    getCatalog(visit),
+  const [names, units] = await Promise.all([
+    getNames(visit),
     foodApi(visit).GET('/food/ingredient-units')
   ])
-  return { catalog, units: answered(visit, units) }
+  return { names, units: answered(visit, units) }
 }
 
 /** The recipe of the address, for the number of people that it asks. */
@@ -41,6 +41,5 @@ export async function saveRecipe(visit: Visit, id?: string) {
     : await api.POST('/food/recipes', { body })
   if (answer.response.status === 422) return data<Attempt>({ draft, error: REFUSED }, 400)
   accepted(visit, answer)
-  await saveCategories(visit, draft.lines, await getCatalog(visit))
   return redirect(`/recipes/${id ?? answer.data?.id}`)
 }

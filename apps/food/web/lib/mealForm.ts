@@ -31,11 +31,11 @@ export interface MealDraft {
 
 export const NEW_MEAL: MealDraft = { recipeId: '', recipe: '', servings: '1', lines: [], event: '' }
 
-export const mealDraftOf = (meal: Meal, names: Schemas['ItemName'][]): MealDraft => ({
+export const mealDraftOf = (meal: Meal): MealDraft => ({
   recipeId: meal.recipeId,
   recipe: meal.recipeName,
   servings: String(meal.servings),
-  lines: linesOf(meal.items, names),
+  lines: linesOf(meal.items),
   event: meal.items.map(({ name }) => name).join('\n')
 })
 

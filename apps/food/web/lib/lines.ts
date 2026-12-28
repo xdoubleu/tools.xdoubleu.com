@@ -9,8 +9,6 @@ export interface Line {
   unit: string
   group: string
   alternative: string
-  category: string
-  newCategory: string
 }
 
 const EMPTY: Line = {
@@ -18,9 +16,7 @@ const EMPTY: Line = {
   amount: '',
   unit: '',
   group: '',
-  alternative: '',
-  category: '',
-  newCategory: ''
+  alternative: ''
 }
 
 /** Lines to add to without a script. */
@@ -42,19 +38,15 @@ export const nameKey = (name: string) => name.trim().toLowerCase()
 
 type Known = Schemas['Item'] & Partial<Schemas['Ingredient']>
 
-/** The lines of what is saved, with the category that goes with each name. */
-export function linesOf(items: Known[], names: Schemas['ItemName'][]): Line[] {
-  const categories = new Map(names.map((one) => [one.name, one.categoryId]))
-  return items.map(({ name, amount, unit, group = '', alternative = '' }) => ({
-    ...EMPTY,
+/** The lines of what is saved. */
+export const linesOf = (items: Known[]): Line[] =>
+  items.map(({ name, amount, unit, group = '', alternative = '' }) => ({
     name,
     amount: amountText(amount),
     unit,
     group,
-    alternative,
-    category: categories.get(nameKey(name)) ?? ''
+    alternative
   }))
-}
 
 /** The lines a form sent, without the empty ones. */
 export function readLines(form: FormData): Line[] {
@@ -63,9 +55,7 @@ export function readLines(form: FormData): Line[] {
     amount: column('amount'),
     unit: column('unit'),
     group: column('group'),
-    alternative: column('alternative'),
-    category: column('category'),
-    newCategory: column('newCategory')
+    alternative: column('alternative')
   }
   return column('item')
     .map((name, i) => ({
@@ -73,9 +63,7 @@ export function readLines(form: FormData): Line[] {
       amount: columns.amount[i] ?? '',
       unit: columns.unit[i] ?? '',
       group: columns.group[i] ?? '',
-      alternative: columns.alternative[i] ?? '',
-      category: columns.category[i] ?? '',
-      newCategory: columns.newCategory[i] ?? ''
+      alternative: columns.alternative[i] ?? ''
     }))
     .filter(({ name, amount, unit }) => name || amount || unit)
 }

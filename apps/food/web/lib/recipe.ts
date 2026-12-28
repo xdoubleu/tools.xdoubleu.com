@@ -26,7 +26,7 @@ export const NEW_RECIPE: RecipeDraft = {
   lines: []
 }
 
-export const draftOf = (recipe: Schemas['Recipe'], names: Schemas['ItemName'][]): RecipeDraft => ({
+export const draftOf = (recipe: Schemas['Recipe']): RecipeDraft => ({
   name: recipe.name,
   baseServings: String(recipe.baseServings),
   batchServings: String(recipe.batchServings ?? ''),
@@ -34,7 +34,7 @@ export const draftOf = (recipe: Schemas['Recipe'], names: Schemas['ItemName'][])
   mealType: recipe.mealType,
   effort: recipe.effort,
   instructions: recipe.instructions,
-  lines: linesOf(recipe.ingredients, names)
+  lines: linesOf(recipe.ingredients)
 })
 
 export const readRecipe = (form: FormData): RecipeDraft => ({

@@ -21,32 +21,24 @@ import { GroupLinks } from '../components/GroupLinks'
 import { ItemFields } from '../components/ItemFields'
 import { PreparedList } from '../components/PreparedList'
 import { ShoppingRow } from '../components/ShoppingRow'
-import { foodApi } from '../lib/api.server'
-import { getCatalog } from '../lib/catalog.server'
-import { nameKey, type Line } from '../lib/lines'
+import { foodApi, type Schemas } from '../lib/api.server'
+import { getNames } from '../lib/names.server'
+import type { Line } from '../lib/lines'
 import { changeShopping } from '../lib/shoppingList.server'
 import { leftOut, plannedGroups, plannedItems } from '../lib/shopping.server'
 import { prepareForExport } from '../lib/shoppinglist/shoppingExport'
 import { readTicks, tickKey } from '../lib/ticks'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const [shopping, catalog, planned, groups] = await Promise.all([
+  const [shopping, names, planned, groups] = await Promise.all([
     foodApi(visit).GET('/food/shopping'),
-    getCatalog(visit),
+    getNames(visit),
     plannedItems(visit),
     plannedGroups(visit)
   ])
-  const items = answered(visit, shopping)
-  const categoryOf = new Map(catalog.names.map((one) => [one.name, one.categoryId]))
-  const sections = [...catalog.categories, { id: '', name: 'Other' }]
-    .map(({ id, name }) => ({
-      name,
-      items: items.filter((item) => (categoryOf.get(nameKey(item.name)) ?? '') === id)
-    }))
-    .filter((section) => section.items.length > 0)
   return {
-    sections,
-    catalog,
+    items: answered(visit, shopping),
+    names,
     planned: prepareForExport([], planned),
     groups,
     without: leftOut(visit),
@@ -62,13 +54,13 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 interface AddFormProps {
-  catalog: Awaited<ReturnType<typeof getCatalog>>
+  names: Schemas['ItemName'][]
   /** What was refused, to correct. */
   line?: Line
   adding: boolean
 }
 
-function AddForm({ catalog, line, adding }: AddFormProps) {
+function AddForm({ names, line, adding }: AddFormProps) {
   return (
     <form method="post" className="space-y-2">
       <div className="flex gap-2">
@@ -89,23 +81,22 @@ function AddForm({ catalog, line, adding }: AddFormProps) {
         </Button>
       </div>
       <datalist id="item-names">
-        {catalog.names.map(({ name }) => (
+        {names.map(({ name }) => (
           <option key={name} value={name} />
         ))}
       </datalist>
       <details open={line !== undefined}>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm text-muted">
-          Amount and category
+          Amount and unit
         </summary>
-        <ItemFields id="new" line={line} catalog={catalog} />
+        <ItemFields id="new" line={line} />
       </details>
     </form>
   )
 }
 
 export default function ShoppingPage() {
-  const { sections, catalog, planned, groups, without, ticks, adding } =
-    useLoaderData<typeof loader>()
+  const { items, names, planned, groups, without, ticks, adding } = useLoaderData<typeof loader>()
   const attempt = useActionData<typeof action>()
   const exportQuery = new URLSearchParams(without.map((one) => ['without', one]))
   return (
@@ -126,27 +117,16 @@ export default function ShoppingPage() {
       />
       <div className="space-y-6">
         {attempt && <Alert tone="danger">{attempt.error}</Alert>}
-        <AddForm catalog={catalog} line={attempt?.line} adding={adding} />
-        {sections.length === 0 && <EmptyState icon={ShoppingBasket}>Nothing added yet.</EmptyState>}
-        {sections.map(({ name, items }) => (
-          <section key={name} className="space-y-2">
-            {(sections.length > 1 || name !== 'Other') && (
-              <SectionHeading level="eyebrow" as="h2">
-                {name}
-              </SectionHeading>
-            )}
-            <GroupedList aria-label={name}>
-              {items.map((item) => (
-                <ShoppingRow
-                  key={item.id}
-                  item={item}
-                  catalog={catalog}
-                  ticked={ticks.includes(tickKey(item.id))}
-                />
-              ))}
-            </GroupedList>
-          </section>
-        ))}
+        <AddForm names={names} line={attempt?.line} adding={adding} />
+        {items.length === 0 ? (
+          <EmptyState icon={ShoppingBasket}>Nothing added yet.</EmptyState>
+        ) : (
+          <GroupedList aria-label="Added">
+            {items.map((item) => (
+              <ShoppingRow key={item.id} item={item} ticked={ticks.includes(tickKey(item.id))} />
+            ))}
+          </GroupedList>
+        )}
         {(planned.length > 0 || without.length > 0) && (
           <section id="planned" className="space-y-3">
             <SectionHeading>From the meal plan</SectionHeading>

@@ -2,7 +2,7 @@ import { accepted, answered, type Visit } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { todayIn } from '@platform/lib/today'
 import { allRecipes, foodApi, refuse, type Schemas } from './api.server'
-import { getCatalog, saveCategories } from './catalog.server'
+import { getNames } from './names.server'
 import { readDay } from './days'
 import { mealContent, type Kind, type MealDraft } from './mealForm'
 import { SLOTS, type Place, type Slot } from './plan'
@@ -36,8 +36,8 @@ export const mealsOn = (visit: Visit, { plan, day }: Place) => mealsBetween(visi
 
 /** What the form of a meal needs: the recipes, or what custom items are called. */
 export async function loadMealForm(visit: Visit) {
-  const [recipes, catalog] = await Promise.all([allRecipes(visit), getCatalog(visit)])
-  return { recipes, catalog }
+  const [recipes, names] = await Promise.all([allRecipes(visit), getNames(visit)])
+  return { recipes, names }
 }
 
 type Answer = { response: Response }
@@ -52,7 +52,6 @@ export async function saveMeal(visit: Visit, kind: Kind, draft: MealDraft, save:
     return 'Could not save the meal. Every line needs a name, and no number can be below zero.'
   }
   for (const answer of answers) accepted(visit, answer)
-  if (kind === 'items') await saveCategories(visit, draft.lines, await getCatalog(visit))
   return undefined
 }
 

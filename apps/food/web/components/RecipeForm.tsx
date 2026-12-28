@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { Schemas } from '../lib/api.server'
-import type { Catalog } from '../lib/catalog.server'
 import type { RecipeDraft } from '../lib/recipe'
 import { EFFORTS, MEAL_TYPES } from '../lib/recipes/categories'
 import { indexIngredientUnits, otherRecipeUnits } from '../lib/recipes/unitConsistency'
@@ -18,7 +17,7 @@ interface RecipeFormProps {
   draft: RecipeDraft
   /** The recipe being changed; a new one has none. */
   id?: string
-  catalog: Catalog
+  names: Schemas['ItemName'][]
   units: Schemas['IngredientUnit'][]
   error?: string
 }
@@ -87,11 +86,11 @@ function KindFields({ draft }: DraftProps) {
 }
 
 /** Everything about a recipe, for a new one and for one that is there. */
-export function RecipeForm({ draft, id, catalog, units, error }: RecipeFormProps) {
+export function RecipeForm({ draft, id, names, units, error }: RecipeFormProps) {
   const index = {
     unitsByName: indexIngredientUnits(units),
     aliases: Object.fromEntries(
-      catalog.names.flatMap(({ name, mergedInto }) => (mergedInto ? [[name, mergedInto]] : []))
+      names.flatMap(({ name, mergedInto }) => (mergedInto ? [[name, mergedInto]] : []))
     )
   }
   const hintOf = (line: Line) => {
@@ -127,7 +126,7 @@ export function RecipeForm({ draft, id, catalog, units, error }: RecipeFormProps
         title="Ingredients"
         what="ingredient"
         lines={draft.lines}
-        catalog={catalog}
+        names={names}
         grouped
         hintOf={hintOf}
       />

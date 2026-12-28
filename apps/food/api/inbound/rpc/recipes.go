@@ -62,7 +62,10 @@ func (h *RecipesHandler) GetRecipe(
 	}
 
 	return protomap.ScaledRecipeResponse(userID, &services.ScaledRecipe{
-		Recipe: recipe, CanEdit: canEdit, Servings: servings, Ingredients: scaledIngredients,
+		Recipe:      recipe,
+		CanEdit:     canEdit,
+		Servings:    servings,
+		Ingredients: scaledIngredients,
 	}), nil
 }
 

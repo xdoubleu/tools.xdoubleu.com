@@ -66,8 +66,6 @@ func TestMCPReadTools(t *testing.T) {
 		&shoppinglistv1.CreateShoppingItemRequest{Name: "Milk", Amount: "2", Unit: "L"},
 	)
 	require.NoError(t, err)
-	category := createCategory(t, client, "MCP dairy")
-	store := createStore(t, client, "MCP store")
 	planID := createTestPlan(t, "MCP plan")
 	t.Cleanup(func() { deletePlan(t, planID) })
 
@@ -82,11 +80,7 @@ func TestMCPReadTools(t *testing.T) {
 		"food_get_custom_list":            {},
 		"food_get_meal_plan_export_items": {"plan_id": planID.String()},
 		"food_get_plan_ingredient_groups": {"plan_id": planID.String()},
-		"food_list_categories":            {},
-		"food_list_stores":                {},
-		"food_get_store_categories":       {"store_id": store.Id},
 		"food_list_item_names":            {},
-		"food_list_item_categories":       {},
 		"food_list_ingredient_units":      {},
 	}
 	for name, args := range calls {
@@ -96,12 +90,12 @@ func TestMCPReadTools(t *testing.T) {
 	res := shoppinglistCallTool(
 		t,
 		session,
-		"food_list_categories",
+		"food_get_custom_list",
 		map[string]any{},
 	)
 	text, ok := res.Content[0].(*mcp.TextContent)
 	require.True(t, ok)
-	assert.Contains(t, text.Text, category.Name)
+	assert.Contains(t, text.Text, "Milk")
 }
 
 func TestMCPReadToolsRejectBadInput(t *testing.T) {
@@ -114,7 +108,6 @@ func TestMCPReadToolsRejectBadInput(t *testing.T) {
 	for name, args := range map[string]map[string]any{
 		"food_get_meal_plan_export_items": {"plan_id": "x"},
 		"food_get_plan_ingredient_groups": {"plan_id": "x"},
-		"food_get_store_categories":       {"store_id": "x"},
 	} {
 		assert.True(t, shoppinglistCallTool(t, session, name, args).IsError, name)
 	}
@@ -122,6 +115,6 @@ func TestMCPReadToolsRejectBadInput(t *testing.T) {
 
 func TestMCPReadToolsNeedAppAccess(t *testing.T) {
 	session := shoppinglistNewMCPSession(t, nil)
-	res := shoppinglistCallTool(t, session, "food_list_stores", map[string]any{})
+	res := shoppinglistCallTool(t, session, "food_get_custom_list", map[string]any{})
 	assert.True(t, res.IsError)
 }

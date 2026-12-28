@@ -1,8 +1,7 @@
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
 import { SectionHeading } from '@/components/ui/section-heading'
-import type { Catalog } from '../lib/catalog.server'
+import type { Schemas } from '../lib/api.server'
 import { withSpare, type Line } from '../lib/lines'
 
 interface LineFieldsProps {
@@ -10,14 +9,15 @@ interface LineFieldsProps {
   /** What one line is: "ingredient". */
   what: string
   lines: Line[]
-  catalog: Catalog
+  /** The names to choose from. */
+  names: Schemas['ItemName'][]
   /** The parts of a recipe a line can be in; only a recipe has them. */
   grouped?: boolean
   /** What is odd about a line. */
   hintOf?: (line: Line) => string | undefined
 }
 
-interface LineProps extends Pick<LineFieldsProps, 'catalog' | 'grouped' | 'hintOf'> {
+interface LineProps extends Pick<LineFieldsProps, 'grouped' | 'hintOf'> {
   id: string
   name: string
   line: Line
@@ -45,7 +45,7 @@ function GroupFields({ id, line }: Pick<LineProps, 'id' | 'line'>) {
   )
 }
 
-function LineRow({ id, name, line, catalog, grouped, hintOf }: LineProps) {
+function LineRow({ id, name, line, grouped, hintOf }: LineProps) {
   const hint = hintOf?.(line)
   return (
     <li role="group" aria-label={name} className="space-y-1 py-3">
@@ -79,44 +79,27 @@ function LineRow({ id, name, line, catalog, grouped, hintOf }: LineProps) {
         />
       </div>
       {hint && <p className="text-sm text-muted">{hint}</p>}
-      <details>
-        <summary
-          aria-label={`More about ${name}`}
-          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center text-sm text-muted"
-        >
-          {[line.group, line.alternative && `or: ${line.alternative}`]
-            .filter(Boolean)
-            .join(' · ') || 'More'}
-        </summary>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {grouped && <GroupFields id={id} line={line} />}
-          <Field label="Category" htmlFor={`${id}-category`}>
-            <Select id={`${id}-category`} name="category" defaultValue={line.category}>
-              <option value="">As it is</option>
-              {catalog.categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Or a new category" htmlFor={`${id}-new-category`}>
-            <Input
-              id={`${id}-new-category`}
-              name="newCategory"
-              defaultValue={line.newCategory}
-              maxLength={200}
-              autoComplete="off"
-            />
-          </Field>
-        </div>
-      </details>
+      {grouped && (
+        <details>
+          <summary
+            aria-label={`More about ${name}`}
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center text-sm text-muted"
+          >
+            {[line.group, line.alternative && `or: ${line.alternative}`]
+              .filter(Boolean)
+              .join(' · ') || 'More'}
+          </summary>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <GroupFields id={id} line={line} />
+          </div>
+        </details>
+      )}
     </li>
   )
 }
 
 /** Lines of a name, an amount and a unit, with empty ones to add to. */
-export function LineFields({ title, what, lines, catalog, ...rest }: LineFieldsProps) {
+export function LineFields({ title, what, lines, names, ...rest }: LineFieldsProps) {
   return (
     <section id="lines" className="scroll-mt-4">
       <SectionHeading level="eyebrow" as="h2">
@@ -126,20 +109,13 @@ export function LineFields({ title, what, lines, catalog, ...rest }: LineFieldsP
         Amounts can be fractions, such as 1½ or 1/2. Empty lines are left out.
       </p>
       <datalist id="item-names">
-        {catalog.names.map(({ name }) => (
+        {names.map(({ name }) => (
           <option key={name} value={name} />
         ))}
       </datalist>
       <ul className="divide-y divide-border">
         {withSpare(lines).map((line, i) => (
-          <LineRow
-            key={i}
-            id={`line-${i}`}
-            name={`${what} ${i + 1}`}
-            line={line}
-            catalog={catalog}
-            {...rest}
-          />
+          <LineRow key={i} id={`line-${i}`} name={`${what} ${i + 1}`} line={line} {...rest} />
         ))}
       </ul>
     </section>

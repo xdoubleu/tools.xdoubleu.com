@@ -61,7 +61,7 @@ export async function loader(visit: LoaderFunctionArgs) {
     ...form,
     meal,
     kind: askedKind(visit, meal),
-    draft: mealDraftOf(meal, form.catalog.names),
+    draft: mealDraftOf(meal),
     place: placeOf(visit),
     today: visitorToday(visit)
   }
@@ -131,7 +131,7 @@ function MomentForm({ meal }: MomentFormProps) {
 }
 
 export default function MealPage() {
-  const { recipes, catalog, meal, kind, draft, place, today } = useLoaderData<typeof loader>()
+  const { recipes, names, meal, kind, draft, place, today } = useLoaderData<typeof loader>()
   const attempt = useActionData<typeof action>()
   const title = `${SLOT_LABELS[meal.slot]}, ${dayLabel(meal.day, today)}`
   const kindHref = (value: string) => `${mealHref(place, meal.id)}&kind=${value}`
@@ -150,12 +150,7 @@ export default function MealPage() {
             current={kindHref(kind)}
           />
           {attempt?.error && <Alert tone="danger">{attempt.error}</Alert>}
-          <MealFields
-            kind={kind}
-            draft={attempt?.draft ?? draft}
-            recipes={recipes}
-            catalog={catalog}
-          />
+          <MealFields kind={kind} draft={attempt?.draft ?? draft} recipes={recipes} names={names} />
           <div className="flex flex-wrap gap-2">
             <Button type="submit">Save</Button>
             {kind === 'items' && <MoreLines />}

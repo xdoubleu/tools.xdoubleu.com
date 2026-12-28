@@ -13,7 +13,7 @@ import { draftOf } from '../lib/recipe'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const [recipe, form] = await Promise.all([getRecipe(visit), loadRecipeForm(visit)])
-  return { id: recipe.id, name: recipe.name, saved: draftOf(recipe, form.catalog.names), form }
+  return { id: recipe.id, name: recipe.name, saved: draftOf(recipe), form }
 }
 
 export const action = (visit: ActionFunctionArgs) => saveRecipe(visit, visit.params.id)

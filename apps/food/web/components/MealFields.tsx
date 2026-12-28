@@ -2,7 +2,6 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { Schemas } from '../lib/api.server'
-import type { Catalog } from '../lib/catalog.server'
 import type { Kind, MealDraft } from '../lib/mealForm'
 import { LineFields } from './LineFields'
 
@@ -10,7 +9,7 @@ interface MealFieldsProps {
   kind: Kind
   draft: MealDraft
   recipes: Schemas['RecipeSummary'][]
-  catalog: Catalog
+  names: Schemas['ItemName'][]
 }
 
 type RecipeFieldsProps = Pick<MealFieldsProps, 'draft' | 'recipes'>
@@ -52,10 +51,10 @@ function RecipeFields({ draft, recipes }: RecipeFieldsProps) {
 }
 
 /** What a meal is: a recipe, items to buy, or something that needs no shopping. */
-export function MealFields({ kind, draft, recipes, catalog }: MealFieldsProps) {
+export function MealFields({ kind, draft, recipes, names }: MealFieldsProps) {
   if (kind === 'recipe') return <RecipeFields draft={draft} recipes={recipes} />
   if (kind === 'items') {
-    return <LineFields title="Items" what="item" lines={draft.lines} catalog={catalog} />
+    return <LineFields title="Items" what="item" lines={draft.lines} names={names} />
   }
   return (
     <Field

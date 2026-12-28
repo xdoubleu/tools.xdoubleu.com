@@ -1,7 +1,6 @@
 import { accepted, type Visit } from '@platform/lib/api.server'
 import { anchor, text } from '@platform/lib/forms'
 import { foodApi, refuse } from './api.server'
-import { getCatalog, saveCategories } from './catalog.server'
 import { itemOf, readLines, type Line } from './lines'
 import { readTicks, ticksCookie } from './ticks'
 
@@ -55,7 +54,6 @@ export async function changeShopping(visit: Visit): Promise<Done | Refused> {
     : await api.PUT('/food/shopping/{id}', { params, body })
   if (answer.response.status === 422) return { error: REFUSED, ...(adds && { line }) }
   accepted(visit, answer)
-  await saveCategories(visit, [line], await getCatalog(visit))
   // Whoever adds one item often adds another.
   return { to: adds ? '/shoppinglist?add' : pageOf(visit, anchor(form)) }
 }

@@ -72,14 +72,12 @@ const draftMeal = { ...meal, id: 'm4', recipeId: 'r2', recipeName: 'Soup', servi
 
 const milk = { id: 'aaaaaaaa-1', name: 'Milk', amount: 1.5, unit: 'l' }
 const nails = { id: 'bbbbbbbb-2', name: 'Nails', amount: 0, unit: '' }
-const dairy = { id: 'c1', name: 'Dairy' }
-const fruit = { id: 'c2', name: 'Fruit' }
-const name = { name: 'milk', categoryId: 'c1', excluded: false, mergedInto: '' }
+const name = { name: 'milk', excluded: false, mergedInto: '' }
 const names = [
   name,
   { ...name, name: 'nails', categoryId: '' },
-  { ...name, name: 'whole milk', categoryId: '', mergedInto: 'milk' },
-  { ...name, name: 'party', categoryId: '', excluded: true }
+  { ...name, name: 'whole milk', mergedInto: 'milk' },
+  { ...name, name: 'party', excluded: true }
 ]
 const planned = [
   { name: 'spaghetti', amount: 200, unit: 'g', recipeName: 'Pasta', group: '' },
@@ -95,7 +93,6 @@ const NEXT_DAY = 'GET /food/plans/p1/meals?from=2029-12-29&to=2029-12-29'
 const SUGGEST = `GET /food/plans/p1/suggestions?day=${today}&slot=`
 const NEEDED = 'GET /food/plans/p1/ingredients'
 const GROUPS = 'GET /food/plans/p1/ingredient-groups'
-const AISLES = 'GET /food/stores/s1/categories'
 
 const visitor: Record<string, string> = {
   Cookie: `time_zone=${encodeURIComponent(zone)}`,
@@ -153,18 +150,12 @@ beforeEach(() => {
     'GET /food/shopping': [milk, nails],
     'POST /food/shopping': milk,
     'PUT /food/shopping/aaaaaaaa-1': milk,
-    'GET /food/categories': [dairy, fruit],
-    'POST /food/categories': { id: 'c3', name: 'Bakery' },
-    'PUT /food/categories/c1': dairy,
     'GET /food/item-names': names,
     'GET /food/ingredient-units': [
       { name: 'basil', unit: 'leaves', recipeIds: ['r2'] },
       { name: 'salt', unit: 'g', recipeIds: ['r2'] },
       { name: 'oregano', unit: '', recipeIds: ['r2'] }
-    ],
-    'GET /food/stores': [{ id: 's1', name: 'Corner shop' }],
-    'POST /food/stores': { id: 's2', name: 'Market' },
-    [AISLES]: [dairy]
+    ]
   }
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   vi.spyOn(Temporal.Now, 'plainDateISO').mockImplementation((timeZone = 'UTC') =>
@@ -266,23 +257,17 @@ describe('adding a meal', () => {
     expect(leadsTo(res)).toBe(at('noon'))
   })
 
-  it('takes items, and remembers their category', async () => {
+  it('takes items, without the empty lines', async () => {
     const res = await post(at('evening', 'items'), [
       ['item', 'Milk'],
       ['amount', '1,5'],
       ['unit', 'l'],
-      ['category', 'c1'],
-      ['newCategory', ''],
       ['item', ''],
       ['amount', ''],
       ['unit', ''],
-      ['category', ''],
-      ['newCategory', ''],
       ['item', 'Rolls'],
       ['amount', ''],
-      ['unit', ''],
-      ['category', ''],
-      ['newCategory', 'Bakery']
+      ['unit', '']
     ])
     expect(leadsTo(res)).toBe(plan)
     const items = [
@@ -293,9 +278,7 @@ describe('adding a meal', () => {
       [
         'POST /food/plans/p1/meals',
         { recipeId: '', servings: 1, items, event: false, day: today, slot: 'evening' }
-      ],
-      ['POST /food/categories', { name: 'Bakery' }],
-      ['PUT /food/item-names/category', { name: 'Rolls', categoryId: 'c3' }]
+      ]
     ])
   })
 
@@ -488,9 +471,7 @@ describe('writing a recipe', () => {
     ['amount', '1/2'],
     ['unit', 'bunch'],
     ['group', 'Green'],
-    ['alternative', ''],
-    ['category', 'c2'],
-    ['newCategory', '']
+    ['alternative', '']
   ]
   const body = {
     name: 'Pesto',
@@ -505,10 +486,7 @@ describe('writing a recipe', () => {
   it('starts empty and saves a new one', async () => {
     expect(await page('/recipes/new')).toContain('Name of ingredient 4')
     expect(leadsTo(await post('/recipes/new', filled))).toBe('/recipes/r3')
-    expect(changes()).toEqual([
-      ['POST /food/recipes', body],
-      ['PUT /food/item-names/category', { name: 'Basil', categoryId: 'c2' }]
-    ])
+    expect(changes()).toEqual([['POST /food/recipes', body]])
   })
 
   it('shows what there is, and which units other recipes use', async () => {
@@ -554,10 +532,10 @@ describe('writing a recipe', () => {
 })
 
 describe('the shopping list', () => {
-  it('sorts by category and adds up what the plan needs', async () => {
+  it('shows what is added, and adds up what the plan needs', async () => {
     const html = await page('/shoppinglist')
     const text = words(html)
-    expect(text).toMatch(/Dairy .*1\.5 l Milk .*Other .*Nails/)
+    expect(text).toMatch(/1\.5 l Milk .*Nails/)
     expect(text).toContain('200 g + 1 pack spaghetti (Pasta: 200 g, Soup [Extra]: 1 pack)')
     expect(text).toContain('Extra (Soup, Stew)')
     expect(html).toContain('href="/shoppinglist?without=Extra"')
@@ -574,12 +552,11 @@ describe('the shopping list', () => {
     expect(words(await page('/shoppinglist?without=Extra'))).toContain('From the meal plan')
   })
 
-  it('has no headings when nothing is sorted, and says when it is empty', async () => {
+  it('says when it is empty', async () => {
     api.answers['GET /food/shopping'] = [nails]
     api.answers[NEEDED] = []
     api.answers[GROUPS] = []
     const html = await page('/shoppinglist')
-    expect(html).not.toContain('>Other</h2>')
     expect(html).not.toContain('From the meal plan')
     api.answers['GET /food/shopping'] = []
     expect(await page('/shoppinglist')).toContain('Nothing added yet.')
@@ -589,14 +566,6 @@ describe('the shopping list', () => {
     const res = await post('/shoppinglist', { intent: 'add', item: 'Milk', amount: '1½' })
     expect(leadsTo(res)).toBe('/shoppinglist?add')
     expect(changes()).toEqual([['POST /food/shopping', { name: 'Milk', amount: 1.5, unit: '' }]])
-  })
-
-  it('uses a category that is there instead of making it twice', async () => {
-    await post('/shoppinglist', { intent: 'add', item: 'Kiwi', newCategory: 'fruit' })
-    expect(changes()[1]).toEqual([
-      'PUT /food/item-names/category',
-      { name: 'Kiwi', categoryId: 'c2' }
-    ])
   })
 
   it('keeps what is wrong in the form', async () => {
@@ -654,109 +623,30 @@ describe('the export', () => {
     expect(html).toContain('data-share="Shopping list 28/12/2029')
   })
 
-  it('follows the order of a store', async () => {
-    const html = await page('/shoppinglist/export?store=s1&without=Extra')
-    expect(words(html)).toMatch(/Dairy .*1\.5 l Milk .*Other .*Nails/)
-    expect(words(html)).toContain('2 items without a category')
-    expect(html).toContain('href="/shoppinglist/export.txt?without=Extra&amp;store=s1"')
-    expect(html).toContain('href="/shoppinglist/export?store=s1"')
-    api.answers[AISLES] = [fruit]
-    expect(words(await page('/shoppinglist/export?store=s1'))).toContain(
-      '1 item in a category that this store doesn’t have'
-    )
-  })
-
-  it('says what is missing', async () => {
-    api.answers[AISLES] = []
-    expect(await page('/shoppinglist/export?store=s1')).toContain('has no categories yet')
-    api.answers = { ...api.answers, 'GET /food/shopping': [], [NEEDED]: [], 'GET /food/stores': [] }
-    const html = await page('/shoppinglist/export')
-    expect(html).toContain('There is nothing to buy.')
-    expect(html).not.toContain('In the order of a store')
-    expect(html).not.toContain('Download')
+  it('keeps what is left out, and says when there is nothing', async () => {
+    const html = await page('/shoppinglist/export?without=Extra')
+    expect(html).toContain('href="/shoppinglist/export.txt?without=Extra"')
+    api.answers = { ...api.answers, 'GET /food/shopping': [], [NEEDED]: [] }
+    const empty = await page('/shoppinglist/export')
+    expect(empty).toContain('There is nothing to buy.')
+    expect(empty).not.toContain('Download')
   })
 
   it('downloads as text', async () => {
-    const res = await get('/shoppinglist/export.txt?store=s1')
+    const res = await get('/shoppinglist/export.txt')
     expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
     expect(res.headers.get('content-disposition')).toContain('attachment')
-    expect(await res.text()).toContain('Dairy:\n')
-  })
-})
-
-describe('the settings', () => {
-  const at = '/shoppinglist/settings'
-
-  it('lists the categories and stores', async () => {
-    const html = await page(at)
-    expect(html).toContain('href="/shoppinglist/stores/s1"')
-    expect(html).toContain('New name for Dairy')
-    api.answers['GET /food/categories'] = []
-    expect(await page(at)).toContain('Nothing here yet.')
-  })
-
-  it('adds, renames and deletes', async () => {
-    expect(leadsTo(await post(at, { kind: 'store', intent: 'add', name: 'Market' }))).toBe(at)
-    await post(at, { kind: 'category', intent: 'rename', id: 'c1', name: 'Cold' })
-    await post(at, { kind: 'category', intent: 'delete', id: 'c1' })
-    expect(changes()).toEqual([
-      ['POST /food/stores', { name: 'Market' }],
-      ['PUT /food/categories/c1', { name: 'Cold' }],
-      ['DELETE /food/categories/c1', undefined]
-    ])
-  })
-
-  it.each([
-    [409, 'already in use'],
-    [422, 'Give it a name.']
-  ])('explains a %i', async (status, error) => {
-    api.failures['POST /food/categories'] = status
-    const res = await post(at, { kind: 'category', intent: 'add', name: 'Dairy' })
-    expect(res.status).toBe(400)
-    expect((await res.text()).split(error)).toHaveLength(2)
-  })
-})
-
-describe('a store', () => {
-  const at = '/shoppinglist/stores/s1'
-
-  it('shows its categories and the ones to add', async () => {
-    const html = await page(at)
-    expect(html).toMatch(/aria-label="Move Dairy up"[^>]*disabled/)
-    expect(html).toMatch(/value="add"[^>]*>Fruit</)
-    api.answers[AISLES] = []
-    expect(await page(at)).toContain('No categories in this store yet.')
-    api.answers[AISLES] = [dairy, fruit]
-    expect(await page(at)).not.toContain('Add at the end')
-  })
-
-  it('is not found when it is of someone else', async () => {
-    api.answers['GET /food/stores/s9/categories'] = []
-    expect((await get('/shoppinglist/stores/s9')).status).toBe(404)
-  })
-
-  it.each([
-    ['add', 'c3', ['c1', 'c2', 'c3']],
-    ['remove', 'c1', ['c2']],
-    ['up', 'c2', ['c2', 'c1']],
-    ['up', 'c1', ['c1', 'c2']],
-    ['down', 'c1', ['c2', 'c1']],
-    ['down', 'c9', ['c1', 'c2']]
-  ])('orders them: %s %s', async (intent, id, ids) => {
-    api.answers[AISLES] = [dairy, fruit]
-    expect(leadsTo(await post(at, { intent, id }))).toBe(at)
-    expect(changes()).toEqual([['PUT /food/stores/s1/categories', { ids }]])
+    expect(await res.text()).toContain('Nails')
   })
 })
 
 describe('all items', () => {
-  const at = '/shoppinglist/items'
+  const at = '/shoppinglist/settings'
 
-  it('starts with what has no category', async () => {
+  it('starts with what is on the list', async () => {
     const html = await page(at)
-    expect(html).toContain('Category of nails')
-    expect(html).not.toContain('Category of milk')
-    expect(html).toContain('Save categories')
+    expect(html).toContain('More for nails')
+    expect(html).not.toContain('More for whole milk')
   })
 
   it('shows what is merged or left out', async () => {
@@ -764,28 +654,9 @@ describe('all items', () => {
     expect(await page(`${at}?group=left-out`)).toContain('Put party back')
   })
 
-  it('has nothing to choose without categories or items', async () => {
-    api.answers['GET /food/categories'] = []
-    expect(await page(at)).not.toContain('Save categories')
+  it('says when there are none', async () => {
     api.answers['GET /food/item-names'] = []
     expect(await page(at)).toContain('Nothing here yet.')
-  })
-
-  it('saves only the categories that changed', async () => {
-    const res = await post(`${at}?group=c1`, [
-      ['intent', 'categories'],
-      ['item', 'milk'],
-      ['category', ''],
-      ['item', 'nails'],
-      ['category', ''],
-      ['item', 'new'],
-      ['category', 'c2']
-    ])
-    expect(leadsTo(res)).toBe(`${at}?group=c1`)
-    expect(changes()).toEqual([
-      ['PUT /food/item-names/category', { name: 'milk', categoryId: '' }],
-      ['PUT /food/item-names/category', { name: 'new', categoryId: 'c2' }]
-    ])
   })
 
   it.each([
