@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"tools.xdoubleu.com/apps/movies/api/inbound/jobs"
@@ -19,13 +20,17 @@ import (
 	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/observability"
 )
 
 //go:embed migrations/*.sql
 var embedMigrations embed.FS
+
+// Families tells which family someone is in, whose shared list they use.
+type Families interface {
+	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)
+}
 
 type Movies struct {
 	app.Base
@@ -41,10 +46,10 @@ func New(
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
-	familyRepo *family.Repository,
+	families Families,
 ) *Movies {
 	return NewWithTMDB(
-		ctx, authService, logger, cfg, db, familyRepo, newTMDBClient(logger, cfg),
+		ctx, authService, logger, cfg, db, families, newTMDBClient(logger, cfg),
 	)
 }
 
@@ -56,7 +61,7 @@ func NewWithTMDB(
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
-	familyRepo *family.Repository,
+	families Families,
 	tmdbClient services.Catalog,
 ) *Movies {
 	//nolint:exhaustruct //services, jobs initialised below
@@ -65,7 +70,7 @@ func NewWithTMDB(
 		db:   db,
 	}
 	a.services = services.New(
-		moviesdb.New(db).Movies, authService, tmdbClient, familyRepo,
+		moviesdb.New(db).Movies, authService, tmdbClient, families,
 	)
 
 	const amountOfWorkers = 1

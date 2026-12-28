@@ -110,5 +110,25 @@
   {
     "path": "/:id",
     "file": "apps/games/web/routes/game.tsx"
+  },
+  {
+    "path": "/",
+    "file": "apps/movies/web/routes/backlog.tsx"
+  },
+  {
+    "path": "/add",
+    "file": "apps/movies/web/routes/add.tsx"
+  },
+  {
+    "path": "/stats",
+    "file": "apps/movies/web/routes/stats.tsx"
+  },
+  {
+    "path": "/settings",
+    "file": "apps/movies/web/routes/settings.tsx"
+  },
+  {
+    "path": "/:id",
+    "file": "apps/movies/web/routes/title.tsx"
   }
 ]

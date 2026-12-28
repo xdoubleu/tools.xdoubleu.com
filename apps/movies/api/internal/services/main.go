@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/family"
 )
 
 type Services struct {
@@ -17,10 +16,10 @@ func New(
 	movies moviesStore,
 	authService auth.Service,
 	tmdbClient Catalog,
-	familyRepo *family.Repository,
+	families familyStore,
 ) *Services {
 	return &Services{
 		Auth:   authService,
-		Movies: NewMovieService(movies, familyRepo, tmdbClient, time.Now),
+		Movies: NewMovieService(movies, families, tmdbClient, time.Now),
 	}
 }

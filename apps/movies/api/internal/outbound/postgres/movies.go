@@ -250,10 +250,11 @@ func (r *MoviesRepository) ListEntries(
 			AND ($3 = '' OR t.media_type = $3)
 			AND (NOT $6 OR `+hasNewSeason+`)
 			AND (NOT $7 OR `+onMyServices+`)
+			AND ($8 = '' OR strpos(lower(t.title), lower($8)) > 0)
 		ORDER BY `+order+`
 		LIMIT $4 OFFSET $5`,
 		userID, f.Status, f.MediaType, sqlLimit, f.Offset, f.NewSeason,
-		f.OnMyServices,
+		f.OnMyServices, f.Search,
 	)
 	if err != nil {
 		return nil, false, err
