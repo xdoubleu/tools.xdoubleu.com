@@ -1,0 +1,5 @@
+:root:has([data-app='food']) {
+  --brand-rgb: 226 61 40;
+  --brand-ink-rgb: 12 8 4;
+  --brand-deep-rgb: 184 44 28;
+}

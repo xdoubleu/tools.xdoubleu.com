@@ -158,5 +158,69 @@
   {
     "path": "/:id",
     "file": "apps/feeds/web/routes/article.tsx"
+  },
+  {
+    "path": "/",
+    "file": "apps/food/web/routes/plan.tsx"
+  },
+  {
+    "path": "/plan/add",
+    "file": "apps/food/web/routes/add-meal.tsx"
+  },
+  {
+    "path": "/plan/meals/:id",
+    "file": "apps/food/web/routes/meal.tsx"
+  },
+  {
+    "path": "/recipes",
+    "file": "apps/food/web/routes/recipes.tsx"
+  },
+  {
+    "path": "/recipes/new",
+    "file": "apps/food/web/routes/new-recipe.tsx"
+  },
+  {
+    "path": "/recipes/:id",
+    "file": "apps/food/web/routes/recipe.tsx"
+  },
+  {
+    "path": "/recipes/:id/edit",
+    "file": "apps/food/web/routes/edit-recipe.tsx"
+  },
+  {
+    "path": "/shoppinglist",
+    "file": "apps/food/web/routes/shopping.tsx"
+  },
+  {
+    "path": "/shoppinglist/export",
+    "file": "apps/food/web/routes/export.tsx"
+  },
+  {
+    "path": "/shoppinglist/export.txt",
+    "file": "apps/food/web/routes/export-text.ts"
+  },
+  {
+    "path": "/shoppinglist/settings",
+    "file": "apps/food/web/routes/settings.tsx"
+  },
+  {
+    "path": "/shoppinglist/items",
+    "file": "apps/food/web/routes/items.tsx"
+  },
+  {
+    "path": "/shoppinglist/stores/:id",
+    "file": "apps/food/web/routes/store.tsx"
+  },
+  {
+    "path": "/recipes/list",
+    "file": "apps/food/web/routes/old-address.ts"
+  },
+  {
+    "path": "/mealplans",
+    "file": "apps/food/web/routes/old-address.ts"
+  },
+  {
+    "path": "/mealplans/:id",
+    "file": "apps/food/web/routes/old-address.ts"
   }
 ]

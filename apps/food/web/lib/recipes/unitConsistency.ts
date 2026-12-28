@@ -5,7 +5,9 @@ const normalize = (value: string) => value.trim().toLowerCase()
 /** Merged ingredient name → unit → recipe IDs using it. */
 export type UnitsByName = Map<string, Map<string, string[]>>
 
-export function indexIngredientUnits(units: IngredientUnit[]): UnitsByName {
+type UsedUnit = Pick<IngredientUnit, 'name' | 'unit' | 'recipeIds'>
+
+export function indexIngredientUnits(units: UsedUnit[]): UnitsByName {
   const byName: UnitsByName = new Map()
   for (const u of units) {
     const byUnit = byName.get(u.name) ?? new Map<string, string[]>()

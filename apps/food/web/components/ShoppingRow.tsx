@@ -1,0 +1,69 @@
+import { Square, SquareCheck } from 'lucide-react'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
+import { Button } from '@/components/ui/button'
+import { GroupedListItem } from '@/components/ui/grouped-list'
+import { Input } from '@/components/ui/input'
+import { formatQuantity } from '@/lib/format'
+import type { Schemas } from '../lib/api.server'
+import type { Catalog } from '../lib/catalog.server'
+import { linesOf } from '../lib/lines'
+import { tickKey } from '../lib/ticks'
+import { ItemFields } from './ItemFields'
+
+interface ShoppingRowProps {
+  item: Schemas['ShoppingItem']
+  catalog: Catalog
+  ticked: boolean
+}
+
+/** An item to tick off, change or remove. */
+export function ShoppingRow({ item, catalog, ticked }: ShoppingRowProps) {
+  const { id, name, amount, unit } = item
+  const [line] = linesOf([item], catalog.names)
+  const anchor = `item-${tickKey(id)}`
+  return (
+    <GroupedListItem id={anchor} className="scroll-mt-4 gap-0 py-0 pl-2">
+      <form method="post" action={`#${anchor}`} data-tick className="min-w-0 flex-1 basis-32">
+        <Input type="hidden" name="intent" value="tick" readOnly />
+        <Button
+          type="submit"
+          name="key"
+          value={tickKey(id)}
+          variant="ghost"
+          aria-pressed={ticked}
+          className="group h-auto min-h-11 w-full justify-start gap-3 whitespace-normal px-2 text-left text-base aria-pressed:text-muted aria-pressed:line-through"
+        >
+          <Square aria-hidden className="size-5 shrink-0 group-aria-pressed:hidden" />
+          <SquareCheck aria-hidden className="hidden size-5 shrink-0 group-aria-pressed:block" />
+          <span className="min-w-0 break-words">{formatQuantity(amount, unit, name)}</span>
+        </Button>
+      </form>
+      <details className="open:basis-full open:px-2 open:pb-3">
+        <summary
+          aria-label={`Edit ${name}`}
+          className="inline-flex min-h-11 cursor-pointer items-center px-3 text-sm text-muted"
+        >
+          Edit
+        </summary>
+        <KeepPlaceForm anchor={anchor} fields={{ id }} className="space-y-3">
+          <Input
+            name="item"
+            aria-label={`Name of ${name}`}
+            defaultValue={name}
+            maxLength={200}
+            required
+          />
+          <ItemFields id={anchor} line={line} catalog={catalog} />
+          <div className="flex gap-2">
+            <Button type="submit" name="intent" value="change">
+              Save
+            </Button>
+            <Button type="submit" name="intent" value="remove" formNoValidate variant="secondary">
+              Remove
+            </Button>
+          </div>
+        </KeepPlaceForm>
+      </details>
+    </GroupedListItem>
+  )
+}
