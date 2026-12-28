@@ -13,32 +13,33 @@ type ShoppingRepoMock struct {
 	CheckPlanAccessFn func(
 		ctx context.Context,
 		planID uuid.UUID,
-		familyID uuid.UUID,
+		people []string,
 	) error
 	GetCustomItemsFn func(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 	) ([]domain.ShoppingItem, error)
 	AddCustomItemFn func(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 		id uuid.NullUUID,
 		name, unit string,
 		amount float64,
 	) (domain.ShoppingItem, error)
 	UpdateCustomItemFn func(
 		ctx context.Context,
-		familyID uuid.UUID,
+		people []string,
 		itemID uuid.UUID,
 		name, unit string,
 		amount float64,
 	) (domain.ShoppingItem, error)
 	DeleteCustomItemFn func(
-		ctx context.Context, familyID uuid.UUID, itemID uuid.UUID,
+		ctx context.Context, people []string, itemID uuid.UUID,
 	) error
 	GetMealPlanExportItemsFn func(
 		ctx context.Context,
 		planID uuid.UUID,
+		people []string,
 		start, end time.Time,
 		pastSlots []string,
 		excludedGroups []string,
@@ -46,6 +47,7 @@ type ShoppingRepoMock struct {
 	GetPlanIngredientGroupsFn func(
 		ctx context.Context,
 		planID uuid.UUID,
+		people []string,
 		start, end time.Time,
 		pastSlots []string,
 	) ([]domain.PlanIngredientGroup, error)
@@ -80,7 +82,7 @@ type ShoppingRepoMock struct {
 		categoryIDs []uuid.UUID,
 	) error
 	ListItemNamesFn func(
-		ctx context.Context, familyID uuid.UUID,
+		ctx context.Context, people []string,
 	) ([]domain.ItemName, error)
 	ListItemCategoriesFn func(
 		ctx context.Context, familyID uuid.UUID,
@@ -89,65 +91,66 @@ type ShoppingRepoMock struct {
 		ctx context.Context, familyID uuid.UUID, name string, categoryID uuid.UUID,
 	) error
 	SetItemExcludedFn func(
-		ctx context.Context, familyID uuid.UUID, name string, excluded bool,
+		ctx context.Context, people []string, name string, excluded bool,
 	) error
 	SetItemAliasFn func(
-		ctx context.Context, familyID uuid.UUID, alias, canonical string,
+		ctx context.Context, people []string, alias, canonical string,
 	) error
 	DeleteItemAliasFn func(
-		ctx context.Context, familyID uuid.UUID, alias string,
+		ctx context.Context, people []string, alias string,
 	) error
 	ListIngredientUnitsFn func(
-		ctx context.Context, familyID uuid.UUID,
+		ctx context.Context, people []string,
 	) ([]domain.IngredientUnit, error)
 }
 
 func (m *ShoppingRepoMock) CheckPlanAccess(
 	ctx context.Context,
 	planID uuid.UUID,
-	familyID uuid.UUID,
+	people []string,
 ) error {
-	return m.CheckPlanAccessFn(ctx, planID, familyID)
+	return m.CheckPlanAccessFn(ctx, planID, people)
 }
 
 func (m *ShoppingRepoMock) GetCustomItems(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 ) ([]domain.ShoppingItem, error) {
-	return m.GetCustomItemsFn(ctx, familyID)
+	return m.GetCustomItemsFn(ctx, people)
 }
 
 func (m *ShoppingRepoMock) AddCustomItem(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	id uuid.NullUUID,
 	name, unit string,
 	amount float64,
 ) (domain.ShoppingItem, error) {
-	return m.AddCustomItemFn(ctx, familyID, id, name, unit, amount)
+	return m.AddCustomItemFn(ctx, people, id, name, unit, amount)
 }
 
 func (m *ShoppingRepoMock) UpdateCustomItem(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	itemID uuid.UUID,
 	name, unit string,
 	amount float64,
 ) (domain.ShoppingItem, error) {
-	return m.UpdateCustomItemFn(ctx, familyID, itemID, name, unit, amount)
+	return m.UpdateCustomItemFn(ctx, people, itemID, name, unit, amount)
 }
 
 func (m *ShoppingRepoMock) DeleteCustomItem(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	itemID uuid.UUID,
 ) error {
-	return m.DeleteCustomItemFn(ctx, familyID, itemID)
+	return m.DeleteCustomItemFn(ctx, people, itemID)
 }
 
 func (m *ShoppingRepoMock) GetMealPlanExportItems(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	start, end time.Time,
 	pastSlots []string,
 	excludedGroups []string,
@@ -155,6 +158,7 @@ func (m *ShoppingRepoMock) GetMealPlanExportItems(
 	return m.GetMealPlanExportItemsFn(
 		ctx,
 		planID,
+		people,
 		start,
 		end,
 		pastSlots,
@@ -165,10 +169,11 @@ func (m *ShoppingRepoMock) GetMealPlanExportItems(
 func (m *ShoppingRepoMock) GetPlanIngredientGroups(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	start, end time.Time,
 	pastSlots []string,
 ) ([]domain.PlanIngredientGroup, error) {
-	return m.GetPlanIngredientGroupsFn(ctx, planID, start, end, pastSlots)
+	return m.GetPlanIngredientGroupsFn(ctx, planID, people, start, end, pastSlots)
 }
 
 func (m *ShoppingRepoMock) ListCategories(
@@ -257,9 +262,9 @@ func (m *ShoppingRepoMock) SetStoreCategories(
 
 func (m *ShoppingRepoMock) ListItemNames(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 ) ([]domain.ItemName, error) {
-	return m.ListItemNamesFn(ctx, familyID)
+	return m.ListItemNamesFn(ctx, people)
 }
 
 func (m *ShoppingRepoMock) ListItemCategories(
@@ -280,32 +285,32 @@ func (m *ShoppingRepoMock) SetItemCategory(
 
 func (m *ShoppingRepoMock) SetItemExcluded(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	name string,
 	excluded bool,
 ) error {
-	return m.SetItemExcludedFn(ctx, familyID, name, excluded)
+	return m.SetItemExcludedFn(ctx, people, name, excluded)
 }
 
 func (m *ShoppingRepoMock) SetItemAlias(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	alias, canonical string,
 ) error {
-	return m.SetItemAliasFn(ctx, familyID, alias, canonical)
+	return m.SetItemAliasFn(ctx, people, alias, canonical)
 }
 
 func (m *ShoppingRepoMock) DeleteItemAlias(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	alias string,
 ) error {
-	return m.DeleteItemAliasFn(ctx, familyID, alias)
+	return m.DeleteItemAliasFn(ctx, people, alias)
 }
 
 func (m *ShoppingRepoMock) ListIngredientUnits(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 ) ([]domain.IngredientUnit, error) {
-	return m.ListIngredientUnitsFn(ctx, familyID)
+	return m.ListIngredientUnitsFn(ctx, people)
 }

@@ -3,6 +3,7 @@ package family
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -63,6 +64,21 @@ func (r *Repository) ListMembers(
 		result = append(result, userID)
 	}
 	return result, rows.Err()
+}
+
+// People returns userID and everyone who is in a family with them now, userID
+// first.
+func (r *Repository) People(ctx context.Context, userID string) ([]string, error) {
+	familyID, ok, err := r.GetFamilyID(ctx, userID)
+	if err != nil || !ok {
+		return []string{userID}, err
+	}
+	members, err := r.ListMembers(ctx, familyID)
+	if err != nil {
+		return nil, err
+	}
+	others := slices.DeleteFunc(members, func(id string) bool { return id == userID })
+	return append([]string{userID}, others...), nil
 }
 
 // MemberDisplayNames maps each member to their display name ("" if unset).

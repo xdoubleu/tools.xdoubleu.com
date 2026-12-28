@@ -27,8 +27,8 @@ type fakeRecipesStore struct {
 	updatedDraft bool
 }
 
-func (f *fakeRecipesStore) ListForFamily(
-	_ context.Context, _ uuid.UUID, _, _ string, _, _ int32,
+func (f *fakeRecipesStore) ListOf(
+	_ context.Context, _ []string, _, _ string, _, _ int32,
 ) ([]domain.Recipe, bool, error) {
 	return nil, false, nil
 }
@@ -68,14 +68,14 @@ func (f *fakeRecipesStore) Update(_ context.Context, recipe domain.Recipe) error
 	return nil
 }
 
-func (f *fakeRecipesStore) Delete(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+func (f *fakeRecipesStore) Delete(_ context.Context, _ uuid.UUID, _ []string) error {
 	f.deleted = true
 	return nil
 }
 
 func newRecipeFixture() *domain.Recipe {
 	//nolint:exhaustruct //only fields relevant to family scoping
-	return &domain.Recipe{ID: uuid.New(), UserID: "owner", FamilyID: familyA}
+	return &domain.Recipe{ID: uuid.New(), UserID: "owner"}
 }
 
 func httpStatus(t *testing.T, err error) int {
@@ -192,7 +192,7 @@ func TestRecipeGetScaled_PropagatesGetError(t *testing.T) {
 	assert.ErrorIs(t, err, getErr)
 }
 
-func TestRecipeCreate_ScopesToUsersFamily(t *testing.T) {
+func TestRecipeCreate_IsOfItsMaker(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeRecipesStore{}
 	svc := &RecipeService{repo: store, family: newFamilyStore()}
@@ -203,7 +203,6 @@ func TestRecipeCreate_ScopesToUsersFamily(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Equal(t, "member", created.UserID)
-	assert.Equal(t, familyA, created.FamilyID)
 }
 
 func TestRecipeList_ScopesToUsersFamily(t *testing.T) {

@@ -70,10 +70,19 @@ func TestFamilyRepository_InviteAcceptRoundTrip(t *testing.T) {
 	assert.Contains(t, members, inviteeID)
 	assert.Contains(t, members, ownerID)
 
+	people, err := repo.People(t.Context(), inviteeID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{inviteeID, ownerID}, people)
+
 	require.NoError(t, repo.Leave(t.Context(), inviteeID))
 	_, ok, err = repo.GetFamilyID(t.Context(), inviteeID)
 	require.NoError(t, err)
 	assert.False(t, ok, "leaving should remove the membership row")
+	for _, alone := range []string{inviteeID, ownerID} {
+		people, err = repo.People(t.Context(), alone)
+		require.NoError(t, err)
+		assert.Equal(t, []string{alone}, people)
+	}
 }
 
 // TestFamilyRepository_AcceptReplacedInvite: an invite replaced by another
@@ -127,6 +136,9 @@ func TestFamilyRepository_ErrorsOnCanceledContext(t *testing.T) {
 	require.Error(t, err)
 
 	_, err = repo.EnsureFamily(ctx, userID)
+	require.Error(t, err)
+
+	_, err = repo.People(ctx, userID)
 	require.Error(t, err)
 
 	err = repo.Invite(ctx, userID, "someone-else")

@@ -27,7 +27,7 @@ func (h *Handler) listNames(
 ) (*answers[ItemName], error) {
 	names, err := h.shopping.ListItemNames(ctx, visitor(ctx))
 	return many(ctx, h, names, err, func(n domain.ItemName) ItemName {
-		return ItemName{Name: n.Name, Excluded: n.Excluded, MergedInto: n.MergedInto}
+		return ItemName(n)
 	})
 }
 

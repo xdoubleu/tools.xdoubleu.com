@@ -21,9 +21,6 @@ import (
 )
 
 const (
-	partner  = "food-http-partner"
-	stranger = "food-http-stranger"
-
 	ok       = http.StatusOK
 	created  = http.StatusCreated
 	gone     = http.StatusNoContent
@@ -55,8 +52,9 @@ func clock() time.Time { return time.Date(2029, 12, 27, 23, 30, 0, 0, time.UTC) 
 
 // client sends requests as one user.
 type client struct {
-	t   *testing.T
-	url string
+	t    *testing.T
+	user string
+	url  string
 }
 
 func serve(t *testing.T, user string) client {
@@ -65,33 +63,35 @@ func serve(t *testing.T, user string) client {
 		food.Standalone{Food: foodtest.NewFor(testDB, user), Now: clock},
 	))
 	t.Cleanup(ts.Close)
-	return client{t: t, url: ts.URL + "/food"}
+	return client{t: t, user: user, url: ts.URL + "/food"}
 }
 
 // family returns clients of two people of one family and of a stranger, none of
 // whom have anything yet.
 func family(t *testing.T) (client, client, client) {
 	t.Helper()
-	// The tests share a database; a new family has nothing.
-	join := func(users ...string) {
-		var id uuid.UUID
-		require.NoError(t, testDB.QueryRow(t.Context(),
-			"INSERT INTO global.families DEFAULT VALUES RETURNING id").Scan(&id))
-		for _, user := range users {
-			_, err := testDB.Exec(t.Context(), `
-				INSERT INTO global.family_members (user_id, family_id)
-				VALUES ($1, $2)
-				ON CONFLICT (user_id) DO UPDATE SET family_id = excluded.family_id`,
-				user, id)
-			require.NoError(t, err)
-			_, err = testDB.Exec(t.Context(),
-				"DELETE FROM shoppinglist.stores WHERE user_id = $1", user)
-			require.NoError(t, err)
-		}
+	// The tests share a database, and what someone made stays theirs: new people.
+	name := uuid.NewString()
+	me, partner, stranger := name+"-me", name+"-partner", name+"-stranger"
+	join(t, me, partner)
+	join(t, stranger)
+	return serve(t, me), serve(t, partner), serve(t, stranger)
+}
+
+// join puts users in a new family, out of the one they were in.
+func join(t *testing.T, users ...string) {
+	t.Helper()
+	var id uuid.UUID
+	require.NoError(t, testDB.QueryRow(t.Context(),
+		"INSERT INTO global.families DEFAULT VALUES RETURNING id").Scan(&id))
+	for _, user := range users {
+		_, err := testDB.Exec(t.Context(), `
+			INSERT INTO global.family_members (user_id, family_id)
+			VALUES ($1, $2)
+			ON CONFLICT (user_id) DO UPDATE SET family_id = excluded.family_id`,
+			user, id)
+		require.NoError(t, err)
 	}
-	join(foodtest.UserID, partner)
-	join(stranger)
-	return serve(t, foodtest.UserID), serve(t, partner), serve(t, stranger)
 }
 
 // send returns the status and the raw answer.

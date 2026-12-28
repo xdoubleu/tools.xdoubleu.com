@@ -16,23 +16,23 @@ type PlansRepository struct {
 	db postgres.DB
 }
 
-func (r *PlansRepository) ListForFamily(
+func (r *PlansRepository) ListOf(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	limit int32,
 	offset int32,
 ) ([]domain.Plan, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	rows, err := r.db.Query(ctx, `
-		SELECT p.id, p.owner_user_id, p.family_id, p.name,
+		SELECT p.id, p.owner_user_id, p.name,
 		       p.ical_token, p.created_at, p.updated_at,
 		       p.ical_hide_slots, p.ical_hide_past
 		FROM mealplans.plans p
-		WHERE p.family_id = $1
+		WHERE p.owner_user_id = ANY($1)
 		ORDER BY p.name, p.id
 		LIMIT $2 OFFSET $3`,
-		familyID, sqlLimit, offset,
+		people, sqlLimit, offset,
 	)
 	if err != nil {
 		return nil, false, err
@@ -43,7 +43,7 @@ func (r *PlansRepository) ListForFamily(
 	for rows.Next() {
 		var plan domain.Plan
 		if err = rows.Scan(
-			&plan.ID, &plan.OwnerUserID, &plan.FamilyID, &plan.Name,
+			&plan.ID, &plan.OwnerUserID, &plan.Name,
 			&plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt,
 			&plan.ICalHideSlots, &plan.ICalHidePast,
 		); err != nil {
@@ -63,18 +63,18 @@ func (r *PlansRepository) ListForFamily(
 func (r *PlansRepository) GetByID(
 	ctx context.Context,
 	id uuid.UUID,
-	familyID uuid.UUID,
+	people []string,
 ) (*domain.Plan, error) {
 	var plan domain.Plan
 	err := r.db.QueryRow(ctx, `
-		SELECT p.id, p.owner_user_id, p.family_id, p.name,
+		SELECT p.id, p.owner_user_id, p.name,
 		       p.ical_token, p.created_at, p.updated_at,
 		       p.ical_hide_slots, p.ical_hide_past
 		FROM mealplans.plans p
-		WHERE p.id = $1 AND p.family_id = $2`,
-		id, familyID,
+		WHERE p.id = $1 AND p.owner_user_id = ANY($2)`,
+		id, people,
 	).Scan(
-		&plan.ID, &plan.OwnerUserID, &plan.FamilyID, &plan.Name,
+		&plan.ID, &plan.OwnerUserID, &plan.Name,
 		&plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt,
 		&plan.ICalHideSlots, &plan.ICalHidePast,
 	)
@@ -113,10 +113,10 @@ func (r *PlansRepository) Create(
 	plan domain.Plan,
 ) (*domain.Plan, error) {
 	err := r.db.QueryRow(ctx, `
-		INSERT INTO mealplans.plans (owner_user_id, family_id, name)
-		VALUES ($1, $2, $3)
+		INSERT INTO mealplans.plans (owner_user_id, name)
+		VALUES ($1, $2)
 		RETURNING id, ical_token, created_at, updated_at`,
-		plan.OwnerUserID, plan.FamilyID, plan.Name,
+		plan.OwnerUserID, plan.Name,
 	).Scan(&plan.ID, &plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt)
 	if err != nil {
 		return nil, err
@@ -128,6 +128,7 @@ func (r *PlansRepository) Create(
 func (r *PlansRepository) Update(
 	ctx context.Context,
 	plan domain.Plan,
+	people []string,
 ) error {
 	// ical_hide_slots is NOT NULL; a nil slice would be sent as NULL.
 	if plan.ICalHideSlots == nil {
@@ -137,8 +138,8 @@ func (r *PlansRepository) Update(
 		UPDATE mealplans.plans
 		SET name = $3, ical_hide_slots = $4, ical_hide_past = $5,
 		    updated_at = now()
-		WHERE id = $1 AND family_id = $2`,
-		plan.ID, plan.FamilyID, plan.Name,
+		WHERE id = $1 AND owner_user_id = ANY($2)`,
+		plan.ID, people, plan.Name,
 		plan.ICalHideSlots, plan.ICalHidePast,
 	)
 	return err
@@ -148,15 +149,15 @@ func (r *PlansRepository) Update(
 func (r *PlansRepository) RotateICalToken(
 	ctx context.Context,
 	id uuid.UUID,
-	familyID uuid.UUID,
+	people []string,
 ) (uuid.UUID, error) {
 	var token uuid.UUID
 	err := r.db.QueryRow(ctx, `
 		UPDATE mealplans.plans
 		SET ical_token = gen_random_uuid(), updated_at = now()
-		WHERE id = $1 AND family_id = $2
+		WHERE id = $1 AND owner_user_id = ANY($2)
 		RETURNING ical_token`,
-		id, familyID,
+		id, people,
 	).Scan(&token)
 	return token, postgres.PgxErrorToHTTPError(err)
 }
@@ -164,11 +165,11 @@ func (r *PlansRepository) RotateICalToken(
 func (r *PlansRepository) Delete(
 	ctx context.Context,
 	id uuid.UUID,
-	familyID uuid.UUID,
+	people []string,
 ) error {
 	_, err := r.db.Exec(ctx,
-		`DELETE FROM mealplans.plans WHERE id = $1 AND family_id = $2`,
-		id, familyID,
+		`DELETE FROM mealplans.plans WHERE id = $1 AND owner_user_id = ANY($2)`,
+		id, people,
 	)
 	return err
 }
@@ -228,25 +229,28 @@ func (r *PlansRepository) UpdateMeal(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
-// RecipeInFamily reports whether recipeID belongs to familyID.
-func (r *PlansRepository) RecipeInFamily(
+// RecipeOf reports whether recipeID is of one of people.
+func (r *PlansRepository) RecipeOf(
 	ctx context.Context,
-	recipeID, familyID uuid.UUID,
+	recipeID uuid.UUID,
+	people []string,
 ) (bool, error) {
 	var ok bool
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (
-		    SELECT 1 FROM recipes.recipes WHERE id = $1 AND family_id = $2
-		)`, recipeID, familyID,
+		    SELECT 1 FROM recipes.recipes WHERE id = $1 AND user_id = ANY($2)
+		)`, recipeID, people,
 	).Scan(&ok)
 	return ok, postgres.PgxErrorToHTTPError(err)
 }
 
 // GetMealsInWindow returns a plan's meals in the date range; a zero start
-// returns all meals.
+// returns all meals. A recipe of nobody among people, such as someone who left the
+// family, is only a name that stays off the shopping list.
 func (r *PlansRepository) GetMealsInWindow(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	start, end time.Time,
 ) ([]domain.PlanMeal, error) {
 	var rows pgx.Rows
@@ -254,27 +258,29 @@ func (r *PlansRepository) GetMealsInWindow(
 
 	const baseCols = `
 		SELECT pm.id, pm.plan_id, pm.meal_date, pm.meal_slot,
-		       pm.recipe_id, pm.custom_name, pm.servings,
-		       pm.exclude_from_shopping_list, r.name, pm.created_at
+		       r.id, COALESCE(gone.name, pm.custom_name), pm.servings,
+		       pm.exclude_from_shopping_list OR gone.id IS NOT NULL,
+		       r.name, pm.created_at
 		FROM mealplans.plan_meals pm
-		JOIN mealplans.plans p ON p.id = pm.plan_id
 		LEFT JOIN recipes.recipes r
-		    ON r.id = pm.recipe_id AND r.family_id = p.family_id`
+		    ON r.id = pm.recipe_id AND r.user_id = ANY($2)
+		LEFT JOIN recipes.recipes gone
+		    ON gone.id = pm.recipe_id AND gone.user_id <> ALL($2)`
 
 	if start.IsZero() {
 		rows, err = r.db.Query(ctx,
 			baseCols+`
 			WHERE pm.plan_id = $1
 			ORDER BY pm.meal_date, pm.meal_slot, pm.created_at, pm.id`,
-			planID,
+			planID, people,
 		)
 	} else {
 		rows, err = r.db.Query(ctx,
 			baseCols+`
 			WHERE pm.plan_id = $1
-			  AND pm.meal_date BETWEEN $2 AND $3
+			  AND pm.meal_date BETWEEN $3 AND $4
 			ORDER BY pm.meal_date, pm.meal_slot, pm.created_at, pm.id`,
-			planID, start, end,
+			planID, people, start, end,
 		)
 	}
 	if err != nil {
@@ -313,17 +319,18 @@ func (r *PlansRepository) GetMealsInWindow(
 const freshSuggestions = 2
 
 // SuggestRecipes returns recipes planned before on the same weekday and slot,
-// ranked by frequency then recency, followed by the family's non-draft recipes
+// ranked by frequency then recency, followed by the non-draft recipes of people
 // this plan used least, which are marked Fresh.
 func (r *PlansRepository) SuggestRecipes(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	mealDate time.Time,
 	slot string,
 	limit int,
 ) ([]domain.RecipeSuggestion, error) {
 	familiar, err := r.familiarSuggestions(
-		ctx, planID, mealDate, slot, max(limit-freshSuggestions, 0),
+		ctx, planID, people, mealDate, slot, max(limit-freshSuggestions, 0),
 	)
 	if err != nil {
 		return nil, err
@@ -334,7 +341,7 @@ func (r *PlansRepository) SuggestRecipes(
 		exclude[i] = s.RecipeID
 	}
 	fresh, err := r.freshSuggestions(
-		ctx, planID, mealDate, slot, exclude, limit-len(familiar),
+		ctx, planID, people, mealDate, slot, exclude, limit-len(familiar),
 	)
 	if err != nil {
 		return nil, err
@@ -345,6 +352,7 @@ func (r *PlansRepository) SuggestRecipes(
 func (r *PlansRepository) familiarSuggestions(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	mealDate time.Time,
 	slot string,
 	limit int,
@@ -356,11 +364,14 @@ func (r *PlansRepository) familiarSuggestions(
 		  AND recipe_id IS NOT NULL
 		  AND meal_slot = $2
 		  AND EXTRACT(DOW FROM meal_date) = EXTRACT(DOW FROM $3::date)
-		  AND recipe_id NOT IN (SELECT id FROM recipes.recipes WHERE is_draft)
+		  AND recipe_id IN (
+		      SELECT id FROM recipes.recipes
+		      WHERE user_id = ANY($5) AND NOT is_draft
+		  )
 		GROUP BY recipe_id
 		ORDER BY COUNT(*) DESC, MAX(meal_date) DESC
 		LIMIT $4`,
-		planID, slot, mealDate, limit,
+		planID, slot, mealDate, limit, people,
 	)
 	if err != nil {
 		return nil, err
@@ -378,13 +389,14 @@ func (r *PlansRepository) familiarSuggestions(
 	return result, rows.Err()
 }
 
-// freshSuggestions orders the plan family's recipes by how often this plan used
+// freshSuggestions orders the recipes of people by how often this plan used
 // them, then by how long ago, skipping the excluded ones and any already
 // planned in mealDate's week. Ties break on a hash seeded by the cell, so
 // cells differ from each other but a cell's result is stable across reloads.
 func (r *PlansRepository) freshSuggestions(
 	ctx context.Context,
 	planID uuid.UUID,
+	people []string,
 	mealDate time.Time,
 	slot string,
 	exclude []uuid.UUID,
@@ -396,7 +408,7 @@ func (r *PlansRepository) freshSuggestions(
 	rows, err := r.db.Query(ctx, `
 		SELECT r.id, r.base_servings
 		FROM mealplans.plans p
-		JOIN recipes.recipes r ON r.family_id = p.family_id AND NOT r.is_draft
+		JOIN recipes.recipes r ON r.user_id = ANY($6) AND NOT r.is_draft
 		LEFT JOIN mealplans.plan_meals m
 		  ON m.plan_id = p.id AND m.recipe_id = r.id
 		WHERE p.id = $1
@@ -411,7 +423,7 @@ func (r *PlansRepository) freshSuggestions(
 		         md5(r.id::text || $5::text), r.id
 		LIMIT $4`,
 		planID, mealDate, exclude, limit,
-		planID.String()+mealDate.Format(time.DateOnly)+slot,
+		planID.String()+mealDate.Format(time.DateOnly)+slot, people,
 	)
 	if err != nil {
 		return nil, err

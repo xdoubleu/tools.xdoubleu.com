@@ -29,9 +29,11 @@ var mealplansMigrations embed.FS
 //go:embed migrations/shoppinglist/*.sql
 var shoppinglistMigrations embed.FS
 
-// Families tells which family someone is in, who they share everything but their
-// stores with.
+// Families tells who may use what someone owns: whoever is in their family now.
 type Families interface {
+	// People returns userID and the others in their family, userID first.
+	People(ctx context.Context, userID string) ([]string, error)
+	// EnsureFamily is only for the categories and stores of the old pages.
 	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)
 }
 

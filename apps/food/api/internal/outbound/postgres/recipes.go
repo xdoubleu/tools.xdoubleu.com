@@ -23,12 +23,12 @@ type RecipesRepository struct {
 	db postgres.DB
 }
 
-// ListForFamily returns a page of the family's recipes without Instructions or
+// ListOf returns a page of the recipes of people without Instructions or
 // Ingredients: a list query never selects a wide TEXT column,
 // so GetByID is the only read for them.
-func (r *RecipesRepository) ListForFamily(
+func (r *RecipesRepository) ListOf(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	mealType string,
 	effort string,
 	limit int32,
@@ -37,16 +37,16 @@ func (r *RecipesRepository) ListForFamily(
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	rows, err := r.db.Query(ctx, `
-		SELECT r.id, r.user_id, r.family_id, r.name,
+		SELECT r.id, r.user_id, r.name,
 		       r.base_servings, r.is_draft, r.meal_type, r.effort,
 		       r.created_at, r.updated_at
 		FROM recipes.recipes r
-		WHERE r.family_id = $1
+		WHERE r.user_id = ANY($1)
 		  AND ($2 = '' OR r.meal_type = $2)
 		  AND ($3 = '' OR r.effort = $3)
 		ORDER BY r.name, r.id
 		LIMIT $4 OFFSET $5`,
-		familyID, mealType, effort, sqlLimit, offset,
+		people, mealType, effort, sqlLimit, offset,
 	)
 	if err != nil {
 		return nil, false, err
@@ -57,7 +57,7 @@ func (r *RecipesRepository) ListForFamily(
 	for rows.Next() {
 		var recipe domain.Recipe
 		if err = rows.Scan(
-			&recipe.ID, &recipe.UserID, &recipe.FamilyID, &recipe.Name,
+			&recipe.ID, &recipe.UserID, &recipe.Name,
 			&recipe.BaseServings, &recipe.IsDraft, &recipe.MealType, &recipe.Effort,
 			&recipe.CreatedAt, &recipe.UpdatedAt,
 		); err != nil {
@@ -79,14 +79,14 @@ func (r *RecipesRepository) GetByID(
 ) (*domain.Recipe, error) {
 	var recipe domain.Recipe
 	err := r.db.QueryRow(ctx, `
-		SELECT id, user_id, family_id, name,
+		SELECT id, user_id, name,
 		instructions, base_servings, batch_servings, is_draft, meal_type, effort,
 		created_at, updated_at
 		FROM recipes.recipes
 		WHERE id = $1`,
 		id,
 	).Scan(
-		&recipe.ID, &recipe.UserID, &recipe.FamilyID, &recipe.Name,
+		&recipe.ID, &recipe.UserID, &recipe.Name,
 		&recipe.Instructions, &recipe.BaseServings, &recipe.BatchServings,
 		&recipe.IsDraft, &recipe.MealType, &recipe.Effort,
 		&recipe.CreatedAt, &recipe.UpdatedAt,
@@ -98,7 +98,7 @@ func (r *RecipesRepository) GetByID(
 }
 
 // Create inserts a recipe. A non-nil recipe.ID is used as the row ID, and a
-// repeat returns the existing row; an ID from another family is
+// repeat returns the existing row; an ID from someone else is
 // ErrResourceNotFound.
 func (r *RecipesRepository) Create(
 	ctx context.Context,
@@ -108,14 +108,13 @@ func (r *RecipesRepository) Create(
 	err := r.db.QueryRow(
 		ctx,
 		`INSERT INTO recipes.recipes
-		(id, user_id, family_id, name, instructions, base_servings, batch_servings,
+		(id, user_id, name, instructions, base_servings, batch_servings,
 		is_draft, meal_type, effort)
-		VALUES (COALESCE($8::uuid, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $9, $10)
+		VALUES (COALESCE($7::uuid, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $8, $9)
 		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE recipes.family_id = EXCLUDED.family_id
+			WHERE recipes.user_id = EXCLUDED.user_id
 		RETURNING id, created_at, updated_at`,
 		recipe.UserID,
-		recipe.FamilyID,
 		recipe.Name,
 		recipe.Instructions,
 		recipe.BaseServings,
@@ -138,12 +137,11 @@ func (r *RecipesRepository) Update(
 	_, err := r.db.Exec(
 		ctx,
 		`UPDATE recipes.recipes
-		SET name = $3, instructions = $4,
-		base_servings = $5, batch_servings = $6, is_draft = $7,
-		meal_type = $8, effort = $9, updated_at = now()
-		WHERE id = $1 AND family_id = $2`,
+		SET name = $2, instructions = $3,
+		base_servings = $4, batch_servings = $5, is_draft = $6,
+		meal_type = $7, effort = $8, updated_at = now()
+		WHERE id = $1`,
 		recipe.ID,
-		recipe.FamilyID,
 		recipe.Name,
 		recipe.Instructions,
 		recipe.BaseServings,
@@ -155,15 +153,31 @@ func (r *RecipesRepository) Update(
 	return err
 }
 
+// Delete refuses a recipe that is on a plan of people. A plan of someone who was in
+// the family before keeps only its name.
 func (r *RecipesRepository) Delete(
 	ctx context.Context,
 	id uuid.UUID,
-	familyID uuid.UUID,
+	people []string,
 ) error {
-	_, err := r.db.Exec(ctx,
-		`DELETE FROM recipes.recipes WHERE id = $1 AND family_id = $2`,
-		id, familyID,
-	)
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			UPDATE mealplans.plan_meals pm
+			SET recipe_id = NULL, custom_name = r.name,
+			    exclude_from_shopping_list = TRUE
+			FROM mealplans.plans p, recipes.recipes r
+			WHERE p.id = pm.plan_id AND r.id = pm.recipe_id AND r.id = $1
+			  AND r.user_id = ANY($2) AND p.owner_user_id <> ALL($2)`,
+			id, people,
+		); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx,
+			`DELETE FROM recipes.recipes WHERE id = $1 AND user_id = ANY($2)`,
+			id, people,
+		)
+		return err
+	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) &&
 		pgErr.Code == pgerrcode.ForeignKeyViolation &&

@@ -27,7 +27,6 @@ func ValidEffort(v string) bool {
 type Recipe struct {
 	ID            uuid.UUID
 	UserID        string
-	FamilyID      uuid.UUID
 	Name          string
 	Instructions  string
 	BaseServings  int

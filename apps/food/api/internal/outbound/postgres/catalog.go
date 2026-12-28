@@ -9,33 +9,34 @@ import (
 	"tools.xdoubleu.com/kit/api/database"
 )
 
-// ListItemNames returns distinct normalized names from the family's custom
-// items, recipe ingredients and meal-plan custom entries, with category and
+// ListItemNames returns distinct normalized names from the custom
+// items of people, recipe ingredients and meal-plan custom entries, with an
 // excluded flag. A name is excluded only when no active source remains, so
 // the UI can offer to restore it. Canonicals of active aliases count as
 // active, since they're what the export shows.
 func (r *ShoppingRepository) ListItemNames(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 ) ([]domain.ItemName, error) {
 	rows, err := r.db.Query(ctx, `
-		WITH sources AS (
+		WITH aliases AS (`+aliasesOf("$1")+`),
+		sources AS (
 		    SELECT DISTINCT LOWER(TRIM(name)) AS name
 		    FROM shoppinglist.custom_items
-		    WHERE family_id = $1 AND TRIM(name) != ''
+		    WHERE owner_user_id = ANY($1) AND TRIM(name) != ''
 		    UNION
 		    SELECT DISTINCT LOWER(TRIM(i.name)) AS name
 		    FROM recipes.ingredients i
 		    JOIN recipes.recipes r ON r.id = i.recipe_id
-		    WHERE r.family_id = $1 AND TRIM(i.name) != ''
+		    WHERE r.user_id = ANY($1) AND TRIM(i.name) != ''
 		    UNION
 		    -- Recipe-less meal entries store hand-typed items as a
 		    -- newline-separated list in custom_name (each line a bare "name" or
-		    -- "name\tamount"); surface those names so they can be categorized.
+		    -- "name\tamount"); surface those names so they can be merged.
 		    SELECT DISTINCT LOWER(TRIM(split_part(item, E'\t', 1))) AS name
 		    FROM mealplans.plan_meals pm
 		    JOIN mealplans.plans p ON p.id = pm.plan_id
-		        AND p.family_id = $1,
+		        AND p.owner_user_id = ANY($1),
 		         unnest(string_to_array(pm.custom_name, E'\n')) AS item
 		    WHERE pm.recipe_id IS NULL
 		      AND pm.exclude_from_shopping_list = FALSE
@@ -45,16 +46,15 @@ func (r *ShoppingRepository) ListItemNames(
 		    SELECT name FROM sources
 		    UNION
 		    SELECT a.canonical
-		    FROM shoppinglist.item_aliases a
+		    FROM aliases a
 		    JOIN sources s ON s.name = a.alias
-		    WHERE a.family_id = $1
 		),
 		excluded AS (
 		    -- Names that currently only exist on excluded meal-plan entries.
 		    SELECT DISTINCT LOWER(TRIM(split_part(item, E'\t', 1))) AS name
 		    FROM mealplans.plan_meals pm
 		    JOIN mealplans.plans p ON p.id = pm.plan_id
-		        AND p.family_id = $1,
+		        AND p.owner_user_id = ANY($1),
 		         unnest(string_to_array(pm.custom_name, E'\n')) AS item
 		    WHERE pm.recipe_id IS NULL
 		      AND pm.exclude_from_shopping_list = TRUE
@@ -68,16 +68,12 @@ func (r *ShoppingRepository) ListItemNames(
 		)
 		SELECT
 		    n.name,
-		    COALESCE(ic.category_id::text, ''),
 		    n.excluded,
 		    COALESCE(a.canonical, '')
 		FROM names n
-		LEFT JOIN shoppinglist.item_categories ic
-		    ON ic.family_id = $1 AND ic.name = n.name
-		LEFT JOIN shoppinglist.item_aliases a
-		    ON a.family_id = $1 AND a.alias = n.name
+		LEFT JOIN aliases a ON a.alias = n.name
 		ORDER BY n.name`,
-		familyID,
+		people,
 	)
 	if err != nil {
 		return nil, err
@@ -88,7 +84,7 @@ func (r *ShoppingRepository) ListItemNames(
 	for rows.Next() {
 		var n domain.ItemName
 		if err = rows.Scan(
-			&n.Name, &n.CategoryID, &n.Excluded, &n.MergedInto,
+			&n.Name, &n.Excluded, &n.MergedInto,
 		); err != nil {
 			return nil, err
 		}
@@ -164,7 +160,7 @@ func (r *ShoppingRepository) SetItemCategory(
 // them (clearing the flag only). Recipe ingredients are never touched.
 func (r *ShoppingRepository) SetItemExcluded(
 	ctx context.Context,
-	familyID uuid.UUID,
+	people []string,
 	name string,
 	excluded bool,
 ) error {
@@ -174,14 +170,14 @@ func (r *ShoppingRepository) SetItemExcluded(
 		FROM mealplans.plans p
 		WHERE pm.plan_id = p.id
 		  AND pm.recipe_id IS NULL
-		  AND p.family_id = $1
+		  AND p.owner_user_id = ANY($1)
 		  AND EXISTS (
 		      SELECT 1
 		      FROM unnest(string_to_array(pm.custom_name, E'\n')) AS item
 		      WHERE LOWER(TRIM(split_part(item, E'\t', 1)))
 		          IN (SELECT name FROM names)
 		  )`,
-		familyID, name, excluded,
+		people, name, excluded,
 	)
 	if err != nil {
 		return err
@@ -193,19 +189,19 @@ func (r *ShoppingRepository) SetItemExcluded(
 
 	_, err = r.db.Exec(ctx, itemWithAliasesCTE+`
 		DELETE FROM shoppinglist.custom_items
-		WHERE family_id = $1
+		WHERE owner_user_id = ANY($1)
 		  AND LOWER(TRIM(name)) IN (SELECT name FROM names)`,
-		familyID, name,
+		people, name,
 	)
 	return err
 }
 
-// itemWithAliasesCTE binds names to $2 (normalized) and its aliases in
-// family $1.
+// itemWithAliasesCTE binds names to $2 (normalized) and its aliases among
+// people $1.
 const itemWithAliasesCTE = `
 	WITH names AS (
 	    SELECT LOWER(TRIM($2)) AS name
 	    UNION
 	    SELECT alias FROM shoppinglist.item_aliases
-	    WHERE family_id = $1 AND canonical = LOWER(TRIM($2))
+	    WHERE owner_user_id = ANY($1) AND canonical = LOWER(TRIM($2))
 	)`

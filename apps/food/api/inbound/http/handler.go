@@ -19,8 +19,8 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Handler serves the recipes, meal plans and shopping list of the visitor's
-// family, and the visitor's own stores.
+// Handler serves the recipes, meal plans and shopping list of the visitor and
+// whoever is in their family.
 type Handler struct {
 	recipes  *services.RecipeService
 	plans    *services.PlanService
@@ -51,8 +51,8 @@ func New(
 	}
 }
 
-// Owned adds the routes. The services let each visitor reach only what is their
-// family's or their own.
+// Owned adds the routes. The services let each visitor reach only what is
+// theirs or of someone in their family.
 func (h *Handler) Owned(api huma.API) {
 	huma.Get(api, "/food/recipes", h.listRecipes)
 	huma.Post(api, "/food/recipes", h.addRecipe, created)

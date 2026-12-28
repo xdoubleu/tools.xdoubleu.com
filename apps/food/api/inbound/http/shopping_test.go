@@ -70,7 +70,7 @@ func TestIngredientsOfTheComingMeals(t *testing.T) {
 }
 
 func TestItemNames(t *testing.T) {
-	me, _, stranger := family(t)
+	me, other, stranger := family(t)
 	me.add("/shopping", body{"name": "Milk", "amount": 1, "unit": "l"})
 	me.add("/shopping", body{"name": "Whole milk", "amount": 1, "unit": "l"})
 	names := func(c client) []foodhttp.ItemName {
@@ -83,6 +83,7 @@ func TestItemNames(t *testing.T) {
 		{Name: "milk", Excluded: false, MergedInto: ""},
 		{Name: "whole milk", Excluded: false, MergedInto: "milk"},
 	}, names(me))
+	assert.Equal(t, names(me), names(other))
 	assert.Empty(t, names(stranger))
 
 	assert.Equal(t, refused, me.status(put, "/item-names/merged",

@@ -117,11 +117,16 @@ func (h *ShoppingListHandler) ListItemNames(
 		return nil, mapError(err)
 	}
 
+	categoryOf, err := h.categoryOf(ctx, userID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+
 	pb := make([]*shoppinglistv1.ItemName, len(names))
 	for i, n := range names {
 		pb[i] = &shoppinglistv1.ItemName{
 			Name:       n.Name,
-			CategoryId: n.CategoryID,
+			CategoryId: categoryOf[n.Name],
 			Excluded:   n.Excluded,
 			MergedInto: n.MergedInto,
 		}
@@ -222,10 +227,54 @@ func (h *ShoppingListHandler) SetItemAlias(
 	err = h.shopping.SetItemAlias(
 		ctx, userID, req.Name, req.Canonical,
 	)
+	if err == nil {
+		err = h.passCategoryOn(ctx, userID, req.Name)
+	}
 	if err != nil {
 		return nil, mapError(err)
 	}
 	return &shoppinglistv1.SetItemAliasResponse{}, nil
+}
+
+// categoryOf returns the ID of the category of each item that has one.
+func (h *ShoppingListHandler) categoryOf(
+	ctx context.Context, userID string,
+) (map[string]string, error) {
+	categories, err := h.shopping.ListItemCategories(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	of := make(map[string]string, len(categories))
+	for _, c := range categories {
+		of[c.Name] = c.CategoryID
+	}
+	return of, nil
+}
+
+// passCategoryOn gives what name is merged into the category of name, unless it has
+// its own.
+func (h *ShoppingListHandler) passCategoryOn(
+	ctx context.Context, userID, name string,
+) error {
+	names, err := h.shopping.ListItemNames(ctx, userID)
+	if err != nil {
+		return err
+	}
+	categoryOf, err := h.categoryOf(ctx, userID)
+	if err != nil {
+		return err
+	}
+	for _, n := range names {
+		if n.Name != strings.ToLower(strings.TrimSpace(name)) || n.MergedInto == "" {
+			continue
+		}
+		category, parseErr := uuid.Parse(categoryOf[n.Name])
+		if parseErr != nil || categoryOf[n.MergedInto] != "" {
+			return nil //nolint:nilerr // no category to pass on
+		}
+		return h.shopping.SetItemCategory(ctx, userID, n.MergedInto, category)
+	}
+	return nil
 }
 
 func (h *ShoppingListHandler) ListIngredientUnits(

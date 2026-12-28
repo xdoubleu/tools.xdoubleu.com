@@ -18,25 +18,25 @@ func (s *ShoppingService) SetItemAlias(
 		return ErrSelfAlias
 	}
 
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return err
 	}
 	if canonical == "" {
-		return s.repo.DeleteItemAlias(ctx, familyID, alias)
+		return s.repo.DeleteItemAlias(ctx, people, alias)
 	}
-	return s.repo.SetItemAlias(ctx, familyID, alias, canonical)
+	return s.repo.SetItemAlias(ctx, people, alias, canonical)
 }
 
 func (s *ShoppingService) ListIngredientUnits(
 	ctx context.Context,
 	userID string,
 ) ([]domain.IngredientUnit, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListIngredientUnits(ctx, familyID)
+	return s.repo.ListIngredientUnits(ctx, people)
 }
 
 // normalizeItemName matches the SQL LOWER(TRIM(name)) catalog key.

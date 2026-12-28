@@ -36,30 +36,32 @@ func WeekWindow(offset int) (time.Time, time.Time) {
 
 // plansStore is the storage surface PlanService needs.
 type plansStore interface {
-	ListForFamily(
-		ctx context.Context, familyID uuid.UUID, limit, offset int32,
+	ListOf(
+		ctx context.Context, people []string, limit, offset int32,
 	) ([]domain.Plan, bool, error)
-	GetByID(ctx context.Context, id uuid.UUID, familyID uuid.UUID) (*domain.Plan, error)
+	GetByID(ctx context.Context, id uuid.UUID, people []string) (*domain.Plan, error)
 	GetMealsInWindow(
 		ctx context.Context,
 		planID uuid.UUID,
+		people []string,
 		start, end time.Time,
 	) ([]domain.PlanMeal, error)
 	SuggestRecipes(
 		ctx context.Context,
 		planID uuid.UUID,
+		people []string,
 		mealDate time.Time,
 		slot string,
 		limit int,
 	) ([]domain.RecipeSuggestion, error)
 	GetByICalToken(ctx context.Context, token uuid.UUID) (*domain.Plan, error)
 	Create(ctx context.Context, plan domain.Plan) (*domain.Plan, error)
-	Update(ctx context.Context, plan domain.Plan) error
-	RotateICalToken(ctx context.Context, id, familyID uuid.UUID) (uuid.UUID, error)
-	Delete(ctx context.Context, id uuid.UUID, familyID uuid.UUID) error
+	Update(ctx context.Context, plan domain.Plan, people []string) error
+	RotateICalToken(ctx context.Context, id uuid.UUID, people []string) (uuid.UUID, error)
+	Delete(ctx context.Context, id uuid.UUID, people []string) error
 	CreateMeal(ctx context.Context, meal domain.PlanMeal) (*domain.PlanMeal, error)
 	UpdateMeal(ctx context.Context, meal domain.PlanMeal) error
-	RecipeInFamily(ctx context.Context, recipeID, familyID uuid.UUID) (bool, error)
+	RecipeOf(ctx context.Context, recipeID uuid.UUID, people []string) (bool, error)
 	DeleteMeal(ctx context.Context, mealID, planID uuid.UUID) error
 	MoveMeal(
 		ctx context.Context,
@@ -69,7 +71,7 @@ type plansStore interface {
 	) error
 }
 
-// familyStore resolves a user's family, creating a family-of-one on demand.
+// PlanService has the rules of the meal plans.
 type PlanService struct {
 	repo   plansStore
 	family familyStore
@@ -81,11 +83,11 @@ func (s *PlanService) List(
 	limit int32,
 	offset int32,
 ) ([]domain.Plan, bool, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, false, err
 	}
-	list, hasMore, err := s.repo.ListForFamily(ctx, familyID, limit, offset)
+	list, hasMore, err := s.repo.ListOf(ctx, people, limit, offset)
 	if err != nil {
 		return nil, false, err
 	}
@@ -112,11 +114,24 @@ func (s *PlanService) Get(
 	id uuid.UUID,
 	userID string,
 ) (*domain.Plan, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetByID(ctx, id, familyID)
+	return s.repo.GetByID(ctx, id, people)
+}
+
+// peopleOf returns userID and their family, or an error when the plan is of nobody
+// among them.
+func (s *PlanService) peopleOf(
+	ctx context.Context, planID uuid.UUID, userID string,
+) ([]string, error) {
+	people, err := s.family.People(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.repo.GetByID(ctx, planID, people)
+	return people, err
 }
 
 // GetWithWeek returns the plan, its meals for WeekWindow(offset), and the
@@ -149,10 +164,11 @@ func (s *PlanService) GetMeals(
 	userID string,
 	start, end time.Time,
 ) ([]domain.PlanMeal, error) {
-	if _, err := s.Get(ctx, planID, userID); err != nil {
+	people, err := s.peopleOf(ctx, planID, userID)
+	if err != nil {
 		return nil, err
 	}
-	return s.repo.GetMealsInWindow(ctx, planID, start, end)
+	return s.repo.GetMealsInWindow(ctx, planID, people, start, end)
 }
 
 // suggestRecipesLimit caps how many suggestions are returned per cell.
@@ -165,10 +181,13 @@ func (s *PlanService) SuggestRecipes(
 	mealDate time.Time,
 	slot string,
 ) ([]domain.RecipeSuggestion, error) {
-	if _, err := s.Get(ctx, planID, userID); err != nil {
+	people, err := s.peopleOf(ctx, planID, userID)
+	if err != nil {
 		return nil, err
 	}
-	return s.repo.SuggestRecipes(ctx, planID, mealDate, slot, suggestRecipesLimit)
+	return s.repo.SuggestRecipes(
+		ctx, planID, people, mealDate, slot, suggestRecipesLimit,
+	)
 }
 
 func (s *PlanService) GetByICalToken(
@@ -180,7 +199,13 @@ func (s *PlanService) GetByICalToken(
 		return nil, err
 	}
 
-	meals, err := s.repo.GetMealsInWindow(ctx, plan.ID, time.Time{}, time.Time{})
+	people, err := s.family.People(ctx, plan.OwnerUserID)
+	if err != nil {
+		return nil, err
+	}
+	meals, err := s.repo.GetMealsInWindow(
+		ctx, plan.ID, people, time.Time{}, time.Time{},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -193,12 +218,7 @@ func (s *PlanService) Create(
 	userID string,
 	plan domain.Plan,
 ) (*domain.Plan, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
 	plan.OwnerUserID = userID
-	plan.FamilyID = familyID
 	return s.repo.Create(ctx, plan)
 }
 
@@ -207,12 +227,11 @@ func (s *PlanService) Update(
 	userID string,
 	plan domain.Plan,
 ) error {
-	existing, err := s.Get(ctx, plan.ID, userID)
+	people, err := s.peopleOf(ctx, plan.ID, userID)
 	if err != nil {
 		return err
 	}
-	plan.FamilyID = existing.FamilyID
-	return s.repo.Update(ctx, plan)
+	return s.repo.Update(ctx, plan, people)
 }
 
 // RotateICalToken replaces the plan's iCal token, revoking the old feed URL.
@@ -221,11 +240,11 @@ func (s *PlanService) RotateICalToken(
 	id uuid.UUID,
 	userID string,
 ) (uuid.UUID, error) {
-	plan, err := s.Get(ctx, id, userID)
+	people, err := s.peopleOf(ctx, id, userID)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	return s.repo.RotateICalToken(ctx, id, plan.FamilyID)
+	return s.repo.RotateICalToken(ctx, id, people)
 }
 
 func (s *PlanService) Delete(
@@ -233,14 +252,11 @@ func (s *PlanService) Delete(
 	id uuid.UUID,
 	userID string,
 ) error {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.peopleOf(ctx, id, userID)
 	if err != nil {
 		return err
 	}
-	if _, err = s.repo.GetByID(ctx, id, familyID); err != nil {
-		return err
-	}
-	return s.repo.Delete(ctx, id, familyID)
+	return s.repo.Delete(ctx, id, people)
 }
 
 // normalizeMeal applies the rules shared by CreateMeal and UpdateMeal: a meal
@@ -265,11 +281,11 @@ func (s *PlanService) CreateMeal(
 	if err != nil {
 		return err
 	}
-	plan, err := s.Get(ctx, planID, userID)
+	people, err := s.peopleOf(ctx, planID, userID)
 	if err != nil {
 		return err
 	}
-	if err = s.requireFamilyRecipe(ctx, meal.RecipeID, plan.FamilyID); err != nil {
+	if err = s.requireRecipeOf(ctx, meal.RecipeID, people); err != nil {
 		return err
 	}
 	meal.PlanID = planID
@@ -277,17 +293,17 @@ func (s *PlanService) CreateMeal(
 	return err
 }
 
-// requireFamilyRecipe refuses a recipe outside the plan's family, reporting
-// it as not found so recipe IDs of other families stay unconfirmed.
-func (s *PlanService) requireFamilyRecipe(
+// requireRecipeOf refuses a recipe of anyone else, reporting it as not found so
+// the recipe IDs of others stay unconfirmed.
+func (s *PlanService) requireRecipeOf(
 	ctx context.Context,
 	recipeID *uuid.UUID,
-	familyID uuid.UUID,
+	people []string,
 ) error {
 	if recipeID == nil {
 		return nil
 	}
-	ok, err := s.repo.RecipeInFamily(ctx, *recipeID, familyID)
+	ok, err := s.repo.RecipeOf(ctx, *recipeID, people)
 	if err != nil {
 		return err
 	}
@@ -307,11 +323,11 @@ func (s *PlanService) UpdateMeal(
 	if err != nil {
 		return err
 	}
-	plan, err := s.Get(ctx, planID, userID)
+	people, err := s.peopleOf(ctx, planID, userID)
 	if err != nil {
 		return err
 	}
-	if err = s.requireFamilyRecipe(ctx, meal.RecipeID, plan.FamilyID); err != nil {
+	if err = s.requireRecipeOf(ctx, meal.RecipeID, people); err != nil {
 		return err
 	}
 	meal.PlanID = planID

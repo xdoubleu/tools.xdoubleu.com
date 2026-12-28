@@ -18,9 +18,10 @@ import (
 
 var errNotFound = database.ErrResourceNotFound
 
-// fakeFamilyStore maps "user1" to a fixed family ID for tests.
+// fakeFamilyStore puts everyone in one family.
 type fakeFamilyStore struct {
 	familyID uuid.UUID
+	people   []string
 	err      error
 }
 
@@ -33,8 +34,14 @@ func (f *fakeFamilyStore) EnsureFamily(
 	return f.familyID, nil
 }
 
+func (f *fakeFamilyStore) People(_ context.Context, _ string) ([]string, error) {
+	return f.people, f.err
+}
+
 func newFamilyStore() *fakeFamilyStore {
-	return &fakeFamilyStore{familyID: uuid.New(), err: nil}
+	return &fakeFamilyStore{
+		familyID: uuid.New(), people: []string{"user1", "partner"}, err: nil,
+	}
 }
 
 func baseMock() *postgrestest.ShoppingRepoMock {
@@ -68,7 +75,7 @@ func baseMock() *postgrestest.ShoppingRepoMock {
 
 func accessGrantedMock() *postgrestest.ShoppingRepoMock {
 	m := baseMock()
-	m.CheckPlanAccessFn = func(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	m.CheckPlanAccessFn = func(_ context.Context, _ uuid.UUID, _ []string) error {
 		return nil
 	}
 	return m
@@ -76,7 +83,7 @@ func accessGrantedMock() *postgrestest.ShoppingRepoMock {
 
 func accessDeniedMock() *postgrestest.ShoppingRepoMock {
 	m := baseMock()
-	m.CheckPlanAccessFn = func(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	m.CheckPlanAccessFn = func(_ context.Context, _ uuid.UUID, _ []string) error {
 		return errNotFound
 	}
 	return m
@@ -90,9 +97,9 @@ func TestGetCustomList_ReturnsItems(t *testing.T) {
 	family := newFamilyStore()
 	m := baseMock()
 	m.GetCustomItemsFn = func(
-		_ context.Context, familyID uuid.UUID,
+		_ context.Context, people []string,
 	) ([]domain.ShoppingItem, error) {
-		assert.Equal(t, family.familyID, familyID)
+		assert.Equal(t, family.people, people)
 		return want, nil
 	}
 
@@ -106,7 +113,7 @@ func TestGetCustomList_RepoError(t *testing.T) {
 	repoErr := errors.New("db error")
 	m := baseMock()
 	m.GetCustomItemsFn = func(
-		_ context.Context, _ uuid.UUID,
+		_ context.Context, _ []string,
 	) ([]domain.ShoppingItem, error) {
 		return nil, repoErr
 	}
@@ -130,12 +137,12 @@ func TestAddItem_Success(t *testing.T) {
 	clientID := uuid.New()
 	m.AddCustomItemFn = func(
 		_ context.Context,
-		familyID uuid.UUID,
+		people []string,
 		id uuid.NullUUID,
 		name, unit string,
 		amount float64,
 	) (domain.ShoppingItem, error) {
-		assert.Equal(t, family.familyID, familyID)
+		assert.Equal(t, family.people, people)
 		assert.Equal(t, uuid.NullUUID{UUID: clientID, Valid: true}, id)
 		assert.Equal(t, "milk", name)
 		assert.Equal(t, "L", unit)
@@ -160,7 +167,7 @@ func TestAddItem_RepoError(t *testing.T) {
 	repoErr := errors.New("db error")
 	m := baseMock()
 	m.AddCustomItemFn = func(
-		_ context.Context, _ uuid.UUID, _ uuid.NullUUID, _, _ string, _ float64,
+		_ context.Context, _ []string, _ uuid.NullUUID, _, _ string, _ float64,
 	) (domain.ShoppingItem, error) {
 		return domain.ShoppingItem{}, repoErr
 	}
@@ -191,12 +198,12 @@ func TestUpdateItem_Success(t *testing.T) {
 	m := baseMock()
 	m.UpdateCustomItemFn = func(
 		_ context.Context,
-		familyID uuid.UUID,
+		people []string,
 		iID uuid.UUID,
 		name, unit string,
 		amount float64,
 	) (domain.ShoppingItem, error) {
-		assert.Equal(t, family.familyID, familyID)
+		assert.Equal(t, family.people, people)
 		assert.Equal(t, itemID, iID)
 		assert.Equal(t, "oat milk", name)
 		assert.Equal(t, "L", unit)
@@ -221,7 +228,7 @@ func TestUpdateItem_RepoError(t *testing.T) {
 	repoErr := errors.New("db error")
 	m := baseMock()
 	m.UpdateCustomItemFn = func(
-		_ context.Context, _ uuid.UUID, _ uuid.UUID, _, _ string, _ float64,
+		_ context.Context, _ []string, _ uuid.UUID, _, _ string, _ float64,
 	) (domain.ShoppingItem, error) {
 		return domain.ShoppingItem{}, repoErr
 	}
@@ -236,9 +243,9 @@ func TestDeleteItem_Success(t *testing.T) {
 	family := newFamilyStore()
 	m := baseMock()
 	m.DeleteCustomItemFn = func(
-		_ context.Context, familyID uuid.UUID, iID uuid.UUID,
+		_ context.Context, people []string, iID uuid.UUID,
 	) error {
-		assert.Equal(t, family.familyID, familyID)
+		assert.Equal(t, family.people, people)
 		assert.Equal(t, itemID, iID)
 		return nil
 	}
@@ -251,7 +258,7 @@ func TestDeleteItem_Success(t *testing.T) {
 func TestDeleteItem_RepoError(t *testing.T) {
 	repoErr := errors.New("db error")
 	m := baseMock()
-	m.DeleteCustomItemFn = func(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	m.DeleteCustomItemFn = func(_ context.Context, _ []string, _ uuid.UUID) error {
 		return repoErr
 	}
 
@@ -264,9 +271,9 @@ func TestSetItemExcluded_PassesThrough(t *testing.T) {
 	family := newFamilyStore()
 	m := baseMock()
 	m.SetItemExcludedFn = func(
-		_ context.Context, familyID uuid.UUID, name string, excluded bool,
+		_ context.Context, people []string, name string, excluded bool,
 	) error {
-		assert.Equal(t, family.familyID, familyID)
+		assert.Equal(t, family.people, people)
 		assert.Equal(t, "olive oil", name)
 		assert.True(t, excluded)
 		return nil
@@ -280,7 +287,7 @@ func TestSetItemExcluded_PassesThrough(t *testing.T) {
 func TestSetItemExcluded_RepoError(t *testing.T) {
 	repoErr := errors.New("db error")
 	m := baseMock()
-	m.SetItemExcludedFn = func(_ context.Context, _ uuid.UUID, _ string, _ bool) error {
+	m.SetItemExcludedFn = func(_ context.Context, _ []string, _ string, _ bool) error {
 		return repoErr
 	}
 
@@ -321,9 +328,10 @@ func TestGetMealPlanExportItems_Success(t *testing.T) {
 	}
 	m := accessGrantedMock()
 	m.GetMealPlanExportItemsFn = func(
-		_ context.Context, pID uuid.UUID, s, e time.Time, ps, _ []string,
+		_ context.Context, pID uuid.UUID, people []string, s, e time.Time, ps, _ []string,
 	) ([]domain.ShoppingItem, error) {
 		assert.Equal(t, planID, pID)
+		assert.Equal(t, []string{"user1", "partner"}, people)
 		assert.Equal(t, start, s)
 		assert.Equal(t, end, e)
 		assert.Equal(t, pastSlots, ps)
@@ -331,7 +339,7 @@ func TestGetMealPlanExportItems_Success(t *testing.T) {
 	}
 	// Custom items must not be fetched here (see GetMealPlanExportItems).
 	m.GetCustomItemsFn = func(
-		_ context.Context, _ uuid.UUID,
+		_ context.Context, _ []string,
 	) ([]domain.ShoppingItem, error) {
 		t.Fatal("GetCustomItems must not be called from GetMealPlanExportItems")
 		return nil, nil
@@ -355,7 +363,7 @@ func TestGetMealPlanExportItems_RepoError(t *testing.T) {
 	repoErr := errors.New("db error")
 	m := accessGrantedMock()
 	m.GetMealPlanExportItemsFn = func(
-		_ context.Context, _ uuid.UUID, _, _ time.Time, _, _ []string,
+		_ context.Context, _ uuid.UUID, _ []string, _, _ time.Time, _, _ []string,
 	) ([]domain.ShoppingItem, error) {
 		return nil, repoErr
 	}
@@ -377,7 +385,7 @@ func TestGetMealPlanExportItems_RepoError(t *testing.T) {
 // A family-resolution failure must propagate without touching the repo.
 func TestFamilyResolutionErrors_PropagateWithoutTouchingRepo(t *testing.T) {
 	familyErr := errors.New("family error")
-	family := &fakeFamilyStore{familyID: uuid.Nil, err: familyErr}
+	family := &fakeFamilyStore{familyID: uuid.Nil, people: nil, err: familyErr}
 	m := baseMock()
 	svc := services.NewShoppingService(m, family)
 	ctx := context.Background()
@@ -456,9 +464,9 @@ func TestSetItemAlias_NormalizesNames(t *testing.T) {
 	repo := baseMock()
 	var gotAlias, gotCanonical string
 	repo.SetItemAliasFn = func(
-		_ context.Context, familyID uuid.UUID, alias, canonical string,
+		_ context.Context, people []string, alias, canonical string,
 	) error {
-		assert.Equal(t, store.familyID, familyID)
+		assert.Equal(t, store.people, people)
 		gotAlias, gotCanonical = alias, canonical
 		return nil
 	}
@@ -472,7 +480,7 @@ func TestSetItemAlias_NormalizesNames(t *testing.T) {
 func TestSetItemAlias_EmptyCanonicalDeletes(t *testing.T) {
 	repo := baseMock()
 	var deleted string
-	repo.DeleteItemAliasFn = func(_ context.Context, _ uuid.UUID, alias string) error {
+	repo.DeleteItemAliasFn = func(_ context.Context, _ []string, alias string) error {
 		deleted = alias
 		return nil
 	}

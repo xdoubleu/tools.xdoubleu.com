@@ -441,16 +441,16 @@ func TestFamilyMember_SharesCategoriesAndCustomItems(t *testing.T) {
 
 	itemName := "family-item-" + uuid.NewString()
 	_, err = testDB.Exec(context.Background(), `
-		INSERT INTO shoppinglist.custom_items (family_id, name, amount, unit)
+		INSERT INTO shoppinglist.custom_items (owner_user_id, name, amount, unit)
 		VALUES ($1, $2, 1, 'pcs')`,
-		familyID, itemName,
+		familyMember, itemName,
 	)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		_, _ = testDB.Exec(
 			context.Background(),
-			"DELETE FROM shoppinglist.custom_items WHERE family_id = $1 AND name = $2",
-			familyID, itemName,
+			"DELETE FROM shoppinglist.custom_items WHERE owner_user_id = $1 AND name = $2",
+			familyMember, itemName,
 		)
 	})
 

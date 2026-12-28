@@ -61,11 +61,11 @@ func (s *ShoppingService) ListItemNames(
 	ctx context.Context,
 	userID string,
 ) ([]domain.ItemName, error) {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	return s.repo.ListItemNames(ctx, familyID)
+	return s.repo.ListItemNames(ctx, people)
 }
 
 func (s *ShoppingService) ListItemCategories(
@@ -96,9 +96,9 @@ func (s *ShoppingService) SetItemExcluded(
 	userID, name string,
 	excluded bool,
 ) error {
-	familyID, err := s.family.EnsureFamily(ctx, userID)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return err
 	}
-	return s.repo.SetItemExcluded(ctx, familyID, name, excluded)
+	return s.repo.SetItemExcluded(ctx, people, name, excluded)
 }
