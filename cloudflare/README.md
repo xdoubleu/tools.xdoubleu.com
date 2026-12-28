@@ -1,6 +1,6 @@
 # cloudflare/
 
-The VPN to the server. The scripts run Cloudflare's tunnel on it; `main.yml` runs them when one changes.
+The tunnel to the server, for the web and the VPN. The scripts run it there; `main.yml` runs them when one changes.
 
 Everything below is set once, by hand, at Cloudflare. A key that could do it from here could also let anyone onto the VPN, and would stay in GitHub for settings that hardly ever change. So a change there goes in this file too.
 
@@ -10,6 +10,10 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 - **Networking → Tunnels**: a tunnel `server`. Its token is the GitHub secret `CLOUDFLARED_TUNNEL_TOKEN`.
 - **Networking → Routes**: `<server>/32` through that tunnel. It is the server's own address, so SSH and deploys use the same one with the VPN on.
+- **The same tunnel → Routes → Published application**: `*.xdoubleu.com` to `https://localhost:443`, with **Match SNI to Host** on and **No TLS Verify** off. One rule for every app: which ones exist is in `config/`, and kamal-proxy chooses by name. So a name there is public at once; an app that isn't must not be on that proxy.
+- **DNS → Records**: `*` and `tools`, both a proxied CNAME to `<tunnel ID>.cfargotunnel.com`. `tools` has its own because it receives mail: `*` skips a name with any other record.
+
+The server has no open ports (`infra/main.tf`). When the tunnel can't be repaired, open 80 and 443 in Hetzner's console and make both records a proxied A record to `<server>`.
 
 ## Signing in
 
@@ -54,6 +58,6 @@ SSH is for a member of this Cloudflare account, who can change these rules anywa
 
 **Alerts**, both by mail to the owner. They come from Cloudflare, so they arrive when the server is down too.
 
-- **Tunnel Health Alert**: without the tunnel, SSH and deploys don't reach the server.
+- **Tunnel Health Alert**: without the tunnel, no app answers, and SSH and deploys don't reach the server.
 - **Expiring Access Service Token Alert**: a week before the key for deploys ends.
 - The alert for a **leaked** service token: that key was found somewhere public. Make a new one; **Refresh** keeps the same key.

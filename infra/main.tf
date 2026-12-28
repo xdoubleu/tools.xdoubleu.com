@@ -14,20 +14,16 @@ locals {
 resource "hcloud_firewall" "vps" {
   name = "tools-xdoubleu-com-vps"
 
-  # No port 22: SSH goes through the VPN (cloudflare/README.md). If that breaks, add a
-  # rule for it in Hetzner's console; the next apply takes it away again.
-  rule {
-    direction  = "in"
-    protocol   = "tcp"
-    port       = "80"
-    source_ips = ["0.0.0.0/0", "::/0"]
-  }
-
+  # No open ports: the web and SSH come in through Cloudflare's tunnel, which connects
+  # outwards (cloudflare/README.md). If it breaks, add a rule for 22, 80 or 443 in
+  # Hetzner's console; the next apply takes it away again.
+  # This rule lets nobody in: 192.0.2.1 is reserved for documentation. Without any rule,
+  # the provider leaves the old ones in place.
   rule {
     direction  = "in"
     protocol   = "tcp"
     port       = "443"
-    source_ips = ["0.0.0.0/0", "::/0"]
+    source_ips = ["192.0.2.1/32"]
   }
 }
 
