@@ -888,6 +888,38 @@ describe('settings', () => {
     expect(await (await post('/settings', {})).text()).toContain('Choose a CSV file first.')
   })
 
+  it('makes a place to connect a Kobo, and says how that went', async () => {
+    const html = await page('/settings?kobo=connected')
+    expect(html).toContain('id="connect-kobo"')
+    expect(html).toContain('Eject your Kobo safely')
+    const { headers } = await get('/settings')
+    expect(headers.get('Content-Security-Policy')).toContain('https://127.0.0.1:41132')
+  })
+
+  it('connects a Kobo, undoes that, and forgets it', async () => {
+    const step = (sent: unknown) => send('/settings/kobos', JSON.stringify(sent))
+    const NEW = 'POST /books/kobo/devices'
+    api.answers[NEW] = { id: 'd3', path: '/books/kobo/secret' }
+    const body = { name: 'Kobo (…1234)', serial: 'N1' }
+    const made = await step({ step: 'connect', ...body })
+    expect(made.headers.get('Cache-Control')).toBe('no-store')
+    const { id, url } = await made.json()
+    expect(id).toBe('d3')
+    expect(url).toMatch(/^https?:\/\/[^/]+\/books\/kobo\/secret$/)
+    await step({ step: 'undo', id })
+    await step({ step: 'forget', serial: 'N1' })
+    // One without a serial number could be any Kobo.
+    await step({ step: 'forget', serial: '' })
+    expect(changes()).toEqual([
+      [NEW, body],
+      ['DELETE /books/kobo/devices/d3', undefined],
+      ['DELETE /books/kobo/devices/d1', undefined]
+    ])
+    api.failures[NEW] = 422
+    expect((await step({ step: 'connect', ...body })).status).toBe(422)
+    expect((await step({ step: 'x' })).status).toBe(400)
+  })
+
   it('passes on the steps of an upload', async () => {
     const about = { filename: 'a.epub', contentType: 'application/epub+zip' }
     const step = (sent: unknown) => send('/settings/upload', JSON.stringify(sent))

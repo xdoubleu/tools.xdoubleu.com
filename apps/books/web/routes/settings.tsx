@@ -22,28 +22,38 @@ import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
 import { SettingsSection, SettingsSections } from '@/components/ui/settings-section'
 import { EmptyState } from '@/components/ui/states'
 import { books } from '../app'
+import koboScript from '../browser/kobo.tsx?worker&url'
 import script from '../browser/upload.tsx?worker&url'
 import { Problem } from '../components/Problem'
 import { Unfold } from '../components/Unfold'
 import { afterForm, booksApi, isAdmin, problemWith, type Schemas } from '../lib/api.server'
 import { allowing, FILE_STORE } from '../lib/contentSecurity'
+import { KOBO_HELPER, KOBO_ID } from '../lib/kobo'
 import { UPLOAD_ID } from '../lib/upload'
 import { plural } from '../lib/volumes'
 
-/** The uploader sends books straight to the store. */
+/** The uploader sends books straight to the store; a Kobo is changed by a helper on the Mac. */
 export const headers = ({ parentHeaders }: HeadersArgs) =>
-  allowing(parentHeaders, { 'connect-src': [FILE_STORE] })
+  allowing(parentHeaders, { 'connect-src': [FILE_STORE, KOBO_HELPER] })
+
+/** What to say after a Kobo was changed. */
+const KOBO_SAYS: Partial<Record<string, string>> = {
+  connected: 'Connected. Eject your Kobo safely and unplug it; it then syncs with Books.',
+  restored: 'Your Kobo syncs with only the Kobo store again. Eject it safely and unplug it.'
+}
 
 export async function loader(visit: LoaderFunctionArgs) {
   const [devices, admin] = await Promise.all([
     booksApi(visit).GET('/books/kobo/devices'),
     isAdmin(visit)
   ])
-  const imported = new URL(visit.request.url).searchParams.get('imported')
+  const { searchParams } = new URL(visit.request.url)
+  const imported = searchParams.get('imported')
   return {
     devices: answered(visit, devices),
     admin,
     imported: imported && /^\d+$/.test(imported) ? Number(imported) : undefined,
+    kobo: KOBO_SAYS[searchParams.get('kobo') ?? ''],
     timeZone: visitorTimeZone(visit.request)
   }
 }
@@ -124,7 +134,7 @@ const Device = ({ device: { id, name, serial, lastSeenAt, logging }, timeZone }:
 )
 
 export default function SettingsPage() {
-  const { devices, admin, imported, timeZone } = useLoaderData<typeof loader>()
+  const { devices, admin, imported, kobo, timeZone } = useLoaderData<typeof loader>()
   const attempt = useActionData<typeof action>()
   return (
     <AppFrame app={books} current="/settings">
@@ -159,12 +169,16 @@ export default function SettingsPage() {
           </form>
         </SettingsSection>
         <SettingsSection title="Kobo" description="The devices that get your books.">
+          {kobo && !attempt && <Alert tone="success">{kobo}</Alert>}
           {devices.length === 0 && (
             <EmptyState placement="inline">No Kobo connected yet.</EmptyState>
           )}
           {devices.map((device) => (
             <Device key={device.id} device={device} timeZone={timeZone} />
           ))}
+          <div id={KOBO_ID}>
+            <noscript>Connecting a Kobo needs JavaScript.</noscript>
+          </div>
           <TimeZoneNote timeZone={timeZone} />
         </SettingsSection>
         {admin && (
@@ -176,6 +190,7 @@ export default function SettingsPage() {
         )}
       </SettingsSections>
       <script type="module" src={script} />
+      <script type="module" src={koboScript} />
       <script src="/keep-place.js" />
     </AppFrame>
   )

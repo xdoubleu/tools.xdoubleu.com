@@ -264,6 +264,10 @@
     "file": "apps/books/web/routes/upload.ts"
   },
   {
+    "path": "/settings/kobos",
+    "file": "apps/books/web/routes/kobos.ts"
+  },
+  {
     "path": "/settings/kobos/:id/log",
     "file": "apps/books/web/routes/kobo-log.tsx"
   },

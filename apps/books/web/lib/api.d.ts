@@ -221,7 +221,8 @@ export interface paths {
     /** List books kobo devices */
     get: operations['list-books-kobo-devices']
     put?: never
-    post?: never
+    /** Post books kobo devices */
+    post: operations['post-books-kobo-devices']
     delete?: never
     options?: never
     head?: never
@@ -740,6 +741,10 @@ export interface components {
     ChoiceBody: {
       source: string
     }
+    Connected: {
+      id: string
+      path: string
+    }
     Content: {
       html: string
     }
@@ -931,6 +936,10 @@ export interface components {
       series?: components['schemas']['Series']
       status?: string
       title: string
+    }
+    NewDeviceBody: {
+      name: string
+      serial?: string
     }
     NewNameBody: {
       name: string
@@ -1622,6 +1631,39 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['Device'][]
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-books-kobo-devices': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewDeviceBody']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Connected']
         }
       }
       /** @description Error */

@@ -137,6 +137,17 @@ components:
       required:
         - source
       type: object
+    Connected:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        path:
+          type: string
+      required:
+        - id
+        - path
+      type: object
     Content:
       additionalProperties: false
       properties:
@@ -606,6 +617,19 @@ components:
       required:
         - provider
         - title
+      type: object
+    NewDeviceBody:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        serial:
+          maxLength: 100
+          type: string
+      required:
+        - name
       type: object
     NewNameBody:
       additionalProperties: false
@@ -1467,6 +1491,28 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List books kobo devices
+    post:
+      operationId: post-books-kobo-devices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDeviceBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connected"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books kobo devices
   /books/kobo/devices/{id}:
     delete:
       operationId: delete-books-kobo-devices-by-id

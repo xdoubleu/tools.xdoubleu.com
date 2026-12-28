@@ -104,6 +104,7 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Post(api, "/books/uploads", h.upload, created)
 	huma.Post(api, "/books/uploads/finished", h.uploaded)
 	huma.Get(api, "/books/kobo/devices", h.devices)
+	huma.Post(api, "/books/kobo/devices", h.connect, created)
 	huma.Delete(api, "/books/kobo/devices/{id}", h.disconnect, noContent)
 
 	const device = "/books/kobo/devices/{id}"

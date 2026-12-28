@@ -50,6 +50,32 @@ type Device struct {
 	Logging bool `json:"logging"`
 }
 
+// NewDevice is a Kobo to connect.
+type NewDevice struct {
+	Body struct {
+		Name   string `json:"name" minLength:"1" maxLength:"100"`
+		Serial string `json:"serial,omitempty" maxLength:"100"`
+	}
+}
+
+// Connected is a Kobo that was just connected.
+type Connected struct {
+	ID string `json:"id"`
+	// Where it syncs from now on. This holds its secret, and is told only once.
+	Path string `json:"path"`
+}
+
+func (h *Handler) connect(
+	ctx context.Context, in *NewDevice,
+) (*answer[Connected], error) {
+	device, token, err := h.services.Kobo.RegisterKoboDevice(
+		ctx, visitor(ctx), in.Body.Name, in.Body.Serial,
+	)
+	return one(ctx, h, func(d domain.KoboDevice) Connected {
+		return Connected{ID: d.ID, Path: "/books/kobo/" + token}
+	})(device, err)
+}
+
 func (h *Handler) devices(ctx context.Context, _ *struct{}) (*answers[Device], error) {
 	return many(ctx, h, func(d domain.KoboDevice) Device {
 		return Device{

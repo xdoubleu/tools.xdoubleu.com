@@ -28,6 +28,7 @@ vi.mock('../components/reader/PdfBookReader', () => ({
     return <p>PDF reader</p>
   }
 }))
+vi.mock('../components/ConnectKobo', () => ({ default: () => <p>Kobo</p> }))
 vi.mock('../components/BulkBookUploader', () => ({ default: () => <p>Uploader</p> }))
 
 const book = {
@@ -82,6 +83,18 @@ describe('the script of the reader', () => {
     put('other')
     await import('./reader')
     expect(shown).not.toHaveBeenCalled()
+  })
+})
+
+describe('the script of connecting a Kobo', () => {
+  it('puts it in its place, if there is one', async () => {
+    put('other')
+    await import('./kobo')
+    expect(screen.queryByText('Kobo')).toBeNull()
+    vi.resetModules()
+    put('connect-kobo')
+    await act(() => import('./kobo'))
+    expect(await screen.findByText('Kobo')).toBeInTheDocument()
   })
 })
 

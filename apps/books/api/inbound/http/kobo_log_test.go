@@ -1,8 +1,10 @@
 package http_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -99,4 +101,27 @@ func TestKoboLogOfSomeoneElse(t *testing.T) {
 		assert.Equal(t, unknown, c.status(put, base+"/logging", nil))
 		assert.Equal(t, unknown, c.status(del, base+"/logging", nil))
 	}
+}
+
+// The path that comes back is what the Kobo gets, and lets it in.
+func TestConnectKobo(t *testing.T) {
+	c, sync := withSync(t, uuid.NewString())
+	status, raw := c.send(post, "/kobo/devices", map[string]string{
+		"name": "Libra", "serial": "N1",
+	})
+	require.Equal(t, created, status, raw)
+	var made bookshttp.Connected
+	require.NoError(t, json.Unmarshal([]byte(raw), &made))
+
+	token, found := strings.CutPrefix(made.Path, "/books/kobo/")
+	require.True(t, found, made.Path)
+	asks(t, sync, token)
+
+	devices := read[[]bookshttp.Device](c, "/kobo/devices")
+	require.Len(t, devices, 1)
+	assert.Equal(t, made.ID, devices[0].ID)
+	assert.Equal(t, "N1", devices[0].Serial)
+
+	nameless := c.status(post, "/kobo/devices", map[string]string{"name": ""})
+	assert.Equal(t, http.StatusUnprocessableEntity, nameless)
 }
