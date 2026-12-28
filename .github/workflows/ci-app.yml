@@ -181,11 +181,26 @@ jobs:
           file: ./platform/web/Dockerfile
           target: app
           build-args: APP=${{ inputs.app }}
-          push: ${{ github.event_name != 'pull_request' }}
+          load: true
+          tags: ci-local-${{ inputs.app }}
+          cache-from: type=gha,scope=${{ inputs.app }}
+          cache-to: type=gha,scope=${{ inputs.app }},mode=max
+      # Before anyone can deploy it.
+      - run: scripts/check_app_starts.sh "ci-local-$APP" "$APP"
+        env:
+          APP: ${{ inputs.app }}
+      # The same build, from the cache.
+      - if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ./platform/web/Dockerfile
+          target: app
+          build-args: APP=${{ inputs.app }}
+          push: true
           tags: |
             ghcr.io/${{ github.repository }}/${{ inputs.app }}:latest
             ghcr.io/${{ github.repository }}/${{ inputs.app }}:${{ github.sha }}
           # Kamal requires it; must match `service:` in config/deploy.app.yml.
           labels: service=tools-xdoubleu-com-${{ inputs.app }}
           cache-from: type=gha,scope=${{ inputs.app }}
-          cache-to: type=gha,scope=${{ inputs.app }},mode=max

@@ -143,7 +143,7 @@ check lint/workflows flake actionlint . make lint/workflows
 
 # builds
 check build-api deployable buildx . docker build -f Dockerfile -t ci-local-api .
-check build-apps app_images buildx . sh_ 'for app in $(scripts/ci_changes.sh | sed -n "s/^apps=//p" | jq -r ".[]"); do docker build -f platform/web/Dockerfile --target app --build-arg APP=$app -t ci-local-$app .; done'
+check build-apps app_images buildx . sh_ 'for app in $(scripts/ci_changes.sh | sed -n "s/^apps=//p" | jq -r ".[]"); do docker build -f platform/web/Dockerfile --target app --build-arg APP=$app -t ci-local-$app . && scripts/check_app_starts.sh ci-local-$app $app || exit 1; done'
 check build-kobo-gateway deployable darwin kobo-gateway make build
 check build-factory-runner deployable darwin factory-runner make build
 
