@@ -51,6 +51,18 @@
       ],
       extractVersionTemplate: '^v?(?<version>.+)$',
     },
+    // The VPN program that deploys use, from Cloudflare's own list for Ubuntu.
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^\\.github/actions/server-vpn/action\\.yml$/',
+      ],
+      matchStrings: [
+        'packages: (?<depName>cloudflare-warp)=(?<currentValue>[^\\s]+)',
+      ],
+      datasourceTemplate: 'deb',
+      registryUrlTemplate: 'https://pkg.cloudflareclient.com?suite=resolute&components=main&binaryArch=amd64',
+    },
     // sqlfluff (and sqlfluff's pip cache key).
     {
       customType: 'regex',
