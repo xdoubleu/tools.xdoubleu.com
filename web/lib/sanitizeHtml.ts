@@ -73,14 +73,27 @@ function stripNewsletterSignups(doc: Document): void {
   })
 }
 
-export function sanitizeArticleHtml(html: string): string {
-  const sanitized = DOMPurify.sanitize(html, {
+type ArticleTools = {
+  purify: Pick<typeof DOMPurify, 'sanitize'>
+  parse: (html: string) => Document
+}
+
+/** The cleaned article as a document, on the DOM of a browser or of a server. */
+export function cleanArticle(html: string, { purify, parse }: ArticleTools): Document {
+  const sanitized = purify.sanitize(html, {
     FORBID_TAGS: ['style', 'nav', 'header'],
     KEEP_CONTENT: false
   })
-  const doc = new DOMParser().parseFromString(sanitized, 'text/html')
+  const doc = parse(sanitized)
   stripLeftoverShareWidgets(doc)
   stripNewsletterSignups(doc)
   stripHeroImage(doc)
-  return doc.body.innerHTML.replace(/\sloading="lazy"/g, '')
+  return doc
+}
+
+export const articleHtml = (doc: Document) => doc.body.innerHTML.replace(/\sloading="lazy"/g, '')
+
+export function sanitizeArticleHtml(html: string): string {
+  const parse = (text: string) => new DOMParser().parseFromString(text, 'text/html')
+  return articleHtml(cleanArticle(html, { purify: DOMPurify, parse }))
 }

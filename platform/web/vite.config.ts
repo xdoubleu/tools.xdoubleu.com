@@ -6,11 +6,11 @@ import { defineConfig, type Plugin } from 'vite'
 const repo = path.resolve(import.meta.dirname, '../..')
 
 // The shared components' packages go into the build, so the image needs only this
-// package's own.
+// package's own. jsdom reads files next to its code, so it can't be moved.
 const bundlePackages: Plugin = {
   name: 'bundle-packages',
   apply: 'build',
-  config: () => ({ ssr: { noExternal: true } })
+  config: () => ({ ssr: { noExternal: true, external: ['jsdom'] } })
 }
 
 export default defineConfig({
