@@ -57,16 +57,20 @@ if ! dpkg -s unattended-upgrades &>/dev/null; then
   apt-get install -y unattended-upgrades
 fi
 
-# Never reboot unattended: a kernel update waits for an explicit, quiet-hour reboot.
+# Installs at 03:30 UTC and, only when an update asks for it, reboots at 04:30: after
+# Renovate's merges, whose deploys must not be cut off. Every container starts again
+# by itself.
 cat >/etc/apt/apt.conf.d/50unattended-upgrades <<'EOF'
 Unattended-Upgrade::Allowed-Origins {
     "${distro_id}:${distro_codename}-security";
     "${distro_id}ESMApps:${distro_codename}-apps-security";
     "${distro_id}ESM:${distro_codename}-infra-security";
+    "Docker:${distro_codename}";
 };
 Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
 Unattended-Upgrade::Remove-Unused-Dependencies "true";
-Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:30";
 EOF
 
 cat >/etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
@@ -75,6 +79,19 @@ APT::Periodic::Unattended-Upgrade "1";
 EOF
 
 systemctl enable --now unattended-upgrades
+
+# Not persistent: it would make up for a missed run at once, so also during an apply,
+# and an update of Docker then fails that apply.
+install -d /etc/systemd/system/apt-daily-upgrade.timer.d
+cat >/etc/systemd/system/apt-daily-upgrade.timer.d/time.conf <<'EOF'
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 03:30 UTC
+RandomizedDelaySec=0
+Persistent=false
+EOF
+systemctl daemon-reload
+systemctl restart apt-daily-upgrade.timer
 
 # --- release-upgrade-check timer ------------------------------------------------------------
 # unattended-upgrades never runs do-release-upgrade, so this timer reports new

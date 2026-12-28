@@ -54,15 +54,21 @@ echo "==> tofu validate (infra/)"
 tofu -chdir="$infra_dir" validate
 
 # An apply must never reboot the server: it is not managed here (var.server_id),
-# no script may reboot it, and unattended-upgrades must not.
+# and no script may reboot it. Only unattended-upgrades may, at a set quiet hour.
 echo "==> no reboot path in infra/"
 if grep -nE '^resource "hcloud_server"' "$infra_dir"/*.tf; then
 	echo "infra must not manage hcloud_server: a replace reboots production" >&2
 	exit 1
 fi
-if grep -nE '(^|[^[:alnum:]_-])(reboot|shutdown|poweroff)([[:space:]]|$)|systemctl[[:space:]]+(reboot|poweroff)|Automatic-Reboot[^;]*"true"' \
+if grep -nE '(^|[^[:alnum:]_-])(reboot|shutdown|poweroff)([[:space:]]|$)|systemctl[[:space:]]+(reboot|poweroff)' \
 	"$infra_dir"/*.sh "$infra_dir"/*.tf | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; then
 	echo "infra scripts must not reboot the server" >&2
+	exit 1
+fi
+
+if grep -q 'Automatic-Reboot "true"' "$infra_dir/harden.sh" &&
+	! grep -qE 'Automatic-Reboot-Time "[0-9]{2}:[0-9]{2}"' "$infra_dir/harden.sh"; then
+	echo "without Automatic-Reboot-Time it reboots right after an update" >&2
 	exit 1
 fi
 
