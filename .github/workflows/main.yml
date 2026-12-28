@@ -899,6 +899,14 @@ jobs:
           # renovate: datasource=github-releases depName=opentofu/opentofu
           tofu_version: v1.13.13
 
+      # Before the snapshot: a failure from there on puts the whole server back.
+      - uses: ./.github/actions/server-vpn
+        with:
+          client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}
+          client-secret: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_SECRET }}
+          callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
+          server-ip: ${{ secrets.KAMAL_SERVER_IP }}
+
       # Same key as deploy-kamal; already authorized for Tofu's provisioners.
       - name: Load the deploy SSH key
         env:

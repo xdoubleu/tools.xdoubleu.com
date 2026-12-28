@@ -1,7 +1,6 @@
 name: Reach the server over the VPN
-# After checkout and before the first SSH. Never fails: port 22 is still open, so
-# without the VPN the job goes on directly, with a warning. Once the port is
-# closed, a job without the VPN has to stop here instead.
+# After checkout and before the first SSH. The server answers SSH only over the VPN
+# (infra/main.tf), so without it the job stops here, before it changes anything.
 description: Joins Cloudflare's VPN with GitHub's own key (cloudflare/main.tf)
 inputs:
   client-id:
@@ -29,16 +28,16 @@ runs:
       run: |
         team=$(sed -nE 's#^https://([a-z0-9-]+)\.cloudflareaccess\.com(/.*)?$#\1#p' <<<"$CALLBACK_URL")
         if [ -z "$CLIENT_ID" ] || [ -z "$CLIENT_SECRET" ] || [ -z "$team" ]; then
-          echo "::warning::No key for the VPN in GitHub, so this job reaches the server directly."
-          exit 0
+          echo "::error::No key for the VPN in GitHub (CLOUDFLARE_DEPLOY_CLIENT_ID and _SECRET, CLOUDFLARE_ACCESS_CALLBACK_URL)."
+          exit 1
         fi
         # The client prints it, and this log is public.
         echo "::add-mask::$team"
         echo "team=$team" >> "$GITHUB_OUTPUT"
     - name: Join the VPN
       id: join
-      if: steps.key.outputs.team != ''
-      # Its clean-up afterwards fails now and then too, which must not fail a deploy.
+      # Its clean-up afterwards fails now and then, which must not fail a deploy. The
+      # next step stops the job if joining itself failed.
       continue-on-error: true
       uses: Boostport/setup-cloudflare-warp@1a6a55dc16c68abe496dd85bd413d86cc5d794d8 # v1.19.0
       with:
@@ -46,7 +45,6 @@ runs:
         auth_client_id: ${{ inputs.client-id }}
         auth_client_secret: ${{ inputs.client-secret }}
     - name: See whether the server answers over it
-      if: steps.key.outputs.team != ''
       shell: bash
       env:
         JOINED: ${{ steps.join.outcome }}
@@ -62,6 +60,5 @@ runs:
             sleep 3
           done
         fi
-        echo "::warning::The VPN doesn't work, so this job reaches the server directly."
-        # Half connected, it would keep the direct way blocked.
-        warp-cli --accept-tos disconnect || sudo systemctl stop warp-svc || true
+        echo "::error::The VPN doesn't work, so this job can't reach the server. Is the key 'GitHub deploys' in Cloudflare expired, or the tunnel down?"
+        exit 1
