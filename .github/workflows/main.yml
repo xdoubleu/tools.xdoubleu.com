@@ -269,26 +269,6 @@ jobs:
         env:
           CI_ONLY: pocket-id-lint
 
-  cloudflare-lint:
-    needs: changes
-    if: |
-      github.event_name != 'push' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.cloudflare == 'true')
-    name: Cloudflare Lint Workflow
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.13
-      - run: scripts/ci.sh
-        env:
-          CI_ONLY: cloudflare-lint
-
   # The flake is the toolchain CI and the job image will share. The image builds it
   # for arm64; this builds the x86_64-linux shell, so a broken lock fails here first.
   flake:
@@ -366,7 +346,6 @@ jobs:
         factory-runner,
         infra-lint,
         pocket-id-lint,
-        cloudflare-lint,
         services-test,
         repo-checks,
         flake,
@@ -816,9 +795,9 @@ jobs:
           tofu init -input=false -backend-config=backend.hcl
       - run: tofu apply -auto-approve -input=false
 
-  # Applies cloudflare/ and runs its tunnel on the server. Not in infra/, whose
-  # failed apply rebuilds the server. Runs only when its own files change.
-  cloudflare-apply:
+  # Runs Cloudflare's tunnel on the server. Not in infra/, whose failed apply
+  # rebuilds the server. Runs only when its own files change.
+  vpn-tunnel:
     needs: changes
     if: |
       github.event_name == 'push' &&
@@ -829,7 +808,7 @@ jobs:
       group: hetzner-vps-deploy
       cancel-in-progress: false
       queue: max
-    name: Apply Cloudflare via OpenTofu
+    name: Run the VPN tunnel
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -838,26 +817,8 @@ jobs:
     defaults:
       run:
         working-directory: cloudflare
-    env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
-      TF_VAR_api_token: ${{ secrets.CLOUDFLARE_ZERO_TRUST_TOKEN }}
-      TF_VAR_server_ip: ${{ secrets.KAMAL_SERVER_IP }}
-      TF_VAR_account_id: ${{ secrets.R2_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.13
-      - name: tofu init
-        env:
-          TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
-        run: |
-          echo "endpoints = { s3 = \"$TF_STATE_R2_ENDPOINT\" }" > backend.hcl
-          tofu init -input=false -backend-config=backend.hcl
-      - run: tofu apply -auto-approve -input=false
-      # After the apply, which lets GitHub's key in.
       - uses: ./.github/actions/server-vpn
         with:
           client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}

@@ -14,7 +14,7 @@ locals {
 resource "hcloud_firewall" "vps" {
   name = "tools-xdoubleu-com-vps"
 
-  # No port 22: SSH goes through the VPN (cloudflare/main.tf). If that breaks, add a
+  # No port 22: SSH goes through the VPN (cloudflare/README.md). If that breaks, add a
   # rule for it in Hetzner's console; the next apply takes it away again.
   rule {
     direction  = "in"

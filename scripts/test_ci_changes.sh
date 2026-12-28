@@ -61,7 +61,7 @@ flag pocket_id=true; flag infra=false; flag deployable=false
 rm -r pocket-id
 
 # A Cloudflare change must not run infra-apply, which can rebuild the server.
-mkdir cloudflare && echo x >cloudflare/main.tf
+mkdir cloudflare && echo x >cloudflare/tunnel-setup.sh
 flag cloudflare=true; flag infra=false; flag workflows=false
 rm -r cloudflare
 
