@@ -156,24 +156,6 @@ tests:
           or 503 from the factory is a missing or wrong FACTORY_ALERT_WEBHOOK_SECRET.
 - interval: 1m
   input_series:
-  - series: cloudflared_tunnel_ha_connections{job="tunnel", instance="host.docker.internal:20241"}
-    values: 4x5 0x60
-  alert_rule_test:
-  - eval_time: 7m
-    alertname: TunnelDown
-    exp_alerts: []
-  - eval_time: 15m
-    alertname: TunnelDown
-    exp_alerts:
-    - exp_labels:
-        severity: critical
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: The VPN tunnel to the server is down
-        description: cloudflared on the VPS has had no connection to Cloudflare for 3 minutes, so SSH over the VPN doesn't
-          work. See `journalctl -u cloudflared`.
-- interval: 1m
-  input_series:
   - series: process_start_time_seconds{job="api", instance="a"}
     values: 1 2 3 4 4x60
   alert_rule_test:

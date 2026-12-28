@@ -22,7 +22,7 @@ Wants=network-online.target
 [Service]
 Type=notify
 EnvironmentFile=/etc/cloudflared.env
-ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --metrics 0.0.0.0:20241 run
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run
 DynamicUser=yes
 Restart=always
 RestartSec=5
@@ -30,8 +30,8 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 EOF
-# Its figures, for Prometheus; ufw keeps the port closed to everyone else.
-ufw allow from 172.16.0.0/12 to any port 20241 proto tcp comment 'cloudflared metrics'
+# Prometheus no longer reads its figures: Cloudflare says when the tunnel is down.
+ufw delete allow from 172.16.0.0/12 to any port 20241 proto tcp || true
 systemctl daemon-reload
 systemctl enable cloudflared
 # type=notify: returns once the tunnel is connected, and fails if it can't.
