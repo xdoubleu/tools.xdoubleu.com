@@ -35,11 +35,10 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 | Rule | Action | Traffic | Identity |
 |---|---|---|---|
-| No SSH for who joined with Pocket ID | Block | `net.dst.ip == <server> and net.dst.port == 22` | `any(identity.oidc_claims[*] == "groups=cloudflare_one")` |
-| SSH to the server | Allow | `net.dst.ip == <server> and net.dst.port == 22` | |
+| SSH to the server | Allow | `net.dst.ip == <server> and net.dst.port == 22` | `not(any(identity.oidc_claims[*] == "groups=cloudflare_one"))` |
 | Nothing else on the server | Block | `net.dst.ip == <server>` | |
 
-SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the first rule names who is kept out. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own.
+SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the rule names who is kept out: they end at the second one. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own.
 
 ## Devices
 
@@ -57,3 +56,4 @@ SSH is for a member of this Cloudflare account, who can change these rules anywa
 
 - **Tunnel Health Alert**: without the tunnel, SSH and deploys don't reach the server.
 - **Expiring Access Service Token Alert**: a week before the key for deploys ends.
+- The alert for a **leaked** service token: that key was found somewhere public. Make a new one; **Refresh** keeps the same key.
