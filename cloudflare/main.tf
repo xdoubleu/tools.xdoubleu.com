@@ -44,6 +44,20 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_route" "server" {
   comment    = "SSH to the server"
 }
 
+# Who joins with Pocket ID needs its group server_ssh too, a claim here. The two
+# others who can join have no Pocket ID claims: a deploy, which is no person, and
+# a member of this Cloudflare account, who can change these rules anyway.
+resource "cloudflare_zero_trust_gateway_policy" "ssh_group_only" {
+  account_id = var.account_id
+  name       = "SSH only for Pocket ID group server_ssh"
+  action     = "block"
+  enabled    = true
+  filters    = ["l4"]
+  precedence = 900
+  traffic    = "net.dst.ip == ${var.server_ip} and net.dst.port == 22"
+  identity   = "any(identity.oidc_claims[*] == \"cloudflare_one=member\") and not(any(identity.oidc_claims[*] == \"server_ssh=member\"))"
+}
+
 # Of the server only SSH, which still asks for a key of its own. A program's
 # device has no user, so a page that isn't for everyone here needs a rule that
 # asks for one.
@@ -83,6 +97,28 @@ resource "cloudflare_zero_trust_access_policy" "enroll" {
   }]
 }
 
+# The way in when Pocket ID is down. New accounts get this provider from
+# Cloudflare itself; then that one is used.
+import {
+  for_each = toset([for p in data.cloudflare_zero_trust_access_identity_providers.all.result : p.id if p.type == "cloudflare"])
+  to       = cloudflare_zero_trust_access_identity_provider.cloudflare
+  id       = "accounts/${var.account_id}/${each.key}"
+}
+
+resource "cloudflare_zero_trust_access_identity_provider" "cloudflare" {
+  account_id = var.account_id
+  name       = "Cloudflare"
+  type       = "cloudflare"
+  config     = { restrict_to_account_members = true }
+}
+
+resource "cloudflare_zero_trust_access_policy" "account_member" {
+  account_id = var.account_id
+  name       = "Members of this Cloudflare account"
+  decision   = "allow"
+  include    = [{ login_method = { id = cloudflare_zero_trust_access_identity_provider.cloudflare.id } }]
+}
+
 # A deploy joins with that one key, without a person.
 resource "cloudflare_zero_trust_access_policy" "deploy" {
   for_each   = local.deploy_tokens
@@ -98,13 +134,17 @@ import {
 }
 
 resource "cloudflare_zero_trust_access_application" "enrollment" {
-  account_id                = var.account_id
-  type                      = "warp"
-  name                      = "Device enrollment"
-  allowed_idps              = [local.pocket_id]
-  auto_redirect_to_identity = true
+  account_id   = var.account_id
+  type         = "warp"
+  name         = "Device enrollment"
+  allowed_idps = [local.pocket_id, cloudflare_zero_trust_access_identity_provider.cloudflare.id]
+  # Two ways to sign in, so Cloudflare asks which one.
+  auto_redirect_to_identity = false
   policies = concat(
-    [{ id = cloudflare_zero_trust_access_policy.enroll.id, precedence = 1 }],
+    [
+      { id = cloudflare_zero_trust_access_policy.enroll.id, precedence = 1 },
+      { id = cloudflare_zero_trust_access_policy.account_member.id, precedence = 3 },
+    ],
     [for p in values(cloudflare_zero_trust_access_policy.deploy) : { id = p.id, precedence = 2 }],
   )
 }
