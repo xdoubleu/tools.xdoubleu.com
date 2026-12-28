@@ -17,7 +17,6 @@ GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/imag
 GET /games/api/progress: games
 GET /learningpaths/oauth/todoist/callback: learningpaths
 GET /mealplans/ical/: public: the link holds a secret
-GET /trains/api/journeys/live: trains
 POST /access.v1.AccessService/: tools_admin
 POST /access.v1.AccessService/DeactivateUser: tools_admin
 POST /access.v1.AccessService/ListUsers: tools_admin
@@ -347,14 +346,6 @@ POST /todos.v1.TodosService/UpdateLabel: todos
 POST /todos.v1.TodosService/UpdateProject: todos
 POST /todos.v1.TodosService/UpdateSubtask: todos
 POST /todos.v1.TodosService/UpdateTask: todos
-POST /trains.v1.TrainService/: trains
-POST /trains.v1.TrainService/CreateSavedCommute: trains
-POST /trains.v1.TrainService/DeleteSavedCommute: trains
-POST /trains.v1.TrainService/GetJourneyDetail: trains
-POST /trains.v1.TrainService/ListSavedCommutes: trains
-POST /trains.v1.TrainService/SearchJourneys: trains
-POST /trains.v1.TrainService/SearchStations: trains
-POST /trains.v1.TrainService/UpdateSavedCommute: trains
 PUT /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
 MCP factory_list_repos: factory
 MCP factory_list_tasks: factory

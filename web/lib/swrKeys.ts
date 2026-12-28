@@ -24,16 +24,6 @@ export const swrKeys = {
   // Not under /api: kamal-proxy routes that to the Go service.
   webRelease: '/release',
 
-  trainsStations: (query: string) => ['/trains/stations', query] as const,
-  trainsJourneys: (
-    originStopId: string,
-    destinationStopId: string,
-    time: string,
-    arriveBy: boolean
-  ) => ['/trains/journeys', originStopId, destinationStopId, time, arriveBy] as const,
-  trainsJourneyDetail: (journeyId: string) => ['/trains/journey', journeyId] as const,
-  trainsSavedCommutes: '/trains/saved-commutes',
-
   books: '/books',
   booksProgress: (dateStart?: string, dateEnd?: string) =>
     ['/books/progress', dateStart, dateEnd] as const,

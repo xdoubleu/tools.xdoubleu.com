@@ -106,7 +106,7 @@ describe('persistMiddleware', () => {
   })
 
   it('neither saves nor falls back for excluded keys', async () => {
-    renderProbe('/trains/journey', () => Promise.resolve('live'))
+    renderProbe('/movies/search', () => Promise.resolve('live'))
     expect(await screen.findByText('live')).toBeInTheDocument()
 
     renderProbe('/release', () => Promise.reject(networkError()))

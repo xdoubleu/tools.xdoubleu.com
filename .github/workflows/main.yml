@@ -735,6 +735,16 @@ jobs:
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
+      # The old site leads to the new addresses from here on, so nothing is saved there
+      # any more. Each file copies one time.
+      - name: Move what people saved to the apps' own databases
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+        run: |
+          # A copy of the whole database first, only the first time.
+          ssh "deploy@$KAMAL_SERVER_IP" 'umask 077 && { [ -e before-trains.dump ] || { docker exec postgres-postgres-1 pg_dump -U postgres -Fc postgres >before-trains.tmp && mv before-trains.tmp before-trains.dump; }; }'
+          ssh "deploy@$KAMAL_SERVER_IP" docker exec -i postgres-postgres-1 psql -U postgres -q <scripts/copy_trains.sql
+
       # Tells Sentry the release is live, which resolves issues whose linked
       # commit says `Fixes <SHORT-ID>`. Best effort: the deploy is
       # already done.

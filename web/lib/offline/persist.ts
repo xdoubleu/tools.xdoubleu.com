@@ -8,7 +8,6 @@ import { markLive, markServedFromCache } from './status'
 // short-lived or bulky payloads (presigned URLs, whole-book HTML).
 const NOT_PERSISTED = [
   '/release',
-  '/trains/journey',
   '/books/kobo/',
   '/books/file',
   '/books/content',
