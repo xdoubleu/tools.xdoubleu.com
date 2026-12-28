@@ -213,6 +213,21 @@ describe('what Slack sends', () => {
     api.failures = { 'POST /slack/events': 401 }
     expect((await send()).status).toBe(401)
   })
+
+  it('stops reading what is far too long, and keeps it from the API', async () => {
+    let sent = 0
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1
+        controller.enqueue(new Uint8Array(256 * 1024))
+      }
+    })
+    const init = { method: 'POST', body: endless, duplex: 'half' }
+    const res = await handle(new Request(`${site}/slack/events`, init))
+    expect(res.status).toBe(413)
+    expect(sent).toBeLessThan(10)
+    expect(api.calls).toHaveLength(0)
+  })
 })
 
 describe('disconnecting', () => {

@@ -35,16 +35,33 @@ export function apiClient<Paths extends object>({ request, context }: Visit): Cl
   return client
 }
 
+// Anyone can send something here, so it is never read further than this.
+const MAX_PASSED_ON = 1024 * 1024
+
+/** What was sent, or null if it is more than the most that is passed on. */
+async function bodyOf(request: Request): Promise<Blob | null> {
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  let size = 0
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength
+    if (size > MAX_PASSED_ON) return null
+    chunks.push(chunk)
+  }
+  return new Blob(chunks)
+}
+
 /**
  * Passes a request on to the API as it came, with only these headers, for a sender
  * whose signature the API checks itself.
  */
 export async function passOn({ request }: Visit, path: string, names: string[]): Promise<Response> {
+  const body = await bodyOf(request)
+  if (!body) return new Response(null, { status: 413 })
   const headers = names.map((name): [string, string] => [name, request.headers.get(name) ?? ''])
   const answer = await fetch(apiUrl() + path, {
     method: 'POST',
     headers,
-    body: await request.arrayBuffer()
+    body
   })
   return new Response(await answer.text(), {
     status: answer.status,
