@@ -16,6 +16,8 @@ type PlansRepository struct {
 	db postgres.DB
 }
 
+// ListOf returns the plans of people, the one with the latest meal first: the pages
+// open that one.
 func (r *PlansRepository) ListOf(
 	ctx context.Context,
 	people []string,
@@ -30,7 +32,9 @@ func (r *PlansRepository) ListOf(
 		       p.ical_hide_slots, p.ical_hide_past
 		FROM mealplans.plans p
 		WHERE p.owner_user_id = ANY($1)
-		ORDER BY p.name, p.id
+		ORDER BY (
+			SELECT max(m.meal_date) FROM mealplans.plan_meals m WHERE m.plan_id = p.id
+		) DESC NULLS LAST, p.name, p.id
 		LIMIT $2 OFFSET $3`,
 		people, sqlLimit, offset,
 	)

@@ -756,12 +756,14 @@ jobs:
 
   pocket-id-apply:
     # After the deploys: Pocket ID downloads an app's icon from the app itself.
+    # Also after a deploy of only an app: an earlier one that failed skipped this, and
+    # then nobody can sign in to a new app.
     needs: [changes, deploy-services, deploy-kamal, deploy-app]
     if: |
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      needs.changes.outputs.pocket_id == 'true' &&
+      (needs.changes.outputs.pocket_id == 'true' || needs.deploy-app.result == 'success') &&
       (needs.deploy-services.result == 'success' || needs.deploy-services.result == 'skipped') &&
       (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped') &&
       (needs.deploy-app.result == 'success' || needs.deploy-app.result == 'skipped')
