@@ -705,10 +705,12 @@ jobs:
           ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
-          # The api doesn't start without Todos' database, and Todos is deployed later.
+          # The api doesn't start without these databases, and the apps are deployed later.
           source scripts/app_keys.sh
           DB_PASSWORD=$TODOS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" todos
+          DB_PASSWORD=$GAMES_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" games
           export TODOS_DB_DSN="postgres://todos:$TODOS_DB_PASSWORD@postgres:5432/todos"
+          export GAMES_DB_DSN="postgres://games:$GAMES_DB_PASSWORD@postgres:5432/games"
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked

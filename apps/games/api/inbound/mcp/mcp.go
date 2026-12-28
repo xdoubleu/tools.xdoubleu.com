@@ -34,12 +34,18 @@ type bucketArgs struct {
 	Mode   string `json:"mode,omitempty"   jsonschema:"play mode: all, solo or co-op"`
 }
 
-type tools struct{ s *services.Services }
+// Account returns who a user of the server with the tools is in Games.
+type Account func(ctx context.Context, userID string) (string, error)
+
+type tools struct {
+	s       *services.Services
+	account Account
+}
 
 // Register exposes the app's read-only RPCs as MCP tools, scoped to the
 // caller.
-func Register(add *mcptools.Tools, svc *services.Services) {
-	t := tools{s: svc}
+func Register(add *mcptools.Tools, svc *services.Services, account Account) {
+	t := tools{s: svc, account: account}
 
 	mcptools.AddReadTool(add, "games_get_steam",
 		"Steam backlog overview: not-started/in-progress/completed games, "+
@@ -72,18 +78,18 @@ func Register(add *mcptools.Tools, svc *services.Services) {
 		t.mcpGetIntegrations)
 }
 
-func userID(ctx context.Context) (string, error) {
+func (t tools) userID(ctx context.Context) (string, error) {
 	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
 		return "", connect.NewError(connect.CodeUnauthenticated, "unauthorized")
 	}
-	return user.ID, nil
+	return t.account(ctx, user.ID)
 }
 
 func (t tools) mcpGetSteam(
 	ctx context.Context, args steamRangeArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +106,7 @@ func (t tools) mcpGetSteam(
 func (t tools) mcpGetSteamGame(
 	ctx context.Context, args gameIDArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +120,7 @@ func (t tools) mcpGetSteamGame(
 func (t tools) mcpGetSteamDistribution(
 	ctx context.Context, args bucketArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +148,7 @@ func (t tools) mcpGetSteamDistribution(
 func (t tools) mcpGetRecentlyActiveGames(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +164,7 @@ func (t tools) mcpGetRecentlyActiveGames(
 func (t tools) mcpGetIntegrations(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +180,7 @@ func (t tools) mcpGetIntegrations(
 func (t tools) mcpGetWishlist(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +194,7 @@ func (t tools) mcpGetWishlist(
 func (t tools) mcpGetSeries(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +208,7 @@ func (t tools) mcpGetSeries(
 func (t tools) mcpGetWikidataGaps(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}

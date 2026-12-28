@@ -103,6 +103,8 @@ env:
     - DB_DSN
     # Todos' own database, for its tools until those move too (cmd/api/moved_apps.go).
     - TODOS_DB_DSN
+    # The same for Games; Taste reads there too (cmd/api/moved_games.go).
+    - GAMES_DB_DSN
     # Signs session JWTs; rotating it signs everyone out.
     - JWT_SECRET
     # fosite HMAC key, separate from JWT_SECRET; rotating it invalidates every

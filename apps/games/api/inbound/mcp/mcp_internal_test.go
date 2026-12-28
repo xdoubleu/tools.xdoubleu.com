@@ -114,5 +114,5 @@ func TestGetWikidataGaps(t *testing.T) {
 func TestRegister(t *testing.T) {
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	tools := mcptools.NewTools(srv, access.Of("games"))
-	assert.NotPanics(t, func() { Register(tools.Users(), nil) })
+	assert.NotPanics(t, func() { Register(tools.Users(), nil, nil) })
 }

@@ -38,11 +38,42 @@ func (a movedApp) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
 	return a.App.ApplyMigrations(ctx, db)
 }
 
-// todosDBMaxConns is enough for the tools of a few people.
-const todosDBMaxConns = 3
+// Start starts none of the app's jobs: its own program runs them.
+func (movedApp) Start() error { return nil }
 
-// newMovedTodos keeps Todos' tools here, working in Todos' own database. People go
-// by their Pocket ID account there.
+// ownDBMaxConns is enough for the tools of a few people.
+const ownDBMaxConns = 3
+
+// ownDB is a moved app's own database, or this server's without a dsn.
+func ownDB(logger *slog.Logger, dsn string, db postgres.DB) postgres.DB {
+	if dsn == "" {
+		return db
+	}
+	pool, err := newDBPool(logger, dsn, ownDBMaxConns)
+	if err != nil {
+		panic(err)
+	}
+	return postgres.NewSpanDB(pool)
+}
+
+// accountIn says who a user is in a moved app, where people go by their Pocket ID
+// account.
+func accountIn(db postgres.DB) func(context.Context, string) (string, error) {
+	links := pocketidadapters.NewLinks(db)
+	return func(ctx context.Context, userID string) (string, error) {
+		subject, err := links.SubjectOf(ctx, userID)
+		if errors.Is(err, pocketid.ErrNotLinked) {
+			return "", errNotLinked
+		}
+		return subject, err
+	}
+}
+
+//nolint:gochecknoglobals // an error to compare with
+var errNotLinked = connect.Errorf(connect.CodeFailedPrecondition,
+	"link your account to Pocket ID first, in the settings")
+
+// newMovedTodos keeps Todos' tools here, working in Todos' own database.
 func newMovedTodos(
 	ctx context.Context,
 	authService auth.Service,
@@ -50,26 +81,13 @@ func newMovedTodos(
 	cfg config.Config,
 	db postgres.DB,
 ) movedApp {
-	todosDB := db
-	if cfg.TodosDBDsn != "" && !cfg.IsWorkers() {
-		pool, err := newDBPool(logger, cfg.TodosDBDsn, todosDBMaxConns)
-		if err != nil {
-			panic(err)
-		}
-		todosDB = postgres.NewSpanDB(pool)
+	dsn := cfg.TodosDBDsn
+	if cfg.IsWorkers() {
+		dsn = ""
 	}
-	app := todos.New(ctx, authService, logger, cfg, todosDB)
-	links := pocketidadapters.NewLinks(db)
-	account := func(ctx context.Context, userID string) (string, error) {
-		subject, err := links.SubjectOf(ctx, userID)
-		if errors.Is(err, pocketid.ErrNotLinked) {
-			return "", connect.Errorf(connect.CodeFailedPrecondition,
-				"link your account to Pocket ID first, in the settings")
-		}
-		return subject, err
-	}
+	app := todos.New(ctx, authService, logger, cfg, ownDB(logger, dsn, db))
 	return movedApp{
-		App: app, MCPToolProvider: app.ToolsFor(account),
+		App: app, MCPToolProvider: app.ToolsFor(accountIn(db)),
 		migrate: cfg.TodosDBDsn == "",
 	}
 }
