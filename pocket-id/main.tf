@@ -248,7 +248,7 @@ resource "pocketid_client" "this" {
 # consent screen what a program gets, per app.
 resource "pocketid_api" "mcp" {
   name     = "My apps"
-  resource = "https://mcp.xdoubleu.com/mcp"
+  resource = "https://mcp.xdoubleu.com"
   # Only those in CIMD_URL_ALLOWLIST (config/deploy.pocket-id.yml).
   allow_cimd_clients = true
 

@@ -79,7 +79,7 @@ func (s *stack) addProgram(t *testing.T) {
 		permissions = append(permissions, object{"key": scope, "name": scope})
 	}
 	api, ok := s.admin(t, http.MethodPost, "apis",
-		object{"name": "My apps", "resource": mcpURL + "/mcp"})["id"].(string)
+		object{"name": "My apps", "resource": mcpURL})["id"].(string)
 	require.True(t, ok)
 	saved, ok := s.admin(t, http.MethodPut, "apis/"+api+"/permissions",
 		object{"permissions": permissions})["permissions"].([]any)
@@ -188,7 +188,7 @@ func (p asProgram) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func (s *stack) status(t *testing.T, token string) (int, http.Header) {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, mcpURL+"/mcp",
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, mcpURL,
 		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
@@ -207,7 +207,7 @@ func (s *stack) usable(t *testing.T, token string) ([]string, []string) {
 	client := mcp.NewClient(&mcp.Implementation{Name: "program", Version: "0"}, nil)
 	//nolint:exhaustruct // the defaults are fine
 	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{
-		Endpoint:   mcpURL + "/mcp",
+		Endpoint:   mcpURL,
 		HTTPClient: &http.Client{Transport: asProgram{address: s.gateway, token: token}},
 	}, nil)
 	require.NoError(t, err)
@@ -232,7 +232,7 @@ func (s *stack) usable(t *testing.T, token string) ([]string, []string) {
 
 func (s *stack) testPrograms(t *testing.T) {
 	all := identity + " " + strings.Join(mcpScopes(), " ")
-	resource := mcpURL + "/mcp"
+	resource := mcpURL
 	full := s.allow(t, s.owner, resource, all)
 	short := s.allow(t, s.member, resource, all)
 	works, _ := s.status(t, short)
@@ -241,23 +241,26 @@ func (s *stack) testPrograms(t *testing.T) {
 	t.Run("a program finds out where to sign in", func(t *testing.T) {
 		status, header := s.status(t, "")
 		assert.Equal(t, http.StatusUnauthorized, status)
-		where := mcpURL + "/.well-known/oauth-protected-resource/mcp"
-		assert.Contains(t, header.Get("WWW-Authenticate"), `resource_metadata="`+where+`"`)
-
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, where, nil)
-		require.NoError(t, err)
-		res, err := asProgram{address: s.gateway, token: ""}.RoundTrip(req)
-		require.NoError(t, err)
-		defer res.Body.Close()
-		var got struct {
-			Resource string   `json:"resource"`
-			Servers  []string `json:"authorization_servers"`
-			Scopes   []string `json:"scopes_supported"`
+		// One is what the gateway says, the other where a program looks by itself.
+		usual := mcpURL + "/.well-known/oauth-protected-resource"
+		_, said, _ := strings.Cut(header.Get("WWW-Authenticate"), `resource_metadata="`)
+		said, _, _ = strings.Cut(said, `"`)
+		for _, where := range []string{usual, said} {
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, where, nil)
+			require.NoError(t, err)
+			res, err := asProgram{address: s.gateway, token: ""}.RoundTrip(req)
+			require.NoError(t, err)
+			defer res.Body.Close()
+			var got struct {
+				Resource string   `json:"resource"`
+				Servers  []string `json:"authorization_servers"`
+				Scopes   []string `json:"scopes_supported"`
+			}
+			require.NoError(t, json.NewDecoder(res.Body).Decode(&got), where)
+			assert.Equal(t, resource, got.Resource)
+			assert.Equal(t, []string{pocketIDURL}, got.Servers)
+			assert.ElementsMatch(t, strings.Fields(all), got.Scopes)
 		}
-		require.NoError(t, json.NewDecoder(res.Body).Decode(&got))
-		assert.Equal(t, resource, got.Resource)
-		assert.Equal(t, []string{pocketIDURL}, got.Servers)
-		assert.ElementsMatch(t, strings.Fields(all), got.Scopes)
 	})
 	t.Run("only what the person has and allowed", func(t *testing.T) {
 		listed, worked := s.usable(t, full)

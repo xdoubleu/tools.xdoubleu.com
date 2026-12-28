@@ -140,14 +140,16 @@ binds:
     routes:
     - name: mcp
       matches:
-      - {path: {exact: /mcp}}
-      - {path: {exact: /.well-known/oauth-protected-resource/mcp}}
+      - {path: {exact: /}}
+      - {path: {exact: /.well-known/oauth-protected-resource}}
+      # The gateway itself sends programs to this one.
+      - {path: {exact: /.well-known/oauth-protected-resource/}}
       policies:
         mcpAuthentication:
           issuer: "${POCKET_ID_URL}"
-          audiences: ["${MCP_URL}/mcp"]
+          audiences: ["${MCP_URL}"]
           resourceMetadata:
-            resource: "${MCP_URL}/mcp"
+            resource: "${MCP_URL}"
             scopesSupported: [openid, groups, "${MCP_SCOPES}"]
         extAuthz:
           host: "${POCKET_ID_ADDRESS}"
