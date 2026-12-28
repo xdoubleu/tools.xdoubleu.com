@@ -56,3 +56,6 @@ env:
     # Seals the tokens it keeps. Without the same key they can't be read again.
     - ENCRYPTION_KEY:CONNECTIONS_ENCRYPTION_KEY
     <% end %>
+    <% if app == "games" %>
+    - STEAM_API_KEY
+    <% end %>

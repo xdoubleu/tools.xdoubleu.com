@@ -727,15 +727,17 @@ jobs:
   # version. A new app needs cmd/<app> and a line in config/app-keys.json; nothing
   # here.
   deploy-app:
-    # After infra-apply, whose rebuild would drop what this just deployed.
-    needs: [changes, ci-app, infra-apply, migration-versions]
+    # After infra-apply, whose rebuild would drop what this just deployed, and after
+    # the old server, which has to stop writing an app's data before it is copied.
+    needs: [changes, ci-app, infra-apply, migration-versions, deploy-kamal]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       needs.changes.outputs.apps != '[]' &&
       needs.ci-app.result == 'success' &&
       (needs.migration-versions.result == 'success' || github.event_name == 'workflow_dispatch') &&
-      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
+      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
+      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:

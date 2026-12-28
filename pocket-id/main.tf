@@ -103,6 +103,13 @@ locals {
       secret   = true
       groups   = local.opens.connections
     }
+    games = {
+      name     = "Games"
+      url      = "https://games.xdoubleu.com"
+      callback = "https://games.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = local.opens.games
+    }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
     cloudflare-one = {
