@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -136,8 +137,17 @@ func (c client) feed(title string) string {
 	feedstest.MockWebFetch.SetBody(
 		base+"/feed", "application/rss+xml", []byte(feedstest.RssXML(title)),
 	)
-	return want[feedshttp.NewSubscription](c, created, post, "/subscriptions",
+	id := want[feedshttp.NewSubscription](c, created, post, "/subscriptions",
 		body{"kind": "rss", "url": base + "/feed"}).ID
+	// The first fetch goes on after the answer, and would undo what a test sets.
+	require.Eventually(c.t, func() bool {
+		var fetched bool
+		err := feedstest.DB.QueryRow(c.t.Context(),
+			"SELECT last_fetched_at IS NOT NULL FROM feeds.feeds WHERE id = $1", id,
+		).Scan(&fetched)
+		return err == nil && fetched
+	}, 5*time.Second, 5*time.Millisecond)
+	return id
 }
 
 func (c client) streamed() []string {
