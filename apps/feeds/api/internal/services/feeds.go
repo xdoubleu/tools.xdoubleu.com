@@ -450,6 +450,27 @@ func (s *FeedService) Refresh(
 	return s.pollFeed(ctx, *feed)
 }
 
+// StartRefresh polls one of the user's feeds off the request: a poll that is cut
+// short can mark a post as failed, and that is never tried again.
+func (s *FeedService) StartRefresh(
+	ctx context.Context,
+	userID string,
+	id uuid.UUID,
+) error {
+	feed, err := s.feeds.GetByID(ctx, userID, id)
+	if err != nil || feed.SourceType == domain.FeedSourceEmail {
+		return err
+	}
+	s.background.Go(ctx, "feed-refresh", func(ctx context.Context) {
+		if _, pollErr := s.pollFeed(ctx, *feed); pollErr != nil {
+			s.logger.WarnContext(
+				ctx, "feed refresh failed", "feedID", id, "error", pollErr,
+			)
+		}
+	})
+	return nil
+}
+
 // pollConcurrency bounds how many feeds PollAll fetches at once.
 const pollConcurrency = 5
 

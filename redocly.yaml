@@ -28,3 +28,7 @@ apis:
     root: apps/movies/api/openapi.yaml
     x-openapi-ts:
       output: apps/movies/web/lib/api.d.ts
+  feeds:
+    root: apps/feeds/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/feeds/web/lib/api.d.ts

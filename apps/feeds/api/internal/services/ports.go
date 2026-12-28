@@ -96,6 +96,7 @@ type itemsStore interface {
 	RecordSignal(
 		ctx context.Context, userID string, itemID uuid.UUID, kind string,
 	) error
+	Undismiss(ctx context.Context, userID string, itemID uuid.UUID) error
 	SignalStats(
 		ctx context.Context, userID string, since time.Time,
 	) (map[uuid.UUID]domain.SignalStat, map[string]domain.SignalStat, error)

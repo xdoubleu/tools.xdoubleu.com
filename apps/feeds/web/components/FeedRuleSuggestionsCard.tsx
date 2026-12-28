@@ -8,7 +8,8 @@ import {
   useFilterRuleSuggestions
 } from '../hooks/useFeedRuleSuggestions'
 import { feedLabel } from '../lib/feedLabel'
-import { createRuleErrorMessage, filteredMessage } from '../lib/filterRuleMessages'
+import { filteredMessage } from '../lib/filteredMessage'
+import { createRuleErrorMessage } from '../lib/filterRuleMessages'
 import { FilterRuleKind } from '@/lib/gen/feeds/v1/feeds_pb'
 import type { FilterRuleSuggestion } from '@/lib/gen/feeds/v1/feeds_pb'
 

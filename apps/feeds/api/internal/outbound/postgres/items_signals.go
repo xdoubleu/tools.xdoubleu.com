@@ -41,6 +41,26 @@ func (repo *ItemsRepository) RecordSignal(
 	return nil
 }
 
+// Undismiss takes back the dismissals of an item the user owns. Returns
+// database.ErrResourceNotFound when there are none.
+func (repo *ItemsRepository) Undismiss(
+	ctx context.Context,
+	userID string,
+	itemID uuid.UUID,
+) error {
+	tag, err := repo.db.Exec(ctx, `
+		DELETE FROM feeds.item_signals
+		WHERE user_id = $1 AND item_id = $2 AND kind = 'dismissed'
+	`, userID, itemID)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return database.ErrResourceNotFound
+	}
+	return nil
+}
+
 // SignalStats returns the user's signal counts since the given time, per
 // feed and per topic.
 func (repo *ItemsRepository) SignalStats(
