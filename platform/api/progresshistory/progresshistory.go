@@ -90,6 +90,10 @@ func (s *Service) GetByDates(
 		end = today
 	}
 
+	if end.Before(start) {
+		return nil, nil, nil
+	}
+
 	labels := make([]string, 0, int(end.Sub(start)/day)+1)
 	values := make([]string, 0, len(labels))
 	lastValue := baseline
