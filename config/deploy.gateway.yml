@@ -11,6 +11,9 @@ servers:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 128m
+      cap-drop: ALL
+      security-opt: no-new-privileges
+      pids-limit: 512
 
 ssh:
   user: deploy

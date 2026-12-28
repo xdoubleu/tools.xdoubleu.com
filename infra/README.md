@@ -30,7 +30,7 @@ OpenTofu for the Hetzner VPS: firewall, OS hardening (`harden.sh`), Postgres and
 
 - **Restore by hand** if the automatic restore didn't run: Hetzner console → Snapshots → newest `ci-pre-apply` → Rebuild.
 - **Deploy or roll back:** Ruby 3+ and `bundle install`, export `KAMAL_SERVER_IP`, `KAMAL_REGISTRY_USERNAME` and every name in `.kamal/secrets`, then `bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version=<sha>` or `kamal rollback`. `kamal config` checks the environment without deploying.
-- **Prometheus target missing:** Docker service discovery needs the container's `service` label, the `kamal` network and socket access via `DOCKER_GID`; `docker logs prometheus | grep docker_sd` shows the error.
+- **Prometheus target missing:** it finds the api by the names `tools-api` and `tools-api-workers` on the `kamal` network (`network-alias` in `config/deploy.api.yml`).
 
 ## Add a repo to the factory
 

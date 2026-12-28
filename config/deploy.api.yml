@@ -21,21 +21,30 @@ labels:
 # OOM-killed alone instead of starving the host. GOMEMLIMIT (soft) sits below
 # the cap and the heap watchdog threshold (cmd/api/main.go) between the two.
 # workers runs the memory-heavy jobs (book figure analysis, KEPUB conversion)
-# and has no proxy: Prometheus finds it via
-# the shared `service` label, so TargetDown / ApiRestartLoop cover it.
+# and has no proxy; TargetDown / ApiRestartLoop cover it.
 servers:
   web:
     hosts:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 512m
-      # How the gateway (deploy.gateway.yml) reaches it.
+      # In every config: nothing here needs a right of root's, so a hacked app can't
+      # get one either.
+      cap-drop: ALL
+      security-opt: no-new-privileges
+      pids-limit: 512
+      # How the gateway (deploy.gateway.yml) and Prometheus reach it.
       network-alias: tools-api
   workers:
     hosts:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
     options:
       memory: 1536m
+      cap-drop: ALL
+      security-opt: no-new-privileges
+      pids-limit: 512
+      # How Prometheus finds it (infra/prometheus.yml).
+      network-alias: tools-api-workers
     env:
       clear:
         ROLE: workers

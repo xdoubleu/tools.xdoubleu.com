@@ -15,6 +15,9 @@ servers:
     proxy: false
     options:
       memory: 256m
+      cap-drop: ALL
+      security-opt: no-new-privileges
+      pids-limit: 512
       network-alias: <%= app %>
 
 ssh:

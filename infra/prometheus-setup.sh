@@ -8,19 +8,6 @@ set -euo pipefail
 exec 9>.compose.lock
 flock 9
 
-# Host-specific docker gid for prometheus-compose.yml's `group_add`.
-DOCKER_GID=$(getent group docker | cut -d: -f3)
-[ -n "$DOCKER_GID" ] || { echo 'no docker group on host'; exit 1; }
-export DOCKER_GID
-
-# Persist the gid into `.env` (auto-read by every `docker compose` invocation
-# for var interpolation) so the container can be recreated from any context, not
-# only this script. prometheus-compose.yml's `group_add` interpolates
-# `${DOCKER_GID}`; a plain `docker compose up` without it yields a blank group
-# id, which the daemon rejects ("unable to find group"). Idempotent, so it also
-# covers a gid change on re-apply.
-grep -qxF "DOCKER_GID=$DOCKER_GID" .env 2>/dev/null || echo "DOCKER_GID=$DOCKER_GID" >>.env
-
 # Same pull as main.tf's local.compose_up: a failed pull keeps the local images.
 # The timer below never pulls.
 timeout 300 docker compose pull --quiet || echo 'docker compose pull failed; keeping the local images' >&2
