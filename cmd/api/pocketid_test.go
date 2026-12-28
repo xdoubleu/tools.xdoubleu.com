@@ -156,6 +156,17 @@ func linkPocketID(t *testing.T, userID, subject string) {
 	))
 }
 
+// linkTestUser gives the test user a Pocket ID account, which the tools of a moved
+// app need, for as long as the test takes.
+func linkTestUser(t *testing.T) {
+	t.Helper()
+	linkPocketID(t, testUserID, uuid.NewString())
+	t.Cleanup(func() {
+		_ = pocketidadapters.NewLinks(testApp.db).Unlink(
+			context.Background(), testUserID)
+	})
+}
+
 func TestPocketID_SignsInALinkedAccount(t *testing.T) {
 	f := usePocketID(t)
 	userID := subjectOf(t, freshTestUser(t))

@@ -141,7 +141,9 @@ export default defineConfig(({ mode }) => {
           '**/*.d.ts',
           'src/main.tsx',
           '../platform/web/app/routes.ts',
-          '../apps/*/web/**/*.test.{ts,tsx}'
+          '../apps/*/web/**/*.test.{ts,tsx}',
+          // Here and not as an option of the command, which would replace this list.
+          ...(process.env.COVERAGE_WITHOUT_APPS ? ['../apps/**'] : [])
         ],
         // lcov paths from the repo root: the diff gate runs there, over web/ and apps/.
         reporter: ['text', ['lcov', { projectRoot: '..' }]],

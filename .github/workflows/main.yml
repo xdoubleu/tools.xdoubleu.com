@@ -705,10 +705,12 @@ jobs:
           ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
-          # The api doesn't start without Todos' database, and Todos is deployed later.
+          # The api doesn't start without these databases, and the apps are deployed later.
           source scripts/app_keys.sh
           DB_PASSWORD=$TODOS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" todos
+          DB_PASSWORD=$GAMES_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" games
           export TODOS_DB_DSN="postgres://todos:$TODOS_DB_PASSWORD@postgres:5432/todos"
+          export GAMES_DB_DSN="postgres://games:$GAMES_DB_PASSWORD@postgres:5432/games"
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
       # Tells Sentry the release is live, which resolves issues whose linked
@@ -727,15 +729,17 @@ jobs:
   # version. A new app needs cmd/<app> and a line in config/app-keys.json; nothing
   # here.
   deploy-app:
-    # After infra-apply, whose rebuild would drop what this just deployed.
-    needs: [changes, ci-app, infra-apply, migration-versions]
+    # After infra-apply, whose rebuild would drop what this just deployed, and after
+    # the old server, which has to stop writing an app's data before it is copied.
+    needs: [changes, ci-app, infra-apply, migration-versions, deploy-kamal]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       needs.changes.outputs.apps != '[]' &&
       needs.ci-app.result == 'success' &&
       (needs.migration-versions.result == 'success' || github.event_name == 'workflow_dispatch') &&
-      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
+      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
+      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:

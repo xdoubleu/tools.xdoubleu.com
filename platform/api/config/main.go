@@ -50,6 +50,8 @@ type Config struct {
 	// TodosDBDsn is Todos' own database, where its tools work. Empty, as in
 	// development and tests: this server's.
 	TodosDBDsn string
+	// GamesDBDsn is the same for Games, where Taste reads too.
+	GamesDBDsn string
 	Release    string
 	// JWTSecret signs local session access-token JWTs.
 	JWTSecret string
@@ -305,6 +307,12 @@ func (c parser) envRole() string {
 	return role
 }
 
+// loadMovedApps reads where the apps with a database of their own keep their data.
+func (c *parser) loadMovedApps(cfg *Config) {
+	cfg.TodosDBDsn = c.envSecret("TODOS_DB_DSN", "")
+	cfg.GamesDBDsn = c.envSecret("GAMES_DB_DSN", "")
+}
+
 func New(logger *slog.Logger) Config {
 	var cfg Config
 
@@ -322,7 +330,7 @@ func New(logger *slog.Logger) Config {
 	cfg.RefreshExpiry = p.envStr("REFRESH_EXPIRY", "7d")
 	cfg.AuthCacheTTL = p.envInt("AUTH_CACHE_TTL", 60)
 	cfg.DBDsn = p.envSecret("DB_DSN", "postgres://postgres@localhost/postgres")
-	cfg.TodosDBDsn = p.envSecret("TODOS_DB_DSN", "")
+	p.loadMovedApps(&cfg)
 	cfg.DBMaxConns = p.envInt("DB_MAX_CONNS", dbMaxConnsDefault(cfg.Role))
 	// "dev" is the literal "no real deploy" sentinel web and kobo-gateway expect.
 	cfg.Release = p.envStr("RELEASE", "dev")

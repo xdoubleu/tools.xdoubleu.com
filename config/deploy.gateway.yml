@@ -28,7 +28,7 @@ builder:
   dockerfile: services/gateway/Dockerfile
 
 proxy:
-  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, mcp.xdoubleu.com]
+  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, mcp.xdoubleu.com]
   ssl:
     certificate_pem: ORIGIN_CERT_PEM
     private_key_pem: ORIGIN_KEY_PEM
@@ -64,6 +64,9 @@ env:
     CONNECTIONS_URL: https://connections.xdoubleu.com
     CONNECTIONS_HOST: connections.xdoubleu.com
     CONNECTIONS_ADDRESS: connections:8000
+    GAMES_URL: https://games.xdoubleu.com
+    GAMES_HOST: games.xdoubleu.com
+    GAMES_ADDRESS: games:8000
     MCP_URL: https://mcp.xdoubleu.com
     MCP_HOST: mcp.xdoubleu.com
     # The old server, which still has the tools of every app.
@@ -86,4 +89,6 @@ env:
     - FAMILY_GATEWAY_KEY
     - CONNECTIONS_CLIENT_SECRET
     - CONNECTIONS_GATEWAY_KEY
+    - GAMES_CLIENT_SECRET
+    - GAMES_GATEWAY_KEY
     - MCP_GATEWAY_KEY

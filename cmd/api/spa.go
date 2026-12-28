@@ -39,6 +39,7 @@ func (app *Application) Handler() (http.Handler, error) {
 			"polls":  "https://polls.xdoubleu.com",
 			"trains": "https://trains.xdoubleu.com",
 			"todos":  "https://todos.xdoubleu.com",
+			"games":  "https://games.xdoubleu.com",
 		},
 		Logs: observability.WebLogsHandler(app.logger, app.logsRepo),
 	}, app.logger)

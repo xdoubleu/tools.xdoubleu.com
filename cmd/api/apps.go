@@ -15,7 +15,6 @@ import (
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	food "tools.xdoubleu.com/apps/food/api"
-	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
@@ -91,7 +90,7 @@ func NewApps(
 	apps.addApp(booksApp)
 	feedsApp := feeds.New(ctx, authService, logger, cfg, db, notifications, appUsersRepo)
 	apps.addApp(feedsApp)
-	gamesApp := games.New(ctx, authService, logger, cfg, db)
+	gamesApp := newMovedGames(ctx, authService, logger, cfg, db)
 	apps.addApp(gamesApp)
 	foodApp := food.New(ctx, authService, logger, cfg, db, familyRepo)
 	apps.addApp(foodApp)

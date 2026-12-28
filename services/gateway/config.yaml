@@ -89,6 +89,18 @@ binds:
             set: {x-gateway-key: '"${CONNECTIONS_GATEWAY_KEY}"'}
         urlRewrite: &connections-name {authority: {full: "${CONNECTIONS_HOST}"}}
       backends: [{host: "${CONNECTIONS_ADDRESS}"}]
+    - name: games-public
+      hostnames: ["${GAMES_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${GAMES_GATEWAY_KEY}"'}
+        urlRewrite: &games-name {authority: {full: "${GAMES_HOST}"}}
+      backends: [{host: "${GAMES_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -189,6 +201,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${CONNECTIONS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: games
+      hostnames: ["${GAMES_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: games
+          clientSecret: "${GAMES_CLIENT_SECRET}"
+          redirectURI: "${GAMES_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${GAMES_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -409,3 +441,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_98f24d84442ef91a=; Path=/; Max-Age=0; HttpOnly"'
+  - name: games
+    hostname: "${GAMES_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${GAMES_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: games
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"games" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *games-name
+      backends: [{host: "${GAMES_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_f012dc9336903051=; Path=/; Max-Age=0; HttpOnly"'

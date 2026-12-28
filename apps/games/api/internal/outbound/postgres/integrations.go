@@ -52,3 +52,17 @@ func (r *IntegrationsRepository) Upsert(
 	)
 	return err
 }
+
+// SteamPlayers returns the users with a Steam account.
+func (r *IntegrationsRepository) SteamPlayers(ctx context.Context) ([]string, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT user_id
+		FROM games.user_integrations
+		WHERE steam_user_id <> ''
+		ORDER BY user_id
+	`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}

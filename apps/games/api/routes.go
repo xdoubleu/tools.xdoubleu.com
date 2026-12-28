@@ -48,10 +48,21 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 	return api
 }
 
-// RegisterMCPTools exposes the app's read-only RPCs as MCP tools, scoped to
-// the caller.
-func (a *Games) RegisterMCPTools(t *mcptools.Tools) {
-	gamesmcp.Register(t.Users(), a.services)
+// Tools are the app's read-only tools for programs, on a server where people have
+// other IDs than in Games.
+type Tools struct {
+	games   *Games
+	account gamesmcp.Account
+}
+
+// ToolsFor returns the tools; account says who a user of the server is in Games.
+func (a *Games) ToolsFor(account gamesmcp.Account) Tools {
+	return Tools{games: a, account: account}
+}
+
+// RegisterMCPTools adds the tools to t.
+func (s Tools) RegisterMCPTools(t *mcptools.Tools) {
+	gamesmcp.Register(t.Users(), s.games.services, s.account)
 }
 
 func (a *Games) connectHandler() *rpc.Handler {

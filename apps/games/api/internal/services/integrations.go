@@ -24,3 +24,8 @@ func (s *IntegrationsService) Save(
 ) error {
 	return s.repo.Upsert(ctx, i)
 }
+
+// SteamPlayers returns who has linked a Steam account.
+func (s *IntegrationsService) SteamPlayers(ctx context.Context) ([]string, error) {
+	return s.repo.SteamPlayers(ctx)
+}

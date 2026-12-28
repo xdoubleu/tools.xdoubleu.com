@@ -26,7 +26,7 @@ lint)
 # The page server's tests go through the apps' pages, so they count for the app too.
 test) npx vitest run --coverage "${floor[@]}" "${include[@]}" "${dirs[@]/%//}" ../platform/web/tests/ ;;
 test-shared)
-	npx vitest run --coverage --coverage.exclude='../apps/**' "$PWD/__tests__/" ../platform/web/tests/
+	COVERAGE_WITHOUT_APPS=1 npx vitest run --coverage "$PWD/__tests__/" ../platform/web/tests/
 	gate=(--exclude 'apps/**')
 	;;
 esac

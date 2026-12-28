@@ -4,13 +4,15 @@ import (
 	"context"
 	"log/slog"
 	"time"
-
-	"tools.xdoubleu.com/platform/api/auth"
-	internalmodels "tools.xdoubleu.com/platform/api/domain"
 )
 
 // SteamJobID identifies the Steam sync job, which users can force-run.
 const SteamJobID = "steam"
+
+// steamPlayers is the slice of services.IntegrationsService SteamJob needs.
+type steamPlayers interface {
+	SteamPlayers(ctx context.Context) ([]string, error)
+}
 
 // steamSyncer is the slice of services.SteamService SteamJob needs.
 type steamSyncer interface {
@@ -18,16 +20,16 @@ type steamSyncer interface {
 }
 
 type SteamJob struct {
-	authService  auth.Service
+	players      steamPlayers
 	steamService steamSyncer
 }
 
 func NewSteamJob(
-	authService auth.Service,
+	players steamPlayers,
 	steamService steamSyncer,
 ) SteamJob {
 	return SteamJob{
-		authService:  authService,
+		players:      players,
 		steamService: steamService,
 	}
 }
@@ -42,17 +44,17 @@ func (j SteamJob) RunEvery() time.Duration {
 }
 
 func (j SteamJob) Run(ctx context.Context, logger *slog.Logger) error {
-	users, err := j.authService.GetAllUsers(ctx)
+	userIDs, err := j.players.SteamPlayers(ctx)
 	if err != nil {
 		return err
 	}
 
 	// A per-user failure only skips that user (and is logged to Sentry);
 	// failing the job would stop its last-success time from advancing.
-	for _, user := range users {
-		if userErr := j.runForUser(ctx, logger, user); userErr != nil {
+	for _, userID := range userIDs {
+		if userErr := j.runForUser(ctx, logger, userID); userErr != nil {
 			logger.ErrorContext(ctx, "steam job failed for user",
-				slog.String("userID", user.ID),
+				slog.String("userID", userID),
 				slog.Any("error", userErr),
 			)
 		}
@@ -64,8 +66,8 @@ func (j SteamJob) Run(ctx context.Context, logger *slog.Logger) error {
 func (j SteamJob) runForUser(
 	ctx context.Context,
 	logger *slog.Logger,
-	user internalmodels.User,
+	userID string,
 ) error {
-	logger.DebugContext(ctx, "syncing steam data", slog.String("userID", user.ID))
-	return j.steamService.SyncUser(ctx, user.ID)
+	logger.DebugContext(ctx, "syncing steam data", slog.String("userID", userID))
+	return j.steamService.SyncUser(ctx, userID)
 }

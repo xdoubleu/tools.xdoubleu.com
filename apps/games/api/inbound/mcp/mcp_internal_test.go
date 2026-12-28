@@ -20,6 +20,9 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
+// itself is for a server where people have the same IDs as in Games.
+func itself(_ context.Context, userID string) (string, error) { return userID, nil }
+
 //nolint:exhaustruct // zero values are the point of these tests
 func TestToolsRequireUser(t *testing.T) {
 	ctx := t.Context()
@@ -68,7 +71,8 @@ func TestGetSteamDistributionRejectsInvalidMode(t *testing.T) {
 	)
 
 	//nolint:exhaustruct // the tool is not reached
-	_, err := tools{}.mcpGetSteamDistribution(ctx, bucketArgs{Bucket: 1, Mode: "bogus"})
+	tl := tools{account: itself}
+	_, err := tl.mcpGetSteamDistribution(ctx, bucketArgs{Bucket: 1, Mode: "bogus"})
 	require.Error(t, err)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
@@ -91,10 +95,10 @@ func TestGetWikidataGaps(t *testing.T) {
 		gaps: []domain.WikidataGap{{GameID: 7, Name: "G", Gap: "no_item"}},
 	}
 	svc := services.New(
-		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil, nil,
+		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil,
 	)
 
-	msg, err := tools{s: svc}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
+	msg, err := tools{s: svc, account: itself}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
 	require.NoError(t, err)
 	resp, ok := msg.(*gamesv1.GetWikidataGapsResponse)
 	require.True(t, ok)
@@ -104,9 +108,9 @@ func TestGetWikidataGaps(t *testing.T) {
 
 	store.err = errors.New("boom")
 	svc = services.New(
-		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil, nil,
+		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil,
 	)
-	_, err = tools{s: svc}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
+	_, err = tools{s: svc, account: itself}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
 	require.Error(t, err)
 }
 
@@ -114,5 +118,5 @@ func TestGetWikidataGaps(t *testing.T) {
 func TestRegister(t *testing.T) {
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	tools := mcptools.NewTools(srv, access.Of("games"))
-	assert.NotPanics(t, func() { Register(tools.Users(), nil) })
+	assert.NotPanics(t, func() { Register(tools.Users(), nil, nil) })
 }

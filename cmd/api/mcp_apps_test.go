@@ -304,6 +304,7 @@ func TestAppsMCPProjectIssuesToolRejectsMissingProjectNumber(t *testing.T) {
 func TestAppsMCPReadToolsReturnData(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
+	linkTestUser(t)
 
 	// Unconfigured external clients degrade; DB-backed tools hit the test schema.
 	testApp.githubClient = github.New(
@@ -418,6 +419,7 @@ func TestAppsMCPAccessGate(t *testing.T) {
 	demoteToUser(t)
 	grantAppAccess(t, testUserID, "games")
 	t.Cleanup(func() { revokeAppAccess(t, testUserID, "games") })
+	linkTestUser(t)
 
 	session := appsMCPSession(t, accessToken.Value)
 

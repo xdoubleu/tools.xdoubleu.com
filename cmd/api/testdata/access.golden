@@ -14,7 +14,6 @@ GET /books/kobo/{token}/v1/library/{revisionId}/metadata: public: the link holds
 GET /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: public: the link holds the device's secret
 GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: public: the link holds the device's secret
-GET /games/api/progress: games
 GET /learningpaths/oauth/todoist/callback: learningpaths
 GET /mealplans/ical/: public: the link holds a secret
 POST /access.v1.AccessService/: tools_admin
@@ -198,20 +197,6 @@ POST /feeds.v1.FeedService/SetEmailPreferences: feeds
 POST /feeds.v1.FeedService/UpdateFeed: feeds
 POST /feeds.v1.FeedService/UpdateItem: feeds
 POST /feeds/email/inbound: public: signed by Resend
-POST /games.v1.GamesService/: games
-POST /games.v1.GamesService/GetIntegrations: games
-POST /games.v1.GamesService/GetRecentlyActiveGames: games
-POST /games.v1.GamesService/GetSeries: games
-POST /games.v1.GamesService/GetSteam: games
-POST /games.v1.GamesService/GetSteamDistribution: games
-POST /games.v1.GamesService/GetSteamGame: games
-POST /games.v1.GamesService/GetWikidataGaps: games
-POST /games.v1.GamesService/GetWishlist: games
-POST /games.v1.GamesService/RefreshSteam: games
-POST /games.v1.GamesService/RefreshSteamGame: games
-POST /games.v1.GamesService/SaveIntegrations: games
-POST /games.v1.GamesService/SetGameCoOp: games
-POST /games.v1.GamesService/SetGameFavourite: games
 POST /home.v1.HomeService/: signed in: shows only your own apps
 POST /home.v1.HomeService/GetToday: signed in: shows only your own apps
 POST /learningpaths.v1.LearningPathsService/: learningpaths
