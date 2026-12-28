@@ -4,14 +4,12 @@ import (
 	"context"
 	"log/slog"
 
-	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/progressws"
 )
 
 type Services struct {
-	Auth         auth.Service
 	Steam        *SteamService
 	Progress     *ProgressService
 	Integrations *IntegrationsService
@@ -28,7 +26,6 @@ func New(
 	jobQueue *jobqueue.JobQueue,
 	stores Stores,
 	steamFactory func(apiKey string) SteamClient,
-	authService auth.Service,
 ) *Services {
 	integrations := &IntegrationsService{
 		repo: stores.Integrations,
@@ -45,7 +42,6 @@ func New(
 	progress := NewProgressService(stores.Progress, steamSvc)
 
 	return &Services{
-		Auth:         authService,
 		Steam:        steamSvc,
 		Progress:     progress,
 		Integrations: integrations,

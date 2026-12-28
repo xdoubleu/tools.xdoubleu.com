@@ -105,7 +105,6 @@ func NewInner(
 			Wikidata:     a.repositories.Wikidata,
 		},
 		steamFactory,
-		authService,
 	)
 
 	return a
@@ -114,7 +113,7 @@ func NewInner(
 func (a *Games) Start() error {
 	if err := a.jobQueue.AddJob(
 		observability.NewTrackedJob(
-			jobs.NewSteamJob(a.services.Auth, a.services.Steam),
+			jobs.NewSteamJob(a.services.Integrations, a.services.Steam),
 			a.db,
 		),
 		a.services.WebSocket.UpdateState,

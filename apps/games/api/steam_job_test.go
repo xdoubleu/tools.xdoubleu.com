@@ -1,69 +1,45 @@
 package games_test
 
 import (
-	"context"
-	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/inbound/jobs"
 	"tools.xdoubleu.com/kit/api/logging"
-	internalmodels "tools.xdoubleu.com/platform/api/domain"
 )
 
-type noUsersAuthService struct{}
+func TestSteamPlayersHaveASteamAccount(t *testing.T) {
+	const player, other = "job-player", "job-no-steam"
+	for id, steamID := range map[string]string{player: "123456", other: ""} {
+		require.NoError(t, testApp.SaveIntegrations(
+			t.Context(), id, games.Integrations{SteamUserID: steamID},
+		))
+	}
 
-func (m *noUsersAuthService) Access(next http.HandlerFunc) http.HandlerFunc {
-	return next
+	players, err := testApp.TestSeeds().Services.Integrations.SteamPlayers(t.Context())
+
+	require.NoError(t, err)
+	assert.Contains(t, players, player)
+	assert.NotContains(t, players, other)
 }
 
-func (m *noUsersAuthService) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
-	return next
-}
-
-func (m *noUsersAuthService) AdminAccess(next http.HandlerFunc) http.HandlerFunc {
-	return next
-}
-
-func (m *noUsersAuthService) AppAccess(
-	_ string,
-	next http.HandlerFunc,
-) http.HandlerFunc {
-	return next
-}
-
-func (m *noUsersAuthService) GetAllUsers(
-	_ context.Context,
-) ([]internalmodels.User, error) {
-	return []internalmodels.User{}, nil
-}
-
-func (m *noUsersAuthService) SignOut(
-	_ context.Context,
-	_ string,
-	_ bool,
-) (*http.Cookie, *http.Cookie, error) {
-	return nil, nil, nil
-}
-
-func TestSteamJobNoUsers(t *testing.T) {
-	job := jobs.NewSteamJob(
-		&noUsersAuthService{},
-		testApp.TestSeeds().Services.Steam,
-	)
-	err := job.Run(context.Background(), logging.NewNopLogger())
-	assert.Nil(t, err)
-}
-
-func TestSteamJob(t *testing.T) {
-	job := jobs.NewSteamJob(
-		testApp.TestSeeds().Services.Auth,
-		testApp.TestSeeds().Services.Steam,
-	)
-	assert.NotEmpty(t, job.ID())
+// Games has no sign-in service in a program of its own.
+func TestSteamJobSyncsThePlayers(t *testing.T) {
+	seeds := testApp.TestSeeds()
+	job := jobs.NewSteamJob(seeds.Services.Integrations, seeds.Services.Steam)
+	assert.Equal(t, jobs.SteamJobID, job.ID())
 	assert.NotZero(t, job.RunEvery())
+	const player = "job-synced-player"
+	require.NoError(t, testApp.SaveIntegrations(
+		t.Context(), player, games.Integrations{SteamUserID: "76561197960287930"},
+	))
 
-	err := job.Run(context.Background(), logging.NewNopLogger())
-	assert.Nil(t, err)
+	require.NoError(t, job.Run(t.Context(), logging.NewNopLogger()))
+
+	synced, err := seeds.Services.Steam.GetAllGames(t.Context(), player)
+	require.NoError(t, err)
+	assert.NotEmpty(t, synced)
 }

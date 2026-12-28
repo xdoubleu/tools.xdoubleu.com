@@ -87,7 +87,6 @@ func (f Fixture) Services() *services.Services {
 			Wikidata:     repos.Wikidata,
 		},
 		newSteamClient,
-		sharedmocks.NewMockedAuthService(UserID),
 	)
 }
 

@@ -78,6 +78,7 @@ type ProgressStore interface {
 type IntegrationsStore interface {
 	Get(ctx context.Context, userID string) (domain.UserIntegrations, error)
 	Upsert(ctx context.Context, i domain.UserIntegrations) error
+	SteamPlayers(ctx context.Context) ([]string, error)
 }
 
 // Stores are the storage ports the services are built on.

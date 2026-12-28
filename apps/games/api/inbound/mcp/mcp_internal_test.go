@@ -91,7 +91,7 @@ func TestGetWikidataGaps(t *testing.T) {
 		gaps: []domain.WikidataGap{{GameID: 7, Name: "G", Gap: "no_item"}},
 	}
 	svc := services.New(
-		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil, nil,
+		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil,
 	)
 
 	msg, err := tools{s: svc}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
@@ -104,7 +104,7 @@ func TestGetWikidataGaps(t *testing.T) {
 
 	store.err = errors.New("boom")
 	svc = services.New(
-		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil, nil,
+		ctx, nil, config.Config{}, nil, services.Stores{Wikidata: store}, nil,
 	)
 	_, err = tools{s: svc}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
 	require.Error(t, err)
