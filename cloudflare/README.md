@@ -53,7 +53,7 @@ SSH is for a member of this Cloudflare account, who can change these rules anywa
 
 ## Warnings
 
-**Alerts**, both to a webhook to the Slack channel of our urgent alerts. They come from Cloudflare, so they arrive when the server is down too.
+**Alerts**, both by mail to the owner. They come from Cloudflare, so they arrive when the server is down too.
 
 - **Tunnel Health Alert**: without the tunnel, SSH and deploys don't reach the server.
 - **Expiring Access Service Token Alert**: a week before the key for deploys ends.
