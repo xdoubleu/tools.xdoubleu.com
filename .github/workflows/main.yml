@@ -471,12 +471,6 @@ jobs:
             echo "SSH_AGENT_PID=$SSH_AGENT_PID"
           } >> "$GITHUB_ENV"
           mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
-      - name: Copy the files of pocket-id to the top of its bucket
-        env: &pocket-id-files
-          R2_ENDPOINT: ${{ secrets.SERVICES_R2_ENDPOINT }}
-          ACCESS_KEY_ID: ${{ secrets.POCKET_ID_R2_ACCESS_KEY_ID }}
-          SECRET_ACCESS_KEY: ${{ secrets.POCKET_ID_R2_SECRET_ACCESS_KEY }}
-        run: scripts/copy_service_files.sh pocket-id
       - name: Deploy pocket-id via Kamal
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
@@ -495,10 +489,6 @@ jobs:
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" pocket_id
           bundle exec kamal deploy -c config/deploy.pocket-id.yml --version="$GITHUB_SHA"
-      # Once more, for what the old version still saved during the switch.
-      - name: Copy the last files of pocket-id
-        env: *pocket-id-files
-        run: scripts/copy_service_files.sh pocket-id
       - name: Deploy open-webui via Kamal
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
