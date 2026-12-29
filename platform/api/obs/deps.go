@@ -26,11 +26,6 @@ var (
 	_ observabilityv1connect.ConnectionsServiceHandler   = (*obsConnectHandler)(nil)
 )
 
-// StorageScanRunner is the slice of the books app TriggerStorageScan needs.
-type StorageScanRunner interface {
-	StartStorageScan()
-}
-
 // UserLookup resolves a user for display.
 type UserLookup interface {
 	GetByID(ctx context.Context, id string) (*domain.User, error)
@@ -60,9 +55,6 @@ type Deps struct {
 	// admin-picked GitHub repo and every picked Sentry project.
 	Repos reposignals.Source
 
-	// StorageScan starts the scheduled R2 walk on the books job queue, so a
-	// request can trigger it without the request budget cutting it.
-	StorageScan StorageScanRunner
 	// AppNames lists every registered app's name, excluding dashboard, for the
 	// unused-apps report.
 	AppNames []string

@@ -26,7 +26,6 @@ import (
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/observability"
-	sharedrepos "tools.xdoubleu.com/platform/api/repositories"
 )
 
 //go:embed migrations/*.sql
@@ -165,7 +164,6 @@ func NewInner(
 	a.storageScanJob = jobs.NewStorageScanJob(
 		clients.ObjectStore,
 		a.repositories.BookFiles,
-		sharedrepos.NewStorageSnapshotsRepository(db),
 	)
 	a.services.Catalog = services.NewCatalogService(
 		logger,
@@ -178,12 +176,6 @@ func NewInner(
 	a.kepubJob = jobs.NewKEPUBConversionJob(a.services.KEPUBQueue)
 
 	return a
-}
-
-// SetReportMailer mails the weekly and manual resync report to the admin;
-// webURL links the mail to the review wizard.
-func (a *Books) SetReportMailer(mail jobs.ReportMailer, webURL string) {
-	a.resyncBooksJob.SetReporter(mail, webURL)
 }
 
 // resyncControl adapts the resync job and the queue to services.ResyncJob.
@@ -239,8 +231,7 @@ func (a *Books) Start() error {
 	return nil
 }
 
-// StartWorkers registers the memory-heavy jobs the workers role runs instead
-// of Start's.
+// StartWorkers registers the memory-heavy jobs.
 func (a *Books) StartWorkers() error {
 	noop := func(_ string, _ bool, _ *time.Time) {}
 	if err := a.jobQueue.AddJob(
@@ -262,12 +253,6 @@ func (a *Books) Shutdown(ctx context.Context) error {
 
 func (a *Books) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
 	return a.ApplyMigrationsFromFS(ctx, db, embedMigrations, a.GetName())
-}
-
-// StartStorageScan runs the scheduled R2 scan now on the job queue, so the
-// run shows in job_runs and never overlaps a scheduled one.
-func (a *Books) StartStorageScan() {
-	a.jobQueue.ForceRun(a.storageScanJob.ID())
 }
 
 func (a *Books) GetName() string {

@@ -7,15 +7,9 @@ describe('swrKeys', () => {
     expect(swrKeys.currentUser).toBe('/auth/current-user')
     expect(swrKeys.userManagementUsers).toBe('/user-management/users')
     expect(swrKeys.webRelease).toBe('/release')
-    expect(swrKeys.books).toBe('/books')
-    expect(swrKeys.koboDevices).toBe('/books/kobo/devices')
-    expect(swrKeys.bookDuplicates).toBe('/books/duplicates')
-    expect(swrKeys.resyncProposals).toBe('/books/resync-proposals')
   })
 
   it('dynamic keys match their historical shapes', () => {
-    expect(swrKeys.booksProgress('a', 'b')).toEqual(['/books/progress', 'a', 'b'])
-    expect(swrKeys.kepubStatus('42')).toEqual(['/books/kepub-status', '42'])
     expect(swrKeys.tasteEvents('books')).toEqual(['/taste/events', 'books'])
     expect(swrKeys.tasteEvents('books', true)).toEqual(['/taste/events', 'books', 'shared'])
   })

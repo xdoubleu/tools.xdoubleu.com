@@ -49,11 +49,6 @@ vi.mock('@/components/DeployNotification', () => ({
   default: () => <div data-testid="deploy-notification" />
 }))
 
-vi.mock('../../../apps/books/web/components/OfflineBooksSync', () => ({
-  __esModule: true,
-  default: () => <div data-testid="offline-books-sync" />
-}))
-
 import { Code, ConnectError } from '@connectrpc/connect'
 import AppShell from '@/components/AppShell'
 import { usePathname, useRouter, useSearchParams } from '@/hooks/navigation'
@@ -206,23 +201,5 @@ describe('AppShell', () => {
     render(<AppShell>{null}</AppShell>)
 
     expect(useSessionEffects).toHaveBeenCalledWith('u1')
-  })
-
-  it.each([
-    ['a user with books access', { role: 'user', appAccess: ['books'] }, true],
-    ['an admin', { role: 'admin', appAccess: [] }, true],
-    ['a user without books access', { role: 'user', appAccess: ['games'] }, false]
-  ])('keeps books downloaded for offline only for %s', (_, user, synced) => {
-    signedInAs(user)
-    render(<AppShell>{null}</AppShell>)
-
-    expect(screen.queryByTestId('offline-books-sync') !== null).toBe(synced)
-  })
-
-  it('keeps no books offline when signed out', () => {
-    signedInAs(undefined)
-    render(<AppShell>{null}</AppShell>)
-
-    expect(screen.queryByTestId('offline-books-sync')).not.toBeInTheDocument()
   })
 })

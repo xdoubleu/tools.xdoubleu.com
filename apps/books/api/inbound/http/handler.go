@@ -104,7 +104,13 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Post(api, "/books/uploads", h.upload, created)
 	huma.Post(api, "/books/uploads/finished", h.uploaded)
 	huma.Get(api, "/books/kobo/devices", h.devices)
+	huma.Post(api, "/books/kobo/devices", h.connect, created)
 	huma.Delete(api, "/books/kobo/devices/{id}", h.disconnect, noContent)
+
+	const device = "/books/kobo/devices/{id}"
+	huma.Get(api, device+"/log", h.koboLog)
+	huma.Put(api, device+"/logging", h.startLogging, noContent)
+	huma.Delete(api, device+"/logging", h.stopLogging, noContent)
 }
 
 // Managed adds the routes on the catalogue that everyone shares, for its admins.

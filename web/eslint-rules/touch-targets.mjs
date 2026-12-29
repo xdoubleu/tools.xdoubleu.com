@@ -14,7 +14,7 @@ const TAPPABLE = new Set([
   'PopoverTrigger',
   'DialogClose'
 ])
-const FIELDS = new Set(['Input', 'Select', 'Textarea', 'Combobox', 'DateInput'])
+const FIELDS = new Set(['Input', 'Select', 'Textarea', 'DateInput'])
 const TITLE_OK = new Set(['iframe', 'abbr', 'link', 'style', 'svg'])
 const MIN_TAP = 11 // Tailwind units: h-11 = 44px
 const MIN_FIXED_FIELD_WIDTH = 20

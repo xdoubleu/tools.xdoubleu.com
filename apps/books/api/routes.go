@@ -1,6 +1,8 @@
 package books
 
 import (
+	"context"
+
 	connectv2 "connectrpc.com/connect/v2"
 
 	booksmcp "tools.xdoubleu.com/apps/books/api/inbound/mcp"
@@ -32,13 +34,33 @@ func (a *Books) Routes(prefix string, r *gate.Router) {
 	booksserver.New(a.services, a.kobo, a.Logger).Register(prefix, r)
 }
 
-// RegisterMCPTools exposes the books app's read-only RPCs on the combined apps
-// MCP server. Every tool returns the calling user's own library data.
+// Covers adds only the covers of books, for pages of other apps that show them.
+func (a *Books) Covers(prefix string, r *gate.Router) {
+	booksserver.New(a.services, a.kobo, a.Logger).Covers(prefix, r)
+}
+
+// RegisterMCPTools adds the tools for a server that has the same users as this app.
 func (a *Books) RegisterMCPTools(t *mcptools.Tools) {
+	a.ToolsFor(func(_ context.Context, userID string) (string, error) {
+		return userID, nil
+	}).RegisterMCPTools(t)
+}
+
+// Tools are Books' tools for Claude and other programs, which can only read.
+type Tools struct {
+	app     *Books
+	account booksmcp.Account
+}
+
+// ToolsFor returns the tools; account says who a user of the server is in Books.
+func (a *Books) ToolsFor(account booksmcp.Account) Tools {
+	return Tools{app: a, account: account}
+}
+
+// RegisterMCPTools adds the tools.
+func (t Tools) RegisterMCPTools(add *mcptools.Tools) {
 	booksmcp.Register(
-		t,
-		a.services,
-		a.clients.PublicAPIBaseURL,
+		add, t.app.services, t.app.clients.PublicAPIBaseURL, t.account,
 	)
 }
 

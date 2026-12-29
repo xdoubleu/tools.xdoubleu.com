@@ -138,11 +138,6 @@ func (a *resyncAccumulator) addSeriesFilled() {
 	a.mu.Unlock()
 }
 
-// Changed reports whether the scan produced anything to look at.
-func (r ResyncReport) Changed() bool {
-	return r.Proposals > 0 || r.SeriesFilled > 0
-}
-
 // Text renders the scan's counts as plain text.
 func (r ResyncReport) Text() string {
 	var b strings.Builder

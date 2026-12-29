@@ -64,7 +64,7 @@ func pagesServer(t *testing.T) (*url.URL, func() *http.Request) {
 
 func TestOnlyTheGatewayGetsThrough(t *testing.T) {
 	pages, last := pagesServer(t)
-	h := front(testKey, pages, logging.NewNopLogger())
+	h := front(testKey, pages, directly(testApp{}, nil), logging.NewNopLogger())
 
 	for _, key := range []string{"", "wrong", testKey + "x"} {
 		res := send(h, http.MethodGet, "/", KeyHeader, key)
@@ -78,7 +78,7 @@ func TestOnlyTheGatewayGetsThrough(t *testing.T) {
 
 func TestWhatThePagesHear(t *testing.T) {
 	pages, last := pagesServer(t)
-	h := front(testKey, pages, logging.NewNopLogger())
+	h := front(testKey, pages, directly(testApp{}, nil), logging.NewNopLogger())
 
 	send(h, http.MethodPost, "/new", KeyHeader, testKey,
 		userHeader, "u1", groupsHeader, "polls",
@@ -95,7 +95,7 @@ func TestWhatThePagesHear(t *testing.T) {
 
 func TestTheRootIsTheAppsHomeAndHealthNeedsNoKey(t *testing.T) {
 	pages, last := pagesServer(t)
-	h := front(testKey, pages, logging.NewNopLogger())
+	h := front(testKey, pages, directly(testApp{}, nil), logging.NewNopLogger())
 
 	res := send(h, http.MethodGet, "/", KeyHeader, testKey)
 	assert.Equal(t, http.StatusOK, res.StatusCode)
@@ -280,7 +280,7 @@ func TestAnAppsJobsRunInItsOwnProgram(t *testing.T) {
 // The gateway lets everything under /vote through without signing in.
 func TestNoWayAroundTheGatewayThroughAPublicFolder(t *testing.T) {
 	pages, last := pagesServer(t)
-	h := front(testKey, pages, logging.NewNopLogger())
+	h := front(testKey, pages, directly(testApp{}, nil), logging.NewNopLogger())
 
 	for path, want := range map[string]int{
 		"/vote/../new":      http.StatusTemporaryRedirect,
@@ -292,4 +292,44 @@ func TestNoWayAroundTheGatewayThroughAPublicFolder(t *testing.T) {
 		assert.Equal(t, want, res.StatusCode, path)
 	}
 	assert.Nil(t, last())
+}
+
+type deviceApp struct{ testApp }
+
+func (deviceApp) DirectPath() string { return "/device/" }
+
+// A device reaches the app itself, as it came; everything else goes to the pages.
+func TestDevicesSkipThePages(t *testing.T) {
+	pages, last := pagesServer(t)
+	var got *http.Request
+	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r
+		w.WriteHeader(http.StatusTeapot)
+	})
+	h := front(testKey, pages, directly(deviceApp{testApp{}}, api), logging.NewNopLogger())
+
+	res := send(h, "PATCH", "/device/x?y=1", KeyHeader, testKey,
+		"X-Forwarded-Proto", "https", "X-Odd", "1")
+	assert.Equal(t, http.StatusTeapot, res.StatusCode)
+	require.NotNil(t, got)
+	assert.Equal(t, "/device/x?y=1", got.URL.RequestURI())
+	assert.Equal(t, "https", got.Header.Get("X-Forwarded-Proto"))
+	assert.Equal(t, "1", got.Header.Get("X-Odd"))
+	assert.Empty(t, got.Header.Get(KeyHeader))
+	assert.Nil(t, last())
+
+	got = nil
+	for path, want := range map[string]int{
+		"/device/x":            http.StatusForbidden,
+		"/device/%2e%2e/admin": http.StatusForbidden,
+	} {
+		assert.Equal(t, want, send(h, http.MethodGet, path).StatusCode, path)
+	}
+	res = send(h, http.MethodGet, "/device/%2e%2e/admin", KeyHeader, testKey)
+	assert.Equal(t, http.StatusNotFound, res.StatusCode)
+	send(h, http.MethodGet, "/devices", KeyHeader, testKey)
+	assert.Equal(t, "/devices", last().URL.Path)
+	assert.Nil(t, got)
+
+	assert.False(t, directly(testApp{}, api).has("/"))
 }

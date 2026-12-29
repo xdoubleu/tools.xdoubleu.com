@@ -38,7 +38,7 @@ func TestHandler_WithoutWebDirIsJustTheAPI(t *testing.T) {
 	assert.Contains(t, rec.Body.String(), `"release"`)
 
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/books/library", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/learningpaths/library", nil))
 	assert.Equal(t, http.StatusNotFound, rec.Code)
 }
 
@@ -52,7 +52,7 @@ func TestHandler_WithWebDirServesTheAppAndStillStripsAPI(t *testing.T) {
 	require.NoError(t, err)
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/books/library", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/learningpaths/library", nil))
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Contains(t, rec.Body.String(), "<title>")
 

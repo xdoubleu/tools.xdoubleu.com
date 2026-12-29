@@ -141,6 +141,20 @@ binds:
             set: {x-gateway-key: '"${FEEDS_GATEWAY_KEY}"'}
         urlRewrite: &feeds-name {authority: {full: "${FEEDS_HOST}"}}
       backends: [{host: "${FEEDS_ADDRESS}"}]
+    - name: books-public
+      hostnames: ["${BOOKS_HOST}"]
+      matches:
+      # Kobos sync here. The address holds the device's secret, which Books checks.
+      - {path: {pathPrefix: /books/kobo}}
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'}
+        urlRewrite: &books-name {authority: {full: "${BOOKS_HOST}"}}
+      backends: [{host: "${BOOKS_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -321,6 +335,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${FEEDS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: books
+      hostnames: ["${BOOKS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: books
+          clientSecret: "${BOOKS_CLIENT_SECRET}"
+          redirectURI: "${BOOKS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -637,3 +671,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_fe1ffc50674c6f7a=; Path=/; Max-Age=0; HttpOnly"'
+  - name: books
+    hostname: "${BOOKS_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${BOOKS_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: books
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"books" in extauthz.groups || "books_admin" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *books-name
+      backends: [{host: "${BOOKS_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_eba41561aaee2c0d=; Path=/; Max-Age=0; HttpOnly"'

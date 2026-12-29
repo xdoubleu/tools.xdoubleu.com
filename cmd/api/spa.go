@@ -42,6 +42,7 @@ func (app *Application) Handler() (http.Handler, error) {
 			"games":  "https://games.xdoubleu.com",
 			"movies": "https://movies.xdoubleu.com",
 			"feeds":  feedsURL,
+			"books":  booksURL,
 			// Food had a folder for each of its parts.
 			"food":         foodURL,
 			"mealplans":    foodURL,

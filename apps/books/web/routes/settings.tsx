@@ -8,6 +8,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { accepted, answered } from '@platform/lib/api.server'
 import { text } from '@platform/lib/forms'
@@ -21,28 +22,38 @@ import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
 import { SettingsSection, SettingsSections } from '@/components/ui/settings-section'
 import { EmptyState } from '@/components/ui/states'
 import { books } from '../app'
+import koboScript from '../browser/kobo.tsx?worker&url'
 import script from '../browser/upload.tsx?worker&url'
 import { Problem } from '../components/Problem'
 import { Unfold } from '../components/Unfold'
-import { booksApi, isAdmin, problemWith, type Schemas } from '../lib/api.server'
+import { afterForm, booksApi, isAdmin, problemWith, type Schemas } from '../lib/api.server'
 import { allowing, FILE_STORE } from '../lib/contentSecurity'
+import { KOBO_HELPER, KOBO_ID } from '../lib/kobo'
 import { UPLOAD_ID } from '../lib/upload'
 import { plural } from '../lib/volumes'
 
-/** The uploader sends books straight to the store. */
+/** The uploader sends books straight to the store; a Kobo is changed by a helper on the Mac. */
 export const headers = ({ parentHeaders }: HeadersArgs) =>
-  allowing(parentHeaders, { 'connect-src': [FILE_STORE] })
+  allowing(parentHeaders, { 'connect-src': [FILE_STORE, KOBO_HELPER] })
+
+/** What to say after a Kobo was changed. */
+const KOBO_SAYS: Partial<Record<string, string>> = {
+  connected: 'Connected. Eject your Kobo safely and unplug it; it then syncs with Books.',
+  restored: 'Your Kobo syncs with only the Kobo store again. Eject it safely and unplug it.'
+}
 
 export async function loader(visit: LoaderFunctionArgs) {
   const [devices, admin] = await Promise.all([
     booksApi(visit).GET('/books/kobo/devices'),
     isAdmin(visit)
   ])
-  const imported = new URL(visit.request.url).searchParams.get('imported')
+  const { searchParams } = new URL(visit.request.url)
+  const imported = searchParams.get('imported')
   return {
     devices: answered(visit, devices),
     admin,
     imported: imported && /^\d+$/.test(imported) ? Number(imported) : undefined,
+    kobo: KOBO_SAYS[searchParams.get('kobo') ?? ''],
     timeZone: visitorTimeZone(visit.request)
   }
 }
@@ -54,6 +65,16 @@ export async function action(visit: ActionFunctionArgs) {
     const params = { path: { id: text(form, 'device') } }
     accepted(visit, await api.DELETE('/books/kobo/devices/{id}', { params }))
     return redirect('/settings')
+  }
+  if (text(form, 'intent') === 'logging-on') {
+    const params = { path: { id: text(form, 'device') } }
+    accepted(visit, await api.PUT('/books/kobo/devices/{id}/logging', { params }))
+    return afterForm(visit, form)
+  }
+  if (text(form, 'intent') === 'logging-off') {
+    const params = { path: { id: text(form, 'device') } }
+    accepted(visit, await api.DELETE('/books/kobo/devices/{id}/logging', { params }))
+    return afterForm(visit, form)
   }
   const file = form.get('csv')
   if (!(file instanceof File) || file.size === 0) {
@@ -67,9 +88,30 @@ export async function action(visit: ActionFunctionArgs) {
 
 type DeviceProps = { device: Schemas['Device']; timeZone: string }
 
-const Device = ({ device: { id, name, serial, lastSeenAt }, timeZone }: DeviceProps) => (
-  <Card>
-    <p className="font-medium">{name}</p>
+const Logging = ({ id, logging }: Pick<Schemas['Device'], 'id' | 'logging'>) => (
+  <div className="space-y-2 py-2">
+    <p className="text-sm text-muted">
+      {logging ? 'Debug logging is on. Turning it off deletes the log.' : 'Debug logging is off.'}
+    </p>
+    <div className="flex flex-wrap items-center gap-2">
+      <KeepPlaceForm anchor={`kobo-${id}`} fields={{ device: id }}>
+        <Button
+          type="submit"
+          name="intent"
+          value={logging ? 'logging-off' : 'logging-on'}
+          variant="secondary"
+        >
+          {logging ? 'Turn logging off' : 'Turn logging on'}
+        </Button>
+      </KeepPlaceForm>
+      <PageHeaderLink href={`/settings/kobos/${id}/log`}>Read the log</PageHeaderLink>
+    </div>
+  </div>
+)
+
+const Device = ({ device: { id, name, serial, lastSeenAt, logging }, timeZone }: DeviceProps) => (
+  <Card id={`kobo-${id}`}>
+    <p className="break-words font-medium">{name}</p>
     <p className="text-sm text-muted">
       {[
         serial && `Serial ${serial}`,
@@ -78,6 +120,7 @@ const Device = ({ device: { id, name, serial, lastSeenAt }, timeZone }: DevicePr
         .filter(Boolean)
         .join(' · ')}
     </p>
+    <Logging id={id} logging={logging} />
     <Unfold title="Disconnect…">
       <form method="post" className="space-y-2">
         <Input type="hidden" name="device" value={id} readOnly />
@@ -91,7 +134,7 @@ const Device = ({ device: { id, name, serial, lastSeenAt }, timeZone }: DevicePr
 )
 
 export default function SettingsPage() {
-  const { devices, admin, imported, timeZone } = useLoaderData<typeof loader>()
+  const { devices, admin, imported, kobo, timeZone } = useLoaderData<typeof loader>()
   const attempt = useActionData<typeof action>()
   return (
     <AppFrame app={books} current="/settings">
@@ -126,12 +169,16 @@ export default function SettingsPage() {
           </form>
         </SettingsSection>
         <SettingsSection title="Kobo" description="The devices that get your books.">
+          {kobo && !attempt && <Alert tone="success">{kobo}</Alert>}
           {devices.length === 0 && (
             <EmptyState placement="inline">No Kobo connected yet.</EmptyState>
           )}
           {devices.map((device) => (
             <Device key={device.id} device={device} timeZone={timeZone} />
           ))}
+          <div id={KOBO_ID}>
+            <noscript>Connecting a Kobo needs JavaScript.</noscript>
+          </div>
           <TimeZoneNote timeZone={timeZone} />
         </SettingsSection>
         {admin && (
@@ -143,6 +190,8 @@ export default function SettingsPage() {
         )}
       </SettingsSections>
       <script type="module" src={script} />
+      <script type="module" src={koboScript} />
+      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

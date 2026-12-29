@@ -48,11 +48,6 @@ import (
 //go:embed migrations/*.sql
 var globalMigrations embed.FS
 
-// storageScanRunner is the slice of *books.Books TriggerStorageScan needs.
-type storageScanRunner interface {
-	StartStorageScan()
-}
-
 // unhealthyFeedLister is the slice of *feeds.Feeds GetUnhealthyFeeds needs.
 // Unlike jobs.unhealthyFeedLister, it returns feeds.UnhealthyFeed directly.
 type unhealthyFeedLister interface {
@@ -73,7 +68,6 @@ type Application struct {
 	platform                      *Platform
 	apps                          *Apps
 	disabledApps                  DisabledApps
-	booksApp                      storageScanRunner
 	feedsApp                      unhealthyFeedLister
 	homeSources                   home.Sources
 	appUsersRepo                  *account.AppUsersRepository
@@ -141,7 +135,7 @@ func (app *Application) accountPocketID() *account.PocketID {
 }
 
 // obsDeps builds the observability module's Deps from the wiring Application
-// already holds. booksApp is set after construction, so this is a method, not
+// already holds. apps is set after construction, so this is a method, not
 // a struct field.
 func (app *Application) obsDeps() *obs.Deps {
 	services := app.services()
@@ -166,7 +160,6 @@ func (app *Application) obsDeps() *obs.Deps {
 		GithubClient:             app.githubClient,
 		SentryClient:             app.sentryClient,
 		Repos:                    app.repoSignals,
-		StorageScan:              app.booksApp,
 		AppNames:                 appNames,
 	}
 }
@@ -585,7 +578,7 @@ func NewApplication(
 	logsRepo := platformrepositories.NewLogsRepository(db)
 	oauthState := oauthconn.NewStateStore()
 
-	//nolint:exhaustruct //apps/booksApp are set after construction, see below
+	//nolint:exhaustruct //apps are set after construction, see below
 	app := &Application{
 		ctx:        ctx,
 		logger:     logger,
@@ -627,7 +620,7 @@ func NewApplication(
 	spanDB := postgres.NewSpanDB(db)
 	var feedsApp *feeds.Feeds
 	var homeSources home.Sources
-	app.platform, app.apps, app.booksApp, feedsApp, homeSources = NewApps(
+	app.platform, app.apps, feedsApp, homeSources = NewApps(
 		ctx, app.auth, logger, config, spanDB, notificationsSvc, appUsersRepo,
 		familyRepo, authSealer, sentryClient,
 	)

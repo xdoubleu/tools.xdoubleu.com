@@ -2,6 +2,7 @@ package books
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -15,9 +16,12 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Standalone is Books in a program of its own: only the plain HTTP API and the
-// files of books, without what the old server still serves.
+// Standalone is Books in a program of its own: only the plain HTTP API, the files
+// of books and the sync of Kobos, without what the old server still serves.
 type Standalone struct{ *Books }
+
+// webURL is where a Kobo finds the books it is told of.
+const webURL = "https://books.xdoubleu.com"
 
 // Settings are what Books needs of others.
 type Settings struct {
@@ -36,6 +40,7 @@ func NewStandalone(
 	cfg := config.Config{
 		// Always, so that an address someone typed can't lead into our own network.
 		Env:             config.ProdEnv,
+		APIURL:          webURL,
 		R2AccountID:     s.R2AccountID,
 		R2AccessKeyID:   s.R2AccessKeyID,
 		R2SecretKey:     s.R2SecretKey,
@@ -45,10 +50,18 @@ func NewStandalone(
 	return Standalone{New(ctx, nil, logger, cfg, db)}
 }
 
-// Routes adds the plain HTTP API and the files of books.
+// DirectPath is where Kobos sync. The secret in the address says whose it is.
+func (s Standalone) DirectPath() string { return "/books/kobo/" }
+
+// Start adds every job, the memory-heavy ones too (deploy.app.yml gives it room).
+func (s Standalone) Start() error {
+	return errors.Join(s.Books.Start(), s.StartWorkers())
+}
+
+// Routes adds the plain HTTP API, the files of books and the sync of Kobos.
 func (s Standalone) Routes(prefix string, r *gate.Router) {
 	s.api(r)
-	booksserver.New(s.services, s.kobo, s.Logger).RegisterFiles(prefix, r)
+	booksserver.New(s.services, s.kobo, s.Logger).Register(prefix, r)
 }
 
 // Describe returns the OpenAPI description of the routes.

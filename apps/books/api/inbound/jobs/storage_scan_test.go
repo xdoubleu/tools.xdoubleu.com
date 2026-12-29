@@ -14,7 +14,6 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/domain"
 )
 
 type fakeKeyLister struct {
@@ -24,22 +23,6 @@ type fakeKeyLister struct {
 
 func (f fakeKeyLister) AllStorageKeys(_ context.Context) ([]string, error) {
 	return f.keys, f.err
-}
-
-type fakeSnapshotStore struct {
-	saved *domain.StorageSnapshot
-	err   error
-}
-
-func (f *fakeSnapshotStore) Insert(
-	_ context.Context,
-	snap domain.StorageSnapshot,
-) error {
-	if f.err != nil {
-		return f.err
-	}
-	f.saved = &snap
-	return nil
 }
 
 func put(t *testing.T, store *objectstore.FakeClient, key, data string) {
@@ -68,17 +51,13 @@ func TestStorageScanClassifiesObjects(t *testing.T) {
 		time.Now().Add(-30*24*time.Hour),
 	)
 
-	snapStore := &fakeSnapshotStore{saved: nil, err: nil}
 	job := jobs.NewStorageScanJob(
 		store,
 		fakeKeyLister{keys: []string{"books/b1/abc.epub"}, err: nil},
-		snapStore,
 	)
 
-	err := job.Run(t.Context(), logging.NewNopLogger())
+	snap, err := job.Scan(t.Context(), logging.NewNopLogger())
 	require.NoError(t, err)
-
-	snap := snapStore.saved
 	require.NotNil(t, snap)
 	assert.Equal(t, int64(6), snap.ObjectCount)
 	// Only books/b3/orphan.epub is an orphan.
@@ -102,7 +81,6 @@ func TestStorageScanIDAndSchedule(t *testing.T) {
 	job := jobs.NewStorageScanJob(
 		objectstore.NewFake(),
 		fakeKeyLister{keys: nil, err: nil},
-		&fakeSnapshotStore{saved: nil, err: nil},
 	)
 	assert.Equal(t, "books-storage-scan", job.ID())
 	assert.Equal(t, 24*time.Hour, job.RunEvery())
@@ -114,15 +92,13 @@ func TestStorageScanOrphanKeysCapped(t *testing.T) {
 		put(t, store, "books/b/"+strconv.Itoa(i)+".epub", "leaked")
 	}
 
-	snapStore := &fakeSnapshotStore{saved: nil, err: nil}
 	job := jobs.NewStorageScanJob(
 		store,
 		fakeKeyLister{keys: nil, err: nil},
-		snapStore,
 	)
 
-	require.NoError(t, job.Run(t.Context(), logging.NewNopLogger()))
-	snap := snapStore.saved
+	snap, err := job.Scan(t.Context(), logging.NewNopLogger())
+	require.NoError(t, err)
 	require.NotNil(t, snap)
 	// Every orphan is counted, but the retained key list is capped.
 	assert.Equal(t, int64(60), snap.OrphanCount)
@@ -138,16 +114,13 @@ func TestStorageScanDeletesGracedOrphans(t *testing.T) {
 		time.Now().Add(-2*time.Hour),
 	)
 
-	snapStore := &fakeSnapshotStore{saved: nil, err: nil}
 	job := jobs.NewStorageScanJob(
 		store,
 		fakeKeyLister{keys: nil, err: nil},
-		snapStore,
 	)
 
-	require.NoError(t, job.Run(t.Context(), logging.NewNopLogger()))
-
-	snap := snapStore.saved
+	snap, err := job.Scan(t.Context(), logging.NewNopLogger())
+	require.NoError(t, err)
 	require.NotNil(t, snap)
 	assert.Equal(t, int64(1), snap.OrphanCount)
 	assert.Equal(t, int64(1), snap.DeletedOrphanCount)
@@ -167,16 +140,13 @@ func TestStorageScanKeepsFreshOrphans(t *testing.T) {
 	// committed yet — must never be deleted within the grace period.
 	put(t, store, "books/b1/fresh-orphan.epub", "leaked")
 
-	snapStore := &fakeSnapshotStore{saved: nil, err: nil}
 	job := jobs.NewStorageScanJob(
 		store,
 		fakeKeyLister{keys: nil, err: nil},
-		snapStore,
 	)
 
-	require.NoError(t, job.Run(t.Context(), logging.NewNopLogger()))
-
-	snap := snapStore.saved
+	snap, err := job.Scan(t.Context(), logging.NewNopLogger())
+	require.NoError(t, err)
 	require.NotNil(t, snap)
 	assert.Equal(t, int64(1), snap.OrphanCount)
 	assert.Equal(t, int64(0), snap.DeletedOrphanCount)
@@ -197,16 +167,13 @@ func TestStorageScanOrphanDeleteFailureIsLoggedNotFatal(t *testing.T) {
 	// retry is exhausted and the delete is left genuinely failed.
 	store.FailNextDeletes(10, assert.AnError)
 
-	snapStore := &fakeSnapshotStore{saved: nil, err: nil}
 	job := jobs.NewStorageScanJob(
 		store,
 		fakeKeyLister{keys: nil, err: nil},
-		snapStore,
 	)
 
-	require.NoError(t, job.Run(t.Context(), logging.NewNopLogger()))
-
-	snap := snapStore.saved
+	snap, err := job.Scan(t.Context(), logging.NewNopLogger())
+	require.NoError(t, err)
 	require.NotNil(t, snap)
 	assert.Equal(t, int64(1), snap.OrphanCount)
 	assert.Equal(t, int64(0), snap.DeletedOrphanCount)
@@ -220,15 +187,39 @@ func TestStorageScanOrphanDeleteFailureIsLoggedNotFatal(t *testing.T) {
 }
 
 func TestStorageScanEmptyBucket(t *testing.T) {
-	snapStore := &fakeSnapshotStore{saved: nil, err: nil}
 	job := jobs.NewStorageScanJob(
 		objectstore.NewFake(),
 		fakeKeyLister{keys: nil, err: nil},
-		snapStore,
 	)
 
-	require.NoError(t, job.Run(t.Context(), logging.NewNopLogger()))
-	require.NotNil(t, snapStore.saved)
-	assert.Equal(t, int64(0), snapStore.saved.ObjectCount)
-	assert.Empty(t, snapStore.saved.PrefixBreakdown)
+	snap, err := job.Scan(t.Context(), logging.NewNopLogger())
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), snap.ObjectCount)
+	assert.Empty(t, snap.PrefixBreakdown)
+}
+
+// With the wrong or an empty database every book would be a file of nobody.
+func TestStorageScanKeepsManyOrphans(t *testing.T) {
+	store := objectstore.NewFake()
+	for i := range 21 {
+		store.PutAt("books/b/"+strconv.Itoa(i)+".epub", []byte("a book"),
+			time.Now().Add(-2*time.Hour))
+	}
+	job := jobs.NewStorageScanJob(store, fakeKeyLister{keys: nil, err: nil})
+
+	require.ErrorContains(t, job.Run(t.Context(), logging.NewNopLogger()),
+		"deleted none: 21")
+	kept, err := store.List(t.Context(), "")
+	require.NoError(t, err)
+	assert.Len(t, kept, 21)
+}
+
+func TestStorageScanDeletesNothingWithoutAnAnswer(t *testing.T) {
+	store := objectstore.NewFake()
+	store.PutAt("books/b/a.epub", []byte("a book"), time.Now().Add(-2*time.Hour))
+	job := jobs.NewStorageScanJob(store, fakeKeyLister{keys: nil, err: assert.AnError})
+
+	require.ErrorIs(t, job.Run(t.Context(), logging.NewNopLogger()), assert.AnError)
+	_, kept := store.GetContent("books/b/a.epub")
+	assert.True(t, kept)
 }

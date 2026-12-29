@@ -20,8 +20,8 @@ labels:
 # The 4 GB host has no swap, so each role has a hard cap: a runaway job is
 # OOM-killed alone instead of starving the host. GOMEMLIMIT (soft) sits below
 # the cap and the heap watchdog threshold (cmd/api/main.go) between the two.
-# workers runs the memory-heavy jobs (book figure analysis, KEPUB conversion)
-# and has no proxy; TargetDown / ApiRestartLoop cover it.
+# workers has no jobs left since Books runs its own, and no proxy. It stays until the
+# clean-up: Kamal doesn't stop the container of a role that is gone; TargetDown / ApiRestartLoop cover it.
 servers:
   web:
     hosts:
@@ -122,6 +122,8 @@ env:
     - FOOD_FAMILY_KEY
     # And the database of Feeds (moved_feeds.go).
     - FEEDS_DB_DSN
+    # And that of Books (moved_books.go).
+    - BOOKS_DB_DSN
     # Signs session JWTs; rotating it signs everyone out.
     - JWT_SECRET
     # fosite HMAC key, separate from JWT_SECRET; rotating it invalidates every

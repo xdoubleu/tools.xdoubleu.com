@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/communication/httptools"
@@ -81,11 +80,11 @@ func TestMiddlewareLongRouteOutlivesWriteTimeout(t *testing.T) {
 	srv.Start()
 	t.Cleanup(srv.Close)
 
-	body, err := post(t, srv, booksv1connect.BookFilesServiceFinalizeBookUploadProcedure)
+	body, err := post(t, srv, factoryv1connect.RunnerServiceClaimJobProcedure)
 	require.NoError(t, err)
 	assert.Equal(t, "ok", body)
 
-	_, err = post(t, srv, booksv1connect.BookFilesServiceGetBookFileProcedure)
+	_, err = post(t, srv, factoryv1connect.RunnerServiceCheckInProcedure)
 	require.Error(t, err)
 }
 
@@ -124,12 +123,10 @@ func TestMCPToolCallGetsLongBudget(t *testing.T) {
 // Only the routes that need it get the long budget.
 func TestIsLongRequest(t *testing.T) {
 	for path, want := range map[string]bool{
-		appsMCPPath: true,
-		booksv1connect.BookFilesServiceFinalizeBookUploadProcedure: true,
-		appsResourceMetadataPath:                                   false,
-		appsMCPPath + "/x":                                         false,
-		"/books" + appsMCPPath:                                     false,
-		booksv1connect.BookFilesServiceGetBookFileProcedure:        false,
+		appsMCPPath:              true,
+		appsResourceMetadataPath: false,
+		appsMCPPath + "/x":       false,
+		"/books" + appsMCPPath:   false,
 		// The runner's heartbeat and job claim are held open for 20 seconds; its
 		// other calls are ordinary.
 		factoryv1connect.RunnerServiceHeartbeatProcedure:        true,

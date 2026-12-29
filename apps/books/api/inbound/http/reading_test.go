@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -122,5 +123,6 @@ func TestTheInsidesOfABook(t *testing.T) {
 	assert.True(t, strings.Contains(manifest, "readingOrder"))
 	assert.Equal(t, unknown, newClient(t).status(get, at, nil))
 	assert.Equal(t, unknown, c.status(get, "/api/cover/"+book.Book.ID, nil))
-	assert.Equal(t, unknown, c.status(get, "/kobo/token/v1/initialization", nil))
+	assert.Equal(t, http.StatusForbidden,
+		c.status(get, "/kobo/token/v1/initialization", nil), "not over https")
 }

@@ -221,7 +221,8 @@ export interface paths {
     /** List books kobo devices */
     get: operations['list-books-kobo-devices']
     put?: never
-    post?: never
+    /** Post books kobo devices */
+    post: operations['post-books-kobo-devices']
     delete?: never
     options?: never
     head?: never
@@ -240,6 +241,41 @@ export interface paths {
     post?: never
     /** Delete books kobo devices by ID */
     delete: operations['delete-books-kobo-devices-by-id']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/books/kobo/devices/{id}/log': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List books kobo devices by ID log */
+    get: operations['list-books-kobo-devices-by-id-log']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/books/kobo/devices/{id}/logging': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Put books kobo devices by ID logging */
+    put: operations['put-books-kobo-devices-by-id-logging']
+    post?: never
+    /** Delete books kobo devices by ID logging */
+    delete: operations['delete-books-kobo-devices-by-id-logging']
     options?: never
     head?: never
     patch?: never
@@ -705,6 +741,10 @@ export interface components {
     ChoiceBody: {
       source: string
     }
+    Connected: {
+      id: string
+      path: string
+    }
     Content: {
       html: string
     }
@@ -729,6 +769,7 @@ export interface components {
       id: string
       /** Format: date-time */
       lastSeenAt?: string
+      logging: boolean
       name: string
       serial?: string
     }
@@ -837,6 +878,27 @@ export interface components {
       /** @enum {string} */
       status?: 'ready' | 'converting' | 'failed'
     }
+    KoboLogEntry: {
+      method: string
+      notes?: string
+      path: string
+      query?: string
+      requestBody?: string
+      requestHeaders?: {
+        [key: string]: string
+      }
+      responseBody?: string
+      responseHeaders?: {
+        [key: string]: string
+      }
+      /** Format: int64 */
+      status: number
+      /** Format: date-time */
+      time: string
+      upstreamHeaders?: {
+        [key: string]: string
+      }
+    }
     Library: {
       finished: components['schemas']['Book'][]
       reading: components['schemas']['Book'][]
@@ -874,6 +936,10 @@ export interface components {
       series?: components['schemas']['Series']
       status?: string
       title: string
+    }
+    NewDeviceBody: {
+      name: string
+      serial?: string
     }
     NewNameBody: {
       name: string
@@ -1578,7 +1644,129 @@ export interface operations {
       }
     }
   }
+  'post-books-kobo-devices': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NewDeviceBody']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Connected']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
   'delete-books-kobo-devices-by-id': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'list-books-kobo-devices-by-id-log': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['KoboLogEntry'][]
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'put-books-kobo-devices-by-id-logging': {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'delete-books-kobo-devices-by-id-logging': {
     parameters: {
       query?: never
       header?: never

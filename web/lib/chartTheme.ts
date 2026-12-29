@@ -19,12 +19,6 @@ export const gridProps = { strokeDasharray: '3 3', stroke: 'var(--color-border)'
 
 /** Count axes: whole numbers, narrow gutter. */
 export const countAxisProps = { allowDecimals: false, tick: axisTick, width: 32 }
-
-/** Tooltip for line charts, whose cursor is a rule rather than a bar highlight. */
-export const lineTooltipProps = { ...tooltipProps, cursor: { stroke: 'var(--color-border)' } }
-
-/** A smooth, dotless line, as every line chart draws its series. */
-export const lineProps = { type: 'monotone', strokeWidth: 2, dot: false } as const
 // Stryker restore StringLiteral,ObjectLiteral,BooleanLiteral
 
 /** The nth categorical series colour from `--series-*` in globals.css (1-6). */

@@ -17,8 +17,11 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/service"
 )
 
 // hangingObjectStore blocks Exists until the context is cancelled.
@@ -427,4 +430,19 @@ func TestEnableKoboSync_WarmsCover(t *testing.T) {
 
 	_, cached = store.GetContent(coverKey)
 	assert.True(t, cached, "enabling kobo-sync must warm the book's cover")
+}
+
+// TestCovers checks a server that only shows covers serves nothing else of Books.
+func TestCovers(t *testing.T) {
+	app, _ := buildCoverApp(t)
+	mux := http.NewServeMux()
+	router := gate.New(mux, app.Logger, service.Visitor{}, access.Of("books"))
+	app.Covers("books", router)
+
+	req := httptest.NewRequestWithContext(
+		t.Context(), http.MethodGet, "/books/api/cover/no-id", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	assert.Equal(t, http.StatusBadRequest, rec.Code)
+	assert.Len(t, router.Routes(), 1)
 }

@@ -7,6 +7,7 @@ func copySeeds() map[string]string {
 		"games":  gamesSeed,
 		"movies": moviesSeed,
 		"feeds":  feedsSeed,
+		"books":  booksSeed,
 		"food":   foodSeed,
 	}
 }
@@ -101,3 +102,46 @@ VALUES ('44444444-4444-4444-4444-444444444444', 'ONE', 'Shop');
 INSERT INTO shoppinglist.store_categories (store_id, category_id)
 VALUES ('44444444-4444-4444-4444-444444444444',
 	'33333333-3333-3333-3333-333333333333')`
+
+const booksSeed = `
+INSERT INTO books.books (id, title, authors)
+VALUES ('11111111-1111-1111-1111-111111111111', E'A\tbook', '{"One, A.",Two}'),
+	('77777777-7777-7777-7777-777777777777', 'Another', '{}');
+INSERT INTO books.user_books (user_id, book_id, status, finished_at, tags,
+	updated_at)
+VALUES ('ONE', '11111111-1111-1111-1111-111111111111', 'read',
+		ARRAY['2026-01-02 10:00+00']::timestamptz[], '{favourite}',
+		'2026-01-02 10:00+00'),
+	('TWO', '11111111-1111-1111-1111-111111111111', 'to-read', '{}', '{}',
+		'2026-01-02 10:00+00');
+INSERT INTO books.book_files (id, book_id, user_id, format, storage_key,
+	source_file_id, updated_at)
+VALUES ('22222222-2222-2222-2222-222222222222',
+		'11111111-1111-1111-1111-111111111111', 'ONE', 'epub',
+		'books/11111111-1111-1111-1111-111111111111/a.epub', NULL,
+		'2026-01-02 10:00+00'),
+	('33333333-3333-3333-3333-333333333333',
+		'11111111-1111-1111-1111-111111111111', 'ONE', 'kepub',
+		'books/11111111-1111-1111-1111-111111111111/a.kepub',
+		'22222222-2222-2222-2222-222222222222', '2026-01-02 10:00+00');
+INSERT INTO books.book_reading_state (user_id, book_id, source, percent,
+	position, updated_at)
+VALUES ('ONE', '11111111-1111-1111-1111-111111111111', 'web', 40,
+	'{"href": "a.html", "offset": 3}', '2026-01-02 10:00+00');
+INSERT INTO books.kobo_devices (id, user_id, token_hash, name)
+VALUES ('44444444-4444-4444-4444-444444444444', 'ONE', 'hash', 'Kobo');
+INSERT INTO books.kobo_device_reading_states
+VALUES ('44444444-4444-4444-4444-444444444444',
+	'11111111-1111-1111-1111-111111111111', '2026-01-02 10:00+00');
+INSERT INTO books.kobo_removals (user_id, book_id)
+VALUES ('ONE', '77777777-7777-7777-7777-777777777777');
+INSERT INTO books.kobo_store_books (user_id, entitlement_id, title)
+VALUES ('ONE', 'e', 'Bought');
+INSERT INTO books.kepub_conversion_requests (user_id, book_id)
+VALUES ('TWO', '77777777-7777-7777-7777-777777777777');
+INSERT INTO books.progress (user_id, date, value)
+VALUES ('ONE', '2026-01-02', '1');
+INSERT INTO books.resync_proposals (book_id, proposals)
+VALUES ('11111111-1111-1111-1111-111111111111', '[]');
+INSERT INTO books.series_entries (user_id, name) VALUES ('TWO', 'A series');
+INSERT INTO books.shelves (user_id, name) VALUES ('ONE', 'Holiday')`

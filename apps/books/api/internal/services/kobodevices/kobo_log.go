@@ -68,14 +68,15 @@ func (s *LogStore) IsEnabled(deviceID string) bool {
 }
 
 // Append records a captured entry, evicting the oldest once the per-device cap
-// is reached. It is a no-op if logging is not enabled for the device.
+// is reached. It is a no-op if logging is not enabled for the device. What gives
+// access is masked first, so nobody who reads the log gets it.
 func (s *LogStore) Append(deviceID string, entry LogEntry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.enabled[deviceID] {
 		return
 	}
-	s.entries[deviceID] = append(s.entries[deviceID], entry)
+	s.entries[deviceID] = append(s.entries[deviceID], entry.masked())
 	if over := len(s.entries[deviceID]) - maxEntriesPerDevice; over > 0 {
 		s.entries[deviceID] = s.entries[deviceID][over:]
 	}

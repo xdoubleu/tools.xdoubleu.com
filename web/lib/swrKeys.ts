@@ -15,31 +15,6 @@ export const swrKeys = {
   // Not under /api: kamal-proxy routes that to the Go service.
   webRelease: '/release',
 
-  books: '/books',
-  booksProgress: (dateStart?: string, dateEnd?: string) =>
-    ['/books/progress', dateStart, dateEnd] as const,
-  koboDevices: '/books/kobo/devices',
-  // Local-only key for polling the kobo-gateway's /status.
-  gatewayStatus: '/books/kobo/gateway-status',
-  koboDeviceLogs: (id: string) => ['/books/kobo/logs', id] as const,
-  bookDuplicates: '/books/duplicates',
-  resyncProposals: '/books/resync-proposals',
-  bookSources: (bookId: string, overrideTitle = '', overrideAuthor = '') =>
-    ['/books/sources', bookId, overrideTitle, overrideAuthor] as const,
-  bookSourceStats: '/books/source-stats',
-  bookBooksInExactSources: (sources: string[]) =>
-    ['/books/exact-sources', [...sources].sort().join(',')] as const,
-  kepubStatus: (bookId: string) => ['/books/kepub-status', bookId] as const,
-  bookContent: (bookId: string) => ['/books/content', bookId] as const,
-  readingState: (bookId: string) => ['/books/reading-state', bookId] as const,
-  physicalCopy: (bookId: string) => ['/books/physical-copy', bookId] as const,
-  externalBook: (provider: string, providerId: string) =>
-    ['/books/external', provider, providerId] as const,
-  bookSeriesList: '/books/series-list',
-  bookSeries: (name: string) => ['/books/series', name] as const,
-
-  feedItems: '/feeds/items',
-
   learningPaths: '/learningpaths',
   learningPath: (id: string) => `/learningpaths/${id}`,
   todoistConnection: '/learningpaths/todoist-connection',

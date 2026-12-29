@@ -17,8 +17,28 @@ import (
 // KeyHeader carries the app's own key, which only the gateway and the app know.
 const KeyHeader = "X-Gateway-Key"
 
+// direct answers the addresses that start with path without the page server.
+type direct struct {
+	path string
+	api  http.Handler
+}
+
+// directly returns what of app skips the page server; nothing for most.
+func directly(app App, api http.Handler) direct {
+	if d, ok := app.(Direct); ok {
+		return direct{path: d.DirectPath(), api: api}
+	}
+	return direct{path: "", api: nil}
+}
+
+func (d direct) has(path string) bool {
+	return d.path != "" && strings.HasPrefix(path, d.path)
+}
+
 // front passes requests on to the pages, but only the gateway's.
-func front(key string, pages *url.URL, logger *slog.Logger) http.Handler {
+func front(
+	key string, pages *url.URL, straight direct, logger *slog.Logger,
+) http.Handler {
 	//nolint:exhaustruct // the defaults are fine
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
@@ -49,6 +69,11 @@ func front(key string, pages *url.URL, logger *slog.Logger) http.Handler {
 		// folder for "%2e%2e", out of a public one.
 		if slices.Contains(strings.Split(r.URL.Path, "/"), "..") {
 			http.NotFound(w, r)
+			return
+		}
+		if straight.has(r.URL.Path) {
+			r.Header.Del(KeyHeader)
+			straight.api.ServeHTTP(w, r)
 			return
 		}
 		proxy.ServeHTTP(w, r)

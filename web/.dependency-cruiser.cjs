@@ -14,7 +14,6 @@ const DOMAIN_HOOKS = {
 const SHARED_HOOKS = [
   'navigation',
   'useAsyncAction',
-  'useDashboardChartState',
   'useAuth',
   'useCopyFeedback',
   'useFormFields',
@@ -23,20 +22,15 @@ const SHARED_HOOKS = [
   'useLocalStorage',
   'usePaginatedList',
   'usePocketId',
-  'useProgressSocket',
   'useSharedList',
   'useToday',
   'useScrolledTitle'
 ]
 
-// The only cross-domain edges, importer → imported. Each follows the api:
-// learningpaths resolves
-// books and feeds; books' stats page shows the feeds widget, mirroring the
-// api's books reading view; the oauth consent page delegates to agent accounts.
+// The only cross-domain edges, importer → imported: the oauth consent page
+// delegates to agent accounts.
 // Shared code (outside any domain) may import every domain.
 const ALLOWED_EDGES = {
-  books: ['feeds'],
-  learningpaths: ['books', 'feeds'],
   oauth: ['user-management']
 }
 const UNRESTRICTED_IMPORTERS = []

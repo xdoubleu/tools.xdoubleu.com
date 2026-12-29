@@ -39,6 +39,13 @@ func TestStandaloneIsForItsUsers(t *testing.T) {
 	assert.Equal(t, http.StatusOK, askAlone(t, "/books/library", "books"))
 }
 
+// A Kobo has no account: the secret in its address is the way in.
+func TestStandaloneSyncsKobos(t *testing.T) {
+	path := books.Standalone{Books: nil}.DirectPath()
+	assert.Equal(t, http.StatusForbidden,
+		askAlone(t, path+"wrong/v1/initialization", ""), "not over https")
+}
+
 func TestStandaloneCatalogueIsForItsAdmins(t *testing.T) {
 	for _, path := range []string{"/books/catalog/duplicates", "/books/catalog/scan"} {
 		assert.Equal(t, http.StatusForbidden, askAlone(t, path, "books"))

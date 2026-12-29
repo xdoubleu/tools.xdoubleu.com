@@ -42,9 +42,10 @@ const (
 	dbRetrySleep     = 2 * time.Second
 	dbMaxRetry       = 20 * time.Second
 
-	maxBodyBytes    = 1 << 20
-	readTimeout     = 5 * time.Second
-	writeTimeout    = 10 * time.Second
+	maxBodyBytes = 1 << 20
+	readTimeout  = 5 * time.Second
+	// As long as an upload of a large book takes to be looked at.
+	writeTimeout    = 30 * time.Second
 	shutdownTimeout = 10 * time.Second
 	flushTimeout    = 2 * time.Second
 )
@@ -60,6 +61,14 @@ type App interface {
 type Worker interface {
 	// Start adds the jobs to their queue. Shutdown waits for the ones that run.
 	Start() error
+}
+
+// Direct is an App that devices or other programs call as they please, with any
+// method, header or body. Those requests skip the page server.
+type Direct interface {
+	// DirectPath is what the addresses for them start with. The gateway lets
+	// everyone in there, so the app checks who it is.
+	DirectPath() string
 }
 
 // Run serves the app called name until the container is asked to stop. pages is
@@ -121,7 +130,7 @@ func run(
 	tasks.Go(func() error { return runPages(ctx, pages) })
 	servers := map[string]http.Handler{
 		apiAddress: api,
-		address:    front(set.gatewayKey, pagesURL(), logger),
+		address:    front(set.gatewayKey, pagesURL(), directly(app, api), logger),
 	}
 	if asked, ok := app.(Asked); ok {
 		servers[askersAddress] = askersHandler(name, asked, set.askerKeys, logger)

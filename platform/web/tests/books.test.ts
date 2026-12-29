@@ -766,6 +766,60 @@ describe('stats', () => {
   })
 })
 
+describe('the log of a Kobo', () => {
+  const LOG = 'GET /books/kobo/devices/d1/log'
+  const kobo = { id: 'd1', name: 'Libra', createdAt: '2029-01-01T00:00:00Z', logging: true }
+  const asked = { time: '2029-06-14T23:30:00Z', method: 'GET', path: '/first', status: 200 }
+
+  beforeEach(() => {
+    api.answers[DEVICES] = [kobo]
+    api.answers[LOG] = []
+  })
+
+  it('shows what it asked, the latest first', async () => {
+    api.answers[LOG] = [
+      asked,
+      {
+        ...asked,
+        method: 'PUT',
+        path: '/second',
+        query: 'a=1',
+        notes: 'upstream: 500',
+        requestBody: '{"sent":1}',
+        responseBody: '{"got":2}',
+        requestHeaders: { 'x-kobo-synctoken': 'page2' },
+        responseHeaders: { 'x-kobo-sync': 'continue' },
+        upstreamHeaders: { 'x-kobo-sync-mode': 'delta' }
+      }
+    ]
+    const html = await page('/settings/kobos/d1/log')
+    expect(html).toContain('Log of Libra')
+    expect(html.indexOf('/second')).toBeLessThan(html.indexOf('/first'))
+    // Already the next day in Brussels.
+    expect(html).toContain('15 Jun')
+    for (const part of ['?a=1', 'upstream: 500', 'Request body', 'Response body']) {
+      expect(html).toContain(part)
+    }
+    for (const value of ['page2', 'continue', 'delta']) expect(html).toContain(value)
+  })
+
+  it('says why there is nothing', async () => {
+    expect(await page('/settings/kobos/d1/log')).toContain('Nothing logged yet.')
+    api.answers[DEVICES] = [{ ...kobo, logging: false }]
+    expect(await page('/settings/kobos/d1/log')).toContain('Debug logging is off.')
+  })
+
+  it('is not found for a Kobo of someone else', async () => {
+    api.failures[LOG] = 404
+    expect((await get('/settings/kobos/d1/log')).status).toBe(404)
+  })
+
+  it('is not found for a Kobo that is just gone', async () => {
+    api.answers[DEVICES] = []
+    expect((await get('/settings/kobos/d1/log')).status).toBe(404)
+  })
+})
+
 describe('settings', () => {
   const kobo = { id: 'd1', name: 'Libra', createdAt: '2029-01-01T00:00:00Z' }
 
@@ -799,6 +853,27 @@ describe('settings', () => {
     expect(changes()).toEqual([['DELETE /books/kobo/devices/d1', undefined]])
   })
 
+  it('switches the log of a Kobo on and off, and stays at it', async () => {
+    api.answers[DEVICES] = [kobo, { ...kobo, id: 'd2', name: 'Clara', logging: true }]
+    const html = await page('/settings')
+    expect(html).toContain('Turn logging on')
+    expect(html).toContain('Turn logging off')
+    expect(html).toContain('href="/settings/kobos/d1/log"')
+
+    const on = { intent: 'logging-on', device: 'd1', anchor: 'kobo-d1' }
+    expect(leadsTo(await post('/settings', on))).toBe('/settings#kobo-d1')
+    await post('/settings', { intent: 'logging-off', device: 'd2' })
+    expect(changes()).toEqual([
+      ['PUT /books/kobo/devices/d1/logging', undefined],
+      ['DELETE /books/kobo/devices/d2/logging', undefined]
+    ])
+  })
+
+  it('says when a Kobo to log is gone', async () => {
+    api.failures['PUT /books/kobo/devices/d9/logging'] = 404
+    expect((await post('/settings', { intent: 'logging-on', device: 'd9' })).status).toBe(404)
+  })
+
   it('imports a file', async () => {
     const form = new FormData()
     form.set('csv', new File(['Title\nTehanu'], 'books.csv', { type: 'text/csv' }))
@@ -811,6 +886,38 @@ describe('settings', () => {
 
   it('wants a file to import', async () => {
     expect(await (await post('/settings', {})).text()).toContain('Choose a CSV file first.')
+  })
+
+  it('makes a place to connect a Kobo, and says how that went', async () => {
+    const html = await page('/settings?kobo=connected')
+    expect(html).toContain('id="connect-kobo"')
+    expect(html).toContain('Eject your Kobo safely')
+    const { headers } = await get('/settings')
+    expect(headers.get('Content-Security-Policy')).toContain('https://127.0.0.1:41132')
+  })
+
+  it('connects a Kobo, undoes that, and forgets it', async () => {
+    const step = (sent: unknown) => send('/settings/kobos', JSON.stringify(sent))
+    const NEW = 'POST /books/kobo/devices'
+    api.answers[NEW] = { id: 'd3', path: '/books/kobo/secret' }
+    const body = { name: 'Kobo (…1234)', serial: 'N1' }
+    const made = await step({ step: 'connect', ...body })
+    expect(made.headers.get('Cache-Control')).toBe('no-store')
+    const { id, url } = await made.json()
+    expect(id).toBe('d3')
+    expect(url).toMatch(/^https?:\/\/[^/]+\/books\/kobo\/secret$/)
+    await step({ step: 'undo', id })
+    await step({ step: 'forget', serial: 'N1' })
+    // One without a serial number could be any Kobo.
+    await step({ step: 'forget', serial: '' })
+    expect(changes()).toEqual([
+      [NEW, body],
+      ['DELETE /books/kobo/devices/d3', undefined],
+      ['DELETE /books/kobo/devices/d1', undefined]
+    ])
+    api.failures[NEW] = 422
+    expect((await step({ step: 'connect', ...body })).status).toBe(422)
+    expect((await step({ step: 'x' })).status).toBe(400)
   })
 
   it('passes on the steps of an upload', async () => {

@@ -9,7 +9,6 @@ import (
 	"github.com/justinas/alice"
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 
-	"tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
@@ -227,12 +226,10 @@ func (app *Application) middleware() alice.Chain {
 }
 
 // isLongRequest marks the routes that legitimately outlast
-// httptools.RequestBudget: FinalizeBookUpload streams up to 250 MB from R2,
-// MCP tool calls wait on external APIs,
+// httptools.RequestBudget: MCP tool calls wait on external APIs,
 // and the runner's Heartbeat and ClaimJob are held open for 20 seconds.
 func isLongRequest(r *http.Request) bool {
-	return r.URL.Path == booksv1connect.BookFilesServiceFinalizeBookUploadProcedure ||
-		r.URL.Path == appsMCPPath ||
+	return r.URL.Path == appsMCPPath ||
 		r.URL.Path == factoryv1connect.RunnerServiceHeartbeatProcedure ||
 		r.URL.Path == factoryv1connect.RunnerServiceClaimJobProcedure
 }

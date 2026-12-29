@@ -1,4 +1,4 @@
-const FIELDS = new Set(['Input', 'Textarea', 'Select', 'Combobox', 'DateInput'])
+const FIELDS = new Set(['Input', 'Textarea', 'Select', 'DateInput'])
 const CONTROLS = new Set([
   ...FIELDS,
   'Checkbox',

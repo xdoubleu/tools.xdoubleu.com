@@ -10,7 +10,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	books "tools.xdoubleu.com/apps/books/api"
 	factory "tools.xdoubleu.com/apps/factory/api"
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
@@ -74,17 +73,14 @@ func NewApps(
 	familyRepo *family.Repository,
 	authSealer *crypto.Sealer,
 	sentryClient sentryapi.Client,
-) (*Platform, *Apps, *books.Books, *feeds.Feeds, home.Sources) {
+) (*Platform, *Apps, *feeds.Feeds, home.Sources) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
 
 	// Migrations run in registration order. books adopts tables from the backlog
 	// schema before games' migration drops it; feeds copies data out of books'
 	// reading-era tables before they're dropped, so it follows books.
-	booksApp := books.New(ctx, authService, logger, cfg, db)
-	if notifications != nil {
-		booksApp.SetReportMailer(notifications, cfg.WebURL)
-	}
+	booksApp := newMovedBooks(ctx, authService, logger, cfg, db)
 	apps.addApp(booksApp)
 	feedsApp := newMovedFeeds(ctx, authService, logger, cfg, db)
 	apps.addApp(feedsApp)
@@ -159,7 +155,7 @@ func NewApps(
 		booksApp, feedsApp, gamesApp, moviesApp,
 	))
 
-	return &platform, &apps, booksApp, feedsApp.feeds, homeApps{
+	return &platform, &apps, feedsApp.feeds, homeApps{
 		Books:         booksApp,
 		Feeds:         feedsApp,
 		MealPlans:     foodApp,

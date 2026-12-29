@@ -14,6 +14,7 @@ import (
 const (
 	familyURL      = "http://family.localhost"
 	connectionsURL = "http://connections.localhost"
+	booksURL       = "http://books.localhost"
 )
 
 // startEcho stands in for an app: it answers with what the gateway sent it.
@@ -113,4 +114,23 @@ func (s *stack) testConnections(t *testing.T) {
 	assert.Empty(t, told["X-User-Email"])
 	assert.Equal(t, http.StatusForbidden,
 		s.signedIn(t, s.outsider).get(t, page).status)
+}
+
+// Books checks the secret in the address. It refuses a Kobo that doesn't come over
+// https, so what the tunnel says of that has to arrive.
+func (s *stack) testKobo(t *testing.T) {
+	kobo := s.visitor(t, http.Header{
+		"X-User-Id": {s.owner}, "X-User-Groups": {"books"},
+		"X-Forwarded-Proto": {"https"}, "X-Kobo-Synctoken": {"x"},
+	})
+	told := kobo.told(t, booksURL+"/books/kobo/secret/v1/library/sync")
+	require.NotNil(t, told)
+	assert.Empty(t, told["X-User-Id"])
+	assert.Empty(t, told["X-User-Groups"])
+	assert.Equal(t, []string{"https"}, told["X-Forwarded-Proto"])
+	assert.Equal(t, []string{"x"}, told["X-Kobo-Synctoken"])
+
+	for _, path := range []string{"/", "/books/library", "/books/kobos", "/settings"} {
+		assert.True(t, kobo.get(t, booksURL+path).asksToSignIn(), path)
+	}
 }

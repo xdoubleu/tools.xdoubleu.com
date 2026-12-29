@@ -7,6 +7,7 @@ const ENTRIES = 'swr'
 const META = 'meta'
 const OUTBOX = 'outbox'
 const FAILED = 'failed'
+// Books' downloads, from before it had its own address.
 const BOOKS = 'books'
 const OWNER_KEY = 'owner'
 
@@ -33,19 +34,6 @@ export interface FailedWrite {
   reason: string
 }
 
-/** A downloaded book file, keyed by book and format. */
-export interface StoredBookFile {
-  bookId: string
-  format: string
-  /** The server's file version (`UserBook.fileVersions`); '' when unknown. */
-  version: string
-  blob: Blob
-  size: number
-  savedAt: number
-}
-
-export type StoredBookInfo = Omit<StoredBookFile, 'blob'>
-
 let dbPromise: Promise<IDBDatabase> | null = null
 
 function openDb(): Promise<IDBDatabase> {
@@ -62,7 +50,10 @@ function openDb(): Promise<IDBDatabase> {
         }
       }
     }
-    req.onsuccess = () => resolve(req.result)
+    req.onsuccess = () => {
+      req.result.transaction(BOOKS, 'readwrite').objectStore(BOOKS).clear()
+      resolve(req.result)
+    }
     req.onerror = () => reject(new Error('indexedDB open failed', { cause: req.error }))
   }).catch((err: unknown) => {
     // Retry the open on the next call.
@@ -112,20 +103,10 @@ export async function setOwner(userId: string): Promise<void> {
   await withStore(META, 'readwrite', (s) => s.put(userId, OWNER_KEY))
 }
 
-// Bumped by clearStore, so work started for a wiped session can tell.
-let generation = 0
-
-/** Changes whenever the store is wiped (sign-out or a user switch). */
-export function storeGeneration(): number {
-  return generation
-}
-
 export async function clearStore(): Promise<void> {
-  generation++
-  for (const name of [ENTRIES, META, OUTBOX, FAILED, BOOKS]) {
+  for (const name of [ENTRIES, META, OUTBOX, FAILED]) {
     await withStore(name, 'readwrite', (s) => s.clear())
   }
-  bookFilesChanged()
 }
 
 /** Appends a write and resolves to its `seq`. */
@@ -169,64 +150,4 @@ export async function pruneEntries(cutoff: number): Promise<void> {
     }
     return cursorReq
   })
-}
-
-const bookKey = (bookId: string, format: string) => `${bookId}:${format}`
-
-const bookListeners = new Set<() => void>()
-const bookFilesChanged = () => bookListeners.forEach((l) => l())
-
-/** Runs `listener` whenever a book file is saved, deleted or wiped. */
-export function subscribeBookFiles(listener: () => void): () => void {
-  bookListeners.add(listener)
-  return () => bookListeners.delete(listener)
-}
-
-export async function saveBookFile(file: StoredBookFile): Promise<void> {
-  await withStore(BOOKS, 'readwrite', (s) => s.put(file, bookKey(file.bookId, file.format)))
-  bookFilesChanged()
-}
-
-export async function loadBookFile(
-  bookId: string,
-  format: string
-): Promise<StoredBookFile | undefined> {
-  const file = await withStore<unknown>(BOOKS, 'readonly', (s) => s.get(bookKey(bookId, format)))
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only saveBookFile writes this store
-  return file as StoredBookFile | undefined
-}
-
-export async function deleteBookFile(bookId: string, format: string): Promise<void> {
-  await withStore(BOOKS, 'readwrite', (s) => s.delete(bookKey(bookId, format)))
-  bookFilesChanged()
-}
-
-export async function clearBookFiles(): Promise<void> {
-  await withStore(BOOKS, 'readwrite', (s) => s.clear())
-  bookFilesChanged()
-}
-
-type ListBookFileKeysItem = { bookId: string; format: string }
-
-/** The stored books and formats, without reading any file. */
-export async function listBookFileKeys(): Promise<ListBookFileKeysItem[]> {
-  const keys = (await withStore(BOOKS, 'readonly', (s) => s.getAllKeys())) ?? []
-  return keys.map((key) => {
-    const k = String(key)
-    const at = k.lastIndexOf(':')
-    return { bookId: k.slice(0, at), format: k.slice(at + 1) }
-  })
-}
-
-/** Every stored book file's details, without its bytes. */
-export async function listBookFiles(): Promise<StoredBookInfo[]> {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- only saveBookFile writes this store
-  const files = ((await withStore(BOOKS, 'readonly', (s) => s.getAll())) ?? []) as StoredBookFile[]
-  return files.map(({ bookId, format, version, size, savedAt }) => ({
-    bookId,
-    format,
-    version,
-    size,
-    savedAt
-  }))
 }

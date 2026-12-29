@@ -1,19 +1,8 @@
 # address: the group that gets in, or who else does
-/books/kobo/{token}/: public: the link holds the device's secret
+/books/kobo/: public: only passes on to Books, which checks the device's secret
 GET /admin/oauth/{provider}/callback: factory_admin
 GET /admin/oauth/{provider}/start: factory_admin
-GET /books/api/book/{bookId}/webpub/manifest.json: books
-GET /books/api/book/{bookId}/webpub/positions.json: books
-GET /books/api/book/{bookId}/webpub/res/{path...}: books
 GET /books/api/cover/{bookId}: public: covers are cached by the CDN
-GET /books/api/progress: books
-GET /books/kobo/{token}/v1/initialization: public: the link holds the device's secret
-GET /books/kobo/{token}/v1/library/sync: public: the link holds the device's secret
-GET /books/kobo/{token}/v1/library/{revisionId}/file: public: the link holds the device's secret
-GET /books/kobo/{token}/v1/library/{revisionId}/metadata: public: the link holds the device's secret
-GET /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
-GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: public: the link holds the device's secret
-GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: public: the link holds the device's secret
 GET /learningpaths/oauth/todoist/callback: learningpaths
 GET /mealplans/ical/: public: only leads to the new address
 POST /access.v1.AccessService/: tools_admin
@@ -57,66 +46,6 @@ POST /auth.v1.AuthService/SignUpBegin: public: signing in; the rest checks the s
 POST /auth.v1.AuthService/SignUpFinish: public: signing in; the rest checks the session itself
 POST /auth.v1.AuthService/UnlinkPocketID: public: signing in; the rest checks the session itself
 POST /auth.v1.AuthService/UpdatePassword: public: signing in; the rest checks the session itself
-POST /books.v1.BookFilesService/: books
-POST /books.v1.BookFilesService/CreateBookUpload: books
-POST /books.v1.BookFilesService/FinalizeBookUpload: books
-POST /books.v1.BookFilesService/GetBookFile: books
-POST /books.v1.BookFilesService/GetKEPUBStatus: books
-POST /books.v1.BookFilesService/RequestKEPUBConversion: books
-POST /books.v1.CatalogService/: books_admin
-POST /books.v1.CatalogService/ApplyBookSource: books_admin
-POST /books.v1.CatalogService/ApplyResyncChoice: books_admin
-POST /books.v1.CatalogService/CancelResync: books_admin
-POST /books.v1.CatalogService/FindDuplicates: books_admin
-POST /books.v1.CatalogService/GetBookSources: books_admin
-POST /books.v1.CatalogService/GetSourceStats: books_admin
-POST /books.v1.CatalogService/ImportBooks: books
-POST /books.v1.CatalogService/ListBooksInExactSources: books_admin
-POST /books.v1.CatalogService/ListResyncProposals: books_admin
-POST /books.v1.CatalogService/MergeBooks: books_admin
-POST /books.v1.CatalogService/SetBookISBN: books_admin
-POST /books.v1.CatalogService/StartResync: books_admin
-POST /books.v1.CatalogService/UpdateBook: books_admin
-POST /books.v1.KoboService/: books
-POST /books.v1.KoboService/ClearKoboDeviceLogs: books
-POST /books.v1.KoboService/DisconnectKoboDevice: books
-POST /books.v1.KoboService/EnableKoboSync: books
-POST /books.v1.KoboService/GetKoboDeviceLogs: books
-POST /books.v1.KoboService/ListKoboDevices: books
-POST /books.v1.KoboService/ListKoboStoreBooks: books
-POST /books.v1.KoboService/RegisterKoboDevice: books
-POST /books.v1.KoboService/SetKoboDeviceLogging: books
-POST /books.v1.LibraryService/: books
-POST /books.v1.LibraryService/AddSeries: books
-POST /books.v1.LibraryService/CreateBook: books
-POST /books.v1.LibraryService/CreateShelf: books
-POST /books.v1.LibraryService/DeleteShelf: books
-POST /books.v1.LibraryService/DeleteTag: books
-POST /books.v1.LibraryService/DropSeries: books
-POST /books.v1.LibraryService/GetBookContent: books
-POST /books.v1.LibraryService/GetBooksProgress: books
-POST /books.v1.LibraryService/GetExternalBook: books
-POST /books.v1.LibraryService/GetLibrary: books
-POST /books.v1.LibraryService/GetPhysicalCopy: books
-POST /books.v1.LibraryService/GetReadingState: books
-POST /books.v1.LibraryService/GetSeries: books
-POST /books.v1.LibraryService/ListSeries: books
-POST /books.v1.LibraryService/RemoveBook: books
-POST /books.v1.LibraryService/RenameShelf: books
-POST /books.v1.LibraryService/RenameTag: books
-POST /books.v1.LibraryService/SearchExternal: books
-POST /books.v1.LibraryService/SearchLibrary: books
-POST /books.v1.LibraryService/SetBookTag: books
-POST /books.v1.LibraryService/SetSeriesNotASeries: books
-POST /books.v1.LibraryService/ToggleTag: books
-POST /books.v1.LibraryService/TranslateReadingPosition: books
-POST /books.v1.LibraryService/UndoDropSeries: books
-POST /books.v1.LibraryService/UpdateBookStatus: books
-POST /books.v1.LibraryService/UpdateFinishedAt: books
-POST /books.v1.LibraryService/UpdatePhysicalCopy: books
-POST /books.v1.LibraryService/UpdateProgress: books
-POST /books.v1.LibraryService/UpdateReadingProgress: books
-POST /books/kobo/{token}/v1/initialization: public: the link holds the device's secret
 POST /factory.v1.AgentAccountService/: tools_admin
 POST /factory.v1.AgentAccountService/AddAgentAccountToFamily: tools_admin
 POST /factory.v1.AgentAccountService/CreateAgentAccount: tools_admin
@@ -233,7 +162,6 @@ POST /taste.v1.TasteService/SearchShows: taste
 POST /taste.v1.TasteService/SetEmailNewPicks: taste
 POST /taste.v1.TasteService/SetFeedback: taste
 POST /taste.v1.TasteService/SetSaved: taste
-PUT /books/kobo/{token}/v1/library/{revisionId}/state: public: the link holds the device's secret
 MCP factory_list_repos: factory
 MCP factory_list_tasks: factory
 MCP factory_get_task: factory

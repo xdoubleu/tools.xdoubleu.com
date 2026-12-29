@@ -16,6 +16,7 @@ func TestRedactPath(t *testing.T) {
 		"/polls/shared/abc/votes/v1":      "/polls/shared/redacted/votes/v1",
 		"https://x.test/polls/vote/abc?a": "https://x.test/polls/vote/redacted",
 		"https://x.test/vote/abc?saved":   "https://x.test/vote/redacted",
+		"/mealplans/ical/abc.ics":         "/mealplans/ical/redacted",
 		"/api/feeds?token=t":              "/api/feeds",
 		"/polls/p1/deadline":              "/polls/p1/deadline",
 	} {

@@ -5,15 +5,23 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
 )
 
 func TestAppsMCPBooksGetReadingState_ExposesPosition(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 	ctx := context.Background()
+	subject := uuid.NewString()
+	linkPocketID(t, testUserID, subject)
+	t.Cleanup(func() {
+		_ = pocketidadapters.NewLinks(testApp.db).Unlink(ctx, testUserID)
+	})
 	var bookID string
 	require.NoError(t, testApp.db.QueryRow(ctx, `
 		INSERT INTO books.books (title) VALUES ('MCP reading state')
@@ -24,7 +32,7 @@ func TestAppsMCPBooksGetReadingState_ExposesPosition(t *testing.T) {
 		    (user_id, book_id, source, percent, position, read_at)
 		VALUES ($1, $2, 'web', 37, '{"href": "OEBPS/ch3.xhtml", "offset": 120}',
 		        '2026-09-30T08:15:42Z')
-	`, testUserID, bookID)
+	`, subject, bookID)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		_, _ = testApp.db.Exec(ctx, `DELETE FROM books.books WHERE id = $1`, bookID)

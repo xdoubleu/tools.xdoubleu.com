@@ -45,7 +45,6 @@ func TestScanResync_ReportsSourcesAndSeries(t *testing.T) {
 		report.Sources["hardcover"].NotFound, "the unsearchable book is not counted")
 	assert.Equal(t, len(repo.replaced), report.Proposals)
 	assert.Positive(t, report.SeriesFilled)
-	assert.True(t, report.Changed())
 	assert.Contains(t, report.Text(), "hardcover:")
 }
 

@@ -3,7 +3,7 @@
 /.well-known/oauth-protected-resource/api/apps/mcp: 200, 200
 /.well-known/oauth-protected-resource/apps/mcp: 200, 200
 /apps/mcp: 401, 401
-/books/kobo/{token}/: 403, 403
+/books/kobo/: 404, 404
 /gateway/mcp: 403, 403
 GET /.well-known/oauth-authorization-server: 200, 200
 GET /.well-known/oauth-authorization-server/api: 200, 200
@@ -12,18 +12,7 @@ GET /.well-known/openid-configuration/api: 200, 200
 GET /admin/oauth/{provider}/callback: 401, 403
 GET /admin/oauth/{provider}/start: 401, 403
 GET /api/version: 200, 200
-GET /books/api/book/{bookId}/webpub/manifest.json: 401, 403
-GET /books/api/book/{bookId}/webpub/positions.json: 401, 403
-GET /books/api/book/{bookId}/webpub/res/{path...}: 401, 403
 GET /books/api/cover/{bookId}: 400, 400
-GET /books/api/progress: 401, 403
-GET /books/kobo/{token}/v1/initialization: 403, 403
-GET /books/kobo/{token}/v1/library/sync: 403, 403
-GET /books/kobo/{token}/v1/library/{revisionId}/file: 403, 403
-GET /books/kobo/{token}/v1/library/{revisionId}/metadata: 403, 403
-GET /books/kobo/{token}/v1/library/{revisionId}/state: 403, 403
-GET /books/kobo/{token}/{revisionId}/{width}/{height}/{greyscale}/image.jpg: 403, 403
-GET /books/kobo/{token}/{revisionId}/{width}/{height}/{quality}/{greyscale}/image.jpg: 403, 403
 GET /health: 200, 200
 GET /learningpaths/oauth/todoist/callback: 401, 403
 GET /mealplans/ical/: 302, 302
@@ -72,66 +61,6 @@ POST /auth.v1.AuthService/SignUpBegin: 415, 415
 POST /auth.v1.AuthService/SignUpFinish: 415, 415
 POST /auth.v1.AuthService/UnlinkPocketID: 415, 415
 POST /auth.v1.AuthService/UpdatePassword: 415, 415
-POST /books.v1.BookFilesService/: 401, 403
-POST /books.v1.BookFilesService/CreateBookUpload: 401, 403
-POST /books.v1.BookFilesService/FinalizeBookUpload: 401, 403
-POST /books.v1.BookFilesService/GetBookFile: 401, 403
-POST /books.v1.BookFilesService/GetKEPUBStatus: 401, 403
-POST /books.v1.BookFilesService/RequestKEPUBConversion: 401, 403
-POST /books.v1.CatalogService/: 401, 403
-POST /books.v1.CatalogService/ApplyBookSource: 401, 403
-POST /books.v1.CatalogService/ApplyResyncChoice: 401, 403
-POST /books.v1.CatalogService/CancelResync: 401, 403
-POST /books.v1.CatalogService/FindDuplicates: 401, 403
-POST /books.v1.CatalogService/GetBookSources: 401, 403
-POST /books.v1.CatalogService/GetSourceStats: 401, 403
-POST /books.v1.CatalogService/ImportBooks: 401, 403
-POST /books.v1.CatalogService/ListBooksInExactSources: 401, 403
-POST /books.v1.CatalogService/ListResyncProposals: 401, 403
-POST /books.v1.CatalogService/MergeBooks: 401, 403
-POST /books.v1.CatalogService/SetBookISBN: 401, 403
-POST /books.v1.CatalogService/StartResync: 401, 403
-POST /books.v1.CatalogService/UpdateBook: 401, 403
-POST /books.v1.KoboService/: 401, 403
-POST /books.v1.KoboService/ClearKoboDeviceLogs: 401, 403
-POST /books.v1.KoboService/DisconnectKoboDevice: 401, 403
-POST /books.v1.KoboService/EnableKoboSync: 401, 403
-POST /books.v1.KoboService/GetKoboDeviceLogs: 401, 403
-POST /books.v1.KoboService/ListKoboDevices: 401, 403
-POST /books.v1.KoboService/ListKoboStoreBooks: 401, 403
-POST /books.v1.KoboService/RegisterKoboDevice: 401, 403
-POST /books.v1.KoboService/SetKoboDeviceLogging: 401, 403
-POST /books.v1.LibraryService/: 401, 403
-POST /books.v1.LibraryService/AddSeries: 401, 403
-POST /books.v1.LibraryService/CreateBook: 401, 403
-POST /books.v1.LibraryService/CreateShelf: 401, 403
-POST /books.v1.LibraryService/DeleteShelf: 401, 403
-POST /books.v1.LibraryService/DeleteTag: 401, 403
-POST /books.v1.LibraryService/DropSeries: 401, 403
-POST /books.v1.LibraryService/GetBookContent: 401, 403
-POST /books.v1.LibraryService/GetBooksProgress: 401, 403
-POST /books.v1.LibraryService/GetExternalBook: 401, 403
-POST /books.v1.LibraryService/GetLibrary: 401, 403
-POST /books.v1.LibraryService/GetPhysicalCopy: 401, 403
-POST /books.v1.LibraryService/GetReadingState: 401, 403
-POST /books.v1.LibraryService/GetSeries: 401, 403
-POST /books.v1.LibraryService/ListSeries: 401, 403
-POST /books.v1.LibraryService/RemoveBook: 401, 403
-POST /books.v1.LibraryService/RenameShelf: 401, 403
-POST /books.v1.LibraryService/RenameTag: 401, 403
-POST /books.v1.LibraryService/SearchExternal: 401, 403
-POST /books.v1.LibraryService/SearchLibrary: 401, 403
-POST /books.v1.LibraryService/SetBookTag: 401, 403
-POST /books.v1.LibraryService/SetSeriesNotASeries: 401, 403
-POST /books.v1.LibraryService/ToggleTag: 401, 403
-POST /books.v1.LibraryService/TranslateReadingPosition: 401, 403
-POST /books.v1.LibraryService/UndoDropSeries: 401, 403
-POST /books.v1.LibraryService/UpdateBookStatus: 401, 403
-POST /books.v1.LibraryService/UpdateFinishedAt: 401, 403
-POST /books.v1.LibraryService/UpdatePhysicalCopy: 401, 403
-POST /books.v1.LibraryService/UpdateProgress: 401, 403
-POST /books.v1.LibraryService/UpdateReadingProgress: 401, 403
-POST /books/kobo/{token}/v1/initialization: 403, 403
 POST /factory.v1.AgentAccountService/: 401, 403
 POST /factory.v1.AgentAccountService/AddAgentAccountToFamily: 401, 403
 POST /factory.v1.AgentAccountService/CreateAgentAccount: 401, 403
@@ -251,7 +180,6 @@ POST /taste.v1.TasteService/SearchShows: 401, 403
 POST /taste.v1.TasteService/SetEmailNewPicks: 401, 403
 POST /taste.v1.TasteService/SetFeedback: 401, 403
 POST /taste.v1.TasteService/SetSaved: 401, 403
-PUT /books/kobo/{token}/v1/library/{revisionId}/state: 403, 403
 # /apps/mcp tools
 books_compare_series_sources
 books_find_duplicates
