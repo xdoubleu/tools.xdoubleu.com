@@ -76,8 +76,9 @@ env:
     EMAIL_LOGIN_CODES_FOR_ADMINS: false
     DEVICE_LOGIN_ENABLED: true
     # The only programs that may ask to act for someone without being listed as a
-    # client: the Claude apps, Claude Code and Open WebUI's connector with the ID `my-apps`.
-    CIMD_URL_ALLOWLIST: '["https://claude.ai/oauth/mcp-oauth-client-metadata","https://claude.ai/oauth/claude-code-client-metadata","https://ai.xdoubleu.com/oauth/clients/mcp:my-apps/metadata"]'
+    # client: the Claude apps, Claude Code, Open WebUI's connector with the ID `my-apps`
+    # and OpenCode (its MCP OAuth uses this metadata document as the client ID).
+    CIMD_URL_ALLOWLIST: '["https://claude.ai/oauth/mcp-oauth-client-metadata","https://claude.ai/oauth/claude-code-client-metadata","https://ai.xdoubleu.com/oauth/clients/mcp:my-apps/metadata","https://opencode.ai/oauth/opencode/client.json"]'
     # Mail goes through Resend, like the api's. Port 465 is blocked on the host.
     SMTP_ENABLED: true
     SMTP_HOST: smtp.resend.com
