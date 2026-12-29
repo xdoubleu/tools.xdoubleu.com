@@ -127,6 +127,9 @@ func (s *stack) calendarKey(t *testing.T, person string) string {
 // A calendar key is a person's Pocket ID token: the gateway checks it, passes
 // who the person is and strips the key from the address.
 func (s *stack) testFoodCalendar(t *testing.T) {
+	// The programs test takes everyone out of this group.
+	s.admin(t, http.MethodPut, "user-groups/"+s.food+"/users",
+		object{"userIds": []string{s.owner, s.stranger}})
 	key := s.calendarKey(t, s.owner)
 	guest := s.visitor(t, nil)
 	plan := "4001e9cf-3fbe-4b09-863f-bd1654cfbf76.ics"
