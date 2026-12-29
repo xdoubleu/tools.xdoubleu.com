@@ -515,7 +515,6 @@ func (x *RegisterKoboDeviceRequest) GetSerial() string {
 type RegisterKoboDeviceResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Device        *KoboDevice            `protobuf:"bytes,1,opt,name=device,proto3" json:"device,omitempty"`
-	RawToken      string                 `protobuf:"bytes,2,opt,name=raw_token,json=rawToken,proto3" json:"raw_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -555,13 +554,6 @@ func (x *RegisterKoboDeviceResponse) GetDevice() *KoboDevice {
 		return x.Device
 	}
 	return nil
-}
-
-func (x *RegisterKoboDeviceResponse) GetRawToken() string {
-	if x != nil {
-		return x.RawToken
-	}
-	return ""
 }
 
 type ListKoboDevicesRequest struct {
@@ -1120,10 +1112,9 @@ const file_books_v1_kobo_proto_rawDesc = "" +
 	"\fkepub_status\x18\x01 \x01(\tR\vkepubStatus\"G\n" +
 	"\x19RegisterKoboDeviceRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
-	"\x06serial\x18\x02 \x01(\tR\x06serial\"g\n" +
+	"\x06serial\x18\x02 \x01(\tR\x06serial\"[\n" +
 	"\x1aRegisterKoboDeviceResponse\x12,\n" +
-	"\x06device\x18\x01 \x01(\v2\x14.books.v1.KoboDeviceR\x06device\x12\x1b\n" +
-	"\traw_token\x18\x02 \x01(\tR\brawToken\"\x18\n" +
+	"\x06device\x18\x01 \x01(\v2\x14.books.v1.KoboDeviceR\x06deviceJ\x04\b\x02\x10\x03R\traw_token\"\x18\n" +
 	"\x16ListKoboDevicesRequest\"I\n" +
 	"\x17ListKoboDevicesResponse\x12.\n" +
 	"\adevices\x18\x01 \x03(\v2\x14.books.v1.KoboDeviceR\adevices\"-\n" +

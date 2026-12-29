@@ -144,6 +144,8 @@ components:
           type: string
         path:
           type: string
+        serial:
+          type: string
       required:
         - id
         - path
@@ -461,6 +463,38 @@ components:
         - hasEpub
         - hasPdf
       type: object
+    KoboKey:
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+      required:
+        - url
+      type: object
+    KoboKeyFinishBody:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        state:
+          type: string
+      required:
+        - state
+        - code
+      type: object
+    KoboKeyStartBody:
+      additionalProperties: false
+      properties:
+        name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        serial:
+          maxLength: 100
+          type: string
+      required:
+        - name
+      type: object
     KoboLogEntry:
       additionalProperties: false
       properties:
@@ -617,19 +651,6 @@ components:
       required:
         - provider
         - title
-      type: object
-    NewDeviceBody:
-      additionalProperties: false
-      properties:
-        name:
-          maxLength: 100
-          minLength: 1
-          type: string
-        serial:
-          maxLength: 100
-          type: string
-      required:
-        - name
       type: object
     NewNameBody:
       additionalProperties: false
@@ -1491,28 +1512,6 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List books kobo devices
-    post:
-      operationId: post-books-kobo-devices
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NewDeviceBody"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Connected"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post books kobo devices
   /books/kobo/devices/{id}:
     delete:
       operationId: delete-books-kobo-devices-by-id
@@ -1594,6 +1593,52 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put books kobo devices by ID logging
+  /books/kobo/key:
+    post:
+      operationId: post-books-kobo-key
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoboKeyStartBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoboKey"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books kobo key
+  /books/kobo/key/finish:
+    post:
+      operationId: post-books-kobo-key-finish
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoboKeyFinishBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connected"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books kobo key finish
   /books/library:
     get:
       operationId: get-books-library

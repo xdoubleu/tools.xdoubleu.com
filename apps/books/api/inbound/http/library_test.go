@@ -210,8 +210,8 @@ func TestKobosAreTheirOwners(t *testing.T) {
 	id := uuid.NewString()
 	owner := uuid.NewString()
 	_, err := testDB.Exec(t.Context(), `INSERT INTO books.kobo_devices
-		(id, user_id, name, token_hash) VALUES ($1, $2, 'Libra', $3)`,
-		id, owner, "hash-"+id)
+		(id, user_id, name, serial, device_id) VALUES ($1, $2, 'Libra', '', $3)`,
+		id, owner, "dev-"+id)
 	require.NoError(t, err)
 	assert.NotEqual(t, http.StatusOK, c.status(del, "/kobo/devices/"+id, nil))
 

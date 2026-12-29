@@ -896,27 +896,34 @@ describe('settings', () => {
     expect(headers.get('Content-Security-Policy')).toContain('https://127.0.0.1:41132')
   })
 
-  it('connects a Kobo, undoes that, and forgets it', async () => {
+  it('connects a Kobo through Pocket ID, and forgets one', async () => {
+    api.answers['POST /books/kobo/key'] = { url: 'https://id.example/authorize?client_id=kobo' }
+    const res = await post('/kobo/connect', { name: 'Kobo (…1234)', serial: 'N1' })
+    expect(leadsTo(res)).toBe('https://id.example/authorize?client_id=kobo')
+    expect(leadsTo(await get('/kobo/connect'))).toBe('/settings')
+    expect(changes()).toEqual([['POST /books/kobo/key', { name: 'Kobo (…1234)', serial: 'N1' }]])
+
+    api.answers['POST /books/kobo/key/finish'] = {
+      id: 'd3',
+      serial: 'N1',
+      path: '/books/kobo/secret'
+    }
+    const html = await page('/kobo/callback?state=s1&code=c1')
+    expect(html).toContain('data-sync-url="http://localhost/books/kobo/secret"')
+    expect(html).toContain('data-serial="N1"')
+    api.failures['POST /books/kobo/key/finish'] = 422
+    const failed = await page('/kobo/callback?state=s1&code=c1')
+    expect(failed).toContain('That Kobo could not be connected.')
+    expect(await page('/kobo/callback')).toContain('That Kobo could not be connected.')
+
+    api.calls = []
     const step = (sent: unknown) => send('/settings/kobos', JSON.stringify(sent))
-    const NEW = 'POST /books/kobo/devices'
-    api.answers[NEW] = { id: 'd3', path: '/books/kobo/secret' }
-    const body = { name: 'Kobo (…1234)', serial: 'N1' }
-    const made = await step({ step: 'connect', ...body })
-    expect(made.headers.get('Cache-Control')).toBe('no-store')
-    const { id, url } = await made.json()
-    expect(id).toBe('d3')
-    expect(url).toMatch(/^https?:\/\/[^/]+\/books\/kobo\/secret$/)
-    await step({ step: 'undo', id })
     await step({ step: 'forget', serial: 'N1' })
+    expect(changes()).toEqual([['DELETE /books/kobo/devices/d1', undefined]])
     // One without a serial number could be any Kobo.
+    api.calls = []
     await step({ step: 'forget', serial: '' })
-    expect(changes()).toEqual([
-      [NEW, body],
-      ['DELETE /books/kobo/devices/d3', undefined],
-      ['DELETE /books/kobo/devices/d1', undefined]
-    ])
-    api.failures[NEW] = 422
-    expect((await step({ step: 'connect', ...body })).status).toBe(422)
+    expect(changes()).toEqual([])
     expect((await step({ step: 'x' })).status).toBe(400)
   })
 

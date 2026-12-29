@@ -8,6 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
+	"tools.xdoubleu.com/apps/books/api/internal/services/kobokeys"
 	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
 	"tools.xdoubleu.com/apps/books/api/internal/services/webpub"
@@ -64,6 +65,7 @@ type Services struct {
 	Progress   *ProgressService
 	Library    *LibraryService
 	Kobo       *kobodevices.Service
+	KoboKeys   *kobokeys.Service
 	KoboLog    *kobodevices.LogStore
 	Ingest     *IngestService
 	WebSocket  *progressws.Service
@@ -157,6 +159,7 @@ func New(
 		},
 		Kobo:           koboSvc,
 		KoboLog:        koboLog,
+		KoboKeys:       kobokeys.New(koboSvc, nil),
 		Ingest:         ingestSvc,
 		WebPub:         webpub.NewService(stores.BookFiles, booksSvc.openStoredZip),
 		WikidataSeries: nil, // set once the app has its clients

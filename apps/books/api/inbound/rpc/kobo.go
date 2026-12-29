@@ -51,15 +51,14 @@ func (h *Handler) RegisterKoboDevice(
 			"unauthorized",
 		)
 	}
-	device, rawToken, err := h.services.Kobo.RegisterKoboDevice(
+	device, err := h.services.Kobo.RegisterKoboDevice(
 		ctx, user.ID, req.Name, req.Serial,
 	)
 	if err != nil {
 		return nil, mapError(err)
 	}
 	return &booksv1.RegisterKoboDeviceResponse{
-		Device:   protomap.KoboDeviceProto(device),
-		RawToken: rawToken,
+		Device: protomap.KoboDeviceProto(device),
 	}, nil
 }
 

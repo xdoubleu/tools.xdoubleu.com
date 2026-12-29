@@ -153,21 +153,35 @@ func (s *stack) testFoodCalendar(t *testing.T) {
 		object{"userIds": []string{s.owner, s.stranger}})
 }
 
-// Books checks the secret in the address. It refuses a Kobo that doesn't come over
-// https, so what the tunnel says of that has to arrive.
+// A Kobo key is a person's Pocket ID token: the gateway checks it, passes who
+// the person is and keeps the key in the address for Books' answers.
 func (s *stack) testKobo(t *testing.T) {
+	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+		object{"userIds": []string{s.owner}})
+	key := s.calendarKey(t, s.owner)
 	kobo := s.visitor(t, http.Header{
-		"X-User-Id": {s.owner}, "X-User-Groups": {"books"},
 		"X-Forwarded-Proto": {"https"}, "X-Kobo-Synctoken": {"x"},
 	})
-	told := kobo.told(t, booksURL+"/books/kobo/secret/v1/library/sync")
+	path := "/books/kobo/" + key + "/v1/library/sync"
+	told := kobo.told(t, booksURL+path)
 	require.NotNil(t, told)
-	assert.Empty(t, told["X-User-Id"])
-	assert.Empty(t, told["X-User-Groups"])
+	assert.Equal(t, []string{s.owner}, told["X-User-Id"])
+	require.Len(t, told["X-User-Groups"], 1)
+	assert.Contains(t, told["X-User-Groups"][0], "books")
+	assert.Equal(t, []string{path}, told["X-Echo-Path"])
 	assert.Equal(t, []string{"https"}, told["X-Forwarded-Proto"])
 	assert.Equal(t, []string{"x"}, told["X-Kobo-Synctoken"])
-
-	for _, path := range []string{"/", "/books/library", "/books/kobos", "/settings"} {
-		assert.True(t, kobo.get(t, booksURL+path).asksToSignIn(), path)
+	bad := s.visitor(t, nil).get(t, booksURL+"/books/kobo/not-a-key/v1/library/sync")
+	assert.NotEqual(t, http.StatusOK, bad.status)
+	// Leaving the group stops the key within seconds.
+	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+		object{"userIds": []string{s.stranger}})
+	require.Eventually(t, func() bool {
+		return kobo.get(t, booksURL+path).status != http.StatusOK
+	}, soon, every)
+	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+		object{"userIds": []string{}})
+	for _, page := range []string{"/", "/books/library", "/books/kobos", "/settings"} {
+		assert.True(t, kobo.get(t, booksURL+page).asksToSignIn(), page)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -19,6 +20,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
@@ -26,6 +28,45 @@ import (
 )
 
 var testApp *books.Books //nolint:gochecknoglobals //needed for tests
+
+// testHeaderAuth lets a Kobo test be the owner of its device: the device's
+// token in the test maps to that owner, and the request says who it is.
+type testHeaderAuth struct{ auth.Service }
+
+func (h testHeaderAuth) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if id := r.Header.Get("X-User-Id"); id != "" {
+			sharedmocks.NewMockedAuthService(id).TemplateAccess(next)(w, r)
+			return
+		}
+		h.Service.TemplateAccess(next)(w, r)
+	}
+}
+
+type koboDeviceOwner struct {
+	mu    sync.Mutex
+	owner map[string]string
+}
+
+//nolint:gochecknoglobals //needed for tests
+var koboOwners = koboDeviceOwner{mu: sync.Mutex{}, owner: map[string]string{}}
+
+func rememberKoboOwner(token, owner string) {
+	koboOwners.mu.Lock()
+	defer koboOwners.mu.Unlock()
+	koboOwners.owner[token] = owner
+}
+
+func koboOwner(token string) string {
+	koboOwners.mu.Lock()
+	defer koboOwners.mu.Unlock()
+	return koboOwners.owner[token]
+}
+
+func withTestHeaderAuth(app *books.Books) *books.Books {
+	app.Auth = testHeaderAuth{app.Auth}
+	return app
+}
 
 //nolint:gochecknoglobals //needed for tests
 var userID = "4001e9cf-3fbe-4b09-863f-bd1654cfbf76"
@@ -69,14 +110,14 @@ func TestMain(m *testing.M) {
 		PublicAPIBaseURL: "",
 	}
 
-	testApp = books.NewInner(
+	testApp = withTestHeaderAuth(books.NewInner(
 		context.Background(),
 		sharedmocks.NewMockedAuthService(userID),
 		logging.NewNopLogger(),
 		testCfg,
 		postgresDB,
 		clients,
-	)
+	))
 
 	err = testApp.ApplyMigrations(context.Background(), postgresDB)
 	if err != nil {
@@ -144,14 +185,14 @@ func newAppWithKoboUpstream(t *testing.T, upstreamURL string) *books.Books {
 		KoboStoreBaseURL: upstreamURL,
 		PublicAPIBaseURL: "",
 	}
-	return books.NewInner(
+	return withTestHeaderAuth(books.NewInner(
 		context.Background(),
 		sharedmocks.NewMockedAuthService(userID),
 		logging.NewNopLogger(),
 		testCfg,
 		testDB,
 		clients,
-	)
+	))
 }
 
 func TestGetDisplayName(t *testing.T) {

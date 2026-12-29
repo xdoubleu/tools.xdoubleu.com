@@ -13,18 +13,21 @@ import (
 	"tools.xdoubleu.com/apps/books/api/inbound/kobo"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/kit/api/database"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // koboRoutes mounts the Kobo sync protocol under /{prefix}/kobo/{token}/. The
-// token is a bearer secret in the device's api_endpoint, SHA-256 hashed before
-// lookup. Unhandled paths are proxied to the real Kobo store so firmware
-// updates, purchases and auth keep working. The protocol itself lives in
-// books/kobo; these handlers authenticate, parse and write.
+// gateway checked the person's key from Pocket ID and says who they are; the
+// token stays in the address so answers point back with it. Unhandled paths are
+// proxied to the real Kobo store so firmware updates, purchases and auth keep
+// working. The protocol itself lives in books/kobo; these handlers parse,
+// authenticate the device and write.
 func (app *Handlers) koboRoutes(prefix string, r *gate.Router) {
-	device := r.Public("the link holds the device's secret")
+	device := r.Users()
 	base := "/" + prefix + "/kobo/{token}"
 	// The device fetches initialization with GET; serving POST too is harmless.
 	device.HandleFunc(
@@ -65,14 +68,15 @@ func (app *Handlers) koboRoutes(prefix string, r *gate.Router) {
 	)
 }
 
-// koboAuth validates HTTPS and the URL token. On false it has already written
+// koboAuth validates HTTPS and the device. On false it has already written
 // the error response.
 func (app *Handlers) koboAuth(w http.ResponseWriter, r *http.Request) (string, bool) {
 	userID, _, ok := app.koboAuthDevice(w, r)
 	return userID, ok
 }
 
-// koboAuthDevice is koboAuth that also returns the calling device's ID.
+// koboAuthDevice is koboAuth that also returns the calling device's ID. The
+// gateway already checked the person's key; the device sends its serial.
 func (app *Handlers) koboAuthDevice(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -85,22 +89,19 @@ func (app *Handlers) koboAuthDevice(
 		http.Error(w, "https required", http.StatusForbidden)
 		return "", "", false
 	}
-
-	raw := r.PathValue("token")
-	if raw == "" {
+	user := contexttools.GetValue[shareddomain.User](
+		r.Context(), constants.UserContextKey,
+	)
+	hardware := r.Header.Get("x-kobo-deviceid")
+	if user.ID == "" || hardware == "" {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return "", "", false
 	}
-
-	userID, deviceID, err := app.services.Kobo.GetKoboAuthByTokenHash(
-		r.Context(), kobodevices.HashToken(raw),
+	deviceID, err := app.services.Kobo.AuthenticateKoboDevice(
+		r.Context(), user.ID, hardware,
 	)
 	if err != nil {
-		if errors.Is(err, database.ErrResourceNotFound) {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return "", "", false
-		}
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return "", "", false
 	}
 
@@ -109,7 +110,7 @@ func (app *Handlers) koboAuthDevice(
 		holder.deviceID = deviceID
 		holder.enabled = app.services.KoboLog.IsEnabled(deviceID)
 	}
-	return userID, deviceID, true
+	return user.ID, deviceID, true
 }
 
 func koboWriteJSON(w http.ResponseWriter, v any) {

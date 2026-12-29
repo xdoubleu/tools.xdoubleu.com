@@ -60,7 +60,8 @@ message RegisterKoboDeviceRequest {
 }
 message RegisterKoboDeviceResponse {
   KoboDevice device = 1;
-  string raw_token = 2;
+  reserved 2;
+  reserved "raw_token";
 }
 
 message ListKoboDevicesRequest {}

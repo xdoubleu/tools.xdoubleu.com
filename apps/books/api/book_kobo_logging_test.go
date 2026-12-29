@@ -21,13 +21,15 @@ import (
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
-// registerDeviceReturningID returns a new device's raw token and ID.
+// registerDeviceReturningID returns a new device's token and ID.
 func registerDeviceReturningID(t *testing.T, ownerID string) (string, string) {
 	t.Helper()
-	device, rawToken, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
-		context.Background(), ownerID, "Test Kobo", "",
+	rawToken := uuid.NewString()
+	device, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+		context.Background(), ownerID, "Test Kobo", rawToken,
 	)
 	require.NoError(t, err)
+	rememberKoboOwner(rawToken, ownerID)
 	return rawToken, device.ID
 }
 
@@ -335,10 +337,12 @@ func enableUpstreamLogging(
 	owner string,
 ) (string, string) {
 	t.Helper()
-	device, rawToken, err := app.TestSeeds().Services.Kobo.RegisterKoboDevice(
-		context.Background(), owner, "Test Kobo", "",
+	rawToken := uuid.NewString()
+	device, err := app.TestSeeds().Services.Kobo.RegisterKoboDevice(
+		context.Background(), owner, "Test Kobo", rawToken,
 	)
 	require.NoError(t, err)
+	rememberKoboOwner(rawToken, owner)
 	app.TestSeeds().Services.KoboLog.SetEnabled(device.ID, true)
 	return rawToken, device.ID
 }

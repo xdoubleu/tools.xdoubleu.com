@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +15,6 @@ import (
 
 	books "tools.xdoubleu.com/apps/books/api"
 	bookshttp "tools.xdoubleu.com/apps/books/api/inbound/http"
-	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
@@ -24,8 +24,8 @@ func kobo(t *testing.T, userID string) (string, string) {
 	t.Helper()
 	id, token := uuid.NewString(), "token-"+uuid.NewString()
 	_, err := testDB.Exec(t.Context(), `INSERT INTO books.kobo_devices
-		(id, user_id, name, serial, token_hash) VALUES ($1, $2, 'Libra', '', $3)`,
-		id, userID, kobodevices.HashToken(token))
+		(id, user_id, name, serial, device_id) VALUES ($1, $2, 'Libra', '', $3)`,
+		id, userID, token)
 	require.NoError(t, err)
 	return id, token
 }
@@ -37,6 +37,7 @@ func asks(t *testing.T, sync, token string) {
 		sync+"/books/kobo/"+token+"/v1/initialization", nil)
 	require.NoError(t, err)
 	req.Header.Set("X-Forwarded-Proto", "https")
+	req.Header.Set("X-Kobo-Deviceid", token)
 	res, err := http.DefaultClient.Do(req)
 	require.NoError(t, err)
 	require.NoError(t, res.Body.Close())
@@ -105,16 +106,45 @@ func TestKoboLogOfSomeoneElse(t *testing.T) {
 
 // The path that comes back is what the Kobo gets, and lets it in.
 func TestConnectKobo(t *testing.T) {
-	c, sync := withSync(t, uuid.NewString())
-	status, raw := c.send(post, "/kobo/devices", map[string]string{
-		"name": "Libra", "serial": "N1",
-	})
-	require.Equal(t, created, status, raw)
+	pocketID := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, "/api/oidc/token", r.URL.Path)
+			require.NoError(t, r.ParseForm())
+			assert.Equal(t, "kobo", r.Form.Get("client_id"))
+			assert.Equal(t, "good", r.Form.Get("code"))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write(
+				[]byte(`{"access_token":"key-123","token_type":"Bearer","expires_in":31536000}`),
+			)
+		},
+	))
+	defer pocketID.Close()
+	t.Setenv("POCKET_ID_URL", "https://id.example")
+	t.Setenv("POCKET_ID_ADDRESS", pocketID.URL)
+	me := uuid.NewString()
+	c, sync := withSync(t, me)
+
+	status, raw := c.send(post, "/kobo/key",
+		map[string]string{"name": "Libra", "serial": "N1"})
+	require.Equal(t, ok, status, raw)
+	var start bookshttp.KoboKey
+	require.NoError(t, json.Unmarshal([]byte(raw), &start))
+	at, err := url.Parse(start.URL)
+	require.NoError(t, err)
+	assert.Equal(t, "id.example", at.Host)
+	assert.Equal(t, "kobo", at.Query().Get("client_id"))
+	state := at.Query().Get("state")
+	require.NotEmpty(t, state)
+
+	status, raw = c.send(post, "/kobo/key/finish",
+		map[string]string{"state": state, "code": "good"})
+	require.Equal(t, ok, status, raw)
 	var made bookshttp.Connected
 	require.NoError(t, json.Unmarshal([]byte(raw), &made))
 
 	token, found := strings.CutPrefix(made.Path, "/books/kobo/")
 	require.True(t, found, made.Path)
+	assert.Equal(t, "N1", made.Serial)
 	asks(t, sync, token)
 
 	devices := read[[]bookshttp.Device](c, "/kobo/devices")
@@ -122,6 +152,9 @@ func TestConnectKobo(t *testing.T) {
 	assert.Equal(t, made.ID, devices[0].ID)
 	assert.Equal(t, "N1", devices[0].Serial)
 
-	nameless := c.status(post, "/kobo/devices", map[string]string{"name": ""})
+	// The answer works once.
+	assert.Equal(t, refused, c.status(post, "/kobo/key/finish",
+		map[string]string{"state": state, "code": "good"}))
+	nameless := c.status(post, "/kobo/key", map[string]string{"name": ""})
 	assert.Equal(t, http.StatusUnprocessableEntity, nameless)
 }

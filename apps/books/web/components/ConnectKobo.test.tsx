@@ -39,36 +39,16 @@ const status = (body: object) => {
 const press = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 
 describe('ConnectKobo', () => {
-  it('connects the Kobo that is plugged in', async () => {
-    render(<ConnectKobo leave={leave} />)
-    await press('Connect')
-    await waitFor(() => expect(leave).toHaveBeenCalledWith('/settings?kobo=connected'))
-    const { volumePath, serial } = kobo
-    expect(sent).toEqual([
-      ['/settings/kobos', { step: 'connect', name: 'Kobo (…1234)', serial }],
-      [`${HELPER}/configure`, { syncUrl: 'https://books.example/books/kobo/secret', volumePath }]
-    ])
-  })
-
-  it('undoes only the new connection when the Kobo can’t be changed', async () => {
-    replies[`${HELPER}/configure`] = { status: 500, body: { error: 'the disk is full' } }
-    render(<ConnectKobo leave={leave} />)
-    await press('Connect')
-    expect(await screen.findByText('the disk is full')).toBeInTheDocument()
-    expect(sent.at(-1)).toEqual(['/settings/kobos', { step: 'undo', id: 'd1' }])
-    expect(leave).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Connect' })).toBeEnabled()
-  })
-
-  it.each([
-    [{ status: 422, body: { error: 'Not that name.' } }, 'Not that name.'],
-    [{ status: 502 }, 'That didn’t work (502).']
-  ])('leaves the Kobo alone when Books refuses', async (reply, says) => {
-    replies['/settings/kobos'] = reply
-    render(<ConnectKobo leave={leave} />)
-    await press('Connect')
-    expect(await screen.findByText(says)).toBeInTheDocument()
-    expect(sent).toHaveLength(1)
+  it('offers Connect through Pocket ID for the Kobo that is plugged in', async () => {
+    const { container } = render(<ConnectKobo leave={leave} />)
+    await screen.findByRole('button', { name: 'Connect' })
+    const form = container.querySelector('form')
+    expect(form).toHaveAttribute('action', '/kobo/connect')
+    expect(form).toHaveAttribute('method', 'post')
+    expect(screen.getByDisplayValue('N1234')).toHaveAttribute('name', 'serial')
+    expect(screen.getByDisplayValue('Kobo (…1234)')).toHaveAttribute('name', 'name')
+    expect(screen.getByRole('button', { name: 'Connect' })).toHaveAttribute('type', 'submit')
+    expect(sent).toEqual([])
   })
 
   it.each([window.location.origin, 'https://tools.xdoubleu.com'])(

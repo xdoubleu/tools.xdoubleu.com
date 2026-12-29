@@ -23,10 +23,12 @@ import (
 // registerTestDevice registers a Kobo device for ownerID and returns its raw token.
 func registerTestDevice(t *testing.T, ownerID string) string {
 	t.Helper()
-	_, rawToken, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
-		context.Background(), ownerID, "Test Kobo", "",
+	rawToken := uuid.NewString()
+	_, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+		context.Background(), ownerID, "Test Kobo", rawToken,
 	)
 	require.NoError(t, err)
+	rememberKoboOwner(rawToken, ownerID)
 	return rawToken
 }
 
@@ -487,6 +489,16 @@ func koboReq(t *testing.T, method, url string, body []byte) *http.Request {
 	}
 	require.NoError(t, err)
 	req.Header.Set("X-Forwarded-Proto", "https")
+	rest := strings.SplitN(strings.TrimPrefix(url, "/"), "/books/kobo/", 2)
+	if len(rest) == 2 {
+		token, _, _ := strings.Cut(rest[1], "/")
+		req.Header.Set("X-Kobo-Deviceid", token)
+		owner := koboOwner(token)
+		if owner == "" {
+			owner = "unknown-" + token
+		}
+		req.Header.Set("X-User-Id", owner)
+	}
 	return req
 }
 
@@ -1994,6 +2006,8 @@ func TestKoboCover_ServesPresignedRedirect(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet,
 		"/books/kobo/"+rawToken+"/"+bookID.String()+"/400/600/false/image.jpg", nil)
 	req.Header.Add("X-Forwarded-Proto", "https")
+	req.Header.Set("X-Kobo-Deviceid", rawToken)
+	req.Header.Set("X-User-Id", owner)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 
@@ -2030,6 +2044,8 @@ func TestKoboCover_QualityTemplateMatches(t *testing.T) {
 		nil,
 	)
 	req.Header.Add("X-Forwarded-Proto", "https")
+	req.Header.Set("X-Kobo-Deviceid", rawToken)
+	req.Header.Set("X-User-Id", koboOwner(rawToken))
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
 
@@ -2076,6 +2092,8 @@ func TestKoboCover_StoreBook_RedirectsUpstream(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet,
 				"/books/kobo/"+rawToken+tt.path, nil)
 			req.Header.Add("X-Forwarded-Proto", "https")
+			req.Header.Set("X-Kobo-Deviceid", rawToken)
+			req.Header.Set("X-User-Id", koboOwner(rawToken))
 			rec := httptest.NewRecorder()
 			getRoutes().ServeHTTP(rec, req)
 

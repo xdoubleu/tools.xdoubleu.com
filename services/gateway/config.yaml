@@ -151,7 +151,7 @@ binds:
               x-user-groups: 'extauthz.groups.join(",")'
               x-gateway-key: '"${FOOD_GATEWAY_KEY}"'
               ":path": 'request.path.regexReplace("^/mealplans/ical/[^/]+", "/mealplans/ical")'
-        urlRewrite: &food-name {authority: {full: "${FOOD_HOST}"}}
+        urlRewrite: *food-name
       backends: [{host: "${FOOD_ADDRESS}"}]
     - name: feeds-public
       hostnames: ["${FEEDS_HOST}"]
@@ -170,8 +170,6 @@ binds:
     - name: books-public
       hostnames: ["${BOOKS_HOST}"]
       matches:
-      # Kobos sync here. The address holds the device's secret, which Books checks.
-      - {path: {pathPrefix: /books/kobo}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:
@@ -180,6 +178,34 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'}
         urlRewrite: &books-name {authority: {full: "${BOOKS_HOST}"}}
+      backends: [{host: "${BOOKS_ADDRESS}"}]
+    # A Kobo can't sign in: its address holds a person's Kobo key, which Pocket
+    # ID hands out and checks. The token stays in the address so Books' answers
+    # point the device back with it.
+    - name: books-kobo
+      hostnames: ["${BOOKS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /books/kobo/}}
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: '"Bearer " + request.path.split("/")[3]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.path.split("/")[3]'], ttl: 5s}
+        authorization: {rules: ['"books" in extauthz.groups']}
+        transformations:
+          request:
+            remove: [x-user-email, x-session, x-user-session]
+            set:
+              x-user-id: extauthz.user
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'
+        urlRewrite: *books-name
       backends: [{host: "${BOOKS_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]

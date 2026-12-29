@@ -147,6 +147,15 @@ locals {
       groups                        = local.opens.food
       access_token_duration_minutes = 525600
     }
+    # Not a page in My apps: people get a Kobo key from Books itself.
+    kobo = {
+      name                          = "Kobo"
+      url                           = null
+      callback                      = "https://books.xdoubleu.com/kobo/callback"
+      secret                        = false
+      groups                        = local.opens.books
+      access_token_duration_minutes = 525600
+    }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
     cloudflare-one = {
@@ -172,6 +181,7 @@ locals {
     open-webui     = "${local.library}/open-webui.svg"
     cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
     calendar       = "${local.clients.food.url}/icon.svg?v=${filemd5("${path.module}/../apps/food/web/icon.svg")}"
+    kobo           = "${local.clients.books.url}/icon.svg?v=${filemd5("${path.module}/../apps/books/web/icon.svg")}"
   }
 
   # Every client has one: `tofu validate` fails on a client without.

@@ -179,7 +179,7 @@ func TestSyncKoboDeviceReadingStates_PendingIsRetried(t *testing.T) {
 	owner := "kobo-pending-" + uuid.NewString()
 	_, onDevice := setupKoboChapterBook(t, owner)
 	_, newBook := setupKoboChapterBook(t, owner)
-	device, _, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+	device, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
 		ctx,
 		owner,
 		"Kobo",

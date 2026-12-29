@@ -34,7 +34,7 @@ type stack struct {
 	// People: owner and member are in the group for Polls, outsider isn't.
 	owner, member, outsider, group string
 	// The owner is in the group for food; the stranger has no user of ours.
-	food, stranger string
+	food, books, stranger string
 	// The watcher has Movies, and with it Family; the manager has Connections.
 	watcher, movies, manager string
 	// How Polls is started.
@@ -270,6 +270,7 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 			object{"name": name, "friendlyName": name}), "id")
 	}
 	s.food = group("food")
+	s.books = group("books")
 	s.owner = person("owner", s.group, s.food, group("factory"))
 	s.member, s.outsider = person("member", s.group), person("outsider")
 	s.stranger = person("stranger", s.food)
@@ -281,6 +282,11 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 		"id": "calendar", "name": "Food calendar", "isPublic": true, "pkceEnabled": true,
 		"skipConsent": true, "accessTokenDurationMinutes": 525600,
 		"callbackURLs": []string{foodURL + "/calendar/callback"},
+	})
+	s.admin(t, http.MethodPost, "clients", object{
+		"id": "kobo", "name": "Kobo", "isPublic": true, "pkceEnabled": true,
+		"skipConsent": true, "accessTokenDurationMinutes": 525600,
+		"callbackURLs": []string{booksURL + "/kobo/callback"},
 	})
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "polls", "name": "Polls", "isPublic": false, "pkceEnabled": true,

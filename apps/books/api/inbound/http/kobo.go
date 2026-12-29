@@ -50,30 +50,60 @@ type Device struct {
 	Logging bool `json:"logging"`
 }
 
-// NewDevice is a Kobo to connect.
-type NewDevice struct {
+// KoboKeyStart is a Kobo to connect.
+type KoboKeyStart struct {
 	Body struct {
 		Name   string `json:"name" minLength:"1" maxLength:"100"`
 		Serial string `json:"serial,omitempty" maxLength:"100"`
 	}
 }
 
+// KoboKey is where the visitor goes to Pocket ID to make a Kobo key.
+type KoboKey struct {
+	URL string `json:"url"`
+}
+
+// KoboKeyFinish is Pocket ID's answer for a Kobo key.
+type KoboKeyFinish struct {
+	Body struct {
+		State string `json:"state"`
+		Code  string `json:"code"`
+	}
+}
+
 // Connected is a Kobo that was just connected.
 type Connected struct {
-	ID string `json:"id"`
-	// Where it syncs from now on. This holds its secret, and is told only once.
+	ID     string `json:"id"`
+	Serial string `json:"serial,omitempty"`
+	// Where it syncs from now on, with the person's key in it. Told only once.
 	Path string `json:"path"`
 }
 
-func (h *Handler) connect(
-	ctx context.Context, in *NewDevice,
-) (*answer[Connected], error) {
-	device, token, err := h.services.Kobo.RegisterKoboDevice(
-		ctx, visitor(ctx), in.Body.Name, in.Body.Serial,
+func (h *Handler) startKoboKey(
+	ctx context.Context, in *KoboKeyStart,
+) (*answer[KoboKey], error) {
+	url, err := h.services.KoboKeys.Start(
+		visitor(ctx), in.Body.Name, in.Body.Serial,
 	)
-	return one(ctx, h, func(d domain.KoboDevice) Connected {
-		return Connected{ID: d.ID, Path: "/books/kobo/" + token}
-	})(device, err)
+	if err != nil {
+		return nil, h.errors.Answer(ctx, err)
+	}
+	return &answer[KoboKey]{Body: KoboKey{URL: url}}, nil
+}
+
+func (h *Handler) finishKoboKey(
+	ctx context.Context, in *KoboKeyFinish,
+) (*answer[Connected], error) {
+	key, err := h.services.KoboKeys.Finish(
+		ctx, in.Body.State, in.Body.Code, visitor(ctx),
+	)
+	if err != nil {
+		return nil, h.errors.Answer(ctx, err)
+	}
+	return &answer[Connected]{Body: Connected{
+		ID: key.Device.ID, Serial: key.Device.Serial,
+		Path: "/books/kobo/" + key.Token,
+	}}, nil
 }
 
 func (h *Handler) devices(ctx context.Context, _ *struct{}) (*answers[Device], error) {
