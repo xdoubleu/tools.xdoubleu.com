@@ -1,9 +1,15 @@
 package http_test
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -120,16 +126,14 @@ func TestSuggestions(t *testing.T) {
 func TestCalendar(t *testing.T) {
 	me, other, stranger := family(t)
 	plan := me.plan()
-	first := read[foodhttp.Calendar](me, plan+"/calendar")
-	assert.Regexp(t, `^/mealplans/ical/[0-9a-f-]{36}\.ics$`, first.Path)
+	first := read[foodhttp.CalendarSettings](me, plan+"/calendar")
 	assert.Empty(t, first.HideSlots)
 	assert.False(t, first.HidePast)
 
 	name := read[[]foodhttp.Named](me, "/plans")[0].Name
 	assert.Equal(t, gone, other.status(put, plan+"/calendar",
 		body{"hideSlots": []string{"breakfast", "noon"}, "hidePast": true}))
-	saved := read[foodhttp.Calendar](me, plan+"/calendar")
-	assert.Equal(t, first.Path, saved.Path)
+	saved := read[foodhttp.CalendarSettings](me, plan+"/calendar")
 	assert.Equal(t, []string{"breakfast", "noon"}, saved.HideSlots)
 	assert.True(t, saved.HidePast)
 	assert.Equal(t, name, read[[]foodhttp.Named](me, "/plans")[0].Name)
@@ -138,13 +142,99 @@ func TestCalendar(t *testing.T) {
 		body{"hideSlots": []string{"midnight"}, "hidePast": false}))
 
 	// What a stranger is refused changes nothing.
-	assert.Equal(t, unknown, stranger.status(post, plan+"/calendar/new-link", nil))
-	assert.Equal(t, saved, read[foodhttp.Calendar](me, plan+"/calendar"))
+	assert.Equal(t, unknown, stranger.status(post, plan+"/calendar/key", nil))
+	assert.Equal(t, saved, read[foodhttp.CalendarSettings](me, plan+"/calendar"))
+}
 
-	assert.Equal(t, gone, other.status(post, plan+"/calendar/new-link", nil))
-	rotated := read[foodhttp.Calendar](me, plan+"/calendar")
-	assert.NotEqual(t, first.Path, rotated.Path)
-	assert.Equal(t, saved.CalendarSettings, rotated.CalendarSettings)
+func TestCalendarKey(t *testing.T) {
+	me, other, stranger := family(t)
+	plan := me.plan()
+	id := strings.TrimPrefix(plan, "/plans/")
+
+	pocketID := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, "/api/oidc/token", r.URL.Path)
+			require.NoError(t, r.ParseForm())
+			assert.Equal(t, "authorization_code", r.Form.Get("grant_type"))
+			assert.Equal(t, "calendar", r.Form.Get("client_id"))
+			assert.Equal(t, "good", r.Form.Get("code"))
+			assert.NotEmpty(t, r.Form.Get("code_verifier"))
+			assert.Equal(t, "https://food.xdoubleu.com/calendar/callback",
+				r.Form.Get("redirect_uri"))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write(
+				[]byte(`{"access_token":"key-123","token_type":"Bearer","expires_in":31536000}`),
+			)
+		}))
+	defer pocketID.Close()
+	t.Setenv("POCKET_ID_URL", "https://id.example")
+	t.Setenv("POCKET_ID_ADDRESS", pocketID.URL)
+	owner := serve(t, me.user)
+
+	made := want[foodhttp.CalendarKey](owner, ok, post, plan+"/calendar/key", nil)
+	at, err := url.Parse(made.URL)
+	require.NoError(t, err)
+	assert.Equal(t, "id.example", at.Host)
+	assert.Equal(t, "/authorize", at.Path)
+	query := at.Query()
+	assert.Equal(t, "calendar", query.Get("client_id"))
+	assert.Equal(t, "https://food.xdoubleu.com/calendar/callback",
+		query.Get("redirect_uri"))
+	assert.Equal(t, "openid groups", query.Get("scope"))
+	assert.Equal(t, "S256", query.Get("code_challenge_method"))
+	assert.NotEmpty(t, query.Get("code_challenge"))
+	state := query.Get("state")
+	require.NotEmpty(t, state)
+
+	// Someone else in the family can't finish the owner's calendar key.
+	assert.Equal(t, refused, other.status(post, "/calendar/key",
+		body{"state": state, "code": "good"}))
+	// A stranger can't start one for the plan either.
+	assert.Equal(t, unknown, stranger.status(post, plan+"/calendar/key", nil))
+
+	link := want[foodhttp.CalendarLink](owner, ok, post, "/calendar/key",
+		body{"state": state, "code": "good"})
+	assert.Equal(t, "key-123", link.Token)
+	assert.Equal(t, id, link.Plan)
+	// The answer works once.
+	assert.Equal(t, refused, owner.status(post, "/calendar/key",
+		body{"state": state, "code": "good"}))
+	assert.Equal(t, refused, owner.status(post, "/calendar/key",
+		body{"state": "unknown", "code": "good"}))
+}
+
+func TestCalendarFeed(t *testing.T) {
+	me, other, stranger := family(t)
+	plan := me.plan()
+	id := strings.TrimPrefix(plan, "/plans/")
+	recipe := me.add("/recipes", pasta())
+	require.Equal(t, gone, me.status(post, plan+"/meals",
+		recipeMeal(today, "noon", recipe, 2)))
+
+	feed := func(c client, file string) (int, string, string) {
+		base := strings.TrimSuffix(c.url, "/food")
+		res, err := http.Get(base + "/mealplans/ical/" + file)
+		require.NoError(t, err)
+		defer res.Body.Close()
+		raw, err := io.ReadAll(res.Body)
+		require.NoError(t, err)
+		return res.StatusCode, res.Header.Get("Content-Type"), string(raw)
+	}
+
+	status, kind, body := feed(me, id+".ics")
+	assert.Equal(t, ok, status)
+	assert.Contains(t, kind, "text/calendar")
+	assert.Contains(t, body, "Pasta")
+	// Their family sees the same plan.
+	status, _, _ = feed(other, id+".ics")
+	assert.Equal(t, ok, status)
+	// A stranger and a bad address find nothing.
+	status, _, _ = feed(stranger, id+".ics")
+	assert.Equal(t, unknown, status)
+	status, _, _ = feed(me, "not-a-uuid.ics")
+	assert.Equal(t, unknown, status)
+	status, _, _ = feed(me, uuid.NewString()+".ics")
+	assert.Equal(t, unknown, status)
 }
 
 // TestAPlanOfAnotherFamily tries everything on someone else's plan.
@@ -174,7 +264,7 @@ func TestAPlanOfAnotherFamily(t *testing.T) {
 		{get, "/ingredient-groups", nil},
 		{get, "/calendar", nil},
 		{put, "/calendar", body{"hideSlots": []string{}, "hidePast": true}},
-		{post, "/calendar/new-link", nil},
+		{post, "/calendar/key", nil},
 	} {
 		for _, plan := range []string{plan, "/plans/none"} {
 			assert.Equal(t, unknown, stranger.status(one.method, plan+one.path, one.in),

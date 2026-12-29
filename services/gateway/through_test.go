@@ -15,6 +15,7 @@ const (
 	familyURL      = "http://family.localhost"
 	connectionsURL = "http://connections.localhost"
 	booksURL       = "http://books.localhost"
+	foodURL        = "http://food.localhost"
 )
 
 // startEcho stands in for an app: it answers with what the gateway sent it.
@@ -25,6 +26,7 @@ func startEcho(t *testing.T) string {
 	require.NoError(t, err)
 	web := httptest.NewUnstartedServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
+			r.Header.Set("X-Echo-Path", r.URL.Path)
 			_ = json.NewEncoder(w).Encode(r.Header)
 		}))
 	web.Listener.Close()
@@ -114,6 +116,41 @@ func (s *stack) testConnections(t *testing.T) {
 	assert.Empty(t, told["X-User-Email"])
 	assert.Equal(t, http.StatusForbidden,
 		s.signedIn(t, s.outsider).get(t, page).status)
+}
+
+// calendarKey signs person in to a program and returns its access token.
+func (s *stack) calendarKey(t *testing.T, person string) string {
+	t.Helper()
+	return s.allow(t, person, "", "openid groups")
+}
+
+// A calendar key is a person's Pocket ID token: the gateway checks it, passes
+// who the person is and strips the key from the address.
+func (s *stack) testFoodCalendar(t *testing.T) {
+	// The programs test takes everyone out of this group.
+	s.admin(t, http.MethodPut, "user-groups/"+s.food+"/users",
+		object{"userIds": []string{s.owner, s.stranger}})
+	key := s.calendarKey(t, s.owner)
+	guest := s.visitor(t, nil)
+	plan := "4001e9cf-3fbe-4b09-863f-bd1654cfbf76.ics"
+	told := guest.told(t, foodURL+"/mealplans/ical/"+key+"/"+plan)
+	require.NotNil(t, told)
+	assert.Equal(t, []string{s.owner}, told["X-User-Id"])
+	require.Len(t, told["X-User-Groups"], 1)
+	assert.Contains(t, told["X-User-Groups"][0], "food")
+	assert.Equal(t, []string{"/mealplans/ical/" + plan}, told["X-Echo-Path"])
+	bad := s.visitor(t, nil).get(t, foodURL+"/mealplans/ical/not-a-key/plan.ics")
+	assert.NotEqual(t, http.StatusOK, bad.status)
+	// Leaving the group stops the key within seconds.
+	s.admin(t, http.MethodPut, "user-groups/"+s.food+"/users",
+		object{"userIds": []string{s.stranger}})
+	page := foodURL + "/mealplans/ical/" + key + "/plan.ics"
+	require.Eventually(t, func() bool {
+		return guest.get(t, page).status != http.StatusOK
+	}, soon, every)
+	// Put the owner back for the tests after this one.
+	s.admin(t, http.MethodPut, "user-groups/"+s.food+"/users",
+		object{"userIds": []string{s.owner, s.stranger}})
 }
 
 // Books checks the secret in the address. It refuses a Kobo that doesn't come over

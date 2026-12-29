@@ -89,30 +89,3 @@ func (h *MealPlansHandler) UpdatePlan(
 
 	return &mealplansv1.UpdatePlanResponse{}, nil
 }
-
-func (h *MealPlansHandler) RotateICalToken(
-	ctx context.Context,
-	req *mealplansv1.RotateICalTokenRequest,
-) (*mealplansv1.RotateICalTokenResponse, error) {
-	uid, err := userID(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	id, err := uuid.Parse(req.Id)
-	if err != nil {
-		return nil, connect.Errorf(
-			connect.CodeInvalidArgument,
-			"invalid plan ID",
-		)
-	}
-
-	token, err := h.plans.RotateICalToken(ctx, id, uid)
-	if err != nil {
-		return nil, connecttools.MapError(err)
-	}
-
-	return &mealplansv1.RotateICalTokenResponse{
-		IcalUrl: protomap.ICalURL(token),
-	}, nil
-}

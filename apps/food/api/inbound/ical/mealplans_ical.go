@@ -1,4 +1,4 @@
-// Package ical serves the public iCal feed.
+// Package ical serves the iCal feed of a plan to its person's calendar.
 package ical
 
 import (
@@ -12,6 +12,9 @@ import (
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 const hoursPerDay = 24
@@ -100,19 +103,20 @@ func escapeICalText(s string) string {
 	return s
 }
 
-// ServeHTTP writes the feed for the token in the last path segment.
+// ServeHTTP writes the feed for the plan in the last path segment, for the
+// visitor the gateway let in.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	parts := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
-	raw := parts[len(parts)-1]
-	raw = strings.TrimSuffix(raw, ".ics")
+	raw := strings.TrimSuffix(parts[len(parts)-1], ".ics")
 
-	token, err := uuid.Parse(raw)
+	planID, err := uuid.Parse(raw)
 	if err != nil {
 		http.Error(w, "Plan not found", http.StatusNotFound)
 		return
 	}
+	user := contexttools.GetValue[shareddomain.User](r.Context(), constants.UserContextKey)
 
-	plan, err := h.plans.GetByICalToken(r.Context(), token)
+	plan, err := h.plans.GetForCalendar(r.Context(), planID, user.ID)
 	if err != nil {
 		http.Error(w, "Plan not found", http.StatusNotFound)
 		return

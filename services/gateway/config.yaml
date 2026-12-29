@@ -116,8 +116,6 @@ binds:
     - name: food-public
       hostnames: ["${FOOD_HOST}"]
       matches:
-      # Calendars can't sign in: the link holds a secret.
-      - {path: {pathPrefix: /mealplans/ical}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:
@@ -125,6 +123,34 @@ binds:
           request:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${FOOD_GATEWAY_KEY}"'}
+        urlRewrite: &food-name {authority: {full: "${FOOD_HOST}"}}
+      backends: [{host: "${FOOD_ADDRESS}"}]
+    # A calendar can't sign in: its address holds a person's calendar key, which
+    # Pocket ID hands out and checks. The app only hears whose key it is.
+    - name: food-calendar
+      hostnames: ["${FOOD_HOST}"]
+      matches:
+      - {path: {pathPrefix: /mealplans/ical/}}
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: '"Bearer " + request.path.split("/")[3]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.path.split("/")[3]'], ttl: 5s}
+        authorization: {rules: ['"food" in extauthz.groups']}
+        transformations:
+          request:
+            remove: [x-user-email, x-session, x-user-session]
+            set:
+              x-user-id: extauthz.user
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-gateway-key: '"${FOOD_GATEWAY_KEY}"'
+              ":path": 'request.path.regexReplace("^/mealplans/ical/[^/]+", "/mealplans/ical")'
         urlRewrite: &food-name {authority: {full: "${FOOD_HOST}"}}
       backends: [{host: "${FOOD_ADDRESS}"}]
     - name: feeds-public

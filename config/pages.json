@@ -220,6 +220,14 @@
     "file": "apps/food/web/routes/old-address.ts"
   },
   {
+    "path": "/calendar/connect",
+    "file": "apps/food/web/routes/calendar-connect.ts"
+  },
+  {
+    "path": "/calendar/callback",
+    "file": "apps/food/web/routes/calendar-callback.tsx"
+  },
+  {
     "path": "/mealplans/ical/:file",
     "file": "apps/food/web/routes/calendar.ts"
   },

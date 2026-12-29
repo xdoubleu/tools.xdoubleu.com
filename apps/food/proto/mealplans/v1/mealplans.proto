@@ -32,7 +32,8 @@ message Plan {
   string id = 1;
   string owner_user_id = 2;
   string name = 3;
-  string ical_token = 4;
+  reserved 4;
+  reserved "ical_token";
   string created_at = 5;
   string updated_at = 6;
   bool can_edit = 7;
@@ -58,7 +59,8 @@ message GetPlanResponse {
   Plan plan = 1;
   reserved 2;
   reserved "recipes";
-  string ical_url = 3;
+  reserved 3;
+  reserved "ical_url";
   bool is_owner = 4;
   int32 offset = 5;
   int32 prev_offset = 6;
@@ -75,10 +77,6 @@ message UpdatePlanRequest {
   bool ical_hide_past = 4;
 }
 message UpdatePlanResponse {}
-
-// RotateICalTokenRequest replaces the plan's iCal token, revoking the old link.
-message RotateICalTokenRequest { string id = 1; }
-message RotateICalTokenResponse { string ical_url = 1; }
 
 message CreateMealRequest {
   string plan_id = 1;
@@ -136,7 +134,6 @@ service MealPlansService {
   rpc ListPlans(ListPlansRequest) returns (ListPlansResponse);
   rpc GetPlan(GetPlanRequest) returns (GetPlanResponse);
   rpc UpdatePlan(UpdatePlanRequest) returns (UpdatePlanResponse);
-  rpc RotateICalToken(RotateICalTokenRequest) returns (RotateICalTokenResponse);
   rpc CreateMeal(CreateMealRequest) returns (CreateMealResponse);
   rpc UpdateMeal(UpdateMealRequest) returns (UpdateMealResponse);
   rpc DeleteMeal(DeleteMealRequest) returns (DeleteMealResponse);

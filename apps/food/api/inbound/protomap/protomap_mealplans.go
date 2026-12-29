@@ -2,10 +2,7 @@
 package protomap
 
 import (
-	"fmt"
 	"time"
-
-	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
@@ -54,7 +51,6 @@ func Plan(p *domain.Plan) *mealplansv1.Plan {
 		Id:            p.ID.String(),
 		OwnerUserId:   p.OwnerUserID,
 		Name:          p.Name,
-		IcalToken:     p.ICalToken.String(),
 		CreatedAt:     p.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:     p.UpdatedAt.Format(time.RFC3339),
 		CanEdit:       p.CanEdit,
@@ -78,11 +74,6 @@ func ListPlans(list []domain.Plan, hasMore bool) *mealplansv1.ListPlansResponse 
 	return &mealplansv1.ListPlansResponse{Plans: Plans(list), HasMore: hasMore}
 }
 
-// ICalURL is the public calendar feed path for a plan's token.
-func ICalURL(token uuid.UUID) string {
-	return fmt.Sprintf("/mealplans/ical/%s.ics", token)
-}
-
 // GetPlan builds the GetPlan response shared by the RPC and MCP tool.
 func GetPlan(
 	plan *domain.Plan,
@@ -92,7 +83,6 @@ func GetPlan(
 ) *mealplansv1.GetPlanResponse {
 	return &mealplansv1.GetPlanResponse{
 		Plan:        Plan(plan),
-		IcalUrl:     ICalURL(plan.ICalToken),
 		IsOwner:     plan.OwnerUserID == userID,
 		Offset:      int32(offset),     //nolint:gosec // pagination offset fits int32
 		PrevOffset:  int32(offset - 1), //nolint:gosec // pagination offset fits int32

@@ -4,10 +4,12 @@ import (
 	"context"
 	"embed"
 	"log/slog"
+	"os"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"tools.xdoubleu.com/apps/food/api/internal/outbound/pocketid"
 	foodpg "tools.xdoubleu.com/apps/food/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/food/api/internal/outbound/videofetch"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
@@ -19,6 +21,9 @@ import (
 
 // appName is the one grant, route prefix and MCP app of all three subjects.
 const appName = "food"
+
+// foodURL is where people reach Food.
+const foodURL = "https://food.xdoubleu.com"
 
 //go:embed migrations/recipes/*.sql
 var recipesMigrations embed.FS
@@ -52,6 +57,11 @@ func New(
 	families Families,
 ) *Food {
 	repos := foodpg.New(db)
+	var calendar services.CalendarOAuth
+	publicURL, address := os.Getenv("POCKET_ID_URL"), os.Getenv("POCKET_ID_ADDRESS")
+	if publicURL != "" && address != "" {
+		calendar = pocketid.NewCalendar(publicURL, address, foodURL+"/calendar/callback")
+	}
 	return &Food{
 		Base: app.NewBase(ctx, authService, logger, cfg),
 		services: services.New(
@@ -61,6 +71,7 @@ func New(
 			videofetch.New(cfg.Env != config.ProdEnv),
 			repos.Plans,
 			repos.Shopping,
+			calendar,
 		),
 	}
 }

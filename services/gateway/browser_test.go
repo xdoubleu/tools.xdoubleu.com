@@ -43,7 +43,7 @@ func (s *stack) visitor(t *testing.T, header http.Header) *browser {
 	b := &browser{client: nil, jar: jar, header: header, send: map[string]string{
 		pocketIDHost: s.pocketID, gatewayHost: s.gateway,
 		"family.localhost:80": s.gateway, "connections.localhost:80": s.gateway,
-		"books.localhost:80": s.gateway,
+		"books.localhost:80": s.gateway, "food.localhost:80": s.gateway,
 	}}
 
 	b.client = &http.Client{Jar: jar, Transport: b, Timeout: startTimeout}

@@ -24,6 +24,7 @@ type Services struct {
 	Videos   *VideoService
 	Plans    *PlanService
 	Shopping *ShoppingService
+	Calendar *CalendarKeys
 }
 
 func New(
@@ -33,12 +34,15 @@ func New(
 	videos VideoFetcher,
 	plans plansStore,
 	shopping shoppingRepo,
+	calendar CalendarOAuth,
 ) *Services {
+	planService := &PlanService{repo: plans, family: family}
 	return &Services{
 		Auth:     authService,
 		Recipes:  &RecipeService{repo: recipes, family: family},
 		Videos:   NewVideoService(videos),
-		Plans:    &PlanService{repo: plans, family: family},
+		Plans:    planService,
 		Shopping: NewShoppingService(shopping, family),
+		Calendar: NewCalendarKeys(planService, calendar),
 	}
 }

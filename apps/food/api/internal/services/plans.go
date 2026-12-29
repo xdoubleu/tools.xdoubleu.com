@@ -54,10 +54,8 @@ type plansStore interface {
 		slot string,
 		limit int,
 	) ([]domain.RecipeSuggestion, error)
-	GetByICalToken(ctx context.Context, token uuid.UUID) (*domain.Plan, error)
 	Create(ctx context.Context, plan domain.Plan) (*domain.Plan, error)
 	Update(ctx context.Context, plan domain.Plan, people []string) error
-	RotateICalToken(ctx context.Context, id uuid.UUID, people []string) (uuid.UUID, error)
 	Delete(ctx context.Context, id uuid.UUID, people []string) error
 	CreateMeal(ctx context.Context, meal domain.PlanMeal) (*domain.PlanMeal, error)
 	UpdateMeal(ctx context.Context, meal domain.PlanMeal) error
@@ -190,16 +188,18 @@ func (s *PlanService) SuggestRecipes(
 	)
 }
 
-func (s *PlanService) GetByICalToken(
+// GetForCalendar returns the plan and all its meals for a calendar feed. The
+// visitor must be able to use the plan.
+func (s *PlanService) GetForCalendar(
 	ctx context.Context,
-	token uuid.UUID,
+	id uuid.UUID,
+	userID string,
 ) (*domain.Plan, error) {
-	plan, err := s.repo.GetByICalToken(ctx, token)
+	people, err := s.family.People(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-
-	people, err := s.family.People(ctx, plan.OwnerUserID)
+	plan, err := s.repo.GetByID(ctx, id, people)
 	if err != nil {
 		return nil, err
 	}
@@ -232,19 +232,6 @@ func (s *PlanService) Update(
 		return err
 	}
 	return s.repo.Update(ctx, plan, people)
-}
-
-// RotateICalToken replaces the plan's iCal token, revoking the old feed URL.
-func (s *PlanService) RotateICalToken(
-	ctx context.Context,
-	id uuid.UUID,
-	userID string,
-) (uuid.UUID, error) {
-	people, err := s.peopleOf(ctx, id, userID)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	return s.repo.RotateICalToken(ctx, id, people)
 }
 
 func (s *PlanService) Delete(

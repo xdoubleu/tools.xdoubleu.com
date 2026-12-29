@@ -83,9 +83,8 @@ VALUES ('11111111-1111-1111-1111-111111111111', 'ONE', 'Soup',
 	'2026-01-02 10:00+00');
 INSERT INTO recipes.ingredients (recipe_id, name, amount, unit)
 VALUES ('11111111-1111-1111-1111-111111111111', 'leek', 1.5, 'kg');
-INSERT INTO mealplans.plans (id, owner_user_id, name, ical_token)
-VALUES ('22222222-2222-2222-2222-222222222222', 'TWO', 'Week',
-	'77777777-7777-7777-7777-777777777777');
+INSERT INTO mealplans.plans (id, owner_user_id, name)
+VALUES ('22222222-2222-2222-2222-222222222222', 'TWO', 'Week');
 INSERT INTO mealplans.plan_meals (plan_id, meal_date, meal_slot, recipe_id)
 VALUES ('22222222-2222-2222-2222-222222222222', '2026-01-02', 'noon',
 	'11111111-1111-1111-1111-111111111111');

@@ -69,9 +69,14 @@ export async function passOn({ request }: Visit, path: string, names: string[]):
   })
 }
 
-/** Gets a file from the API as it is, with these of its headers, for a program without an account. */
-export async function fileOf(path: string, names: string[]): Promise<Response> {
-  const answer = await fetch(apiUrl() + path)
+/** Gets a file from the API as it is, for the visitor the gateway let in. */
+export async function fileOf(visit: Visit, path: string, names: string[]): Promise<Response> {
+  const sent = new Headers()
+  for (const name of VISITOR) {
+    const value = visit.request.headers.get(name)
+    if (value) sent.set(name, value)
+  }
+  const answer = await fetch(apiUrl() + path, { headers: sent })
   const headers = names.map((name): [string, string] => [name, answer.headers.get(name) ?? ''])
   return new Response(await answer.text(), {
     status: answer.status,

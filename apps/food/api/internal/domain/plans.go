@@ -16,7 +16,6 @@ type Plan struct {
 	ID            uuid.UUID
 	OwnerUserID   string
 	Name          string
-	ICalToken     uuid.UUID
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	CanEdit       bool

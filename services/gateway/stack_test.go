@@ -137,7 +137,7 @@ func startStack(t *testing.T) *stack {
 		"-e", "MOVIES_ADDRESS=movies:8000", "-e", "MOVIES_CLIENT_SECRET="+secret,
 		"-e", "MOVIES_GATEWAY_KEY="+random(t),
 		"-e", "FOOD_URL=http://food.localhost", "-e", "FOOD_HOST=food.localhost",
-		"-e", "FOOD_ADDRESS=food:8000", "-e", "FOOD_CLIENT_SECRET="+secret,
+		"-e", "FOOD_ADDRESS="+echo, "-e", "FOOD_CLIENT_SECRET="+secret,
 		"-e", "FOOD_GATEWAY_KEY="+random(t),
 		"-e", "FEEDS_URL=http://feeds.localhost", "-e", "FEEDS_HOST=feeds.localhost",
 		"-e", "FEEDS_ADDRESS=feeds:8000", "-e", "FEEDS_CLIENT_SECRET="+secret,
@@ -277,6 +277,11 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 	s.watcher = person("watcher", s.movies)
 	s.manager = person("manager", group("factory_admin"))
 	s.addProgram(t)
+	s.admin(t, http.MethodPost, "clients", object{
+		"id": "calendar", "name": "Food calendar", "isPublic": true, "pkceEnabled": true,
+		"skipConsent": true, "accessTokenDurationMinutes": 525600,
+		"callbackURLs": []string{foodURL + "/calendar/callback"},
+	})
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "polls", "name": "Polls", "isPublic": false, "pkceEnabled": true,
 		"skipConsent": true, "isGroupRestricted": true,

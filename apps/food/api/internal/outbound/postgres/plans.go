@@ -28,7 +28,7 @@ func (r *PlansRepository) ListOf(
 
 	rows, err := r.db.Query(ctx, `
 		SELECT p.id, p.owner_user_id, p.name,
-		       p.ical_token, p.created_at, p.updated_at,
+		       p.created_at, p.updated_at,
 		       p.ical_hide_slots, p.ical_hide_past
 		FROM mealplans.plans p
 		WHERE p.owner_user_id = ANY($1)
@@ -48,7 +48,7 @@ func (r *PlansRepository) ListOf(
 		var plan domain.Plan
 		if err = rows.Scan(
 			&plan.ID, &plan.OwnerUserID, &plan.Name,
-			&plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt,
+			&plan.CreatedAt, &plan.UpdatedAt,
 			&plan.ICalHideSlots, &plan.ICalHidePast,
 		); err != nil {
 			return nil, false, err
@@ -72,43 +72,20 @@ func (r *PlansRepository) GetByID(
 	var plan domain.Plan
 	err := r.db.QueryRow(ctx, `
 		SELECT p.id, p.owner_user_id, p.name,
-		       p.ical_token, p.created_at, p.updated_at,
+		       p.created_at, p.updated_at,
 		       p.ical_hide_slots, p.ical_hide_past
 		FROM mealplans.plans p
 		WHERE p.id = $1 AND p.owner_user_id = ANY($2)`,
 		id, people,
 	).Scan(
 		&plan.ID, &plan.OwnerUserID, &plan.Name,
-		&plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt,
+		&plan.CreatedAt, &plan.UpdatedAt,
 		&plan.ICalHideSlots, &plan.ICalHidePast,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	plan.CanEdit = true
-	return &plan, nil
-}
-
-func (r *PlansRepository) GetByICalToken(
-	ctx context.Context,
-	token uuid.UUID,
-) (*domain.Plan, error) {
-	var plan domain.Plan
-	err := r.db.QueryRow(ctx, `
-		SELECT id, owner_user_id, name,
-		       ical_token, created_at, updated_at,
-		       ical_hide_slots, ical_hide_past
-		FROM mealplans.plans
-		WHERE ical_token = $1`,
-		token,
-	).Scan(
-		&plan.ID, &plan.OwnerUserID, &plan.Name,
-		&plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt,
-		&plan.ICalHideSlots, &plan.ICalHidePast,
-	)
-	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
 	return &plan, nil
 }
 
@@ -119,9 +96,9 @@ func (r *PlansRepository) Create(
 	err := r.db.QueryRow(ctx, `
 		INSERT INTO mealplans.plans (owner_user_id, name)
 		VALUES ($1, $2)
-		RETURNING id, ical_token, created_at, updated_at`,
+		RETURNING id, created_at, updated_at`,
 		plan.OwnerUserID, plan.Name,
-	).Scan(&plan.ID, &plan.ICalToken, &plan.CreatedAt, &plan.UpdatedAt)
+	).Scan(&plan.ID, &plan.CreatedAt, &plan.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -147,23 +124,6 @@ func (r *PlansRepository) Update(
 		plan.ICalHideSlots, plan.ICalHidePast,
 	)
 	return err
-}
-
-// RotateICalToken gives the plan a fresh iCal token and returns it.
-func (r *PlansRepository) RotateICalToken(
-	ctx context.Context,
-	id uuid.UUID,
-	people []string,
-) (uuid.UUID, error) {
-	var token uuid.UUID
-	err := r.db.QueryRow(ctx, `
-		UPDATE mealplans.plans
-		SET ical_token = gen_random_uuid(), updated_at = now()
-		WHERE id = $1 AND owner_user_id = ANY($2)
-		RETURNING ical_token`,
-		id, people,
-	).Scan(&token)
-	return token, postgres.PgxErrorToHTTPError(err)
 }
 
 func (r *PlansRepository) Delete(
