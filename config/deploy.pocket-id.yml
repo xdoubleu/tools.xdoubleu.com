@@ -59,7 +59,6 @@ env:
     FILE_BACKEND: s3
     S3_BUCKET: pocket-id
     S3_REGION: auto
-    UPLOAD_PATH: pocket-id
     S3_DISABLE_DEFAULT_INTEGRITY_CHECKS: true
     TRUSTED_PLATFORM: CF-Connecting-IP
     ANALYTICS_DISABLED: true
