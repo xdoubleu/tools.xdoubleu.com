@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -138,7 +136,6 @@ func TestGetPlan_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "Test Plan", getResp.Plan.Name)
 	assert.True(t, getResp.IsOwner)
-	assert.NotEmpty(t, getResp.IcalUrl)
 	assert.Equal(t, int32(0), getResp.Offset)
 }
 
@@ -699,53 +696,6 @@ func TestMoveMeal_InvalidPlanID(t *testing.T) {
 	assert.Equal(t, connect.CodeInvalidArgument, connectErr(err).Code())
 }
 
-func TestICalFeedHandler_InvalidToken(t *testing.T) {
-	ts := httptest.NewServer(getRoutes())
-	defer ts.Close()
-
-	resp, err := http.Get(ts.URL + "/mealplans/ical/not-a-token.ics")
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-}
-
-func TestICalFeedHandler_TokenNotFound(t *testing.T) {
-	ts := httptest.NewServer(getRoutes())
-	defer ts.Close()
-
-	resp, err := http.Get(ts.URL + "/mealplans/ical/" + uuid.New().String() + ".ics")
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
-}
-
-func TestICalFeedHandler_Success(t *testing.T) {
-	client := foodtest.NewMealPlansClient(getRoutes())
-	ctx := foodtest.WithUser(
-		context.Background(),
-		&shareddomain.User{ //nolint:exhaustruct // only ID needed
-			ID: userID,
-		},
-	)
-
-	planID := foodtest.CreatePlan(t, testDB, "iCal Plan")
-
-	getResp, err := client.GetPlan(
-		ctx, &mealplansv1.GetPlanRequest{Id: planID, Offset: 0},
-	)
-	require.NoError(t, err)
-	icalURL := getResp.IcalUrl
-
-	ts := httptest.NewServer(getRoutes())
-	defer ts.Close()
-
-	resp, err := http.Get(ts.URL + icalURL)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.Contains(t, resp.Header.Get("Content-Type"), "text/calendar")
-}
-
 func TestUpdatePlan_InvalidPlanID(t *testing.T) {
 	client := foodtest.NewMealPlansClient(getRoutes())
 	ctx := foodtest.WithUser(
@@ -1108,67 +1058,6 @@ func TestSuggestRecipes_InvalidDate(t *testing.T) {
 	assert.Equal(t, connect.CodeInvalidArgument, connectErr(err).Code())
 }
 
-func TestRotateICalToken_RevokesOldLink(t *testing.T) {
-	client := foodtest.NewMealPlansClient(getRoutes())
-	ctx := foodtest.WithUser(
-		context.Background(),
-		&shareddomain.User{ //nolint:exhaustruct // only ID needed
-			ID: userID,
-		},
-	)
-	planID := foodtest.CreatePlan(t, testDB, "Rotate iCal Plan")
-
-	getResp, err := client.GetPlan(
-		ctx, &mealplansv1.GetPlanRequest{Id: planID, Offset: 0},
-	)
-	require.NoError(t, err)
-	oldURL := getResp.IcalUrl
-
-	rotResp, err := client.RotateICalToken(
-		ctx, &mealplansv1.RotateICalTokenRequest{Id: planID},
-	)
-	require.NoError(t, err)
-	newURL := rotResp.IcalUrl
-	assert.NotEqual(t, oldURL, newURL)
-
-	ts := httptest.NewServer(getRoutes())
-	defer ts.Close()
-
-	oldResp, err := http.Get(ts.URL + oldURL)
-	require.NoError(t, err)
-	defer oldResp.Body.Close()
-	assert.Equal(t, http.StatusNotFound, oldResp.StatusCode)
-
-	newResp, err := http.Get(ts.URL + newURL)
-	require.NoError(t, err)
-	defer newResp.Body.Close()
-	assert.Equal(t, http.StatusOK, newResp.StatusCode)
-}
-
-func TestRotateICalToken_InvalidAndUnknownPlan(t *testing.T) {
-	client := foodtest.NewMealPlansClient(getRoutes())
-	ctx := foodtest.WithUser(
-		context.Background(),
-		&shareddomain.User{ //nolint:exhaustruct // only ID needed
-			ID: userID,
-		},
-	)
-
-	_, err := client.RotateICalToken(
-		ctx, &mealplansv1.RotateICalTokenRequest{Id: "not-a-uuid"},
-	)
-	require.Error(t, err)
-	assert.Equal(t, connect.CodeInvalidArgument, connectErr(err).Code())
-
-	_, err = client.RotateICalToken(
-		ctx, &mealplansv1.RotateICalTokenRequest{
-			Id: uuid.New().String(),
-		},
-	)
-	require.Error(t, err)
-	assert.Equal(t, connect.CodeNotFound, connectErr(err).Code())
-}
-
 func TestSuggestRecipes_FreshVariesAcrossCellsAndIsStable(t *testing.T) {
 	client := foodtest.NewMealPlansClient(getRoutes())
 	ctx := foodtest.WithUser(
@@ -1210,30 +1099,4 @@ func TestSuggestRecipes_FreshVariesAcrossCellsAndIsStable(t *testing.T) {
 		}
 	}
 	assert.Greater(t, len(distinct), len(first), "cells offer different recipes")
-}
-
-type failingWriter struct{ header http.Header }
-
-func (w *failingWriter) Header() http.Header { return w.header }
-
-func (w *failingWriter) Write([]byte) (int, error) { return 0, errors.New("closed") }
-
-func (w *failingWriter) WriteHeader(int) {}
-
-func TestICalFeedHandler_WriteErrorIsLogged(t *testing.T) {
-	client := foodtest.NewMealPlansClient(getRoutes())
-	ctx := foodtest.WithUser(
-		context.Background(),
-		&shareddomain.User{ //nolint:exhaustruct // only ID needed
-			ID: userID,
-		},
-	)
-	planID := foodtest.CreatePlan(t, testDB, "iCal Write Plan")
-	getResp, err := client.GetPlan(ctx, &mealplansv1.GetPlanRequest{Id: planID})
-	require.NoError(t, err)
-
-	req := httptest.NewRequest(http.MethodGet, getResp.IcalUrl, nil)
-	assert.NotPanics(t, func() {
-		getRoutes().ServeHTTP(&failingWriter{header: http.Header{}}, req)
-	})
 }

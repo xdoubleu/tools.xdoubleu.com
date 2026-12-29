@@ -77,13 +77,6 @@ func (f *fakePlansStore) SuggestRecipes(
 	return nil, nil
 }
 
-func (f *fakePlansStore) GetByICalToken(
-	_ context.Context, _ uuid.UUID,
-) (*domain.Plan, error) {
-	cp := *f.plan
-	return &cp, nil
-}
-
 func (f *fakePlansStore) Create(
 	_ context.Context, plan domain.Plan,
 ) (*domain.Plan, error) {
@@ -96,14 +89,6 @@ func (f *fakePlansStore) Update(
 ) error {
 	f.updated = true
 	return nil
-}
-
-func (f *fakePlansStore) RotateICalToken(
-	_ context.Context,
-	_ uuid.UUID,
-	_ []string,
-) (uuid.UUID, error) {
-	return uuid.New(), nil
 }
 
 func (f *fakePlansStore) Delete(_ context.Context, _ uuid.UUID, _ []string) error {
@@ -338,7 +323,7 @@ func TestPlanFamilyResolutionErrors_Propagate(t *testing.T) {
 	_, err = svc.SuggestRecipes(ctx, store.plan.ID, "member", time.Now(), "noon")
 	assert.ErrorIs(t, err, familyErr)
 
-	_, err = svc.GetByICalToken(ctx, uuid.New())
+	_, err = svc.GetForCalendar(ctx, store.plan.ID, "member")
 	assert.ErrorIs(t, err, familyErr)
 
 	err = svc.Delete(ctx, store.plan.ID, "member")
@@ -447,13 +432,14 @@ func TestPlanMoveMeal_RejectsInvalidSlot(t *testing.T) {
 	assert.False(t, store.mealMoved)
 }
 
-// A calendar subscription has nobody signed in: it shows what the plan's owner sees.
-func TestPlanGetByICalToken_IsForTheOwnersFamily(t *testing.T) {
+// A calendar feed shows the plan to the visitor the gateway let in, with their family.
+func TestPlanGetForCalendar_UsesTheVisitorsFamily(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakePlansStore{plan: newPlanFixture()}
 	svc := &PlanService{repo: store, family: newFamilyStore()}
 
-	_, err := svc.GetByICalToken(t.Context(), uuid.New())
+	plan, err := svc.GetForCalendar(t.Context(), store.plan.ID, "member")
 	require.NoError(t, err)
-	assert.Equal(t, []string{"owner", "editor", "member", "viewer"}, store.mealsFor)
+	assert.Equal(t, store.plan.ID, plan.ID)
+	assert.Equal(t, []string{"member", "owner", "editor", "viewer"}, store.mealsFor)
 }

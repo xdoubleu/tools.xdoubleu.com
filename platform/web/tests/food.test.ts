@@ -133,7 +133,7 @@ beforeEach(() => {
     'GET /food/recipes/r2': soup,
     'POST /food/recipes': { id: 'r3' },
     'GET /food/plans': [{ id: 'p1', name: 'My Meal Plan' }],
-    [CALENDAR]: { path: '/mealplans/ical/secret.ics', hideSlots: ['noon'], hidePast: false },
+    [CALENDAR]: { hideSlots: ['noon'], hidePast: false },
     [WEEK]: [meal, bread, party, draftMeal],
     [DAY]: [meal, bread],
     [NEXT_DAY]: [party],
@@ -206,26 +206,50 @@ describe('the plan', () => {
     expect(changes()).toEqual([['PUT /food/plans/p1/name', { name: 'Ours' }]])
   })
 
-  it('gives the calendar link, never recorded, with what it leaves out', async () => {
+  it('offers a calendar link by Pocket ID, with what it leaves out', async () => {
     const { document } = new JSDOM(await page('/')).window
-    const link = document.querySelector('#calendar-link')
-    expect(link?.getAttribute('value')).toBe(`${site}/mealplans/ical/secret.ics`)
-    expect(link?.hasAttribute('readonly')).toBe(true)
-    expect(link?.classList.contains('ph-no-capture')).toBe(true)
+    const connect = document.querySelector('form[action="/calendar/connect"]')
+    expect(connect?.querySelector('input[name="plan"]')?.getAttribute('value')).toBe('p1')
+    expect(connect?.textContent).toContain('Make a calendar link')
     const checked = [...document.querySelectorAll('input[type="checkbox"]:checked')]
     expect(checked.map((box) => box.getAttribute('value'))).toEqual(['noon'])
-    expect(link?.closest('details')?.open).toBe(false)
-    expect(words(document.body.innerHTML)).toContain(
-      'Calendars that use the old link stop working.'
-    )
+    expect(connect?.closest('details')?.open).toBe(false)
+    expect(words(document.body.innerHTML)).toContain('It works for you only')
   })
 
-  it('gives the calendar link over https in production', async () => {
+  it('sends the visitor to Pocket ID for a calendar key', async () => {
+    api.answers['POST /food/plans/p1/calendar/key'] = {
+      url: 'https://id.example/authorize?client_id=calendar'
+    }
+    const res = await post('/calendar/connect', { plan: 'p1' })
+    expect(leadsTo(res)).toBe('https://id.example/authorize?client_id=calendar')
+    expect(changes()).toEqual([['POST /food/plans/p1/calendar/key', undefined]])
+    expect(leadsTo(await get('/calendar/connect'))).toBe('/')
+  })
+
+  it('shows the calendar link Pocket ID made, never recorded, over https', async () => {
+    api.answers['POST /food/calendar/key'] = { token: 'secret.key', plan: 'p1' }
     vi.stubEnv('NODE_ENV', 'production')
-    const html = await page('/?calendar=')
+    const { document } = new JSDOM(await page('/calendar/callback?state=s1&code=c1')).window
     vi.stubEnv('NODE_ENV', 'test')
-    expect(html).toContain('value="https://localhost/mealplans/ical/secret.ics"')
-    expect(html).toMatch(/<details[^>]*open=""/)
+    const link = document.querySelector('#calendar-link')
+    expect(link?.getAttribute('value')).toBe('https://localhost/mealplans/ical/secret.key/p1.ics')
+    expect(link?.hasAttribute('readonly')).toBe(true)
+    expect(link?.classList.contains('ph-no-capture')).toBe(true)
+    expect(words(document.body.innerHTML)).toContain('Back to the meal plan')
+    expect(api.calls.map(({ what }) => what)).toContain('POST /food/calendar/key')
+  })
+
+  it('says when a calendar key could not be made', async () => {
+    api.failures['POST /food/calendar/key'] = 422
+    const html = await page('/calendar/callback?state=s1&code=c1')
+    expect(words(html)).toContain('That calendar link could not be made.')
+    expect(html).not.toContain('id="calendar-link"')
+    api.calls = []
+    expect(words(await page('/calendar/callback'))).toContain(
+      'That calendar link could not be made.'
+    )
+    expect(api.calls.length).toBe(0)
   })
 
   it('saves what the calendar leaves out', async () => {
@@ -247,12 +271,6 @@ describe('the plan', () => {
     expect(changes()).toEqual([['PUT /food/plans/p1/calendar', { hideSlots: [], hidePast: false }]])
   })
 
-  it('makes a new calendar link', async () => {
-    const res = await post('/', { plan: 'p1', intent: 'new-link' })
-    expect(leadsTo(res)).toBe('/?plan=p1&calendar=')
-    expect(changes()).toEqual([['POST /food/plans/p1/calendar/new-link', undefined]])
-  })
-
   it('refuses a form that no page makes', async () => {
     expect((await post('/', { plan: 'p1', intent: 'other' })).status).toBe(400)
     expect(changes()).toEqual([])
@@ -266,13 +284,15 @@ describe('the plan', () => {
     expect(leadsTo(await get(old))).toBe(to)
   })
 
-  it('gives a calendar to whoever has its link, without an account', async () => {
+  it('gives a calendar to the person the gateway let in', async () => {
     const link = '/mealplans/ical/4001e9cf-3fbe-4b09-863f-bd1654cfbf76.ics'
     api.answers[`GET ${link}`] = 'BEGIN:VCALENDAR'
     const res = await get(link)
     expect(res.status).toBe(200)
     expect(await res.text()).toContain('BEGIN:VCALENDAR')
     expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+    const call = api.calls.find(({ what }) => what === `GET ${link}`)
+    expect(call?.headers['x-user-id']).toBe('u1')
     api.failures[`GET ${link}`] = 404
     expect((await get(link)).status).toBe(404)
   })

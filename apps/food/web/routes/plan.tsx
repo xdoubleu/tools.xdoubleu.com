@@ -116,13 +116,7 @@ export default function PlanPage() {
           </Button>
         </form>
       </details>
-      <CalendarLink
-        key={plan.id}
-        plan={plan.id}
-        calendar={calendar.settings}
-        url={calendar.url}
-        open={calendarOpen}
-      />
+      <CalendarLink key={plan.id} plan={plan.id} calendar={calendar} open={calendarOpen} />
     </AppFrame>
   )
 }

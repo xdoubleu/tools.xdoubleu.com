@@ -39,10 +39,11 @@ func (a *Food) Routes(_ string, r *gate.Router) {
 	})
 }
 
-// calendar serves a plan to calendar programs, which can't sign in.
+// calendar serves a plan to calendar programs. The gateway checked the
+// person's calendar key and says who they are; the plan must be theirs to see.
 func (a *Food) calendar(r *gate.Router) {
 	// The path predates the food app: calendars are subscribed to it.
-	r.Public("the link holds a secret").Handle(
+	r.Users().Handle(
 		"GET /mealplans/ical/",
 		mealplansical.NewHandler(a.services.Plans, a.Logger),
 	)

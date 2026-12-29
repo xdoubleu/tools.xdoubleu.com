@@ -86,11 +86,12 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 	for _, r := range routes {
 		_, person := r.Policies["oidc"]
 		_, program := r.Policies["mcpAuthentication"]
-		if program {
+		_, device := r.Policies["extAuthz"]
+		if program || device {
 			assert.Contains(t, r.Policies, "extAuthz", r.Name)
 			assert.Contains(t, r.Policies, "authorization", r.Name)
 		}
-		if person || program {
+		if person || program || device {
 			continue
 		}
 		for _, match := range r.Matches {
@@ -117,7 +118,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		"games-public":       {"exact /icon.svg", "exact /healthz"},
 		"movies-public":      {"exact /icon.svg", "exact /healthz"},
 		"food-public": {
-			"pathPrefix /mealplans/ical", "exact /icon.svg", "exact /healthz",
+			"exact /icon.svg", "exact /healthz",
 		},
 		"feeds-public": {
 			"exact /email/inbound", "exact /icon.svg", "exact /healthz",
@@ -126,6 +127,38 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"pathPrefix /books/kobo", "exact /icon.svg", "exact /healthz",
 		},
 	}, public)
+}
+
+// A device key is checked at Pocket ID's userinfo address, and the app only
+// learns who the person is once Pocket ID says they are still in the app's group.
+func TestDeviceKeysUsePocketID(t *testing.T) {
+	var found *route
+	for _, each := range binds(t)[0].Listeners {
+		for i := range each.Routes {
+			if each.Routes[i].Name == "food-calendar" {
+				found = &each.Routes[i]
+			}
+		}
+	}
+	require.NotNil(t, found)
+	assert.Equal(t,
+		map[string]string{"pathPrefix": "/mealplans/ical/"}, found.Matches[0].Path)
+	ext, ok := found.Policies["extAuthz"].(map[string]any)
+	require.True(t, ok)
+	protocol, ok := ext["protocol"].(map[string]any)
+	require.True(t, ok)
+	http, ok := protocol["http"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, `"/api/oidc/userinfo"`, http["path"])
+	headers, ok := http["addRequestHeaders"].(map[string]any)
+	require.True(t, ok)
+	assert.Contains(t, headers["authorization"], `request.path.split("/")[3]`)
+	assert.Equal(t,
+		map[string]any{"key": []any{`request.path.split("/")[3]`}, "ttl": "5s"},
+		ext["cache"])
+	assert.Equal(t,
+		map[string]any{"rules": []any{`"food" in extauthz.groups`}},
+		found.Policies["authorization"])
 }
 
 // Each app asks for its own groups, as apps.json has them, on every page that isn't

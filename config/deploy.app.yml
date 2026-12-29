@@ -48,6 +48,10 @@ env:
     <% if app == "connections" %>
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
+    <% if app == "food" %>
+    POCKET_ID_URL: https://id.xdoubleu.com
+    POCKET_ID_ADDRESS: http://pocket-id:1411
+    <% end %>
     <% if %w[food movies].include?(app) %>
     FAMILY_ADDRESS: http://family:8002
     <% end %>

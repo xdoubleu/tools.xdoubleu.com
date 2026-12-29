@@ -1,24 +1,23 @@
 components:
   schemas:
-    Calendar:
+    CalendarKey:
       additionalProperties: false
       properties:
-        hidePast:
-          type: boolean
-        hideSlots:
-          items:
-            enum:
-              - breakfast
-              - noon
-              - evening
-            type: string
-          type: array
-        path:
+        url:
           type: string
       required:
-        - path
-        - hideSlots
-        - hidePast
+        - url
+      type: object
+    CalendarLink:
+      additionalProperties: false
+      properties:
+        plan:
+          type: string
+        token:
+          type: string
+      required:
+        - token
+        - plan
       type: object
     CalendarSettings:
       additionalProperties: false
@@ -88,6 +87,17 @@ components:
             - https://example.com/errors/example
           format: uri
           type: string
+      type: object
+    FinishCalendarKeyBody:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        state:
+          type: string
+      required:
+        - state
+        - code
       type: object
     Group:
       additionalProperties: false
@@ -565,6 +575,29 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
+  /food/calendar/key:
+    post:
+      operationId: post-food-calendar-key
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishCalendarKeyBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarLink"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post food calendar key
   /food/ingredient-units:
     get:
       operationId: list-food-ingredient-units
@@ -674,7 +707,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Calendar"
+                $ref: "#/components/schemas/CalendarSettings"
           description: OK
         default:
           content:
@@ -707,9 +740,9 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put food plans by ID calendar
-  /food/plans/{id}/calendar/new-link:
+  /food/plans/{id}/calendar/key:
     post:
-      operationId: post-food-plans-by-id-calendar-new-link
+      operationId: post-food-plans-by-id-calendar-key
       parameters:
         - in: path
           name: id
@@ -717,15 +750,19 @@ paths:
           schema:
             type: string
       responses:
-        "204":
-          description: No Content
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarKey"
+          description: OK
         default:
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post food plans by ID calendar new link
+      summary: Post food plans by ID calendar key
   /food/plans/{id}/ingredient-groups:
     get:
       operationId: list-food-plans-by-id-ingredient-groups

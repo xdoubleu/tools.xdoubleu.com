@@ -138,6 +138,15 @@ locals {
       secret   = true
       groups   = local.opens.books
     }
+    # Not a page in My apps: people get a calendar key from Food itself.
+    calendar = {
+      name                          = "Food calendar"
+      url                           = null
+      callback                      = "https://food.xdoubleu.com/calendar/callback"
+      secret                        = false
+      groups                        = local.opens.food
+      access_token_duration_minutes = 525600
+    }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
     cloudflare-one = {
@@ -162,6 +171,7 @@ locals {
     tools          = "https://tools.xdoubleu.com/icon.svg"
     open-webui     = "${local.library}/open-webui.svg"
     cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
+    calendar       = "${local.clients.food.url}/icon.svg?v=${filemd5("${path.module}/../apps/food/web/icon.svg")}"
   }
 
   # Every client has one: `tofu validate` fails on a client without.
@@ -292,8 +302,9 @@ resource "pocketid_client" "this" {
   )
   is_public = !each.value.secret
   # The version goes up to replace the secret.
-  client_secret_wo         = lookup(var.client_secrets, each.key, null)
-  client_secret_wo_version = contains(keys(local.apps), each.key) && each.value.secret ? local.key_versions[each.key] : null
+  client_secret_wo              = lookup(var.client_secrets, each.key, null)
+  client_secret_wo_version      = contains(keys(local.apps), each.key) && each.value.secret ? local.key_versions[each.key] : null
+  access_token_duration_minutes = try(each.value.access_token_duration_minutes, null)
   # Off for an app with a secret: Cloudflare only sends it when told to.
   pkce_enabled = each.value.callback != null
   allowed_user_groups = (

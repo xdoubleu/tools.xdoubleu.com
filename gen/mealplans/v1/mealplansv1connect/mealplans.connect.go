@@ -31,9 +31,6 @@ const (
 	// MealPlansServiceUpdatePlanProcedure is the procedure name of the MealPlansService's UpdatePlan
 	// RPC.
 	MealPlansServiceUpdatePlanProcedure = "/mealplans.v1.MealPlansService/UpdatePlan"
-	// MealPlansServiceRotateICalTokenProcedure is the procedure name of the MealPlansService's
-	// RotateICalToken RPC.
-	MealPlansServiceRotateICalTokenProcedure = "/mealplans.v1.MealPlansService/RotateICalToken"
 	// MealPlansServiceCreateMealProcedure is the procedure name of the MealPlansService's CreateMeal
 	// RPC.
 	MealPlansServiceCreateMealProcedure = "/mealplans.v1.MealPlansService/CreateMeal"
@@ -70,13 +67,6 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_mealplans_v1_mealplans_proto.Services().ByName("MealPlansService").Methods().ByName("UpdatePlan"),
 			Procedure:  MealPlansServiceUpdatePlanProcedure,
-		}
-	})
-	mealPlansServiceRotateICalTokenSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_mealplans_v1_mealplans_proto.Services().ByName("MealPlansService").Methods().ByName("RotateICalToken"),
-			Procedure:  MealPlansServiceRotateICalTokenProcedure,
 		}
 	})
 	mealPlansServiceCreateMealSpec = sync.OnceValue(func() connect.Spec {
@@ -121,7 +111,6 @@ type MealPlansServiceClient interface {
 	ListPlans(context.Context, *v1.ListPlansRequest) (*v1.ListPlansResponse, error)
 	GetPlan(context.Context, *v1.GetPlanRequest) (*v1.GetPlanResponse, error)
 	UpdatePlan(context.Context, *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error)
-	RotateICalToken(context.Context, *v1.RotateICalTokenRequest) (*v1.RotateICalTokenResponse, error)
 	CreateMeal(context.Context, *v1.CreateMealRequest) (*v1.CreateMealResponse, error)
 	UpdateMeal(context.Context, *v1.UpdateMealRequest) (*v1.UpdateMealResponse, error)
 	DeleteMeal(context.Context, *v1.DeleteMealRequest) (*v1.DeleteMealResponse, error)
@@ -140,7 +129,6 @@ type MealPlansServiceHandler interface {
 	ListPlans(context.Context, *v1.ListPlansRequest) (*v1.ListPlansResponse, error)
 	GetPlan(context.Context, *v1.GetPlanRequest) (*v1.GetPlanResponse, error)
 	UpdatePlan(context.Context, *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error)
-	RotateICalToken(context.Context, *v1.RotateICalTokenRequest) (*v1.RotateICalTokenResponse, error)
 	CreateMeal(context.Context, *v1.CreateMealRequest) (*v1.CreateMealResponse, error)
 	UpdateMeal(context.Context, *v1.UpdateMealRequest) (*v1.UpdateMealResponse, error)
 	DeleteMeal(context.Context, *v1.DeleteMealRequest) (*v1.DeleteMealResponse, error)
@@ -156,7 +144,6 @@ func RegisterMealPlansServiceHandler(server *connect.Server, svc MealPlansServic
 		connect.Method{Spec: mealPlansServiceListPlansSpec(), Handler: adapter.listPlans},
 		connect.Method{Spec: mealPlansServiceGetPlanSpec(), Handler: adapter.getPlan},
 		connect.Method{Spec: mealPlansServiceUpdatePlanSpec(), Handler: adapter.updatePlan},
-		connect.Method{Spec: mealPlansServiceRotateICalTokenSpec(), Handler: adapter.rotateICalToken},
 		connect.Method{Spec: mealPlansServiceCreateMealSpec(), Handler: adapter.createMeal},
 		connect.Method{Spec: mealPlansServiceUpdateMealSpec(), Handler: adapter.updateMeal},
 		connect.Method{Spec: mealPlansServiceDeleteMealSpec(), Handler: adapter.deleteMeal},
@@ -178,10 +165,6 @@ func (UnimplementedMealPlansServiceHandler) GetPlan(context.Context, *v1.GetPlan
 
 func (UnimplementedMealPlansServiceHandler) UpdatePlan(context.Context, *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "mealplans.v1.MealPlansService.UpdatePlan is not implemented")
-}
-
-func (UnimplementedMealPlansServiceHandler) RotateICalToken(context.Context, *v1.RotateICalTokenRequest) (*v1.RotateICalTokenResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "mealplans.v1.MealPlansService.RotateICalToken is not implemented")
 }
 
 func (UnimplementedMealPlansServiceHandler) CreateMeal(context.Context, *v1.CreateMealRequest) (*v1.CreateMealResponse, error) {
@@ -227,14 +210,6 @@ func (c *mealPlansServiceClient) GetPlan(ctx context.Context, req *v1.GetPlanReq
 func (c *mealPlansServiceClient) UpdatePlan(ctx context.Context, req *v1.UpdatePlanRequest) (*v1.UpdatePlanResponse, error) {
 	var res v1.UpdatePlanResponse
 	if err := c.client.CallUnary(ctx, mealPlansServiceUpdatePlanSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *mealPlansServiceClient) RotateICalToken(ctx context.Context, req *v1.RotateICalTokenRequest) (*v1.RotateICalTokenResponse, error) {
-	var res v1.RotateICalTokenResponse
-	if err := c.client.CallUnary(ctx, mealPlansServiceRotateICalTokenSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -312,18 +287,6 @@ func (h mealPlansServiceHandler) updatePlan(ctx context.Context, _ connect.Spec,
 		return err
 	}
 	res, err := h.svc.UpdatePlan(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h mealPlansServiceHandler) rotateICalToken(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.RotateICalTokenRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.RotateICalToken(ctx, &req)
 	if err != nil {
 		return err
 	}

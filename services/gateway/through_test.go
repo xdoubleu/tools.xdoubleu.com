@@ -5,16 +5,20 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/oauth2"
 )
 
 const (
 	familyURL      = "http://family.localhost"
 	connectionsURL = "http://connections.localhost"
 	booksURL       = "http://books.localhost"
+	foodURL        = "http://food.localhost"
 )
 
 // startEcho stands in for an app: it answers with what the gateway sent it.
@@ -25,6 +29,7 @@ func startEcho(t *testing.T) string {
 	require.NoError(t, err)
 	web := httptest.NewUnstartedServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
+			r.Header.Set("X-Echo-Path", r.URL.Path)
 			_ = json.NewEncoder(w).Encode(r.Header)
 		}))
 	web.Listener.Close()
@@ -114,6 +119,79 @@ func (s *stack) testConnections(t *testing.T) {
 	assert.Empty(t, told["X-User-Email"])
 	assert.Equal(t, http.StatusForbidden,
 		s.signedIn(t, s.outsider).get(t, page).status)
+}
+
+// calendarKey signs person in to the calendar client and returns its access token.
+func (s *stack) calendarKey(t *testing.T, person string) string {
+	t.Helper()
+	b := s.visitor(t, nil)
+	s.signIn(t, b, person)
+	b.client.CheckRedirect = func(r *http.Request, _ []*http.Request) error {
+		if r.URL.Host != pocketIDHost || r.URL.Path == "/interaction" {
+			return http.ErrUseLastResponse
+		}
+		return nil
+	}
+	verifier := oauth2.GenerateVerifier()
+	redirect := foodURL + "/calendar/callback"
+	query := url.Values{
+		"client_id": {"calendar"}, "response_type": {"code"}, "state": {random(t)},
+		"redirect_uri": {redirect}, "code_challenge_method": {"S256"},
+		"code_challenge": {oauth2.S256ChallengeFromVerifier(verifier)},
+		"scope":          {"openid groups"},
+	}
+	loc := b.location(t, pocketIDURL+"/authorize?"+query.Encode())
+	if loc.Host == pocketIDHost && loc.Path == "/interaction" {
+		id := loc.Query().Get("interaction")
+		require.NotEmpty(t, id, loc)
+		next, ok := s.ask(t, b.client, http.MethodPost,
+			"oidc/interactions/"+id+"/complete",
+			object{"step": "consent", "scopes": []string{"openid", "groups"}},
+		)["redirectUrl"].(string)
+		require.True(t, ok)
+		if strings.HasPrefix(next, "/") {
+			next = pocketIDURL + next
+		}
+		loc = b.location(t, next)
+	}
+	code := loc.Query().Get("code")
+	require.NotEmpty(t, code, loc)
+	answer := b.post(t, pocketIDURL+"/api/oidc/token", url.Values{
+		"grant_type": {"authorization_code"}, "client_id": {"calendar"}, "code": {code},
+		"redirect_uri": {redirect}, "code_verifier": {verifier},
+	})
+	var token struct {
+		Access string `json:"access_token"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(answer.body), &token))
+	require.NotEmpty(t, token.Access, answer.body)
+	return token.Access
+}
+
+// A calendar key is a person's Pocket ID token: the gateway checks it, passes
+// who the person is and strips the key from the address.
+func (s *stack) testFoodCalendar(t *testing.T) {
+	key := s.calendarKey(t, s.owner)
+	guest := s.visitor(t, nil)
+	plan := "4001e9cf-3fbe-4b09-863f-bd1654cfbf76.ics"
+	told := guest.told(t, foodURL+"/mealplans/ical/"+key+"/"+plan)
+	require.NotNil(t, told)
+	assert.Equal(t, []string{s.owner}, told["X-User-Id"])
+	require.Len(t, told["X-User-Groups"], 1)
+	assert.Contains(t, told["X-User-Groups"][0], "food")
+	assert.Equal(t, []string{"/mealplans/ical/" + plan}, told["X-Echo-Path"])
+	bad := s.visitor(t, nil).get(t, foodURL+"/mealplans/ical/not-a-key/plan.ics")
+	assert.NotEqual(t, http.StatusOK, bad.status)
+	// Leaving the group stops the key within seconds.
+	s.admin(t, http.MethodPut, "user-groups/"+s.food+"/users",
+		object{"userIds": []string{s.stranger}})
+	page := foodURL + "/mealplans/ical/" + key + "/plan.ics"
+	require.Eventually(t, func() bool {
+		return guest.get(t, page).status != http.StatusOK
+	}, soon, every)
+	// Put the owner back for the tests after this one.
+	s.admin(t, http.MethodPut, "user-groups/"+s.food+"/users",
+		object{"userIds": []string{s.owner, s.stranger}})
 }
 
 // Books checks the secret in the address. It refuses a Kobo that doesn't come over

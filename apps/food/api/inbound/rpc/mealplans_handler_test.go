@@ -7,23 +7,12 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	mealplansrpc "tools.xdoubleu.com/apps/food/api/inbound/rpc"
 	mealplansv1 "tools.xdoubleu.com/gen/mealplans/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
-
-func TestRotateICalToken_Unauthenticated(t *testing.T) {
-	h := mealplansrpc.NewMealPlansHandler(nil)
-	_, err := h.RotateICalToken(
-		context.Background(),
-		&mealplansv1.RotateICalTokenRequest{Id: "x"},
-	)
-	require.Error(t, err)
-	assert.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
-}
 
 func authedCtx() context.Context {
 	return context.WithValue(

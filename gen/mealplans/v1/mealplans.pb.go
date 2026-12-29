@@ -200,7 +200,6 @@ type Plan struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	OwnerUserId   string                 `protobuf:"bytes,2,opt,name=owner_user_id,json=ownerUserId,proto3" json:"owner_user_id,omitempty"`
 	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	IcalToken     string                 `protobuf:"bytes,4,opt,name=ical_token,json=icalToken,proto3" json:"ical_token,omitempty"`
 	CreatedAt     string                 `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     string                 `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	CanEdit       bool                   `protobuf:"varint,7,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
@@ -258,13 +257,6 @@ func (x *Plan) GetOwnerUserId() string {
 func (x *Plan) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-func (x *Plan) GetIcalToken() string {
-	if x != nil {
-		return x.IcalToken
 	}
 	return ""
 }
@@ -470,7 +462,6 @@ func (x *GetPlanRequest) GetOffset() int32 {
 type GetPlanResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Plan          *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
-	IcalUrl       string                 `protobuf:"bytes,3,opt,name=ical_url,json=icalUrl,proto3" json:"ical_url,omitempty"`
 	IsOwner       bool                   `protobuf:"varint,4,opt,name=is_owner,json=isOwner,proto3" json:"is_owner,omitempty"`
 	Offset        int32                  `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
 	PrevOffset    int32                  `protobuf:"varint,6,opt,name=prev_offset,json=prevOffset,proto3" json:"prev_offset,omitempty"`
@@ -516,13 +507,6 @@ func (x *GetPlanResponse) GetPlan() *Plan {
 		return x.Plan
 	}
 	return nil
-}
-
-func (x *GetPlanResponse) GetIcalUrl() string {
-	if x != nil {
-		return x.IcalUrl
-	}
-	return ""
 }
 
 func (x *GetPlanResponse) GetIsOwner() bool {
@@ -671,95 +655,6 @@ func (*UpdatePlanResponse) Descriptor() ([]byte, []int) {
 	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{8}
 }
 
-// RotateICalTokenRequest replaces the plan's iCal token, revoking the old link.
-type RotateICalTokenRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RotateICalTokenRequest) Reset() {
-	*x = RotateICalTokenRequest{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RotateICalTokenRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RotateICalTokenRequest) ProtoMessage() {}
-
-func (x *RotateICalTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RotateICalTokenRequest.ProtoReflect.Descriptor instead.
-func (*RotateICalTokenRequest) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *RotateICalTokenRequest) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-type RotateICalTokenResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	IcalUrl       string                 `protobuf:"bytes,1,opt,name=ical_url,json=icalUrl,proto3" json:"ical_url,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RotateICalTokenResponse) Reset() {
-	*x = RotateICalTokenResponse{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RotateICalTokenResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RotateICalTokenResponse) ProtoMessage() {}
-
-func (x *RotateICalTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RotateICalTokenResponse.ProtoReflect.Descriptor instead.
-func (*RotateICalTokenResponse) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *RotateICalTokenResponse) GetIcalUrl() string {
-	if x != nil {
-		return x.IcalUrl
-	}
-	return ""
-}
-
 type CreateMealRequest struct {
 	state                   protoimpl.MessageState `protogen:"open.v1"`
 	PlanId                  string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
@@ -778,7 +673,7 @@ type CreateMealRequest struct {
 
 func (x *CreateMealRequest) Reset() {
 	*x = CreateMealRequest{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[11]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -790,7 +685,7 @@ func (x *CreateMealRequest) String() string {
 func (*CreateMealRequest) ProtoMessage() {}
 
 func (x *CreateMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[11]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -803,7 +698,7 @@ func (x *CreateMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMealRequest.ProtoReflect.Descriptor instead.
 func (*CreateMealRequest) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{11}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateMealRequest) GetPlanId() string {
@@ -870,7 +765,7 @@ type CreateMealResponse struct {
 
 func (x *CreateMealResponse) Reset() {
 	*x = CreateMealResponse{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[12]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -882,7 +777,7 @@ func (x *CreateMealResponse) String() string {
 func (*CreateMealResponse) ProtoMessage() {}
 
 func (x *CreateMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[12]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -895,7 +790,7 @@ func (x *CreateMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMealResponse.ProtoReflect.Descriptor instead.
 func (*CreateMealResponse) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{12}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{10}
 }
 
 type UpdateMealRequest struct {
@@ -912,7 +807,7 @@ type UpdateMealRequest struct {
 
 func (x *UpdateMealRequest) Reset() {
 	*x = UpdateMealRequest{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[13]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -924,7 +819,7 @@ func (x *UpdateMealRequest) String() string {
 func (*UpdateMealRequest) ProtoMessage() {}
 
 func (x *UpdateMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[13]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -937,7 +832,7 @@ func (x *UpdateMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMealRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMealRequest) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{13}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateMealRequest) GetPlanId() string {
@@ -990,7 +885,7 @@ type UpdateMealResponse struct {
 
 func (x *UpdateMealResponse) Reset() {
 	*x = UpdateMealResponse{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[14]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1002,7 +897,7 @@ func (x *UpdateMealResponse) String() string {
 func (*UpdateMealResponse) ProtoMessage() {}
 
 func (x *UpdateMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[14]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1015,7 +910,7 @@ func (x *UpdateMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMealResponse.ProtoReflect.Descriptor instead.
 func (*UpdateMealResponse) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{14}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{12}
 }
 
 type DeleteMealRequest struct {
@@ -1028,7 +923,7 @@ type DeleteMealRequest struct {
 
 func (x *DeleteMealRequest) Reset() {
 	*x = DeleteMealRequest{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[15]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1040,7 +935,7 @@ func (x *DeleteMealRequest) String() string {
 func (*DeleteMealRequest) ProtoMessage() {}
 
 func (x *DeleteMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[15]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1053,7 +948,7 @@ func (x *DeleteMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMealRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMealRequest) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{15}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DeleteMealRequest) GetPlanId() string {
@@ -1078,7 +973,7 @@ type DeleteMealResponse struct {
 
 func (x *DeleteMealResponse) Reset() {
 	*x = DeleteMealResponse{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[16]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1090,7 +985,7 @@ func (x *DeleteMealResponse) String() string {
 func (*DeleteMealResponse) ProtoMessage() {}
 
 func (x *DeleteMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[16]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1103,7 +998,7 @@ func (x *DeleteMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMealResponse.ProtoReflect.Descriptor instead.
 func (*DeleteMealResponse) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{16}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{14}
 }
 
 type MoveMealRequest struct {
@@ -1118,7 +1013,7 @@ type MoveMealRequest struct {
 
 func (x *MoveMealRequest) Reset() {
 	*x = MoveMealRequest{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[17]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1130,7 +1025,7 @@ func (x *MoveMealRequest) String() string {
 func (*MoveMealRequest) ProtoMessage() {}
 
 func (x *MoveMealRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[17]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1143,7 +1038,7 @@ func (x *MoveMealRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveMealRequest.ProtoReflect.Descriptor instead.
 func (*MoveMealRequest) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{17}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *MoveMealRequest) GetPlanId() string {
@@ -1182,7 +1077,7 @@ type MoveMealResponse struct {
 
 func (x *MoveMealResponse) Reset() {
 	*x = MoveMealResponse{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[18]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1194,7 +1089,7 @@ func (x *MoveMealResponse) String() string {
 func (*MoveMealResponse) ProtoMessage() {}
 
 func (x *MoveMealResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[18]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1207,7 +1102,7 @@ func (x *MoveMealResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveMealResponse.ProtoReflect.Descriptor instead.
 func (*MoveMealResponse) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{18}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{16}
 }
 
 type SuggestRecipesRequest struct {
@@ -1221,7 +1116,7 @@ type SuggestRecipesRequest struct {
 
 func (x *SuggestRecipesRequest) Reset() {
 	*x = SuggestRecipesRequest{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[19]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1233,7 +1128,7 @@ func (x *SuggestRecipesRequest) String() string {
 func (*SuggestRecipesRequest) ProtoMessage() {}
 
 func (x *SuggestRecipesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[19]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1246,7 +1141,7 @@ func (x *SuggestRecipesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestRecipesRequest.ProtoReflect.Descriptor instead.
 func (*SuggestRecipesRequest) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{19}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SuggestRecipesRequest) GetPlanId() string {
@@ -1283,7 +1178,7 @@ type RecipeSuggestion struct {
 
 func (x *RecipeSuggestion) Reset() {
 	*x = RecipeSuggestion{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[20]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1295,7 +1190,7 @@ func (x *RecipeSuggestion) String() string {
 func (*RecipeSuggestion) ProtoMessage() {}
 
 func (x *RecipeSuggestion) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[20]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1308,7 +1203,7 @@ func (x *RecipeSuggestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecipeSuggestion.ProtoReflect.Descriptor instead.
 func (*RecipeSuggestion) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{20}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RecipeSuggestion) GetRecipeId() string {
@@ -1341,7 +1236,7 @@ type SuggestRecipesResponse struct {
 
 func (x *SuggestRecipesResponse) Reset() {
 	*x = SuggestRecipesResponse{}
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[21]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1353,7 +1248,7 @@ func (x *SuggestRecipesResponse) String() string {
 func (*SuggestRecipesResponse) ProtoMessage() {}
 
 func (x *SuggestRecipesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mealplans_v1_mealplans_proto_msgTypes[21]
+	mi := &file_mealplans_v1_mealplans_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1366,7 +1261,7 @@ func (x *SuggestRecipesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestRecipesResponse.ProtoReflect.Descriptor instead.
 func (*SuggestRecipesResponse) Descriptor() ([]byte, []int) {
-	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{21}
+	return file_mealplans_v1_mealplans_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SuggestRecipesResponse) GetSuggestions() []*RecipeSuggestion {
@@ -1397,13 +1292,11 @@ const file_mealplans_v1_mealplans_proto_rawDesc = "" +
 	"\n" +
 	"recipe_ref\x18\n" +
 	" \x01(\v2\x17.mealplans.v1.RecipeRefR\trecipeRef\x12*\n" +
-	"\x11created_at_micros\x18\v \x01(\x03R\x0fcreatedAtMicrosJ\x04\b\b\x10\tR\x06recipe\"\xc2\x02\n" +
+	"\x11created_at_micros\x18\v \x01(\x03R\x0fcreatedAtMicrosJ\x04\b\b\x10\tR\x06recipe\"\xb5\x02\n" +
 	"\x04Plan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\"\n" +
 	"\rowner_user_id\x18\x02 \x01(\tR\vownerUserId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1d\n" +
-	"\n" +
-	"ical_token\x18\x04 \x01(\tR\ticalToken\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\x05 \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
@@ -1412,7 +1305,8 @@ const file_mealplans_v1_mealplans_proto_rawDesc = "" +
 	"\x05meals\x18\b \x03(\v2\x16.mealplans.v1.PlanMealR\x05meals\x12&\n" +
 	"\x0fical_hide_slots\x18\t \x03(\tR\ricalHideSlots\x12$\n" +
 	"\x0eical_hide_past\x18\n" +
-	" \x01(\bR\ficalHidePast\"@\n" +
+	" \x01(\bR\ficalHidePastJ\x04\b\x04\x10\x05R\n" +
+	"ical_token\"@\n" +
 	"\x10ListPlansRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
 	"\x06offset\x18\x02 \x01(\x05R\x06offset\"X\n" +
@@ -1421,10 +1315,9 @@ const file_mealplans_v1_mealplans_proto_rawDesc = "" +
 	"\bhas_more\x18\x02 \x01(\bR\ahasMore\"8\n" +
 	"\x0eGetPlanRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
-	"\x06offset\x18\x02 \x01(\x05R\x06offset\"\xa0\x02\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"\x95\x02\n" +
 	"\x0fGetPlanResponse\x12&\n" +
 	"\x04plan\x18\x01 \x01(\v2\x12.mealplans.v1.PlanR\x04plan\x12\x19\n" +
-	"\bical_url\x18\x03 \x01(\tR\aicalUrl\x12\x19\n" +
 	"\bis_owner\x18\x04 \x01(\bR\aisOwner\x12\x16\n" +
 	"\x06offset\x18\x05 \x01(\x05R\x06offset\x12\x1f\n" +
 	"\vprev_offset\x18\x06 \x01(\x05R\n" +
@@ -1433,18 +1326,14 @@ const file_mealplans_v1_mealplans_proto_rawDesc = "" +
 	"nextOffset\x12!\n" +
 	"\fwindow_start\x18\b \x01(\tR\vwindowStart\x12\x1d\n" +
 	"\n" +
-	"window_end\x18\t \x01(\tR\twindowEndJ\x04\b\x02\x10\x03J\x04\b\n" +
-	"\x10\vR\arecipes\"\x85\x01\n" +
+	"window_end\x18\t \x01(\tR\twindowEndJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\n" +
+	"\x10\vR\arecipesR\bical_url\"\x85\x01\n" +
 	"\x11UpdatePlanRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
 	"\x0fical_hide_slots\x18\x03 \x03(\tR\ricalHideSlots\x12$\n" +
 	"\x0eical_hide_past\x18\x04 \x01(\bR\ficalHidePast\"\x14\n" +
-	"\x12UpdatePlanResponse\"(\n" +
-	"\x16RotateICalTokenRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
-	"\x17RotateICalTokenResponse\x12\x19\n" +
-	"\bical_url\x18\x01 \x01(\tR\aicalUrl\"\x8d\x02\n" +
+	"\x12UpdatePlanResponse\"\x8d\x02\n" +
 	"\x11CreateMealRequest\x12\x17\n" +
 	"\aplan_id\x18\x01 \x01(\tR\x06planId\x12\x1b\n" +
 	"\tmeal_date\x18\x02 \x01(\tR\bmealDate\x12\x1b\n" +
@@ -1484,13 +1373,12 @@ const file_mealplans_v1_mealplans_proto_rawDesc = "" +
 	"\bservings\x18\x02 \x01(\x05R\bservings\x12\x14\n" +
 	"\x05fresh\x18\x03 \x01(\bR\x05fresh\"Z\n" +
 	"\x16SuggestRecipesResponse\x12@\n" +
-	"\vsuggestions\x18\x01 \x03(\v2\x1e.mealplans.v1.RecipeSuggestionR\vsuggestions2\xf4\x05\n" +
+	"\vsuggestions\x18\x01 \x03(\v2\x1e.mealplans.v1.RecipeSuggestionR\vsuggestions2\x94\x05\n" +
 	"\x10MealPlansService\x12L\n" +
 	"\tListPlans\x12\x1e.mealplans.v1.ListPlansRequest\x1a\x1f.mealplans.v1.ListPlansResponse\x12F\n" +
 	"\aGetPlan\x12\x1c.mealplans.v1.GetPlanRequest\x1a\x1d.mealplans.v1.GetPlanResponse\x12O\n" +
 	"\n" +
-	"UpdatePlan\x12\x1f.mealplans.v1.UpdatePlanRequest\x1a .mealplans.v1.UpdatePlanResponse\x12^\n" +
-	"\x0fRotateICalToken\x12$.mealplans.v1.RotateICalTokenRequest\x1a%.mealplans.v1.RotateICalTokenResponse\x12O\n" +
+	"UpdatePlan\x12\x1f.mealplans.v1.UpdatePlanRequest\x1a .mealplans.v1.UpdatePlanResponse\x12O\n" +
 	"\n" +
 	"CreateMeal\x12\x1f.mealplans.v1.CreateMealRequest\x1a .mealplans.v1.CreateMealResponse\x12O\n" +
 	"\n" +
@@ -1512,57 +1400,53 @@ func file_mealplans_v1_mealplans_proto_rawDescGZIP() []byte {
 	return file_mealplans_v1_mealplans_proto_rawDescData
 }
 
-var file_mealplans_v1_mealplans_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_mealplans_v1_mealplans_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_mealplans_v1_mealplans_proto_goTypes = []any{
-	(*RecipeRef)(nil),               // 0: mealplans.v1.RecipeRef
-	(*PlanMeal)(nil),                // 1: mealplans.v1.PlanMeal
-	(*Plan)(nil),                    // 2: mealplans.v1.Plan
-	(*ListPlansRequest)(nil),        // 3: mealplans.v1.ListPlansRequest
-	(*ListPlansResponse)(nil),       // 4: mealplans.v1.ListPlansResponse
-	(*GetPlanRequest)(nil),          // 5: mealplans.v1.GetPlanRequest
-	(*GetPlanResponse)(nil),         // 6: mealplans.v1.GetPlanResponse
-	(*UpdatePlanRequest)(nil),       // 7: mealplans.v1.UpdatePlanRequest
-	(*UpdatePlanResponse)(nil),      // 8: mealplans.v1.UpdatePlanResponse
-	(*RotateICalTokenRequest)(nil),  // 9: mealplans.v1.RotateICalTokenRequest
-	(*RotateICalTokenResponse)(nil), // 10: mealplans.v1.RotateICalTokenResponse
-	(*CreateMealRequest)(nil),       // 11: mealplans.v1.CreateMealRequest
-	(*CreateMealResponse)(nil),      // 12: mealplans.v1.CreateMealResponse
-	(*UpdateMealRequest)(nil),       // 13: mealplans.v1.UpdateMealRequest
-	(*UpdateMealResponse)(nil),      // 14: mealplans.v1.UpdateMealResponse
-	(*DeleteMealRequest)(nil),       // 15: mealplans.v1.DeleteMealRequest
-	(*DeleteMealResponse)(nil),      // 16: mealplans.v1.DeleteMealResponse
-	(*MoveMealRequest)(nil),         // 17: mealplans.v1.MoveMealRequest
-	(*MoveMealResponse)(nil),        // 18: mealplans.v1.MoveMealResponse
-	(*SuggestRecipesRequest)(nil),   // 19: mealplans.v1.SuggestRecipesRequest
-	(*RecipeSuggestion)(nil),        // 20: mealplans.v1.RecipeSuggestion
-	(*SuggestRecipesResponse)(nil),  // 21: mealplans.v1.SuggestRecipesResponse
+	(*RecipeRef)(nil),              // 0: mealplans.v1.RecipeRef
+	(*PlanMeal)(nil),               // 1: mealplans.v1.PlanMeal
+	(*Plan)(nil),                   // 2: mealplans.v1.Plan
+	(*ListPlansRequest)(nil),       // 3: mealplans.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),      // 4: mealplans.v1.ListPlansResponse
+	(*GetPlanRequest)(nil),         // 5: mealplans.v1.GetPlanRequest
+	(*GetPlanResponse)(nil),        // 6: mealplans.v1.GetPlanResponse
+	(*UpdatePlanRequest)(nil),      // 7: mealplans.v1.UpdatePlanRequest
+	(*UpdatePlanResponse)(nil),     // 8: mealplans.v1.UpdatePlanResponse
+	(*CreateMealRequest)(nil),      // 9: mealplans.v1.CreateMealRequest
+	(*CreateMealResponse)(nil),     // 10: mealplans.v1.CreateMealResponse
+	(*UpdateMealRequest)(nil),      // 11: mealplans.v1.UpdateMealRequest
+	(*UpdateMealResponse)(nil),     // 12: mealplans.v1.UpdateMealResponse
+	(*DeleteMealRequest)(nil),      // 13: mealplans.v1.DeleteMealRequest
+	(*DeleteMealResponse)(nil),     // 14: mealplans.v1.DeleteMealResponse
+	(*MoveMealRequest)(nil),        // 15: mealplans.v1.MoveMealRequest
+	(*MoveMealResponse)(nil),       // 16: mealplans.v1.MoveMealResponse
+	(*SuggestRecipesRequest)(nil),  // 17: mealplans.v1.SuggestRecipesRequest
+	(*RecipeSuggestion)(nil),       // 18: mealplans.v1.RecipeSuggestion
+	(*SuggestRecipesResponse)(nil), // 19: mealplans.v1.SuggestRecipesResponse
 }
 var file_mealplans_v1_mealplans_proto_depIdxs = []int32{
 	0,  // 0: mealplans.v1.PlanMeal.recipe_ref:type_name -> mealplans.v1.RecipeRef
 	1,  // 1: mealplans.v1.Plan.meals:type_name -> mealplans.v1.PlanMeal
 	2,  // 2: mealplans.v1.ListPlansResponse.plans:type_name -> mealplans.v1.Plan
 	2,  // 3: mealplans.v1.GetPlanResponse.plan:type_name -> mealplans.v1.Plan
-	20, // 4: mealplans.v1.SuggestRecipesResponse.suggestions:type_name -> mealplans.v1.RecipeSuggestion
+	18, // 4: mealplans.v1.SuggestRecipesResponse.suggestions:type_name -> mealplans.v1.RecipeSuggestion
 	3,  // 5: mealplans.v1.MealPlansService.ListPlans:input_type -> mealplans.v1.ListPlansRequest
 	5,  // 6: mealplans.v1.MealPlansService.GetPlan:input_type -> mealplans.v1.GetPlanRequest
 	7,  // 7: mealplans.v1.MealPlansService.UpdatePlan:input_type -> mealplans.v1.UpdatePlanRequest
-	9,  // 8: mealplans.v1.MealPlansService.RotateICalToken:input_type -> mealplans.v1.RotateICalTokenRequest
-	11, // 9: mealplans.v1.MealPlansService.CreateMeal:input_type -> mealplans.v1.CreateMealRequest
-	13, // 10: mealplans.v1.MealPlansService.UpdateMeal:input_type -> mealplans.v1.UpdateMealRequest
-	15, // 11: mealplans.v1.MealPlansService.DeleteMeal:input_type -> mealplans.v1.DeleteMealRequest
-	17, // 12: mealplans.v1.MealPlansService.MoveMeal:input_type -> mealplans.v1.MoveMealRequest
-	19, // 13: mealplans.v1.MealPlansService.SuggestRecipes:input_type -> mealplans.v1.SuggestRecipesRequest
-	4,  // 14: mealplans.v1.MealPlansService.ListPlans:output_type -> mealplans.v1.ListPlansResponse
-	6,  // 15: mealplans.v1.MealPlansService.GetPlan:output_type -> mealplans.v1.GetPlanResponse
-	8,  // 16: mealplans.v1.MealPlansService.UpdatePlan:output_type -> mealplans.v1.UpdatePlanResponse
-	10, // 17: mealplans.v1.MealPlansService.RotateICalToken:output_type -> mealplans.v1.RotateICalTokenResponse
-	12, // 18: mealplans.v1.MealPlansService.CreateMeal:output_type -> mealplans.v1.CreateMealResponse
-	14, // 19: mealplans.v1.MealPlansService.UpdateMeal:output_type -> mealplans.v1.UpdateMealResponse
-	16, // 20: mealplans.v1.MealPlansService.DeleteMeal:output_type -> mealplans.v1.DeleteMealResponse
-	18, // 21: mealplans.v1.MealPlansService.MoveMeal:output_type -> mealplans.v1.MoveMealResponse
-	21, // 22: mealplans.v1.MealPlansService.SuggestRecipes:output_type -> mealplans.v1.SuggestRecipesResponse
-	14, // [14:23] is the sub-list for method output_type
-	5,  // [5:14] is the sub-list for method input_type
+	9,  // 8: mealplans.v1.MealPlansService.CreateMeal:input_type -> mealplans.v1.CreateMealRequest
+	11, // 9: mealplans.v1.MealPlansService.UpdateMeal:input_type -> mealplans.v1.UpdateMealRequest
+	13, // 10: mealplans.v1.MealPlansService.DeleteMeal:input_type -> mealplans.v1.DeleteMealRequest
+	15, // 11: mealplans.v1.MealPlansService.MoveMeal:input_type -> mealplans.v1.MoveMealRequest
+	17, // 12: mealplans.v1.MealPlansService.SuggestRecipes:input_type -> mealplans.v1.SuggestRecipesRequest
+	4,  // 13: mealplans.v1.MealPlansService.ListPlans:output_type -> mealplans.v1.ListPlansResponse
+	6,  // 14: mealplans.v1.MealPlansService.GetPlan:output_type -> mealplans.v1.GetPlanResponse
+	8,  // 15: mealplans.v1.MealPlansService.UpdatePlan:output_type -> mealplans.v1.UpdatePlanResponse
+	10, // 16: mealplans.v1.MealPlansService.CreateMeal:output_type -> mealplans.v1.CreateMealResponse
+	12, // 17: mealplans.v1.MealPlansService.UpdateMeal:output_type -> mealplans.v1.UpdateMealResponse
+	14, // 18: mealplans.v1.MealPlansService.DeleteMeal:output_type -> mealplans.v1.DeleteMealResponse
+	16, // 19: mealplans.v1.MealPlansService.MoveMeal:output_type -> mealplans.v1.MoveMealResponse
+	19, // 20: mealplans.v1.MealPlansService.SuggestRecipes:output_type -> mealplans.v1.SuggestRecipesResponse
+	13, // [13:21] is the sub-list for method output_type
+	5,  // [5:13] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -1579,7 +1463,7 @@ func file_mealplans_v1_mealplans_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mealplans_v1_mealplans_proto_rawDesc), len(file_mealplans_v1_mealplans_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   22,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

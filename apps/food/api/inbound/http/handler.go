@@ -25,6 +25,7 @@ type Handler struct {
 	recipes  *services.RecipeService
 	plans    *services.PlanService
 	shopping *services.ShoppingService
+	calendar *services.CalendarKeys
 	now      func() time.Time
 	errors   rest.Errors
 }
@@ -38,6 +39,7 @@ func New(
 		recipes:  all.Recipes,
 		plans:    all.Plans,
 		shopping: all.Shopping,
+		calendar: all.Calendar,
 		now:      now,
 		errors: rest.NewErrors(
 			logger,
