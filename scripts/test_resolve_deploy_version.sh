@@ -136,7 +136,8 @@ resolve() {
   done
   (cd "$WORK/ws" && PATH="$WORK/bin:$PATH" FX="$FX" KAMAL_SERVER_IP=1.2.3.4 GH_TOKEN=x GITHUB_REPOSITORY=o/r \
     GITHUB_SHA="${S[$own]}" GITHUB_RUN_ATTEMPT="$attempt" GITHUB_OUTPUT="$WORK/out" \
-    GITHUB_SERVER_URL=https://github.example GH_RETRY_SLEEP=0 FORCE_DEPLOY="${FORCE:-}" "$SCRIPT" "$@") 2> "$WORK/err"
+    GITHUB_SERVER_URL=https://github.example GH_RETRY_SLEEP=0 FORCE_DEPLOY="${FORCE:-}" \
+    GITHUB_EVENT_NAME="${EVENT:-push}" "$SCRIPT" "$@") 2> "$WORK/err"
   RC=$?
 }
 got() { sed -n "s/^$1=//p" "$WORK/out"; }
@@ -343,6 +344,22 @@ expect "force_deploy redeploys the live api" api 5
 live api none
 FORCE=true resolve 6 1 api
 expect "force_deploy with nothing live: normal resolution" api 5
+
+# 17. A manual dispatch from main ships its own commit, even when that commit's
+# push run failed, and skips only when it and its config are already live.
+fx_reset
+fx 6 failure skipped failure
+live api 5
+EVENT=workflow_dispatch resolve 6 1 api
+expect "dispatch ships its own commit" api 6
+live api 6
+EVENT=workflow_dispatch resolve 6 1 api
+expect "dispatch when the commit and config are live: skip" api skip
+EVENT=workflow_dispatch FORCE=true resolve 6 1 api
+expect "dispatch with force_deploy redeploys the live commit" api 6
+echo stale > "$FX/label-api"
+EVENT=workflow_dispatch resolve 6 1 api
+expect "dispatch redeploys when the live config differs" api 6
 
 # 14. The job names the script reads must exist in the workflows.
 names_ok=1

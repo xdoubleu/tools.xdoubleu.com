@@ -433,8 +433,10 @@ jobs:
     needs: [services-test, infra-apply]
     if: |
       always() &&
-      github.ref == 'refs/heads/main' && github.event_name == 'push' &&
-      needs.services-test.result == 'success' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && needs.services-test.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' &&
+      (needs.services-test.result == 'success' || needs.services-test.result == 'skipped'))) &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
     # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
     concurrency:
@@ -536,7 +538,7 @@ jobs:
       always() &&
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'push' && needs.migration-versions.result == 'success') ||
-      (github.event_name == 'workflow_dispatch' && inputs.force_deploy)) &&
+      github.event_name == 'workflow_dispatch') &&
       (needs.build-api.result == 'success' || needs.build-api.result == 'skipped') &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
     concurrency:
@@ -595,6 +597,7 @@ jobs:
       # newest. Ships the newest built commit
       # instead, or skips when it is already live with the current deploy config
       # (scripts/resolve_deploy_version.sh); force_deploy redeploys the live versions.
+      # A manual dispatch deploys the commit it was started from, which this run built.
       # Its checkout is this run's, so it refuses a tip that changed deploy config.
       - name: Resolve the versions to deploy
         id: version
@@ -765,7 +768,7 @@ jobs:
     needs: [changes, deploy-services, deploy-kamal, deploy-app]
     if: |
       always() &&
-      github.event_name == 'push' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == 'refs/heads/main' &&
       (needs.changes.outputs.pocket_id == 'true' || needs.deploy-app.result == 'success') &&
       (needs.deploy-services.result == 'success' || needs.deploy-services.result == 'skipped') &&
