@@ -6,11 +6,12 @@
 # commit; this makes it ship main's tip anyway.
 # A live version is still redeployed when what Kamal applies (deploy config,
 # secrets, the deploy step's env) differs from the hash labelled on the live
-# container, or when FORCE_DEPLOY=true.
+# container, or when FORCE_DEPLOY=true. On workflow_dispatch the run built its
+# own commit's images, so that commit is what ships.
 
 # usage: resolve_deploy_version.sh api...
 # env: GH_TOKEN GITHUB_REPOSITORY GITHUB_SHA KAMAL_SERVER_IP
-#      [GITHUB_RUN_ATTEMPT GITHUB_OUTPUT FORCE_DEPLOY]
+#      [GITHUB_RUN_ATTEMPT GITHUB_OUTPUT FORCE_DEPLOY GITHUB_EVENT_NAME]
 # Writes <service>=<sha|skip> and <service>_config_hash=<hash> to $GITHUB_OUTPUT
 # (stdout when unset). The deploy step labels its containers with the hash
 # (config/deploy.*.yml `labels`).
@@ -166,6 +167,17 @@ main() {
   for svc in "$@"; do
     [[ $svc == api ]] || { log "unknown service: $svc"; exit 2; }
     deployed=$(deployed_version "$svc")
+    if [[ ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]; then
+      target=$GITHUB_SHA
+      if [[ $target == "$deployed" && ${FORCE_DEPLOY:-} != true ]] &&
+        ! config_stale "$svc" "$GITHUB_SHA"; then
+        log "::notice::$svc: $deployed is live with this config; nothing to deploy"
+        target=skip
+      fi
+      echo "$svc=$target" >>"$out"
+      echo "${svc}_config_hash=$(config_hash "$svc")" >>"$out"
+      continue
+    fi
     target=$(decide "$svc" "$deployed" "$GITHUB_SHA" "$attempt" <<<"$cands")
     if [[ $target != skip && $target != "$GITHUB_SHA" ]]; then
       if ! same_deploy_config "$target"; then
