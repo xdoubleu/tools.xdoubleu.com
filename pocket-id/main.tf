@@ -167,7 +167,8 @@ locals {
   existing_clients = {
     for key, client in local.clients : key => one([
       for c in data.pocketid_clients.existing.clients : c
-      if c.id == key || c.name == client.name
+      # A program that registered itself can have the same name, such as Open WebUI's connector.
+      if c.id == key || (c.client_type == "standard" && c.name == client.name)
     ])
   }
 
