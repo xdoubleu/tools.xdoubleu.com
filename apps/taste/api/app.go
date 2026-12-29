@@ -27,7 +27,6 @@ import (
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/consumption"
-	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -65,7 +64,7 @@ func New(
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
-	familyRepo *family.Repository,
+	families services.FamilyStore,
 	mail *notifications.Service,
 	catalogs Catalogs,
 	sources ...Source,
@@ -83,7 +82,7 @@ func New(
 		return a.FindShow(ctx, userID, title)
 	}
 	a = NewInner(
-		ctx, authService, logger, cfg, db, familyRepo, llm, sender, catalogs,
+		ctx, authService, logger, cfg, db, families, llm, sender, catalogs,
 		sources...,
 	)
 	return a
@@ -103,7 +102,7 @@ func NewInner(
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
-	familyRepo *family.Repository,
+	families services.FamilyStore,
 	llm openrouter.Client,
 	mail EmailSender,
 	catalogs Catalogs,
@@ -138,7 +137,7 @@ func NewInner(
 		tastedb.NewPreferencesRepository(db), svc.Picks, mail, cfg.WebURL, logger,
 	)
 	svc.Reads = services.NewReadService(log, svc.Picks)
-	svc.Backlog = services.NewBacklogService(backlogSources(sources), familyRepo)
+	svc.Backlog = services.NewBacklogService(backlogSources(sources), families)
 	svc.Triage = services.NewTriageService(
 		log, profiles, tastedb.NewBacklogVerdictsRepository(db), llm,
 		cfg.TasteGeneratorModel,
@@ -147,7 +146,7 @@ func NewInner(
 	svc.BacklogRefresh = services.NewBacklogRefreshService(
 		svc.Backlog, svc.Triage, cfg.OpenRouterAPIKey != "",
 	)
-	svc.Scope = services.NewScopeService(familyRepo, mcpAccess{})
+	svc.Scope = services.NewScopeService(families, mcpAccess{})
 
 	const amountOfWorkers = 1
 	const jobQueueSize = 10

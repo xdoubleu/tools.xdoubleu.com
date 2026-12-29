@@ -120,6 +120,8 @@ env:
     # The same two for Food (moved_food.go).
     - FOOD_DB_DSN
     - FOOD_FAMILY_KEY
+    # And the key for Taste to ask Family (apps.go).
+    - TASTE_FAMILY_KEY
     # And the database of Feeds (moved_feeds.go).
     - FEEDS_DB_DSN
     # And that of Books (moved_books.go).

@@ -24,10 +24,10 @@ type BacklogSource interface {
 // reads; triage suggestions never write back.
 type BacklogService struct {
 	sources []BacklogSource
-	family  familyStore
+	family  FamilyStore
 }
 
-func NewBacklogService(sources []BacklogSource, family familyStore) *BacklogService {
+func NewBacklogService(sources []BacklogSource, family FamilyStore) *BacklogService {
 	return &BacklogService{sources: sources, family: family}
 }
 

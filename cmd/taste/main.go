@@ -22,8 +22,9 @@ func main() {
 			// their catalogs and without a model.
 			//nolint:exhaustruct // see above
 			cfg, catalogs := config.Config{}, taste.Catalogs{}
-			// Until Family answers this, families come from the shared database.
-			families := family.NewFamilyRepository(db)
+			families := family.NewClient(
+				os.Getenv("FAMILY_ADDRESS"), os.Getenv("FAMILY_KEY"),
+			)
 			return taste.Standalone{
 				Taste: taste.New(ctx, nil, l, cfg, db, families, nil, catalogs),
 			}

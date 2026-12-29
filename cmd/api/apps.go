@@ -138,7 +138,9 @@ func NewApps(
 	// "podcasts" schema.
 	apps.addApp(taste.New(
 		ctx,
-		authService, logger, cfg, db, familyRepo, notifications,
+		authService, logger, cfg, db,
+		family.NewClient(cfg.FamilyAddress, cfg.TasteFamilyKey),
+		notifications,
 		taste.Catalogs{
 			Books:  booksApp.FindBook,
 			Movies: moviesApp.FindTitle,
