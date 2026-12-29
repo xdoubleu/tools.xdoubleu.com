@@ -279,11 +279,9 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 	s.addProgram(t)
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "calendar", "name": "Food calendar", "isPublic": true, "pkceEnabled": true,
-		"skipConsent": true, "isGroupRestricted": true, "accessTokenDurationMinutes": 525600,
+		"skipConsent": true, "accessTokenDurationMinutes": 525600,
 		"callbackURLs": []string{foodURL + "/calendar/callback"},
 	})
-	s.admin(t, http.MethodPut, "user-groups/"+s.food+"/allowed-clients",
-		object{"clientIds": []string{"calendar"}})
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "polls", "name": "Polls", "isPublic": false, "pkceEnabled": true,
 		"skipConsent": true, "isGroupRestricted": true,
