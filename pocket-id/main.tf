@@ -147,6 +147,15 @@ locals {
       secret   = true
       groups   = ["cloudflare_one"]
     }
+    # A desktop app with a loopback callback; Pocket ID accepts any port for 127.0.0.1.
+    # Same people who may use Open WebUI.
+    tether = {
+      name     = "Tether"
+      url      = null
+      callback = "http://127.0.0.1/callback"
+      secret   = false
+      groups   = ["open_webui_admins", "open_webui_users"]
+    }
   }
 
   # An app of our own serves its icon itself. Pocket ID downloads it again when the
@@ -162,6 +171,7 @@ locals {
     tools          = "https://tools.xdoubleu.com/icon.svg"
     open-webui     = "${local.library}/open-webui.svg"
     cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
+    tether         = "https://raw.githubusercontent.com/open-webui/tether/v0.2.3/resources/icon.png"
   }
 
   # Every client has one: `tofu validate` fails on a client without.
@@ -324,4 +334,15 @@ resource "pocketid_api" "mcp" {
       }
     }
   ]...)
+}
+
+resource "pocketid_api_client_access" "tether" {
+  api_id    = pocketid_api.mcp.id
+  client_id = pocketid_client.this["tether"].id
+
+  user_delegated_permissions = flatten([
+    for app, rights in local.mcp : [
+      for right in rights : "${app}:${right}"
+    ]
+  ])
 }
