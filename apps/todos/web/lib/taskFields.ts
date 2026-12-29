@@ -5,8 +5,9 @@ type TaskFields = Schemas['TaskFields']
 
 /** The fields of a task that someone can change. */
 export function fieldsOf(task: Schemas['Task']): TaskFields {
-  const { title, description, projectId, dueDate, deadline, priority, recur, labelIds } = task
-  return { title, description, projectId, dueDate, deadline, priority, recur, labelIds }
+  const { title, description, projectId, dueDate, deadline, priority, recur, labelIds, sectionId } =
+    task
+  return { title, description, projectId, dueDate, deadline, priority, recur, labelIds, sectionId }
 }
 
 /** The task's form, as the browser sends it. An empty field is left out. */
@@ -20,6 +21,7 @@ export function readTaskFields(form: FormData): TaskFields {
     deadline: filled('deadline'),
     priority: Number(text(form, 'priority')) || 0,
     recur: filled('recur'),
-    labelIds: form.getAll('label').filter((id) => typeof id === 'string')
+    labelIds: form.getAll('label').filter((id) => typeof id === 'string'),
+    sectionId: filled('section')
   }
 }

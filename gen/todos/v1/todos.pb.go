@@ -142,18 +142,22 @@ func (x *Subtask) GetDone() bool {
 // Task's priority runs from 0 (none) to 4 (urgent); an empty project_id means
 // the Inbox and an empty due_date means none.
 type Task struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	ProjectId     string                 `protobuf:"bytes,4,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
-	DueDate       string                 `protobuf:"bytes,5,opt,name=due_date,json=dueDate,proto3" json:"due_date,omitempty"`
-	Priority      int32                  `protobuf:"varint,6,opt,name=priority,proto3" json:"priority,omitempty"`
-	Done          bool                   `protobuf:"varint,7,opt,name=done,proto3" json:"done,omitempty"`
-	LabelIds      []string               `protobuf:"bytes,8,rep,name=label_ids,json=labelIds,proto3" json:"label_ids,omitempty"`
-	Subtasks      []*Subtask             `protobuf:"bytes,9,rep,name=subtasks,proto3" json:"subtasks,omitempty"`
-	Deadline      string                 `protobuf:"bytes,10,opt,name=deadline,proto3" json:"deadline,omitempty"`
-	Recur         string                 `protobuf:"bytes,11,opt,name=recur,proto3" json:"recur,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title       string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Description string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	ProjectId   string                 `protobuf:"bytes,4,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	DueDate     string                 `protobuf:"bytes,5,opt,name=due_date,json=dueDate,proto3" json:"due_date,omitempty"`
+	Priority    int32                  `protobuf:"varint,6,opt,name=priority,proto3" json:"priority,omitempty"`
+	Done        bool                   `protobuf:"varint,7,opt,name=done,proto3" json:"done,omitempty"`
+	LabelIds    []string               `protobuf:"bytes,8,rep,name=label_ids,json=labelIds,proto3" json:"label_ids,omitempty"`
+	Subtasks    []*Subtask             `protobuf:"bytes,9,rep,name=subtasks,proto3" json:"subtasks,omitempty"`
+	Deadline    string                 `protobuf:"bytes,10,opt,name=deadline,proto3" json:"deadline,omitempty"`
+	Recur       string                 `protobuf:"bytes,11,opt,name=recur,proto3" json:"recur,omitempty"`
+	// Stable human-readable task number.
+	Number int64 `protobuf:"varint,12,opt,name=number,proto3" json:"number,omitempty"`
+	// Empty when the task is not in a section.
+	SectionId     string `protobuf:"bytes,13,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -265,6 +269,165 @@ func (x *Task) GetRecur() string {
 	return ""
 }
 
+func (x *Task) GetNumber() int64 {
+	if x != nil {
+		return x.Number
+	}
+	return 0
+}
+
+func (x *Task) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
+type Section struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Position      int32                  `protobuf:"varint,4,opt,name=position,proto3" json:"position,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Section) Reset() {
+	*x = Section{}
+	mi := &file_todos_v1_todos_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Section) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Section) ProtoMessage() {}
+
+func (x *Section) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Section.ProtoReflect.Descriptor instead.
+func (*Section) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Section) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Section) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *Section) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Section) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+type Comment struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	TaskId string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Author string                 `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	Body   string                 `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
+	// RFC3339.
+	CreatedAt     string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Comment) Reset() {
+	*x = Comment{}
+	mi := &file_todos_v1_todos_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Comment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Comment) ProtoMessage() {}
+
+func (x *Comment) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Comment.ProtoReflect.Descriptor instead.
+func (*Comment) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Comment) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Comment) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *Comment) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *Comment) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *Comment) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
 type Project struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -276,7 +439,7 @@ type Project struct {
 
 func (x *Project) Reset() {
 	*x = Project{}
-	mi := &file_todos_v1_todos_proto_msgTypes[2]
+	mi := &file_todos_v1_todos_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -288,7 +451,7 @@ func (x *Project) String() string {
 func (*Project) ProtoMessage() {}
 
 func (x *Project) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[2]
+	mi := &file_todos_v1_todos_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -301,7 +464,7 @@ func (x *Project) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Project.ProtoReflect.Descriptor instead.
 func (*Project) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{2}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Project) GetId() string {
@@ -336,7 +499,7 @@ type Label struct {
 
 func (x *Label) Reset() {
 	*x = Label{}
-	mi := &file_todos_v1_todos_proto_msgTypes[3]
+	mi := &file_todos_v1_todos_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -348,7 +511,7 @@ func (x *Label) String() string {
 func (*Label) ProtoMessage() {}
 
 func (x *Label) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[3]
+	mi := &file_todos_v1_todos_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -361,7 +524,7 @@ func (x *Label) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Label.ProtoReflect.Descriptor instead.
 func (*Label) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{3}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Label) GetId() string {
@@ -398,7 +561,7 @@ type ListTasksRequest struct {
 
 func (x *ListTasksRequest) Reset() {
 	*x = ListTasksRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[4]
+	mi := &file_todos_v1_todos_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -410,7 +573,7 @@ func (x *ListTasksRequest) String() string {
 func (*ListTasksRequest) ProtoMessage() {}
 
 func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[4]
+	mi := &file_todos_v1_todos_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -423,7 +586,7 @@ func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListTasksRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{4}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListTasksRequest) GetView() TaskView {
@@ -463,7 +626,7 @@ type ListTasksResponse struct {
 
 func (x *ListTasksResponse) Reset() {
 	*x = ListTasksResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[5]
+	mi := &file_todos_v1_todos_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -475,7 +638,7 @@ func (x *ListTasksResponse) String() string {
 func (*ListTasksResponse) ProtoMessage() {}
 
 func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[5]
+	mi := &file_todos_v1_todos_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -488,7 +651,7 @@ func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListTasksResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{5}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListTasksResponse) GetTasks() []*Task {
@@ -507,7 +670,7 @@ type GetTaskRequest struct {
 
 func (x *GetTaskRequest) Reset() {
 	*x = GetTaskRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[6]
+	mi := &file_todos_v1_todos_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -519,7 +682,7 @@ func (x *GetTaskRequest) String() string {
 func (*GetTaskRequest) ProtoMessage() {}
 
 func (x *GetTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[6]
+	mi := &file_todos_v1_todos_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -532,7 +695,7 @@ func (x *GetTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskRequest.ProtoReflect.Descriptor instead.
 func (*GetTaskRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{6}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetTaskRequest) GetId() string {
@@ -551,7 +714,7 @@ type GetTaskResponse struct {
 
 func (x *GetTaskResponse) Reset() {
 	*x = GetTaskResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[7]
+	mi := &file_todos_v1_todos_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -563,7 +726,7 @@ func (x *GetTaskResponse) String() string {
 func (*GetTaskResponse) ProtoMessage() {}
 
 func (x *GetTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[7]
+	mi := &file_todos_v1_todos_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -576,7 +739,7 @@ func (x *GetTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskResponse.ProtoReflect.Descriptor instead.
 func (*GetTaskResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{7}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetTaskResponse) GetTask() *Task {
@@ -597,13 +760,14 @@ type CreateTaskRequest struct {
 	LabelIds      []string               `protobuf:"bytes,7,rep,name=label_ids,json=labelIds,proto3" json:"label_ids,omitempty"`
 	Deadline      string                 `protobuf:"bytes,8,opt,name=deadline,proto3" json:"deadline,omitempty"`
 	Recur         string                 `protobuf:"bytes,9,opt,name=recur,proto3" json:"recur,omitempty"`
+	SectionId     string                 `protobuf:"bytes,10,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateTaskRequest) Reset() {
 	*x = CreateTaskRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[8]
+	mi := &file_todos_v1_todos_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -615,7 +779,7 @@ func (x *CreateTaskRequest) String() string {
 func (*CreateTaskRequest) ProtoMessage() {}
 
 func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[8]
+	mi := &file_todos_v1_todos_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -628,7 +792,7 @@ func (x *CreateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{8}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateTaskRequest) GetId() string {
@@ -694,6 +858,13 @@ func (x *CreateTaskRequest) GetRecur() string {
 	return ""
 }
 
+func (x *CreateTaskRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
 type CreateTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Task          *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
@@ -703,7 +874,7 @@ type CreateTaskResponse struct {
 
 func (x *CreateTaskResponse) Reset() {
 	*x = CreateTaskResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[9]
+	mi := &file_todos_v1_todos_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +886,7 @@ func (x *CreateTaskResponse) String() string {
 func (*CreateTaskResponse) ProtoMessage() {}
 
 func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[9]
+	mi := &file_todos_v1_todos_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +899,7 @@ func (x *CreateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{9}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateTaskResponse) GetTask() *Task {
@@ -750,13 +921,14 @@ type UpdateTaskRequest struct {
 	LabelIds      []string               `protobuf:"bytes,7,rep,name=label_ids,json=labelIds,proto3" json:"label_ids,omitempty"`
 	Deadline      string                 `protobuf:"bytes,8,opt,name=deadline,proto3" json:"deadline,omitempty"`
 	Recur         string                 `protobuf:"bytes,9,opt,name=recur,proto3" json:"recur,omitempty"`
+	SectionId     string                 `protobuf:"bytes,10,opt,name=section_id,json=sectionId,proto3" json:"section_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateTaskRequest) Reset() {
 	*x = UpdateTaskRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[10]
+	mi := &file_todos_v1_todos_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +940,7 @@ func (x *UpdateTaskRequest) String() string {
 func (*UpdateTaskRequest) ProtoMessage() {}
 
 func (x *UpdateTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[10]
+	mi := &file_todos_v1_todos_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +953,7 @@ func (x *UpdateTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTaskRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{10}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateTaskRequest) GetId() string {
@@ -847,6 +1019,13 @@ func (x *UpdateTaskRequest) GetRecur() string {
 	return ""
 }
 
+func (x *UpdateTaskRequest) GetSectionId() string {
+	if x != nil {
+		return x.SectionId
+	}
+	return ""
+}
+
 type UpdateTaskResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Task          *Task                  `protobuf:"bytes,1,opt,name=task,proto3" json:"task,omitempty"`
@@ -856,7 +1035,7 @@ type UpdateTaskResponse struct {
 
 func (x *UpdateTaskResponse) Reset() {
 	*x = UpdateTaskResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[11]
+	mi := &file_todos_v1_todos_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -868,7 +1047,7 @@ func (x *UpdateTaskResponse) String() string {
 func (*UpdateTaskResponse) ProtoMessage() {}
 
 func (x *UpdateTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[11]
+	mi := &file_todos_v1_todos_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -881,7 +1060,7 @@ func (x *UpdateTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTaskResponse.ProtoReflect.Descriptor instead.
 func (*UpdateTaskResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{11}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateTaskResponse) GetTask() *Task {
@@ -901,7 +1080,7 @@ type SetTaskDoneRequest struct {
 
 func (x *SetTaskDoneRequest) Reset() {
 	*x = SetTaskDoneRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[12]
+	mi := &file_todos_v1_todos_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -913,7 +1092,7 @@ func (x *SetTaskDoneRequest) String() string {
 func (*SetTaskDoneRequest) ProtoMessage() {}
 
 func (x *SetTaskDoneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[12]
+	mi := &file_todos_v1_todos_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -926,7 +1105,7 @@ func (x *SetTaskDoneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTaskDoneRequest.ProtoReflect.Descriptor instead.
 func (*SetTaskDoneRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{12}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SetTaskDoneRequest) GetId() string {
@@ -952,7 +1131,7 @@ type SetTaskDoneResponse struct {
 
 func (x *SetTaskDoneResponse) Reset() {
 	*x = SetTaskDoneResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[13]
+	mi := &file_todos_v1_todos_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -964,7 +1143,7 @@ func (x *SetTaskDoneResponse) String() string {
 func (*SetTaskDoneResponse) ProtoMessage() {}
 
 func (x *SetTaskDoneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[13]
+	mi := &file_todos_v1_todos_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -977,7 +1156,7 @@ func (x *SetTaskDoneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetTaskDoneResponse.ProtoReflect.Descriptor instead.
 func (*SetTaskDoneResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{13}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SetTaskDoneResponse) GetTask() *Task {
@@ -1002,7 +1181,7 @@ type QuickAddRequest struct {
 
 func (x *QuickAddRequest) Reset() {
 	*x = QuickAddRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[14]
+	mi := &file_todos_v1_todos_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1014,7 +1193,7 @@ func (x *QuickAddRequest) String() string {
 func (*QuickAddRequest) ProtoMessage() {}
 
 func (x *QuickAddRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[14]
+	mi := &file_todos_v1_todos_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1027,7 +1206,7 @@ func (x *QuickAddRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuickAddRequest.ProtoReflect.Descriptor instead.
 func (*QuickAddRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{14}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *QuickAddRequest) GetText() string {
@@ -1060,7 +1239,7 @@ type QuickAddResponse struct {
 
 func (x *QuickAddResponse) Reset() {
 	*x = QuickAddResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[15]
+	mi := &file_todos_v1_todos_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1072,7 +1251,7 @@ func (x *QuickAddResponse) String() string {
 func (*QuickAddResponse) ProtoMessage() {}
 
 func (x *QuickAddResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[15]
+	mi := &file_todos_v1_todos_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1085,7 +1264,7 @@ func (x *QuickAddResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuickAddResponse.ProtoReflect.Descriptor instead.
 func (*QuickAddResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{15}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *QuickAddResponse) GetTask() *Task {
@@ -1106,7 +1285,7 @@ type ParseQuickAddRequest struct {
 
 func (x *ParseQuickAddRequest) Reset() {
 	*x = ParseQuickAddRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[16]
+	mi := &file_todos_v1_todos_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1118,7 +1297,7 @@ func (x *ParseQuickAddRequest) String() string {
 func (*ParseQuickAddRequest) ProtoMessage() {}
 
 func (x *ParseQuickAddRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[16]
+	mi := &file_todos_v1_todos_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1131,7 +1310,7 @@ func (x *ParseQuickAddRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParseQuickAddRequest.ProtoReflect.Descriptor instead.
 func (*ParseQuickAddRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{16}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ParseQuickAddRequest) GetText() string {
@@ -1163,7 +1342,7 @@ type ParseQuickAddResponse struct {
 
 func (x *ParseQuickAddResponse) Reset() {
 	*x = ParseQuickAddResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[17]
+	mi := &file_todos_v1_todos_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1175,7 +1354,7 @@ func (x *ParseQuickAddResponse) String() string {
 func (*ParseQuickAddResponse) ProtoMessage() {}
 
 func (x *ParseQuickAddResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[17]
+	mi := &file_todos_v1_todos_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1188,7 +1367,7 @@ func (x *ParseQuickAddResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParseQuickAddResponse.ProtoReflect.Descriptor instead.
 func (*ParseQuickAddResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{17}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ParseQuickAddResponse) GetTitle() string {
@@ -1249,7 +1428,7 @@ type DeleteTaskRequest struct {
 
 func (x *DeleteTaskRequest) Reset() {
 	*x = DeleteTaskRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[18]
+	mi := &file_todos_v1_todos_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1261,7 +1440,7 @@ func (x *DeleteTaskRequest) String() string {
 func (*DeleteTaskRequest) ProtoMessage() {}
 
 func (x *DeleteTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[18]
+	mi := &file_todos_v1_todos_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1274,7 +1453,7 @@ func (x *DeleteTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTaskRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTaskRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{18}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DeleteTaskRequest) GetId() string {
@@ -1292,7 +1471,7 @@ type DeleteTaskResponse struct {
 
 func (x *DeleteTaskResponse) Reset() {
 	*x = DeleteTaskResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[19]
+	mi := &file_todos_v1_todos_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1304,7 +1483,7 @@ func (x *DeleteTaskResponse) String() string {
 func (*DeleteTaskResponse) ProtoMessage() {}
 
 func (x *DeleteTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[19]
+	mi := &file_todos_v1_todos_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1317,7 +1496,7 @@ func (x *DeleteTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTaskResponse.ProtoReflect.Descriptor instead.
 func (*DeleteTaskResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{19}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{21}
 }
 
 type CreateSubtaskRequest struct {
@@ -1331,7 +1510,7 @@ type CreateSubtaskRequest struct {
 
 func (x *CreateSubtaskRequest) Reset() {
 	*x = CreateSubtaskRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[20]
+	mi := &file_todos_v1_todos_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1343,7 +1522,7 @@ func (x *CreateSubtaskRequest) String() string {
 func (*CreateSubtaskRequest) ProtoMessage() {}
 
 func (x *CreateSubtaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[20]
+	mi := &file_todos_v1_todos_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1356,7 +1535,7 @@ func (x *CreateSubtaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSubtaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateSubtaskRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{20}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CreateSubtaskRequest) GetTaskId() string {
@@ -1389,7 +1568,7 @@ type CreateSubtaskResponse struct {
 
 func (x *CreateSubtaskResponse) Reset() {
 	*x = CreateSubtaskResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[21]
+	mi := &file_todos_v1_todos_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1401,7 +1580,7 @@ func (x *CreateSubtaskResponse) String() string {
 func (*CreateSubtaskResponse) ProtoMessage() {}
 
 func (x *CreateSubtaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[21]
+	mi := &file_todos_v1_todos_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1414,7 +1593,7 @@ func (x *CreateSubtaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSubtaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateSubtaskResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{21}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CreateSubtaskResponse) GetSubtask() *Subtask {
@@ -1435,7 +1614,7 @@ type UpdateSubtaskRequest struct {
 
 func (x *UpdateSubtaskRequest) Reset() {
 	*x = UpdateSubtaskRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[22]
+	mi := &file_todos_v1_todos_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1447,7 +1626,7 @@ func (x *UpdateSubtaskRequest) String() string {
 func (*UpdateSubtaskRequest) ProtoMessage() {}
 
 func (x *UpdateSubtaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[22]
+	mi := &file_todos_v1_todos_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1460,7 +1639,7 @@ func (x *UpdateSubtaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSubtaskRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSubtaskRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{22}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UpdateSubtaskRequest) GetId() string {
@@ -1493,7 +1672,7 @@ type UpdateSubtaskResponse struct {
 
 func (x *UpdateSubtaskResponse) Reset() {
 	*x = UpdateSubtaskResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[23]
+	mi := &file_todos_v1_todos_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1505,7 +1684,7 @@ func (x *UpdateSubtaskResponse) String() string {
 func (*UpdateSubtaskResponse) ProtoMessage() {}
 
 func (x *UpdateSubtaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[23]
+	mi := &file_todos_v1_todos_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1518,7 +1697,7 @@ func (x *UpdateSubtaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSubtaskResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSubtaskResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{23}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *UpdateSubtaskResponse) GetSubtask() *Subtask {
@@ -1537,7 +1716,7 @@ type DeleteSubtaskRequest struct {
 
 func (x *DeleteSubtaskRequest) Reset() {
 	*x = DeleteSubtaskRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[24]
+	mi := &file_todos_v1_todos_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1549,7 +1728,7 @@ func (x *DeleteSubtaskRequest) String() string {
 func (*DeleteSubtaskRequest) ProtoMessage() {}
 
 func (x *DeleteSubtaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[24]
+	mi := &file_todos_v1_todos_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1562,7 +1741,7 @@ func (x *DeleteSubtaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSubtaskRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSubtaskRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{24}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DeleteSubtaskRequest) GetId() string {
@@ -1580,7 +1759,7 @@ type DeleteSubtaskResponse struct {
 
 func (x *DeleteSubtaskResponse) Reset() {
 	*x = DeleteSubtaskResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[25]
+	mi := &file_todos_v1_todos_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1592,7 +1771,7 @@ func (x *DeleteSubtaskResponse) String() string {
 func (*DeleteSubtaskResponse) ProtoMessage() {}
 
 func (x *DeleteSubtaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[25]
+	mi := &file_todos_v1_todos_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1605,7 +1784,7 @@ func (x *DeleteSubtaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSubtaskResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSubtaskResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{25}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{27}
 }
 
 type ListProjectsRequest struct {
@@ -1616,7 +1795,7 @@ type ListProjectsRequest struct {
 
 func (x *ListProjectsRequest) Reset() {
 	*x = ListProjectsRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[26]
+	mi := &file_todos_v1_todos_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1628,7 +1807,7 @@ func (x *ListProjectsRequest) String() string {
 func (*ListProjectsRequest) ProtoMessage() {}
 
 func (x *ListProjectsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[26]
+	mi := &file_todos_v1_todos_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1641,7 +1820,7 @@ func (x *ListProjectsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProjectsRequest.ProtoReflect.Descriptor instead.
 func (*ListProjectsRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{26}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{28}
 }
 
 type ListProjectsResponse struct {
@@ -1653,7 +1832,7 @@ type ListProjectsResponse struct {
 
 func (x *ListProjectsResponse) Reset() {
 	*x = ListProjectsResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[27]
+	mi := &file_todos_v1_todos_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1665,7 +1844,7 @@ func (x *ListProjectsResponse) String() string {
 func (*ListProjectsResponse) ProtoMessage() {}
 
 func (x *ListProjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[27]
+	mi := &file_todos_v1_todos_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1678,7 +1857,7 @@ func (x *ListProjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProjectsResponse.ProtoReflect.Descriptor instead.
 func (*ListProjectsResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{27}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListProjectsResponse) GetProjects() []*Project {
@@ -1699,7 +1878,7 @@ type CreateProjectRequest struct {
 
 func (x *CreateProjectRequest) Reset() {
 	*x = CreateProjectRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[28]
+	mi := &file_todos_v1_todos_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1711,7 +1890,7 @@ func (x *CreateProjectRequest) String() string {
 func (*CreateProjectRequest) ProtoMessage() {}
 
 func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[28]
+	mi := &file_todos_v1_todos_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1724,7 +1903,7 @@ func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProjectRequest.ProtoReflect.Descriptor instead.
 func (*CreateProjectRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{28}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CreateProjectRequest) GetId() string {
@@ -1757,7 +1936,7 @@ type CreateProjectResponse struct {
 
 func (x *CreateProjectResponse) Reset() {
 	*x = CreateProjectResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[29]
+	mi := &file_todos_v1_todos_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1769,7 +1948,7 @@ func (x *CreateProjectResponse) String() string {
 func (*CreateProjectResponse) ProtoMessage() {}
 
 func (x *CreateProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[29]
+	mi := &file_todos_v1_todos_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1782,7 +1961,7 @@ func (x *CreateProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProjectResponse.ProtoReflect.Descriptor instead.
 func (*CreateProjectResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{29}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *CreateProjectResponse) GetProject() *Project {
@@ -1803,7 +1982,7 @@ type UpdateProjectRequest struct {
 
 func (x *UpdateProjectRequest) Reset() {
 	*x = UpdateProjectRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[30]
+	mi := &file_todos_v1_todos_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1815,7 +1994,7 @@ func (x *UpdateProjectRequest) String() string {
 func (*UpdateProjectRequest) ProtoMessage() {}
 
 func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[30]
+	mi := &file_todos_v1_todos_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1828,7 +2007,7 @@ func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProjectRequest.ProtoReflect.Descriptor instead.
 func (*UpdateProjectRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{30}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *UpdateProjectRequest) GetId() string {
@@ -1861,7 +2040,7 @@ type UpdateProjectResponse struct {
 
 func (x *UpdateProjectResponse) Reset() {
 	*x = UpdateProjectResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[31]
+	mi := &file_todos_v1_todos_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1873,7 +2052,7 @@ func (x *UpdateProjectResponse) String() string {
 func (*UpdateProjectResponse) ProtoMessage() {}
 
 func (x *UpdateProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[31]
+	mi := &file_todos_v1_todos_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1886,7 +2065,7 @@ func (x *UpdateProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProjectResponse.ProtoReflect.Descriptor instead.
 func (*UpdateProjectResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{31}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *UpdateProjectResponse) GetProject() *Project {
@@ -1906,7 +2085,7 @@ type DeleteProjectRequest struct {
 
 func (x *DeleteProjectRequest) Reset() {
 	*x = DeleteProjectRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[32]
+	mi := &file_todos_v1_todos_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1918,7 +2097,7 @@ func (x *DeleteProjectRequest) String() string {
 func (*DeleteProjectRequest) ProtoMessage() {}
 
 func (x *DeleteProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[32]
+	mi := &file_todos_v1_todos_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1931,7 +2110,7 @@ func (x *DeleteProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProjectRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProjectRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{32}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *DeleteProjectRequest) GetId() string {
@@ -1949,7 +2128,7 @@ type DeleteProjectResponse struct {
 
 func (x *DeleteProjectResponse) Reset() {
 	*x = DeleteProjectResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[33]
+	mi := &file_todos_v1_todos_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1961,7 +2140,7 @@ func (x *DeleteProjectResponse) String() string {
 func (*DeleteProjectResponse) ProtoMessage() {}
 
 func (x *DeleteProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[33]
+	mi := &file_todos_v1_todos_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1974,7 +2153,7 @@ func (x *DeleteProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProjectResponse.ProtoReflect.Descriptor instead.
 func (*DeleteProjectResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{33}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{35}
 }
 
 type ListLabelsRequest struct {
@@ -1985,7 +2164,7 @@ type ListLabelsRequest struct {
 
 func (x *ListLabelsRequest) Reset() {
 	*x = ListLabelsRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[34]
+	mi := &file_todos_v1_todos_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1997,7 +2176,7 @@ func (x *ListLabelsRequest) String() string {
 func (*ListLabelsRequest) ProtoMessage() {}
 
 func (x *ListLabelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[34]
+	mi := &file_todos_v1_todos_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2010,7 +2189,7 @@ func (x *ListLabelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLabelsRequest.ProtoReflect.Descriptor instead.
 func (*ListLabelsRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{34}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{36}
 }
 
 type ListLabelsResponse struct {
@@ -2022,7 +2201,7 @@ type ListLabelsResponse struct {
 
 func (x *ListLabelsResponse) Reset() {
 	*x = ListLabelsResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[35]
+	mi := &file_todos_v1_todos_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2034,7 +2213,7 @@ func (x *ListLabelsResponse) String() string {
 func (*ListLabelsResponse) ProtoMessage() {}
 
 func (x *ListLabelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[35]
+	mi := &file_todos_v1_todos_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2047,7 +2226,7 @@ func (x *ListLabelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLabelsResponse.ProtoReflect.Descriptor instead.
 func (*ListLabelsResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{35}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListLabelsResponse) GetLabels() []*Label {
@@ -2068,7 +2247,7 @@ type CreateLabelRequest struct {
 
 func (x *CreateLabelRequest) Reset() {
 	*x = CreateLabelRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[36]
+	mi := &file_todos_v1_todos_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2080,7 +2259,7 @@ func (x *CreateLabelRequest) String() string {
 func (*CreateLabelRequest) ProtoMessage() {}
 
 func (x *CreateLabelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[36]
+	mi := &file_todos_v1_todos_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2093,7 +2272,7 @@ func (x *CreateLabelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLabelRequest.ProtoReflect.Descriptor instead.
 func (*CreateLabelRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{36}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *CreateLabelRequest) GetId() string {
@@ -2126,7 +2305,7 @@ type CreateLabelResponse struct {
 
 func (x *CreateLabelResponse) Reset() {
 	*x = CreateLabelResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[37]
+	mi := &file_todos_v1_todos_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2138,7 +2317,7 @@ func (x *CreateLabelResponse) String() string {
 func (*CreateLabelResponse) ProtoMessage() {}
 
 func (x *CreateLabelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[37]
+	mi := &file_todos_v1_todos_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2151,7 +2330,7 @@ func (x *CreateLabelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateLabelResponse.ProtoReflect.Descriptor instead.
 func (*CreateLabelResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{37}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *CreateLabelResponse) GetLabel() *Label {
@@ -2172,7 +2351,7 @@ type UpdateLabelRequest struct {
 
 func (x *UpdateLabelRequest) Reset() {
 	*x = UpdateLabelRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[38]
+	mi := &file_todos_v1_todos_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2184,7 +2363,7 @@ func (x *UpdateLabelRequest) String() string {
 func (*UpdateLabelRequest) ProtoMessage() {}
 
 func (x *UpdateLabelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[38]
+	mi := &file_todos_v1_todos_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2197,7 +2376,7 @@ func (x *UpdateLabelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLabelRequest.ProtoReflect.Descriptor instead.
 func (*UpdateLabelRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{38}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *UpdateLabelRequest) GetId() string {
@@ -2230,7 +2409,7 @@ type UpdateLabelResponse struct {
 
 func (x *UpdateLabelResponse) Reset() {
 	*x = UpdateLabelResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[39]
+	mi := &file_todos_v1_todos_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2242,7 +2421,7 @@ func (x *UpdateLabelResponse) String() string {
 func (*UpdateLabelResponse) ProtoMessage() {}
 
 func (x *UpdateLabelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[39]
+	mi := &file_todos_v1_todos_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2255,7 +2434,7 @@ func (x *UpdateLabelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLabelResponse.ProtoReflect.Descriptor instead.
 func (*UpdateLabelResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{39}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *UpdateLabelResponse) GetLabel() *Label {
@@ -2274,7 +2453,7 @@ type DeleteLabelRequest struct {
 
 func (x *DeleteLabelRequest) Reset() {
 	*x = DeleteLabelRequest{}
-	mi := &file_todos_v1_todos_proto_msgTypes[40]
+	mi := &file_todos_v1_todos_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2286,7 +2465,7 @@ func (x *DeleteLabelRequest) String() string {
 func (*DeleteLabelRequest) ProtoMessage() {}
 
 func (x *DeleteLabelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[40]
+	mi := &file_todos_v1_todos_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2299,7 +2478,7 @@ func (x *DeleteLabelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteLabelRequest.ProtoReflect.Descriptor instead.
 func (*DeleteLabelRequest) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{40}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DeleteLabelRequest) GetId() string {
@@ -2317,7 +2496,7 @@ type DeleteLabelResponse struct {
 
 func (x *DeleteLabelResponse) Reset() {
 	*x = DeleteLabelResponse{}
-	mi := &file_todos_v1_todos_proto_msgTypes[41]
+	mi := &file_todos_v1_todos_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2329,7 +2508,7 @@ func (x *DeleteLabelResponse) String() string {
 func (*DeleteLabelResponse) ProtoMessage() {}
 
 func (x *DeleteLabelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_todos_v1_todos_proto_msgTypes[41]
+	mi := &file_todos_v1_todos_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2342,7 +2521,577 @@ func (x *DeleteLabelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteLabelResponse.ProtoReflect.Descriptor instead.
 func (*DeleteLabelResponse) Descriptor() ([]byte, []int) {
-	return file_todos_v1_todos_proto_rawDescGZIP(), []int{41}
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{43}
+}
+
+type ListSectionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Only sections of this project; empty lists every section.
+	ProjectId     string `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSectionsRequest) Reset() {
+	*x = ListSectionsRequest{}
+	mi := &file_todos_v1_todos_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSectionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSectionsRequest) ProtoMessage() {}
+
+func (x *ListSectionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSectionsRequest.ProtoReflect.Descriptor instead.
+func (*ListSectionsRequest) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *ListSectionsRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+type ListSectionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sections      []*Section             `protobuf:"bytes,1,rep,name=sections,proto3" json:"sections,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSectionsResponse) Reset() {
+	*x = ListSectionsResponse{}
+	mi := &file_todos_v1_todos_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSectionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSectionsResponse) ProtoMessage() {}
+
+func (x *ListSectionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSectionsResponse.ProtoReflect.Descriptor instead.
+func (*ListSectionsResponse) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *ListSectionsResponse) GetSections() []*Section {
+	if x != nil {
+		return x.Sections
+	}
+	return nil
+}
+
+type CreateSectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProjectId     string                 `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Position      int32                  `protobuf:"varint,4,opt,name=position,proto3" json:"position,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSectionRequest) Reset() {
+	*x = CreateSectionRequest{}
+	mi := &file_todos_v1_todos_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSectionRequest) ProtoMessage() {}
+
+func (x *CreateSectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSectionRequest.ProtoReflect.Descriptor instead.
+func (*CreateSectionRequest) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *CreateSectionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CreateSectionRequest) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CreateSectionRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CreateSectionRequest) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+type CreateSectionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Section       *Section               `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateSectionResponse) Reset() {
+	*x = CreateSectionResponse{}
+	mi := &file_todos_v1_todos_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSectionResponse) ProtoMessage() {}
+
+func (x *CreateSectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSectionResponse.ProtoReflect.Descriptor instead.
+func (*CreateSectionResponse) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *CreateSectionResponse) GetSection() *Section {
+	if x != nil {
+		return x.Section
+	}
+	return nil
+}
+
+type UpdateSectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Position      int32                  `protobuf:"varint,3,opt,name=position,proto3" json:"position,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateSectionRequest) Reset() {
+	*x = UpdateSectionRequest{}
+	mi := &file_todos_v1_todos_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSectionRequest) ProtoMessage() {}
+
+func (x *UpdateSectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSectionRequest.ProtoReflect.Descriptor instead.
+func (*UpdateSectionRequest) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *UpdateSectionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateSectionRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *UpdateSectionRequest) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+type UpdateSectionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Section       *Section               `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateSectionResponse) Reset() {
+	*x = UpdateSectionResponse{}
+	mi := &file_todos_v1_todos_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSectionResponse) ProtoMessage() {}
+
+func (x *UpdateSectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSectionResponse.ProtoReflect.Descriptor instead.
+func (*UpdateSectionResponse) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *UpdateSectionResponse) GetSection() *Section {
+	if x != nil {
+		return x.Section
+	}
+	return nil
+}
+
+// DeleteSection removes the section; its tasks stay in their project.
+type DeleteSectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSectionRequest) Reset() {
+	*x = DeleteSectionRequest{}
+	mi := &file_todos_v1_todos_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSectionRequest) ProtoMessage() {}
+
+func (x *DeleteSectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSectionRequest.ProtoReflect.Descriptor instead.
+func (*DeleteSectionRequest) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *DeleteSectionRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteSectionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSectionResponse) Reset() {
+	*x = DeleteSectionResponse{}
+	mi := &file_todos_v1_todos_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSectionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSectionResponse) ProtoMessage() {}
+
+func (x *DeleteSectionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSectionResponse.ProtoReflect.Descriptor instead.
+func (*DeleteSectionResponse) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{51}
+}
+
+type ListCommentsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCommentsRequest) Reset() {
+	*x = ListCommentsRequest{}
+	mi := &file_todos_v1_todos_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCommentsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCommentsRequest) ProtoMessage() {}
+
+func (x *ListCommentsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCommentsRequest.ProtoReflect.Descriptor instead.
+func (*ListCommentsRequest) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *ListCommentsRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+type ListCommentsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Comments      []*Comment             `protobuf:"bytes,1,rep,name=comments,proto3" json:"comments,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCommentsResponse) Reset() {
+	*x = ListCommentsResponse{}
+	mi := &file_todos_v1_todos_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCommentsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCommentsResponse) ProtoMessage() {}
+
+func (x *ListCommentsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCommentsResponse.ProtoReflect.Descriptor instead.
+func (*ListCommentsResponse) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *ListCommentsResponse) GetComments() []*Comment {
+	if x != nil {
+		return x.Comments
+	}
+	return nil
+}
+
+type AddCommentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Body          string                 `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddCommentRequest) Reset() {
+	*x = AddCommentRequest{}
+	mi := &file_todos_v1_todos_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddCommentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddCommentRequest) ProtoMessage() {}
+
+func (x *AddCommentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddCommentRequest.ProtoReflect.Descriptor instead.
+func (*AddCommentRequest) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *AddCommentRequest) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *AddCommentRequest) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+type AddCommentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Comment       *Comment               `protobuf:"bytes,1,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddCommentResponse) Reset() {
+	*x = AddCommentResponse{}
+	mi := &file_todos_v1_todos_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddCommentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddCommentResponse) ProtoMessage() {}
+
+func (x *AddCommentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_todos_v1_todos_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddCommentResponse.ProtoReflect.Descriptor instead.
+func (*AddCommentResponse) Descriptor() ([]byte, []int) {
+	return file_todos_v1_todos_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *AddCommentResponse) GetComment() *Comment {
+	if x != nil {
+		return x.Comment
+	}
+	return nil
 }
 
 var File_todos_v1_todos_proto protoreflect.FileDescriptor
@@ -2353,7 +3102,7 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"\aSubtask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
-	"\x04done\x18\x03 \x01(\bR\x04done\"\xb6\x02\n" +
+	"\x04done\x18\x03 \x01(\bR\x04done\"\xed\x02\n" +
 	"\x04Task\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -2367,7 +3116,23 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"\bsubtasks\x18\t \x03(\v2\x11.todos.v1.SubtaskR\bsubtasks\x12\x1a\n" +
 	"\bdeadline\x18\n" +
 	" \x01(\tR\bdeadline\x12\x14\n" +
-	"\x05recur\x18\v \x01(\tR\x05recur\"C\n" +
+	"\x05recur\x18\v \x01(\tR\x05recur\x12\x16\n" +
+	"\x06number\x18\f \x01(\x03R\x06number\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\r \x01(\tR\tsectionId\"h\n" +
+	"\aSection\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1a\n" +
+	"\bposition\x18\x04 \x01(\x05R\bposition\"}\n" +
+	"\aComment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12\x16\n" +
+	"\x06author\x18\x03 \x01(\tR\x06author\x12\x12\n" +
+	"\x04body\x18\x04 \x01(\tR\x04body\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\tR\tcreatedAt\"C\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -2387,7 +3152,7 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"\x0eGetTaskRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"5\n" +
 	"\x0fGetTaskResponse\x12\"\n" +
-	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\"\x80\x02\n" +
+	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\"\x9f\x02\n" +
 	"\x11CreateTaskRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -2398,9 +3163,12 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"\bpriority\x18\x06 \x01(\x05R\bpriority\x12\x1b\n" +
 	"\tlabel_ids\x18\a \x03(\tR\blabelIds\x12\x1a\n" +
 	"\bdeadline\x18\b \x01(\tR\bdeadline\x12\x14\n" +
-	"\x05recur\x18\t \x01(\tR\x05recur\"8\n" +
+	"\x05recur\x18\t \x01(\tR\x05recur\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\n" +
+	" \x01(\tR\tsectionId\"8\n" +
 	"\x12CreateTaskResponse\x12\"\n" +
-	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\"\x80\x02\n" +
+	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\"\x9f\x02\n" +
 	"\x11UpdateTaskRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -2411,7 +3179,10 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"\bpriority\x18\x06 \x01(\x05R\bpriority\x12\x1b\n" +
 	"\tlabel_ids\x18\a \x03(\tR\blabelIds\x12\x1a\n" +
 	"\bdeadline\x18\b \x01(\tR\bdeadline\x12\x14\n" +
-	"\x05recur\x18\t \x01(\tR\x05recur\"8\n" +
+	"\x05recur\x18\t \x01(\tR\x05recur\x12\x1d\n" +
+	"\n" +
+	"section_id\x18\n" +
+	" \x01(\tR\tsectionId\"8\n" +
 	"\x12UpdateTaskResponse\x12\"\n" +
 	"\x04task\x18\x01 \x01(\v2\x0e.todos.v1.TaskR\x04task\"8\n" +
 	"\x12SetTaskDoneRequest\x12\x0e\n" +
@@ -2489,13 +3260,44 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"\x05label\x18\x01 \x01(\v2\x0f.todos.v1.LabelR\x05label\"$\n" +
 	"\x12DeleteLabelRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
-	"\x13DeleteLabelResponse*{\n" +
+	"\x13DeleteLabelResponse\"4\n" +
+	"\x13ListSectionsRequest\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\"E\n" +
+	"\x14ListSectionsResponse\x12-\n" +
+	"\bsections\x18\x01 \x03(\v2\x11.todos.v1.SectionR\bsections\"u\n" +
+	"\x14CreateSectionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1a\n" +
+	"\bposition\x18\x04 \x01(\x05R\bposition\"D\n" +
+	"\x15CreateSectionResponse\x12+\n" +
+	"\asection\x18\x01 \x01(\v2\x11.todos.v1.SectionR\asection\"V\n" +
+	"\x14UpdateSectionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
+	"\bposition\x18\x03 \x01(\x05R\bposition\"D\n" +
+	"\x15UpdateSectionResponse\x12+\n" +
+	"\asection\x18\x01 \x01(\v2\x11.todos.v1.SectionR\asection\"&\n" +
+	"\x14DeleteSectionRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
+	"\x15DeleteSectionResponse\".\n" +
+	"\x13ListCommentsRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\"E\n" +
+	"\x14ListCommentsResponse\x12-\n" +
+	"\bcomments\x18\x01 \x03(\v2\x11.todos.v1.CommentR\bcomments\"@\n" +
+	"\x11AddCommentRequest\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x12\n" +
+	"\x04body\x18\x02 \x01(\tR\x04body\"A\n" +
+	"\x12AddCommentResponse\x12+\n" +
+	"\acomment\x18\x01 \x01(\v2\x11.todos.v1.CommentR\acomment*{\n" +
 	"\bTaskView\x12\x19\n" +
 	"\x15TASK_VIEW_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fTASK_VIEW_INBOX\x10\x01\x12\x13\n" +
 	"\x0fTASK_VIEW_TODAY\x10\x02\x12\x16\n" +
 	"\x12TASK_VIEW_UPCOMING\x10\x03\x12\x12\n" +
-	"\x0eTASK_VIEW_DONE\x10\x042\xb8\v\n" +
+	"\x0eTASK_VIEW_DONE\x10\x042\x95\x0f\n" +
 	"\fTodosService\x12D\n" +
 	"\tListTasks\x12\x1a.todos.v1.ListTasksRequest\x1a\x1b.todos.v1.ListTasksResponse\x12>\n" +
 	"\aGetTask\x12\x18.todos.v1.GetTaskRequest\x1a\x19.todos.v1.GetTaskResponse\x12G\n" +
@@ -2519,7 +3321,14 @@ const file_todos_v1_todos_proto_rawDesc = "" +
 	"ListLabels\x12\x1b.todos.v1.ListLabelsRequest\x1a\x1c.todos.v1.ListLabelsResponse\x12J\n" +
 	"\vCreateLabel\x12\x1c.todos.v1.CreateLabelRequest\x1a\x1d.todos.v1.CreateLabelResponse\x12J\n" +
 	"\vUpdateLabel\x12\x1c.todos.v1.UpdateLabelRequest\x1a\x1d.todos.v1.UpdateLabelResponse\x12J\n" +
-	"\vDeleteLabel\x12\x1c.todos.v1.DeleteLabelRequest\x1a\x1d.todos.v1.DeleteLabelResponseB)Z'tools.xdoubleu.com/gen/todos/v1;todosv1b\x06proto3"
+	"\vDeleteLabel\x12\x1c.todos.v1.DeleteLabelRequest\x1a\x1d.todos.v1.DeleteLabelResponse\x12M\n" +
+	"\fListSections\x12\x1d.todos.v1.ListSectionsRequest\x1a\x1e.todos.v1.ListSectionsResponse\x12P\n" +
+	"\rCreateSection\x12\x1e.todos.v1.CreateSectionRequest\x1a\x1f.todos.v1.CreateSectionResponse\x12P\n" +
+	"\rUpdateSection\x12\x1e.todos.v1.UpdateSectionRequest\x1a\x1f.todos.v1.UpdateSectionResponse\x12P\n" +
+	"\rDeleteSection\x12\x1e.todos.v1.DeleteSectionRequest\x1a\x1f.todos.v1.DeleteSectionResponse\x12M\n" +
+	"\fListComments\x12\x1d.todos.v1.ListCommentsRequest\x1a\x1e.todos.v1.ListCommentsResponse\x12G\n" +
+	"\n" +
+	"AddComment\x12\x1b.todos.v1.AddCommentRequest\x1a\x1c.todos.v1.AddCommentResponseB)Z'tools.xdoubleu.com/gen/todos/v1;todosv1b\x06proto3"
 
 var (
 	file_todos_v1_todos_proto_rawDescOnce sync.Once
@@ -2534,51 +3343,65 @@ func file_todos_v1_todos_proto_rawDescGZIP() []byte {
 }
 
 var file_todos_v1_todos_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_todos_v1_todos_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
+var file_todos_v1_todos_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
 var file_todos_v1_todos_proto_goTypes = []any{
 	(TaskView)(0),                 // 0: todos.v1.TaskView
 	(*Subtask)(nil),               // 1: todos.v1.Subtask
 	(*Task)(nil),                  // 2: todos.v1.Task
-	(*Project)(nil),               // 3: todos.v1.Project
-	(*Label)(nil),                 // 4: todos.v1.Label
-	(*ListTasksRequest)(nil),      // 5: todos.v1.ListTasksRequest
-	(*ListTasksResponse)(nil),     // 6: todos.v1.ListTasksResponse
-	(*GetTaskRequest)(nil),        // 7: todos.v1.GetTaskRequest
-	(*GetTaskResponse)(nil),       // 8: todos.v1.GetTaskResponse
-	(*CreateTaskRequest)(nil),     // 9: todos.v1.CreateTaskRequest
-	(*CreateTaskResponse)(nil),    // 10: todos.v1.CreateTaskResponse
-	(*UpdateTaskRequest)(nil),     // 11: todos.v1.UpdateTaskRequest
-	(*UpdateTaskResponse)(nil),    // 12: todos.v1.UpdateTaskResponse
-	(*SetTaskDoneRequest)(nil),    // 13: todos.v1.SetTaskDoneRequest
-	(*SetTaskDoneResponse)(nil),   // 14: todos.v1.SetTaskDoneResponse
-	(*QuickAddRequest)(nil),       // 15: todos.v1.QuickAddRequest
-	(*QuickAddResponse)(nil),      // 16: todos.v1.QuickAddResponse
-	(*ParseQuickAddRequest)(nil),  // 17: todos.v1.ParseQuickAddRequest
-	(*ParseQuickAddResponse)(nil), // 18: todos.v1.ParseQuickAddResponse
-	(*DeleteTaskRequest)(nil),     // 19: todos.v1.DeleteTaskRequest
-	(*DeleteTaskResponse)(nil),    // 20: todos.v1.DeleteTaskResponse
-	(*CreateSubtaskRequest)(nil),  // 21: todos.v1.CreateSubtaskRequest
-	(*CreateSubtaskResponse)(nil), // 22: todos.v1.CreateSubtaskResponse
-	(*UpdateSubtaskRequest)(nil),  // 23: todos.v1.UpdateSubtaskRequest
-	(*UpdateSubtaskResponse)(nil), // 24: todos.v1.UpdateSubtaskResponse
-	(*DeleteSubtaskRequest)(nil),  // 25: todos.v1.DeleteSubtaskRequest
-	(*DeleteSubtaskResponse)(nil), // 26: todos.v1.DeleteSubtaskResponse
-	(*ListProjectsRequest)(nil),   // 27: todos.v1.ListProjectsRequest
-	(*ListProjectsResponse)(nil),  // 28: todos.v1.ListProjectsResponse
-	(*CreateProjectRequest)(nil),  // 29: todos.v1.CreateProjectRequest
-	(*CreateProjectResponse)(nil), // 30: todos.v1.CreateProjectResponse
-	(*UpdateProjectRequest)(nil),  // 31: todos.v1.UpdateProjectRequest
-	(*UpdateProjectResponse)(nil), // 32: todos.v1.UpdateProjectResponse
-	(*DeleteProjectRequest)(nil),  // 33: todos.v1.DeleteProjectRequest
-	(*DeleteProjectResponse)(nil), // 34: todos.v1.DeleteProjectResponse
-	(*ListLabelsRequest)(nil),     // 35: todos.v1.ListLabelsRequest
-	(*ListLabelsResponse)(nil),    // 36: todos.v1.ListLabelsResponse
-	(*CreateLabelRequest)(nil),    // 37: todos.v1.CreateLabelRequest
-	(*CreateLabelResponse)(nil),   // 38: todos.v1.CreateLabelResponse
-	(*UpdateLabelRequest)(nil),    // 39: todos.v1.UpdateLabelRequest
-	(*UpdateLabelResponse)(nil),   // 40: todos.v1.UpdateLabelResponse
-	(*DeleteLabelRequest)(nil),    // 41: todos.v1.DeleteLabelRequest
-	(*DeleteLabelResponse)(nil),   // 42: todos.v1.DeleteLabelResponse
+	(*Section)(nil),               // 3: todos.v1.Section
+	(*Comment)(nil),               // 4: todos.v1.Comment
+	(*Project)(nil),               // 5: todos.v1.Project
+	(*Label)(nil),                 // 6: todos.v1.Label
+	(*ListTasksRequest)(nil),      // 7: todos.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),     // 8: todos.v1.ListTasksResponse
+	(*GetTaskRequest)(nil),        // 9: todos.v1.GetTaskRequest
+	(*GetTaskResponse)(nil),       // 10: todos.v1.GetTaskResponse
+	(*CreateTaskRequest)(nil),     // 11: todos.v1.CreateTaskRequest
+	(*CreateTaskResponse)(nil),    // 12: todos.v1.CreateTaskResponse
+	(*UpdateTaskRequest)(nil),     // 13: todos.v1.UpdateTaskRequest
+	(*UpdateTaskResponse)(nil),    // 14: todos.v1.UpdateTaskResponse
+	(*SetTaskDoneRequest)(nil),    // 15: todos.v1.SetTaskDoneRequest
+	(*SetTaskDoneResponse)(nil),   // 16: todos.v1.SetTaskDoneResponse
+	(*QuickAddRequest)(nil),       // 17: todos.v1.QuickAddRequest
+	(*QuickAddResponse)(nil),      // 18: todos.v1.QuickAddResponse
+	(*ParseQuickAddRequest)(nil),  // 19: todos.v1.ParseQuickAddRequest
+	(*ParseQuickAddResponse)(nil), // 20: todos.v1.ParseQuickAddResponse
+	(*DeleteTaskRequest)(nil),     // 21: todos.v1.DeleteTaskRequest
+	(*DeleteTaskResponse)(nil),    // 22: todos.v1.DeleteTaskResponse
+	(*CreateSubtaskRequest)(nil),  // 23: todos.v1.CreateSubtaskRequest
+	(*CreateSubtaskResponse)(nil), // 24: todos.v1.CreateSubtaskResponse
+	(*UpdateSubtaskRequest)(nil),  // 25: todos.v1.UpdateSubtaskRequest
+	(*UpdateSubtaskResponse)(nil), // 26: todos.v1.UpdateSubtaskResponse
+	(*DeleteSubtaskRequest)(nil),  // 27: todos.v1.DeleteSubtaskRequest
+	(*DeleteSubtaskResponse)(nil), // 28: todos.v1.DeleteSubtaskResponse
+	(*ListProjectsRequest)(nil),   // 29: todos.v1.ListProjectsRequest
+	(*ListProjectsResponse)(nil),  // 30: todos.v1.ListProjectsResponse
+	(*CreateProjectRequest)(nil),  // 31: todos.v1.CreateProjectRequest
+	(*CreateProjectResponse)(nil), // 32: todos.v1.CreateProjectResponse
+	(*UpdateProjectRequest)(nil),  // 33: todos.v1.UpdateProjectRequest
+	(*UpdateProjectResponse)(nil), // 34: todos.v1.UpdateProjectResponse
+	(*DeleteProjectRequest)(nil),  // 35: todos.v1.DeleteProjectRequest
+	(*DeleteProjectResponse)(nil), // 36: todos.v1.DeleteProjectResponse
+	(*ListLabelsRequest)(nil),     // 37: todos.v1.ListLabelsRequest
+	(*ListLabelsResponse)(nil),    // 38: todos.v1.ListLabelsResponse
+	(*CreateLabelRequest)(nil),    // 39: todos.v1.CreateLabelRequest
+	(*CreateLabelResponse)(nil),   // 40: todos.v1.CreateLabelResponse
+	(*UpdateLabelRequest)(nil),    // 41: todos.v1.UpdateLabelRequest
+	(*UpdateLabelResponse)(nil),   // 42: todos.v1.UpdateLabelResponse
+	(*DeleteLabelRequest)(nil),    // 43: todos.v1.DeleteLabelRequest
+	(*DeleteLabelResponse)(nil),   // 44: todos.v1.DeleteLabelResponse
+	(*ListSectionsRequest)(nil),   // 45: todos.v1.ListSectionsRequest
+	(*ListSectionsResponse)(nil),  // 46: todos.v1.ListSectionsResponse
+	(*CreateSectionRequest)(nil),  // 47: todos.v1.CreateSectionRequest
+	(*CreateSectionResponse)(nil), // 48: todos.v1.CreateSectionResponse
+	(*UpdateSectionRequest)(nil),  // 49: todos.v1.UpdateSectionRequest
+	(*UpdateSectionResponse)(nil), // 50: todos.v1.UpdateSectionResponse
+	(*DeleteSectionRequest)(nil),  // 51: todos.v1.DeleteSectionRequest
+	(*DeleteSectionResponse)(nil), // 52: todos.v1.DeleteSectionResponse
+	(*ListCommentsRequest)(nil),   // 53: todos.v1.ListCommentsRequest
+	(*ListCommentsResponse)(nil),  // 54: todos.v1.ListCommentsResponse
+	(*AddCommentRequest)(nil),     // 55: todos.v1.AddCommentRequest
+	(*AddCommentResponse)(nil),    // 56: todos.v1.AddCommentResponse
 }
 var file_todos_v1_todos_proto_depIdxs = []int32{
 	1,  // 0: todos.v1.Task.subtasks:type_name -> todos.v1.Subtask
@@ -2591,55 +3414,72 @@ var file_todos_v1_todos_proto_depIdxs = []int32{
 	2,  // 7: todos.v1.QuickAddResponse.task:type_name -> todos.v1.Task
 	1,  // 8: todos.v1.CreateSubtaskResponse.subtask:type_name -> todos.v1.Subtask
 	1,  // 9: todos.v1.UpdateSubtaskResponse.subtask:type_name -> todos.v1.Subtask
-	3,  // 10: todos.v1.ListProjectsResponse.projects:type_name -> todos.v1.Project
-	3,  // 11: todos.v1.CreateProjectResponse.project:type_name -> todos.v1.Project
-	3,  // 12: todos.v1.UpdateProjectResponse.project:type_name -> todos.v1.Project
-	4,  // 13: todos.v1.ListLabelsResponse.labels:type_name -> todos.v1.Label
-	4,  // 14: todos.v1.CreateLabelResponse.label:type_name -> todos.v1.Label
-	4,  // 15: todos.v1.UpdateLabelResponse.label:type_name -> todos.v1.Label
-	5,  // 16: todos.v1.TodosService.ListTasks:input_type -> todos.v1.ListTasksRequest
-	7,  // 17: todos.v1.TodosService.GetTask:input_type -> todos.v1.GetTaskRequest
-	9,  // 18: todos.v1.TodosService.CreateTask:input_type -> todos.v1.CreateTaskRequest
-	11, // 19: todos.v1.TodosService.UpdateTask:input_type -> todos.v1.UpdateTaskRequest
-	13, // 20: todos.v1.TodosService.SetTaskDone:input_type -> todos.v1.SetTaskDoneRequest
-	19, // 21: todos.v1.TodosService.DeleteTask:input_type -> todos.v1.DeleteTaskRequest
-	15, // 22: todos.v1.TodosService.QuickAdd:input_type -> todos.v1.QuickAddRequest
-	17, // 23: todos.v1.TodosService.ParseQuickAdd:input_type -> todos.v1.ParseQuickAddRequest
-	21, // 24: todos.v1.TodosService.CreateSubtask:input_type -> todos.v1.CreateSubtaskRequest
-	23, // 25: todos.v1.TodosService.UpdateSubtask:input_type -> todos.v1.UpdateSubtaskRequest
-	25, // 26: todos.v1.TodosService.DeleteSubtask:input_type -> todos.v1.DeleteSubtaskRequest
-	27, // 27: todos.v1.TodosService.ListProjects:input_type -> todos.v1.ListProjectsRequest
-	29, // 28: todos.v1.TodosService.CreateProject:input_type -> todos.v1.CreateProjectRequest
-	31, // 29: todos.v1.TodosService.UpdateProject:input_type -> todos.v1.UpdateProjectRequest
-	33, // 30: todos.v1.TodosService.DeleteProject:input_type -> todos.v1.DeleteProjectRequest
-	35, // 31: todos.v1.TodosService.ListLabels:input_type -> todos.v1.ListLabelsRequest
-	37, // 32: todos.v1.TodosService.CreateLabel:input_type -> todos.v1.CreateLabelRequest
-	39, // 33: todos.v1.TodosService.UpdateLabel:input_type -> todos.v1.UpdateLabelRequest
-	41, // 34: todos.v1.TodosService.DeleteLabel:input_type -> todos.v1.DeleteLabelRequest
-	6,  // 35: todos.v1.TodosService.ListTasks:output_type -> todos.v1.ListTasksResponse
-	8,  // 36: todos.v1.TodosService.GetTask:output_type -> todos.v1.GetTaskResponse
-	10, // 37: todos.v1.TodosService.CreateTask:output_type -> todos.v1.CreateTaskResponse
-	12, // 38: todos.v1.TodosService.UpdateTask:output_type -> todos.v1.UpdateTaskResponse
-	14, // 39: todos.v1.TodosService.SetTaskDone:output_type -> todos.v1.SetTaskDoneResponse
-	20, // 40: todos.v1.TodosService.DeleteTask:output_type -> todos.v1.DeleteTaskResponse
-	16, // 41: todos.v1.TodosService.QuickAdd:output_type -> todos.v1.QuickAddResponse
-	18, // 42: todos.v1.TodosService.ParseQuickAdd:output_type -> todos.v1.ParseQuickAddResponse
-	22, // 43: todos.v1.TodosService.CreateSubtask:output_type -> todos.v1.CreateSubtaskResponse
-	24, // 44: todos.v1.TodosService.UpdateSubtask:output_type -> todos.v1.UpdateSubtaskResponse
-	26, // 45: todos.v1.TodosService.DeleteSubtask:output_type -> todos.v1.DeleteSubtaskResponse
-	28, // 46: todos.v1.TodosService.ListProjects:output_type -> todos.v1.ListProjectsResponse
-	30, // 47: todos.v1.TodosService.CreateProject:output_type -> todos.v1.CreateProjectResponse
-	32, // 48: todos.v1.TodosService.UpdateProject:output_type -> todos.v1.UpdateProjectResponse
-	34, // 49: todos.v1.TodosService.DeleteProject:output_type -> todos.v1.DeleteProjectResponse
-	36, // 50: todos.v1.TodosService.ListLabels:output_type -> todos.v1.ListLabelsResponse
-	38, // 51: todos.v1.TodosService.CreateLabel:output_type -> todos.v1.CreateLabelResponse
-	40, // 52: todos.v1.TodosService.UpdateLabel:output_type -> todos.v1.UpdateLabelResponse
-	42, // 53: todos.v1.TodosService.DeleteLabel:output_type -> todos.v1.DeleteLabelResponse
-	35, // [35:54] is the sub-list for method output_type
-	16, // [16:35] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	5,  // 10: todos.v1.ListProjectsResponse.projects:type_name -> todos.v1.Project
+	5,  // 11: todos.v1.CreateProjectResponse.project:type_name -> todos.v1.Project
+	5,  // 12: todos.v1.UpdateProjectResponse.project:type_name -> todos.v1.Project
+	6,  // 13: todos.v1.ListLabelsResponse.labels:type_name -> todos.v1.Label
+	6,  // 14: todos.v1.CreateLabelResponse.label:type_name -> todos.v1.Label
+	6,  // 15: todos.v1.UpdateLabelResponse.label:type_name -> todos.v1.Label
+	3,  // 16: todos.v1.ListSectionsResponse.sections:type_name -> todos.v1.Section
+	3,  // 17: todos.v1.CreateSectionResponse.section:type_name -> todos.v1.Section
+	3,  // 18: todos.v1.UpdateSectionResponse.section:type_name -> todos.v1.Section
+	4,  // 19: todos.v1.ListCommentsResponse.comments:type_name -> todos.v1.Comment
+	4,  // 20: todos.v1.AddCommentResponse.comment:type_name -> todos.v1.Comment
+	7,  // 21: todos.v1.TodosService.ListTasks:input_type -> todos.v1.ListTasksRequest
+	9,  // 22: todos.v1.TodosService.GetTask:input_type -> todos.v1.GetTaskRequest
+	11, // 23: todos.v1.TodosService.CreateTask:input_type -> todos.v1.CreateTaskRequest
+	13, // 24: todos.v1.TodosService.UpdateTask:input_type -> todos.v1.UpdateTaskRequest
+	15, // 25: todos.v1.TodosService.SetTaskDone:input_type -> todos.v1.SetTaskDoneRequest
+	21, // 26: todos.v1.TodosService.DeleteTask:input_type -> todos.v1.DeleteTaskRequest
+	17, // 27: todos.v1.TodosService.QuickAdd:input_type -> todos.v1.QuickAddRequest
+	19, // 28: todos.v1.TodosService.ParseQuickAdd:input_type -> todos.v1.ParseQuickAddRequest
+	23, // 29: todos.v1.TodosService.CreateSubtask:input_type -> todos.v1.CreateSubtaskRequest
+	25, // 30: todos.v1.TodosService.UpdateSubtask:input_type -> todos.v1.UpdateSubtaskRequest
+	27, // 31: todos.v1.TodosService.DeleteSubtask:input_type -> todos.v1.DeleteSubtaskRequest
+	29, // 32: todos.v1.TodosService.ListProjects:input_type -> todos.v1.ListProjectsRequest
+	31, // 33: todos.v1.TodosService.CreateProject:input_type -> todos.v1.CreateProjectRequest
+	33, // 34: todos.v1.TodosService.UpdateProject:input_type -> todos.v1.UpdateProjectRequest
+	35, // 35: todos.v1.TodosService.DeleteProject:input_type -> todos.v1.DeleteProjectRequest
+	37, // 36: todos.v1.TodosService.ListLabels:input_type -> todos.v1.ListLabelsRequest
+	39, // 37: todos.v1.TodosService.CreateLabel:input_type -> todos.v1.CreateLabelRequest
+	41, // 38: todos.v1.TodosService.UpdateLabel:input_type -> todos.v1.UpdateLabelRequest
+	43, // 39: todos.v1.TodosService.DeleteLabel:input_type -> todos.v1.DeleteLabelRequest
+	45, // 40: todos.v1.TodosService.ListSections:input_type -> todos.v1.ListSectionsRequest
+	47, // 41: todos.v1.TodosService.CreateSection:input_type -> todos.v1.CreateSectionRequest
+	49, // 42: todos.v1.TodosService.UpdateSection:input_type -> todos.v1.UpdateSectionRequest
+	51, // 43: todos.v1.TodosService.DeleteSection:input_type -> todos.v1.DeleteSectionRequest
+	53, // 44: todos.v1.TodosService.ListComments:input_type -> todos.v1.ListCommentsRequest
+	55, // 45: todos.v1.TodosService.AddComment:input_type -> todos.v1.AddCommentRequest
+	8,  // 46: todos.v1.TodosService.ListTasks:output_type -> todos.v1.ListTasksResponse
+	10, // 47: todos.v1.TodosService.GetTask:output_type -> todos.v1.GetTaskResponse
+	12, // 48: todos.v1.TodosService.CreateTask:output_type -> todos.v1.CreateTaskResponse
+	14, // 49: todos.v1.TodosService.UpdateTask:output_type -> todos.v1.UpdateTaskResponse
+	16, // 50: todos.v1.TodosService.SetTaskDone:output_type -> todos.v1.SetTaskDoneResponse
+	22, // 51: todos.v1.TodosService.DeleteTask:output_type -> todos.v1.DeleteTaskResponse
+	18, // 52: todos.v1.TodosService.QuickAdd:output_type -> todos.v1.QuickAddResponse
+	20, // 53: todos.v1.TodosService.ParseQuickAdd:output_type -> todos.v1.ParseQuickAddResponse
+	24, // 54: todos.v1.TodosService.CreateSubtask:output_type -> todos.v1.CreateSubtaskResponse
+	26, // 55: todos.v1.TodosService.UpdateSubtask:output_type -> todos.v1.UpdateSubtaskResponse
+	28, // 56: todos.v1.TodosService.DeleteSubtask:output_type -> todos.v1.DeleteSubtaskResponse
+	30, // 57: todos.v1.TodosService.ListProjects:output_type -> todos.v1.ListProjectsResponse
+	32, // 58: todos.v1.TodosService.CreateProject:output_type -> todos.v1.CreateProjectResponse
+	34, // 59: todos.v1.TodosService.UpdateProject:output_type -> todos.v1.UpdateProjectResponse
+	36, // 60: todos.v1.TodosService.DeleteProject:output_type -> todos.v1.DeleteProjectResponse
+	38, // 61: todos.v1.TodosService.ListLabels:output_type -> todos.v1.ListLabelsResponse
+	40, // 62: todos.v1.TodosService.CreateLabel:output_type -> todos.v1.CreateLabelResponse
+	42, // 63: todos.v1.TodosService.UpdateLabel:output_type -> todos.v1.UpdateLabelResponse
+	44, // 64: todos.v1.TodosService.DeleteLabel:output_type -> todos.v1.DeleteLabelResponse
+	46, // 65: todos.v1.TodosService.ListSections:output_type -> todos.v1.ListSectionsResponse
+	48, // 66: todos.v1.TodosService.CreateSection:output_type -> todos.v1.CreateSectionResponse
+	50, // 67: todos.v1.TodosService.UpdateSection:output_type -> todos.v1.UpdateSectionResponse
+	52, // 68: todos.v1.TodosService.DeleteSection:output_type -> todos.v1.DeleteSectionResponse
+	54, // 69: todos.v1.TodosService.ListComments:output_type -> todos.v1.ListCommentsResponse
+	56, // 70: todos.v1.TodosService.AddComment:output_type -> todos.v1.AddCommentResponse
+	46, // [46:71] is the sub-list for method output_type
+	21, // [21:46] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_todos_v1_todos_proto_init() }
@@ -2653,7 +3493,7 @@ func file_todos_v1_todos_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_todos_v1_todos_proto_rawDesc), len(file_todos_v1_todos_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   42,
+			NumMessages:   56,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

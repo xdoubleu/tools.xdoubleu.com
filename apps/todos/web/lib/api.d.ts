@@ -110,6 +110,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/todos/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List todos sections */
+        get: operations["list-todos-sections"];
+        put?: never;
+        /** Post todos sections */
+        post: operations["post-todos-sections"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/todos/sections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put todos sections by ID */
+        put: operations["put-todos-sections-by-id"];
+        post?: never;
+        /** Delete todos sections by ID */
+        delete: operations["delete-todos-sections-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/todos/subtasks/{id}": {
         parameters: {
             query?: never;
@@ -165,6 +201,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/todos/tasks/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List todos tasks by ID comments */
+        get: operations["list-todos-tasks-by-id-comments"];
+        put?: never;
+        /** Post todos tasks by ID comments */
+        post: operations["post-todos-tasks-by-id-comments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/todos/tasks/{id}/done": {
         parameters: {
             query?: never;
@@ -203,9 +257,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChangedSectionBody: {
+            name: string;
+            /** Format: int64 */
+            position?: number;
+        };
         ChangedSubtaskBody: {
             done: boolean;
             title: string;
+        };
+        Comment: {
+            author: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
         };
         DoneTaskBody: {
             done: boolean;
@@ -251,12 +317,24 @@ export interface components {
              */
             type: string;
         };
+        NewCommentBody: {
+            body: string;
+        };
         NewQuickTaskBody: {
             /** Format: uuid */
             id?: string;
             text: string;
             /** Format: date */
             today?: string;
+        };
+        NewSectionBody: {
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            /** Format: int64 */
+            position?: number;
+            /** Format: uuid */
+            projectId: string;
         };
         NewSubtaskBody: {
             /** Format: uuid */
@@ -283,6 +361,8 @@ export interface components {
             /** Format: uuid */
             projectId?: string;
             recur?: string;
+            /** Format: uuid */
+            sectionId?: string;
             title: string;
         };
         Parsed: {
@@ -301,6 +381,13 @@ export interface components {
             text: string;
             /** Format: date */
             today?: string;
+        };
+        Section: {
+            id: string;
+            name: string;
+            /** Format: int64 */
+            position: number;
+            projectId: string;
         };
         Subtask: {
             done: boolean;
@@ -326,9 +413,12 @@ export interface components {
             id: string;
             labelIds: string[];
             /** Format: int64 */
+            number: number;
+            /** Format: int64 */
             priority: number;
             projectId?: string;
             recur?: string;
+            sectionId?: string;
             subtasks: components["schemas"]["Subtask"][];
             title: string;
         };
@@ -344,6 +434,8 @@ export interface components {
             /** Format: uuid */
             projectId?: string;
             recur?: string;
+            /** Format: uuid */
+            sectionId?: string;
             title: string;
         };
     };
@@ -673,6 +765,134 @@ export interface operations {
             };
         };
     };
+    "list-todos-sections": {
+        parameters: {
+            query?: {
+                projectId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Section"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-todos-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSectionBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Section"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-todos-sections-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedSectionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Section"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-todos-sections-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "put-todos-subtasks-by-id": {
         parameters: {
             query?: never;
@@ -887,6 +1107,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-todos-tasks-by-id-comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-todos-tasks-by-id-comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCommentBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
             };
             /** @description Error */
             default: {

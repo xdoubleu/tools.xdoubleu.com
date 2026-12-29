@@ -72,6 +72,26 @@ type Repository interface {
 		ctx context.Context, userID string, id uuid.UUID, name, color string,
 	) (domain.Label, error)
 	DeleteLabel(ctx context.Context, userID string, id uuid.UUID) error
+
+	ListSections(
+		ctx context.Context, userID string, projectID uuid.NullUUID,
+	) ([]domain.Section, error)
+	GetSection(ctx context.Context, userID string, id uuid.UUID) (domain.Section, error)
+	CreateSection(
+		ctx context.Context, userID string, id uuid.NullUUID, projectID uuid.UUID,
+		name string, position int,
+	) (domain.Section, error)
+	UpdateSection(
+		ctx context.Context, userID string, id uuid.UUID, name string, position int,
+	) (domain.Section, error)
+	DeleteSection(ctx context.Context, userID string, id uuid.UUID) error
+
+	ListComments(
+		ctx context.Context, userID string, taskID uuid.UUID,
+	) ([]domain.Comment, error)
+	AddComment(
+		ctx context.Context, userID string, taskID uuid.UUID, author, body string,
+	) (domain.Comment, error)
 }
 
 type Services struct {
@@ -137,6 +157,9 @@ func (s *TodosService) CreateTask(
 	if err != nil {
 		return domain.Task{}, err
 	}
+	if err = s.validateTaskSection(ctx, userID, in); err != nil {
+		return domain.Task{}, err
+	}
 	return s.repo.CreateTask(ctx, userID, id, in)
 }
 
@@ -149,6 +172,9 @@ func (s *TodosService) UpdateTask(
 ) (domain.Task, error) {
 	in, err := normalizeTask(in)
 	if err != nil {
+		return domain.Task{}, err
+	}
+	if err = s.validateTaskSection(ctx, userID, in); err != nil {
 		return domain.Task{}, err
 	}
 	return s.repo.UpdateTask(ctx, userID, id, in)
@@ -225,6 +251,7 @@ func (s *TodosService) spawnNext(
 		Title:       task.Title,
 		Description: task.Description,
 		ProjectID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		SectionID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
 		DueDate:     due,
 		Deadline:    nil,
 		RecurRule:   task.RecurRule,
@@ -237,6 +264,13 @@ func (s *TodosService) spawnNext(
 			return err
 		}
 		in.ProjectID = uuid.NullUUID{UUID: pid, Valid: true}
+	}
+	if task.SectionID != "" {
+		sid, err := uuid.Parse(task.SectionID)
+		if err != nil {
+			return err
+		}
+		in.SectionID = uuid.NullUUID{UUID: sid, Valid: true}
 	}
 	for _, raw := range task.LabelIDs {
 		lid, err := uuid.Parse(raw)

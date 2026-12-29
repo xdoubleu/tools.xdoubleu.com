@@ -1,0 +1,126 @@
+package todos_test
+
+import (
+	"context"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func upSection(t *testing.T, file string) string {
+	t.Helper()
+	raw, err := os.ReadFile("migrations/" + file)
+	require.NoError(t, err)
+	up, _, found := strings.Cut(string(raw), "-- +goose Down")
+	require.True(t, found)
+	up = strings.ReplaceAll(up, "-- +goose Up", "")
+	up = strings.ReplaceAll(up, "-- +goose StatementBegin", "")
+	return strings.ReplaceAll(up, "-- +goose StatementEnd", "")
+}
+
+func downSection(t *testing.T, file string) string {
+	t.Helper()
+	raw, err := os.ReadFile("migrations/" + file)
+	require.NoError(t, err)
+	_, down, found := strings.Cut(string(raw), "-- +goose Down")
+	require.True(t, found)
+	down = strings.ReplaceAll(down, "-- +goose StatementBegin", "")
+	return strings.ReplaceAll(down, "-- +goose StatementEnd", "")
+}
+
+// TestTaskNumbersMigrationBackfills builds tasks with the shape that predates
+// the migration and checks their numbers follow created_at, id order.
+func TestTaskNumbersMigrationBackfills(t *testing.T) {
+	ctx := context.Background()
+	pool, ok := testDB.(*pgxpool.Pool)
+	require.True(t, ok)
+	t.Cleanup(func() {
+		_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, testApp.ApplyMigrations(ctx, pool))
+	})
+
+	_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+	require.NoError(t, err)
+	for _, file := range []string{
+		"20261129184755_init.sql", "20261129195053_deadline_recur.sql",
+	} {
+		_, err = testDB.Exec(ctx, upSection(t, file))
+		require.NoError(t, err)
+	}
+	for _, row := range []struct{ id, created string }{
+		{"00000000-0000-0000-0000-000000000002", "2026-01-01T00:00:00Z"},
+		{"00000000-0000-0000-0000-000000000001", "2026-01-01T00:00:00Z"},
+		{"00000000-0000-0000-0000-000000000003", "2026-01-02T00:00:00Z"},
+	} {
+		_, err = testDB.Exec(ctx, `
+			INSERT INTO todos.tasks (id, owner_user_id, title, created_at)
+			VALUES ($1, 'u', $2, $3)`, row.id, "task "+row.id, row.created)
+		require.NoError(t, err)
+	}
+
+	const board = "20261229000000_task_numbers_sections_comments.sql"
+	_, err = testDB.Exec(ctx, upSection(t, board))
+	require.NoError(t, err)
+
+	rows, err := testDB.Query(ctx, `
+		SELECT id::text, number FROM todos.tasks ORDER BY number`)
+	require.NoError(t, err)
+	defer rows.Close()
+	type numbered struct {
+		id     string
+		number int64
+	}
+	var got []numbered
+	for rows.Next() {
+		var n numbered
+		require.NoError(t, rows.Scan(&n.id, &n.number))
+		got = append(got, n)
+	}
+	require.NoError(t, rows.Err())
+	assert.Equal(t, []numbered{
+		{"00000000-0000-0000-0000-000000000001", 1},
+		{"00000000-0000-0000-0000-000000000002", 2},
+		{"00000000-0000-0000-0000-000000000003", 3},
+	}, got)
+
+	var next int64
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.tasks (owner_user_id, title)
+		VALUES ('u', 'new') RETURNING number`).Scan(&next))
+	assert.Equal(t, int64(4), next)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO todos.tasks (owner_user_id, title, number)
+		VALUES ('u', 'duplicate', 1)`)
+	assert.Error(t, err, "task numbers are unique")
+
+	var projectID, sectionID, commentID string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.projects (owner_user_id, name)
+		VALUES ('u', 'Home') RETURNING id::text`).Scan(&projectID))
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.sections (owner_user_id, project_id, name)
+		VALUES ('u', $1, 'Todo') RETURNING id::text`, projectID).Scan(&sectionID))
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.comments (owner_user_id, task_id, author, body)
+		SELECT 'u', id, 'me', 'note' FROM todos.tasks WHERE id = $1
+		RETURNING id::text`,
+		"00000000-0000-0000-0000-000000000001").Scan(&commentID))
+	assert.NotEmpty(t, commentID)
+
+	_, err = testDB.Exec(ctx, downSection(t, board))
+	require.NoError(t, err)
+	var exists bool
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT to_regclass('todos.comments') IS NOT NULL").Scan(&exists))
+	assert.False(t, exists)
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT count(*) > 0 FROM information_schema.columns "+
+			"WHERE table_schema = 'todos' AND table_name = 'tasks' "+
+			"AND column_name IN ('number', 'section_id')").Scan(&exists))
+	assert.False(t, exists)
+}

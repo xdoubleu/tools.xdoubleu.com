@@ -37,6 +37,7 @@ func (s *TodosService) QuickAdd(
 		Title:       p.Title,
 		Description: "",
 		ProjectID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		SectionID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
 		DueDate:     p.Due,
 		Deadline:    p.Deadline,
 		RecurRule:   domain.FormatRecur(p.RecurRule),

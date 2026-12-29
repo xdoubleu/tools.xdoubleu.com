@@ -246,9 +246,15 @@ MCP todos_list_tasks: todos
 MCP todos_get_task: todos
 MCP todos_list_projects: todos
 MCP todos_list_labels: todos
+MCP todos_list_sections: todos
+MCP todos_list_comments: todos
 MCP todos_add_task: todos
 MCP todos_complete_task: todos
 MCP todos_update_task: todos
+MCP todos_create_section: todos
+MCP todos_update_section: todos
+MCP todos_delete_section: todos
+MCP todos_add_comment: todos
 MCP taste_get_stats: taste
 MCP taste_list_events: taste
 MCP taste_get_profile: taste

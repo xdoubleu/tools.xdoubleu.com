@@ -75,10 +75,12 @@ var appsToolNames = []string{
 	"taste_list_recommendations", "taste_list_backlog_verdicts",
 	"taste_list_favourite_shows", "taste_add_favourite_show",
 	"taste_remove_favourite_show",
-	// todos (7); add_task/complete_task/update_task mutate
+	// todos (13); add/update/complete task, section writes and add_comment mutate
 	"todos_list_tasks", "todos_get_task", "todos_list_projects",
-	"todos_list_labels", "todos_add_task", "todos_complete_task",
-	"todos_update_task",
+	"todos_list_labels", "todos_list_sections", "todos_list_comments",
+	"todos_add_task", "todos_complete_task", "todos_update_task",
+	"todos_create_section", "todos_update_section", "todos_delete_section",
+	"todos_add_comment",
 	// observability (11, admin-gated); vendor wrappers (Sentry, GitHub) are
 	// reached through wardcase, not /apps/mcp.
 	"get_job_stats", "get_usage_stats", "get_storage_stats", "get_database_stats",
@@ -387,6 +389,15 @@ func TestAppsMCPCallAllToolsAsAdmin(t *testing.T) {
 		"todos_add_task":                   map[string]any{"title": "x"},
 		"todos_complete_task":              map[string]any{"id": uid},
 		"todos_update_task":                map[string]any{"id": uid},
+		"todos_create_section": map[string]any{
+			"project_id": uid, "name": "x",
+		},
+		"todos_update_section": map[string]any{"id": uid},
+		"todos_delete_section": map[string]any{"id": uid},
+		"todos_list_comments":  map[string]any{"task_id": uid},
+		"todos_add_comment": map[string]any{
+			"task_id": uid, "body": "x",
+		},
 		"learningpaths_update_path": map[string]any{
 			"id": uid, "title": "t",
 		},

@@ -17,11 +17,15 @@ type Subtask struct {
 
 // Task is something to do.
 type Task struct {
-	ID          string `json:"id"`
+	ID string `json:"id"`
+	// Number is the task's stable human-readable id.
+	Number      int64  `json:"number"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	// Left out for a task in the Inbox.
 	ProjectID string `json:"projectId,omitempty"`
+	// Left out for a task not in a section.
+	SectionID string `json:"sectionId,omitempty"`
 	DueDate   *Day   `json:"dueDate,omitempty"   format:"date"`
 	// The hard date, next to the day it is planned for.
 	Deadline *Day `json:"deadline,omitempty" format:"date"`
@@ -39,6 +43,7 @@ type TaskFields struct {
 	Title       string     `json:"title"`
 	Description string     `json:"description,omitempty"`
 	ProjectID   *uuid.UUID `json:"projectId,omitempty"   format:"uuid"`
+	SectionID   *uuid.UUID `json:"sectionId,omitempty"   format:"uuid"`
 	DueDate     *Day       `json:"dueDate,omitempty"     format:"date"`
 	Deadline    *Day       `json:"deadline,omitempty"    format:"date"`
 	// Such as "every thursday", "every last friday" or "every 3 days".
@@ -59,6 +64,22 @@ type Parsed struct {
 	Recur    string   `json:"recur,omitempty"`
 }
 
+// Section is a board column of a project.
+type Section struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"projectId"`
+	Name      string `json:"name"`
+	Position  int    `json:"position"`
+}
+
+// Comment is a note on a task.
+type Comment struct {
+	ID        string    `json:"id"`
+	Author    string    `json:"author"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"createdAt" format:"date-time"`
+}
+
 // Tag is a project or a label.
 type Tag struct {
 	ID    string `json:"id"`
@@ -76,12 +97,25 @@ func subtaskFrom(s domain.Subtask) Subtask { return Subtask(s) }
 
 func tagFrom(t domain.Tag) Tag { return Tag(t) }
 
+func sectionFrom(s domain.Section) Section { return Section(s) }
+
+func commentFrom(c domain.Comment) Comment {
+	return Comment{
+		ID:        c.ID,
+		Author:    c.Author,
+		Body:      c.Body,
+		CreatedAt: c.CreatedAt,
+	}
+}
+
 func taskFrom(t domain.Task) Task {
 	return Task{
 		ID:          t.ID,
+		Number:      t.Number,
 		Title:       t.Title,
 		Description: t.Description,
 		ProjectID:   t.ProjectID,
+		SectionID:   t.SectionID,
 		DueDate:     (*Day)(t.DueDate),
 		Deadline:    (*Day)(t.Deadline),
 		Recur:       domain.FormatRecur(t.RecurRule),
@@ -109,6 +143,7 @@ func (f TaskFields) input() domain.TaskInput {
 		Title:       f.Title,
 		Description: f.Description,
 		ProjectID:   optional(f.ProjectID),
+		SectionID:   optional(f.SectionID),
 		DueDate:     (*time.Time)(f.DueDate),
 		Deadline:    (*time.Time)(f.Deadline),
 		RecurRule:   f.Recur,

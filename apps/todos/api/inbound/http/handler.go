@@ -33,6 +33,8 @@ func New(todos *services.TodosService, logger *slog.Logger) *Handler {
 func (h *Handler) Owned(api huma.API) {
 	h.tasks(api)
 	h.subtasks(api)
+	h.sections(api)
+	h.comments(api)
 	h.tags(api, "/todos/projects", tagRules{
 		list: h.todos.ListProjects, create: h.todos.CreateProject,
 		update: h.todos.UpdateProject, remove: h.todos.DeleteProject,

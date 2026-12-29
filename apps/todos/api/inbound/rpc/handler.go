@@ -117,8 +117,8 @@ func (h *Handler) CreateTask(
 		return nil, err
 	}
 	in, err := protomap.TaskInput(
-		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
-		req.Recur, req.Priority, req.LabelIds,
+		req.Title, req.Description, req.ProjectId, req.SectionId, req.DueDate,
+		req.Deadline, req.Recur, req.Priority, req.LabelIds,
 	)
 	if err != nil {
 		return nil, err
@@ -143,8 +143,8 @@ func (h *Handler) UpdateTask(
 		return nil, err
 	}
 	in, err := protomap.TaskInput(
-		req.Title, req.Description, req.ProjectId, req.DueDate, req.Deadline,
-		req.Recur, req.Priority, req.LabelIds,
+		req.Title, req.Description, req.ProjectId, req.SectionId, req.DueDate,
+		req.Deadline, req.Recur, req.Priority, req.LabelIds,
 	)
 	if err != nil {
 		return nil, err

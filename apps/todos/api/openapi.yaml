@@ -1,5 +1,16 @@
 components:
   schemas:
+    ChangedSectionBody:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        position:
+          format: int64
+          type: integer
+      required:
+        - name
+      type: object
     ChangedSubtaskBody:
       additionalProperties: false
       properties:
@@ -10,6 +21,24 @@ components:
       required:
         - title
         - done
+      type: object
+    Comment:
+      additionalProperties: false
+      properties:
+        author:
+          type: string
+        body:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+      required:
+        - id
+        - author
+        - body
+        - createdAt
       type: object
     DoneTaskBody:
       additionalProperties: false
@@ -71,6 +100,14 @@ components:
           format: uri
           type: string
       type: object
+    NewCommentBody:
+      additionalProperties: false
+      properties:
+        body:
+          type: string
+      required:
+        - body
+      type: object
     NewQuickTaskBody:
       additionalProperties: false
       properties:
@@ -84,6 +121,24 @@ components:
           type: string
       required:
         - text
+      type: object
+    NewSectionBody:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        position:
+          format: int64
+          type: integer
+        projectId:
+          format: uuid
+          type: string
+      required:
+        - name
+        - projectId
       type: object
     NewSubtaskBody:
       additionalProperties: false
@@ -135,6 +190,9 @@ components:
           type: string
         recur:
           type: string
+        sectionId:
+          format: uuid
+          type: string
         title:
           type: string
       required:
@@ -177,6 +235,24 @@ components:
           type: string
       required:
         - text
+      type: object
+    Section:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        position:
+          format: int64
+          type: integer
+        projectId:
+          type: string
+      required:
+        - id
+        - projectId
+        - name
+        - position
       type: object
     Subtask:
       additionalProperties: false
@@ -235,12 +311,17 @@ components:
           items:
             type: string
           type: array
+        number:
+          format: int64
+          type: integer
         priority:
           format: int64
           type: integer
         projectId:
           type: string
         recur:
+          type: string
+        sectionId:
           type: string
         subtasks:
           items:
@@ -250,6 +331,7 @@ components:
           type: string
       required:
         - id
+        - number
         - title
         - description
         - priority
@@ -279,6 +361,9 @@ components:
           format: uuid
           type: string
         recur:
+          type: string
+        sectionId:
+          format: uuid
           type: string
         title:
           type: string
@@ -512,6 +597,101 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Post todos quick add preview
+  /todos/sections:
+    get:
+      operationId: list-todos-sections
+      parameters:
+        - explode: false
+          in: query
+          name: projectId
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Section"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos sections
+    post:
+      operationId: post-todos-sections
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSectionBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos sections
+  /todos/sections/{id}:
+    delete:
+      operationId: delete-todos-sections-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete todos sections by ID
+    put:
+      operationId: put-todos-sections-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangedSectionBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Section"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put todos sections by ID
   /todos/subtasks/{id}:
     delete:
       operationId: delete-todos-subtasks-by-id
@@ -700,6 +880,59 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put todos tasks by ID
+  /todos/tasks/{id}/comments:
+    get:
+      operationId: list-todos-tasks-by-id-comments
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Comment"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos tasks by ID comments
+    post:
+      operationId: post-todos-tasks-by-id-comments
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewCommentBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos tasks by ID comments
   /todos/tasks/{id}/done:
     put:
       operationId: put-todos-tasks-by-id-done

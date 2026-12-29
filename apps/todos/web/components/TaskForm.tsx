@@ -14,11 +14,12 @@ interface TaskFormProps {
   fields: Schemas['TaskFields']
   projects: Tag[]
   labels: Tag[]
+  sections: Schemas['Section'][]
   error?: string
 }
 
 /** Everything about a task that can be changed, saved together. */
-export function TaskForm({ fields, projects, labels, error }: TaskFormProps) {
+export function TaskForm({ fields, projects, labels, sections, error }: TaskFormProps) {
   return (
     <form method="post" className="space-y-4">
       {error && <Alert tone="danger">{error}</Alert>}
@@ -40,6 +41,16 @@ export function TaskForm({ fields, projects, labels, error }: TaskFormProps) {
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Section" htmlFor="section">
+        <Select id="section" name="section" defaultValue={fields.sectionId ?? ''}>
+          <option value="">No section</option>
+          {sections.map((section) => (
+            <option key={section.id} value={section.id}>
+              {section.name}
             </option>
           ))}
         </Select>

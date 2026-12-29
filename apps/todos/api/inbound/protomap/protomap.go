@@ -43,11 +43,15 @@ func ParseDate(field, raw string) (*time.Time, error) {
 }
 
 func TaskInput(
-	title, description, projectID, dueDate, deadline, recur string,
+	title, description, projectID, sectionID, dueDate, deadline, recur string,
 	priority int32,
 	labelIDs []string,
 ) (domain.TaskInput, error) {
 	project, err := ParseOptionalID("project ID", projectID)
+	if err != nil {
+		return domain.TaskInput{}, err
+	}
+	section, err := ParseOptionalID("section ID", sectionID)
 	if err != nil {
 		return domain.TaskInput{}, err
 	}
@@ -69,6 +73,7 @@ func TaskInput(
 		Title:       title,
 		Description: description,
 		ProjectID:   project,
+		SectionID:   section,
 		DueDate:     due,
 		Deadline:    dl,
 		RecurRule:   recur,
@@ -84,6 +89,7 @@ func Task(t domain.Task) *todosv1.Task {
 	}
 	return &todosv1.Task{
 		Id:          t.ID,
+		Number:      t.Number,
 		Title:       t.Title,
 		Description: t.Description,
 		ProjectId:   t.ProjectID,
@@ -94,6 +100,7 @@ func Task(t domain.Task) *todosv1.Task {
 		Subtasks:    subtasks,
 		Deadline:    FormatDate(t.Deadline),
 		Recur:       domain.FormatRecur(t.RecurRule),
+		SectionId:   t.SectionID,
 	}
 }
 
@@ -130,4 +137,23 @@ func Project(p domain.Project) *todosv1.Project {
 
 func Label(l domain.Label) *todosv1.Label {
 	return &todosv1.Label{Id: l.ID, Name: l.Name, Color: l.Color}
+}
+
+func Section(s domain.Section) *todosv1.Section {
+	return &todosv1.Section{
+		Id:        s.ID,
+		ProjectId: s.ProjectID,
+		Name:      s.Name,
+		Position:  int32(s.Position), //nolint:gosec //bounded by API positions
+	}
+}
+
+func Comment(c domain.Comment) *todosv1.Comment {
+	return &todosv1.Comment{
+		Id:        c.ID,
+		TaskId:    c.TaskID,
+		Author:    c.Author,
+		Body:      c.Body,
+		CreatedAt: c.CreatedAt.Format(time.RFC3339),
+	}
 }

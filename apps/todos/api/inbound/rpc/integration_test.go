@@ -27,16 +27,21 @@ func requireCode(t *testing.T, err error, code connect.Code) {
 
 func date(offsetDays int) string { return todostest.Date(offsetDays) }
 
-// otherUsersRows inserts a project, label and task owned by another user.
-type otherRows struct{ project, label, task string }
+// otherUsersRows inserts a project, section, label and task owned by another
+// user.
+type otherRows struct{ project, label, task, section string }
 
 func otherUsersRows(t *testing.T) otherRows {
 	t.Helper()
-	var project, label, task string
+	var project, label, task, section string
 	ctx := context.Background()
 	require.NoError(t, testDB.QueryRow(ctx,
 		`INSERT INTO todos.projects (owner_user_id, name) VALUES ($1, 'p')
 		RETURNING id::text`, otherUserID).Scan(&project))
+	require.NoError(t, testDB.QueryRow(ctx,
+		`INSERT INTO todos.sections (owner_user_id, project_id, name)
+		VALUES ($1, $2, 's') RETURNING id::text`,
+		otherUserID, project).Scan(&section))
 	require.NoError(t, testDB.QueryRow(ctx,
 		`INSERT INTO todos.labels (owner_user_id, name) VALUES ($1, 'l')
 		RETURNING id::text`, otherUserID).Scan(&label))
@@ -51,7 +56,9 @@ func otherUsersRows(t *testing.T) otherRows {
 			require.NoError(t, err)
 		}
 	})
-	return otherRows{project: project, label: label, task: task}
+	return otherRows{
+		project: project, label: label, task: task, section: section,
+	}
 }
 
 func TestTaskLifecycle(t *testing.T) {

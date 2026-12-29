@@ -33,11 +33,15 @@ type Subtask struct {
 }
 
 type Task struct {
-	ID          string
+	ID string
+	// Number is the task's stable human-readable id.
+	Number      int64
 	Title       string
 	Description string
 	// ProjectID is empty for tasks in the Inbox.
 	ProjectID string
+	// SectionID is empty when the task is not in a section.
+	SectionID string
 	// DueDate is nil when the task has none.
 	DueDate *time.Time
 	// Deadline is the hard date, nil when the task has none.
@@ -55,6 +59,7 @@ type TaskInput struct {
 	Title       string
 	Description string
 	ProjectID   uuid.NullUUID
+	SectionID   uuid.NullUUID
 	DueDate     *time.Time
 	Deadline    *time.Time
 	// RecurRule is input such as "every thursday"; the service stores its

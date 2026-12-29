@@ -13,6 +13,7 @@ interface TaskItemProps {
   task: Schemas['Task']
   projects: Tag[]
   labels: Tag[]
+  sections?: Schemas['Section'][]
   today: string
   /** The address of the list. */
   list: string
@@ -21,11 +22,13 @@ interface TaskItemProps {
 }
 
 /** The small print: when, where, and how many of its steps are done. */
-function details({ task, projects, labels, today }: TaskItemProps): string {
+function details({ task, projects, labels, sections = [], today }: TaskItemProps): string {
   const steps = task.subtasks.length
   return [
+    `#${task.number}`,
     dueLabel(task.dueDate ?? '', today),
     projects.find((p) => p.id === task.projectId)?.name,
+    sections.find((s) => s.id === task.sectionId)?.name,
     ...labels.filter((l) => task.labelIds.includes(l.id)).map((l) => `@${l.name}`),
     steps > 0 && `${task.subtasks.filter((s) => s.done).length}/${steps}`
   ]

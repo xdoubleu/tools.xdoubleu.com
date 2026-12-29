@@ -75,7 +75,13 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
   const tag = tags.find((t) => t.id === id)
   if (!tag) throw new Response(null, { status: 404 })
   const query = kind === 'project' ? { projectId: tag.id } : { labelId: tag.id }
-  return { name: tag.name, list: await loadTaskList(visit, query) }
+  const [list, sections] = await Promise.all([
+    loadTaskList(visit, query),
+    kind === 'project'
+      ? api.GET('/todos/sections', { params: { query: { projectId: tag.id } } })
+      : Promise.resolve(undefined)
+  ])
+  return { name: tag.name, list, sections: sections ? answered(visit, sections) : [] }
 }
 
 /** Plans a task for another day, or none; tells which day it was before. */
@@ -89,17 +95,25 @@ async function plan(visit: Visit, id: string, dueDate: string): Promise<string> 
 }
 
 /** Handles the buttons in a list of tasks, and goes back to the same place in it. */
-export async function changeTask(visit: Visit) {
-  const form = await visit.request.formData()
-  const list = listAt(new URL(visit.request.url).pathname).href
+export async function changeTask(visit: Visit, given?: FormData) {
+  const form = given ?? (await visit.request.formData())
+  const url = new URL(visit.request.url)
+  const list = listAt(url.pathname).href
+  const view = url.searchParams.get('view') === 'board' ? 'board' : ''
   const back = (change: Record<string, string> = {}) => {
-    const search = new URLSearchParams(change).toString()
+    const params = new URLSearchParams()
+    if (view) params.set('view', view)
+    for (const [name, value] of Object.entries(change)) params.set(name, value)
+    const search = params.toString()
     return redirect(`${list}${search && `?${search}`}${anchor(form)}`)
   }
   const id = text(form, 'id')
+  const taskPath = { path: { id } }
   const setDone = async (done: boolean) => {
-    const params = { path: { id } }
-    accepted(visit, await todosApi(visit).PUT('/todos/tasks/{id}/done', { params, body: { done } }))
+    accepted(
+      visit,
+      await todosApi(visit).PUT('/todos/tasks/{id}/done', { params: taskPath, body: { done } })
+    )
   }
 
   switch (text(form, 'intent')) {
@@ -114,6 +128,19 @@ export async function changeTask(visit: Visit) {
     case 'plan':
       await plan(visit, id, text(form, 'due'))
       return back()
+    case 'section': {
+      const api = todosApi(visit)
+      const task = answered(visit, await api.GET('/todos/tasks/{id}', { params: taskPath }))
+      const sectionId = text(form, 'section') || undefined
+      accepted(
+        visit,
+        await api.PUT('/todos/tasks/{id}', {
+          params: taskPath,
+          body: { ...fieldsOf(task), sectionId }
+        })
+      )
+      return back()
+    }
     default:
       throw new Response(null, { status: 400 })
   }

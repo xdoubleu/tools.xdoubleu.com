@@ -52,7 +52,9 @@ func New() (*todos.Todos, postgres.DB) {
 func Clean(t *testing.T, db postgres.DB) {
 	t.Helper()
 	t.Cleanup(func() {
-		for _, table := range []string{"tasks", "projects", "labels"} {
+		for _, table := range []string{
+			"comments", "sections", "tasks", "projects", "labels",
+		} {
 			_, err := db.Exec(
 				context.Background(),
 				"DELETE FROM todos."+table+" WHERE owner_user_id = $1", UserID,

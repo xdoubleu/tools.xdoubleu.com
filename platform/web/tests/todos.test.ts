@@ -15,6 +15,7 @@ const tomorrow = addDays(today, 1)
 
 const milk = {
   id: 't1',
+  number: 1,
   title: 'Buy milk',
   description: '2 litres',
   projectId: 'p1',
@@ -29,7 +30,15 @@ const milk = {
     { id: 's2', title: 'Go to the shop', done: false }
   ]
 }
-const call = { ...milk, id: 't2', title: 'Call mum', dueDate: today, priority: 1, subtasks: [] }
+const call = {
+  ...milk,
+  id: 't2',
+  number: 2,
+  title: 'Call mum',
+  dueDate: today,
+  priority: 1,
+  subtasks: []
+}
 const fields = {
   title: 'Buy milk',
   description: '2 litres',
@@ -46,9 +55,18 @@ const SAVE = 'PUT /todos/tasks/t1'
 const DONE = 'PUT /todos/tasks/t1/done'
 const PROJECTS = 'GET /todos/projects'
 const LABELS = 'GET /todos/labels'
+const SECTIONS = 'GET /todos/sections?projectId=p1'
+const COMMENTS = 'GET /todos/tasks/t1/comments'
+const ADD_SECTION = 'POST /todos/sections'
+const ADD_COMMENT = 'POST /todos/tasks/t1/comments'
 const ADD = 'POST /todos/quick-add'
 const PREVIEW = 'POST /todos/quick-add/preview'
 const list = (query: string) => `GET /todos/tasks?${query}&today=${today}`
+
+const projectSections = [
+  { id: 's1', name: 'Shopping', projectId: 'p1', position: 0 },
+  { id: 's2', name: 'Later', projectId: 'p1', position: 1 }
+]
 
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 const get = (path: string, headers = {}) =>
@@ -82,6 +100,8 @@ beforeEach(() => {
     [list('labelId=l1')]: [milk],
     [PROJECTS]: [{ id: 'p1', name: 'Home', color: 'red' }],
     [LABELS]: [{ id: 'l1', name: 'errand', color: '' }],
+    [SECTIONS]: projectSections,
+    [COMMENTS]: [],
     [TASK]: milk,
     [SAVE]: milk,
     [DONE]: milk
@@ -102,7 +122,7 @@ describe('a list of tasks', () => {
     const html = await page(path)
     expect(html).toMatch(new RegExp(`<h1[^>]*>${title}</h1>`))
     expect(html).toContain('Buy milk')
-    expect(html).toContain('Yesterday · Home · @errand · 1/2')
+    expect(html).toContain('#1 · Yesterday · Home · @errand · 1/2')
     expect(html).toContain('>Overdue</span>')
     expect(html).toContain('>P1</span>')
   })
@@ -225,8 +245,146 @@ describe('moving a task to tomorrow', () => {
   it('is not offered for a task that is due tomorrow', async () => {
     api.answers[list('view=inbox')] = [{ ...call, dueDate: tomorrow, labelIds: [] }]
     const html = await page('/')
-    expect(html).toContain('Tomorrow · Home')
+    expect(html).toContain('#2 · Tomorrow · Home')
     expect(html).not.toContain('value="tomorrow"')
+  })
+})
+
+describe('a project board', () => {
+  it('switches between list and board with links', async () => {
+    const listHtml = await page('/project/p1')
+    expect(listHtml).toContain('href="/project/p1?view=board"')
+    const boardHtml = await page('/project/p1?view=board')
+    expect(boardHtml).toMatch(/<a href="\/project\/p1" class="[^"]*">List<\/a>/)
+    expect(boardHtml).toMatch(
+      /<a href="\/project\/p1\?view=board" aria-current="page"[^>]*>Board<\/a>/
+    )
+  })
+
+  it('groups tasks by section, keeping empty sections and the no-section column', async () => {
+    api.answers[list('projectId=p1')] = [
+      { ...milk, sectionId: 's2' },
+      { ...call, sectionId: undefined }
+    ]
+    const html = await page('/project/p1?view=board')
+    const column = (title: string) => {
+      const start = html.indexOf(`aria-label="${title}"`)
+      const next = html.indexOf('<section ', start + 1)
+      return html.slice(start, next === -1 ? undefined : next)
+    }
+    expect(column('Shopping')).toContain('Nothing here.')
+    expect(column('Later')).toContain('Buy milk')
+    expect(column('Later')).not.toContain('Call mum')
+    expect(column('No section')).toContain('Call mum')
+    expect(html).toContain('href="/todos/task/t1?from=%2Fproject%2Fp1"')
+    expect(html).toContain('aria-label="Complete Buy milk"')
+    expect(html).toContain('value="section"')
+    expect(html).toContain('@errand')
+    expect(html).toContain('1/2')
+  })
+
+  it('stays on the board after completing or reopening a task', async () => {
+    const completed = await post('/project/p1?view=board', {
+      intent: 'complete',
+      id: 't1',
+      anchor: 'task-t1'
+    })
+    expect(sent(DONE)).toEqual([{ done: true }])
+    expect(leadsTo(completed)).toBe('/project/p1?view=board&done=t1#task-t1')
+
+    const reopened = await post('/project/p1?view=board', {
+      intent: 'reopen',
+      id: 't1',
+      anchor: 'task-t1'
+    })
+    expect(sent(DONE)).toEqual([{ done: true }, { done: false }])
+    expect(leadsTo(reopened)).toBe('/project/p1?view=board#task-t1')
+  })
+
+  it('moves a task to another section and clears it', async () => {
+    const moved = await post('/project/p1?view=board', {
+      intent: 'section',
+      id: 't1',
+      section: 's2',
+      anchor: 'task-t1'
+    })
+    expect(sent(SAVE)).toEqual([{ ...fields, sectionId: 's2' }])
+    expect(leadsTo(moved)).toBe('/project/p1?view=board#task-t1')
+
+    api.answers[TASK] = { ...milk, sectionId: 's2' }
+    const cleared = await post('/project/p1?view=board', {
+      intent: 'section',
+      id: 't1',
+      section: '',
+      anchor: 'task-t1'
+    })
+    expect(sent(SAVE)[1]).toEqual(fields)
+    expect(sent(SAVE)[1]).not.toHaveProperty('sectionId')
+    expect(leadsTo(cleared)).toBe('/project/p1?view=board#task-t1')
+  })
+})
+
+describe('a project’s sections', () => {
+  it('are shown above the list with add, rename and delete forms', async () => {
+    const html = await page('/project/p1')
+    expect(html).toContain('aria-label="Edit Shopping"')
+    expect(html).toContain('Delete section…')
+    expect(html).toContain('name="projectId" value="p1"')
+  })
+
+  it('are added, renamed and deleted, going back to the same page', async () => {
+    const added = await post('/project/p1?view=board', {
+      kind: 'section',
+      intent: 'add',
+      projectId: 'p1',
+      name: 'Ideas',
+      anchor: 'sections'
+    })
+    expect(leadsTo(added)).toBe('/project/p1?view=board#sections')
+    expect(sent(ADD_SECTION)).toEqual([{ name: 'Ideas', projectId: 'p1' }])
+
+    const renamed = await post('/project/p1', {
+      kind: 'section',
+      intent: 'rename',
+      id: 's1',
+      name: 'Food',
+      anchor: 'section-s1'
+    })
+    expect(leadsTo(renamed)).toBe('/project/p1#section-s1')
+    expect(sent('PUT /todos/sections/s1')).toEqual([{ name: 'Food' }])
+
+    const deleted = await post('/project/p1?view=board', {
+      kind: 'section',
+      intent: 'delete',
+      id: 's1',
+      anchor: 'section-s1'
+    })
+    expect(leadsTo(deleted)).toBe('/project/p1?view=board#section-s1')
+    expect(sent('DELETE /todos/sections/s1')).toHaveLength(1)
+  })
+
+  it('say what is wrong with a section name', async () => {
+    const add = (name: string) =>
+      post('/project/p1', { kind: 'section', intent: 'add', projectId: 'p1', name })
+    const empty = await add('')
+    expect(empty.status).toBe(400)
+    expect(await empty.text()).toContain('Give the section a name.')
+    expect(sent(ADD_SECTION)).toEqual([])
+
+    api.failures[ADD_SECTION] = 422
+    const long = await add('x')
+    expect(long.status).toBe(400)
+    expect(await long.text()).toContain('Try a shorter name.')
+
+    api.failures['PUT /todos/sections/s1'] = 422
+    const rename = await post('/project/p1', {
+      kind: 'section',
+      intent: 'rename',
+      id: 's1',
+      name: 'x'
+    })
+    expect(rename.status).toBe(400)
+    expect(await rename.text()).toContain('Try a shorter name.')
   })
 })
 
@@ -317,6 +475,11 @@ describe('one task', () => {
     expect(html).toMatch(/<input[^>]*name="label"[^>]*checked=""[^>]*value="l1"/)
     expect(html).toContain('aria-label="Reopen Find a bag"')
     expect(html).toContain('aria-label="Complete Go to the shop"')
+    expect(html).toContain('#1')
+    expect(html).toMatch(/<select[^>]*name="section"/)
+    expect(html).toMatch(/<option value=""(?: selected="")?>No section<\/option>/)
+    expect(html).toContain('<option value="s1">Shopping</option>')
+    expect(html).toContain('<option value="s2">Later</option>')
   })
 
   it('leads back to the Inbox when it is unclear where they came from', async () => {
@@ -383,6 +546,80 @@ describe('one task', () => {
   it('takes no subtask without a name', async () => {
     await post(path, { intent: 'add-subtask', title: ' ' })
     expect(sent('POST /todos/tasks/t1/subtasks')).toEqual([])
+  })
+
+  it('saves the chosen section and clears it when none is chosen', async () => {
+    const res = await post(path, [
+      ['title', 'Buy milk'],
+      ['project', 'p1'],
+      ['priority', '0'],
+      ['section', 's2']
+    ])
+    expect(sent(SAVE)).toEqual([
+      { title: 'Buy milk', projectId: 'p1', priority: 0, labelIds: [], sectionId: 's2' }
+    ])
+    expect(leadsTo(res)).toBe('/today#task-t1')
+
+    api.answers[TASK] = { ...milk, sectionId: 's2' }
+    const selected = await page(path)
+    expect(selected).toMatch(/<option value="s2" selected="">Later<\/option>/)
+    await post(path, { title: 'Buy milk', project: 'p1', section: '' })
+    expect(sent(SAVE)[1]).not.toHaveProperty('sectionId')
+  })
+
+  it('does not ask for sections of a task in the Inbox', async () => {
+    const inbox = { ...milk, id: 't9', projectId: undefined }
+    api.answers['GET /todos/tasks/t9'] = inbox
+    api.answers['GET /todos/tasks/t9/comments'] = []
+    expect(await page('/task/t9')).toContain('Buy milk')
+    expect(api.calls.some((call) => call.what.startsWith('GET /todos/sections'))).toBe(false)
+  })
+})
+
+describe('comments on a task', () => {
+  const path = '/task/t1?from=%2Ftoday'
+
+  it('shows them oldest first, with who wrote them and when', async () => {
+    api.answers[COMMENTS] = [
+      {
+        id: 'c2',
+        author: 'agent',
+        body: 'Checked the fridge',
+        createdAt: '2030-01-02T12:00:00Z'
+      },
+      { id: 'c1', author: 'u1', body: 'From the store', createdAt: '2030-01-02T10:00:00Z' }
+    ]
+    const html = await page(path)
+    expect(html.indexOf('From the store')).toBeLessThan(html.indexOf('Checked the fridge'))
+    expect(html).toContain('>You<')
+    expect(html).toContain('>agent<')
+    expect(html).toContain('2 Jan 2030, 11:00')
+    expect(html).toContain('2 Jan 2030, 13:00')
+    expect(html).toContain('value="add-comment"')
+  })
+
+  it('adds one and goes back to the comments', async () => {
+    const res = await post(path, {
+      intent: 'add-comment',
+      body: ' Call the store ',
+      anchor: 'comments'
+    })
+    expect(sent(ADD_COMMENT)).toEqual([{ body: 'Call the store' }])
+    expect(leadsTo(res)).toBe(`${path}#comments`)
+  })
+
+  it('refuses an empty one without sending it', async () => {
+    const res = await post(path, { intent: 'add-comment', body: '  ', anchor: 'comments' })
+    expect(res.status).toBe(400)
+    expect(sent(ADD_COMMENT)).toEqual([])
+    expect(await res.text()).toContain('Write a comment.')
+  })
+
+  it('says when a comment could not be added', async () => {
+    api.failures[ADD_COMMENT] = 422
+    const res = await post(path, { intent: 'add-comment', body: 'x', anchor: 'comments' })
+    expect(res.status).toBe(400)
+    expect(await res.text()).toContain('Try a shorter one.')
   })
 })
 
