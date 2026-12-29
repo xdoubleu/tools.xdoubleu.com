@@ -183,6 +183,8 @@ func TestKoboCover_FromEPUB_RevisionedImageID(t *testing.T) {
 		nil,
 	)
 	req.Header.Add("X-Forwarded-Proto", "https")
+	req.Header.Set("X-Kobo-Deviceid", rawToken)
+	req.Header.Set("X-User-Id", owner)
 	rec := httptest.NewRecorder()
 	getRoutes().ServeHTTP(rec, req)
 

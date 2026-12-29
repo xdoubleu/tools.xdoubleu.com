@@ -11,7 +11,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
 )
 
-func TestDeviceLacksAndHashToken(t *testing.T) {
+func TestDeviceLacks(t *testing.T) {
 	id := uuid.New()
 	now := time.Now()
 	held := map[uuid.UUID]time.Time{id: now}
@@ -24,8 +24,4 @@ func TestDeviceLacksAndHashToken(t *testing.T) {
 	assert.True(t, kobodevices.DeviceLacks(held, id, newer))
 	assert.False(t, kobodevices.DeviceLacks(held, id, same))
 	assert.False(t, kobodevices.DeviceLacks(held, id, nil))
-
-	assert.Equal(t,
-		"2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
-		kobodevices.HashToken("hello"))
 }

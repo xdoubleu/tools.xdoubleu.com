@@ -236,6 +236,14 @@
     "file": "apps/books/web/routes/home.tsx"
   },
   {
+    "path": "/kobo/connect",
+    "file": "apps/books/web/routes/kobo-connect.ts"
+  },
+  {
+    "path": "/kobo/callback",
+    "file": "apps/books/web/routes/kobo-callback.tsx"
+  },
+  {
     "path": "/library",
     "file": "apps/books/web/routes/library.tsx"
   },

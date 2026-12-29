@@ -8,6 +8,9 @@ export type KoboStep = Connect | Undo | Forget
 /** The element that connecting a Kobo is put in. */
 export const KOBO_ID = 'connect-kobo'
 
+/** The element that connects the Kobo after Pocket ID sends the visitor back. */
+export const KOBO_CALLBACK_ID = 'connect-kobo-callback'
+
 /** The helper on someone's Mac that changes a Kobo over USB. */
 export const KOBO_HELPER = 'https://127.0.0.1:41132'
 

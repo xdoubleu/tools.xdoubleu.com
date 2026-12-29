@@ -2,8 +2,6 @@ package books_test
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -23,11 +21,6 @@ import (
 )
 
 // tokenHash hashes a raw token like the service (sha256 hex).
-func tokenHash(raw string) string {
-	h := sha256.Sum256([]byte(raw))
-	return hex.EncodeToString(h[:])
-}
-
 func TestGetKEPUBStatus_NoFiles(t *testing.T) {
 	book := addUniqueBook(t)
 	err := testApp.TestSeeds().Repositories.Books.UpsertUserBook(
@@ -322,19 +315,16 @@ func TestConnectGetKEPUBStatus_InvalidBookID(t *testing.T) {
 	assert.Equal(t, connect.CodeInvalidArgument, connectErr.Code())
 }
 
-func TestCreateKoboDevice_AndLookup(t *testing.T) {
-	const isolatedUser = "kobo-device-repo-user-" // keep deterministic; unique test
+func TestCreateKoboDevice_AndAuth(t *testing.T) {
 	ctx := context.Background()
-	uid := uuid.NewString()
-	ownerID := isolatedUser + uid
+	ownerID := "kobo-device-repo-user-" + uuid.NewString()
 	t.Cleanup(func() {
 		_, _ = testDB.Exec(ctx,
 			`DELETE FROM books.kobo_devices WHERE user_id = $1`, ownerID)
 	})
 
-	hash := tokenHash("some-raw-token-value")
 	device, err := testApp.TestSeeds().Repositories.KoboDevices.CreateKoboDevice(
-		ctx, ownerID, "My Kobo", "SN123", hash,
+		ctx, ownerID, "My Kobo", "SN123",
 	)
 	require.NoError(t, err)
 	assert.NotEmpty(t, device.ID)
@@ -343,17 +333,16 @@ func TestCreateKoboDevice_AndLookup(t *testing.T) {
 	assert.Equal(t, "SN123", device.Serial)
 	assert.Nil(t, device.LastSeenAt)
 
-	gotUserID, gotDeviceID, err := testApp.TestSeeds().Repositories.KoboDevices.
-		GetKoboAuthByTokenHash(ctx, hash)
+	gotDeviceID, err := testApp.TestSeeds().Repositories.KoboDevices.
+		AuthenticateKoboDevice(ctx, ownerID, "SN123")
 	require.NoError(t, err)
-	assert.Equal(t, ownerID, gotUserID)
 	assert.Equal(t, device.ID, gotDeviceID)
 }
 
-func TestGetKoboAuthByTokenHash_NotFound(t *testing.T) {
+func TestAuthenticateKoboDevice_NotFound(t *testing.T) {
 	ctx := context.Background()
-	_, _, err := testApp.TestSeeds().Repositories.KoboDevices.GetKoboAuthByTokenHash(
-		ctx, "nonexistent-hash-xyz",
+	_, err := testApp.TestSeeds().Repositories.KoboDevices.AuthenticateKoboDevice(
+		ctx, "nobody-"+uuid.NewString(), "nonexistent-device-xyz",
 	)
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, database.ErrResourceNotFound))
@@ -367,16 +356,15 @@ func TestListKoboDevices_ReturnedInCreatedOrder(t *testing.T) {
 			`DELETE FROM books.kobo_devices WHERE user_id = $1`, ownerID)
 	})
 
-	for i, name := range []string{"Device A", "Device B"} {
+	for _, name := range []string{"Device A", "Device B"} {
 		_, err := testApp.TestSeeds().Repositories.KoboDevices.CreateKoboDevice(
-			ctx, ownerID, name, "", tokenHash("tok"+string(rune('a'+i))),
+			ctx, ownerID, name, "",
 		)
 		require.NoError(t, err)
 	}
 
 	devices, err := testApp.TestSeeds().Repositories.KoboDevices.ListKoboDevices(
-		ctx,
-		ownerID,
+		ctx, ownerID,
 	)
 	require.NoError(t, err)
 	require.Len(t, devices, 2)
@@ -384,7 +372,7 @@ func TestListKoboDevices_ReturnedInCreatedOrder(t *testing.T) {
 	assert.Equal(t, "Device B", devices[1].Name)
 }
 
-func TestDeleteKoboDevice_RevokesToken(t *testing.T) {
+func TestDeleteKoboDevice_StopsSync(t *testing.T) {
 	ctx := context.Background()
 	ownerID := "kobo-delete-repo-" + uuid.NewString()
 	t.Cleanup(func() {
@@ -392,36 +380,26 @@ func TestDeleteKoboDevice_RevokesToken(t *testing.T) {
 			`DELETE FROM books.kobo_devices WHERE user_id = $1`, ownerID)
 	})
 
-	hash := tokenHash("raw-token-to-revoke")
 	device, err := testApp.TestSeeds().Repositories.KoboDevices.CreateKoboDevice(
-		ctx, ownerID, "Revoke Me", "", hash,
+		ctx, ownerID, "Remove Me", "SN-del",
 	)
 	require.NoError(t, err)
 
-	gotUID, _, err := testApp.TestSeeds().Repositories.KoboDevices.GetKoboAuthByTokenHash(
-		ctx,
-		hash,
+	_, err = testApp.TestSeeds().Repositories.KoboDevices.AuthenticateKoboDevice(
+		ctx, ownerID, "SN-del",
 	)
 	require.NoError(t, err)
-	assert.Equal(t, ownerID, gotUID)
 
 	deviceID, err := uuid.Parse(device.ID)
 	require.NoError(t, err)
-	require.NoError(
-		t,
-		testApp.TestSeeds().Repositories.KoboDevices.DeleteKoboDevice(
-			ctx,
-			ownerID,
-			deviceID,
-		),
-	)
+	require.NoError(t, testApp.TestSeeds().Repositories.KoboDevices.DeleteKoboDevice(
+		ctx, ownerID, deviceID,
+	))
 
-	_, _, err = testApp.TestSeeds().Repositories.KoboDevices.GetKoboAuthByTokenHash(
-		ctx,
-		hash,
+	_, err = testApp.TestSeeds().Repositories.KoboDevices.AuthenticateKoboDevice(
+		ctx, ownerID, "SN-del",
 	)
-	assert.True(t, errors.Is(err, database.ErrResourceNotFound),
-		"token must be invalidated after device deletion")
+	assert.True(t, errors.Is(err, database.ErrResourceNotFound))
 }
 
 func TestDeleteKoboDevice_WrongUser_NotFound(t *testing.T) {
@@ -433,20 +411,19 @@ func TestDeleteKoboDevice_WrongUser_NotFound(t *testing.T) {
 	})
 
 	device, err := testApp.TestSeeds().Repositories.KoboDevices.CreateKoboDevice(
-		ctx, ownerID, "My Kobo", "", tokenHash("tok-xyz"),
+		ctx, ownerID, "My Kobo", "",
 	)
 	require.NoError(t, err)
 
 	deviceID, err := uuid.Parse(device.ID)
 	require.NoError(t, err)
-
 	err = testApp.TestSeeds().Repositories.KoboDevices.DeleteKoboDevice(
 		ctx, "someone-else-"+uuid.NewString(), deviceID,
 	)
 	assert.True(t, errors.Is(err, database.ErrResourceNotFound))
 }
 
-func TestGetKoboAuthByTokenHash_UpdatesLastSeenAt(t *testing.T) {
+func TestAuthenticateKoboDevice_UpdatesLastSeenAt(t *testing.T) {
 	ctx := context.Background()
 	ownerID := "kobo-lastseen-" + uuid.NewString()
 	t.Cleanup(func() {
@@ -454,22 +431,19 @@ func TestGetKoboAuthByTokenHash_UpdatesLastSeenAt(t *testing.T) {
 			`DELETE FROM books.kobo_devices WHERE user_id = $1`, ownerID)
 	})
 
-	hash := tokenHash("tok-lastseen")
 	device, err := testApp.TestSeeds().Repositories.KoboDevices.CreateKoboDevice(
-		ctx, ownerID, "Check LastSeen", "", hash,
+		ctx, ownerID, "Check LastSeen", "SN-last",
 	)
 	require.NoError(t, err)
 	assert.Nil(t, device.LastSeenAt, "last_seen_at must be nil before first auth")
 
-	_, _, err = testApp.TestSeeds().Repositories.KoboDevices.GetKoboAuthByTokenHash(
-		ctx,
-		hash,
+	_, err = testApp.TestSeeds().Repositories.KoboDevices.AuthenticateKoboDevice(
+		ctx, ownerID, "SN-last",
 	)
 	require.NoError(t, err)
 
 	devices, err := testApp.TestSeeds().Repositories.KoboDevices.ListKoboDevices(
-		ctx,
-		ownerID,
+		ctx, ownerID,
 	)
 	require.NoError(t, err)
 	require.Len(t, devices, 1)
@@ -513,7 +487,7 @@ func TestGetKoboSyncBook_ReturnsConverterVersion(t *testing.T) {
 	assert.Equal(t, int16(4), book.ConverterVersion)
 }
 
-func TestRegisterKoboDevice_RawTokenNeverStoredAndLookupWorks(t *testing.T) {
+func TestRegisterKoboDevice_RecordsAndAuthenticates(t *testing.T) {
 	ctx := context.Background()
 	ownerID := "kobo-svc-device-" + uuid.NewString()
 	t.Cleanup(func() {
@@ -521,27 +495,23 @@ func TestRegisterKoboDevice_RawTokenNeverStoredAndLookupWorks(t *testing.T) {
 			`DELETE FROM books.kobo_devices WHERE user_id = $1`, ownerID)
 	})
 
-	device, rawToken, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+	device, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
 		ctx, ownerID, "My Kobo", "SN9999",
 	)
 	require.NoError(t, err)
-	assert.NotEmpty(t, rawToken)
 	assert.NotEmpty(t, device.ID)
 
-	var count int
-	err = testDB.QueryRow(ctx,
-		`SELECT COUNT(*) FROM books.kobo_devices
-		 WHERE user_id = $1 AND token_hash = $2`,
-		ownerID, rawToken,
-	).Scan(&count)
-	require.NoError(t, err)
-	assert.Zero(t, count, "raw token must not be stored in the database")
-
-	gotUserID, _, err := testApp.TestSeeds().Services.Kobo.GetKoboAuthByTokenHash(
-		ctx, tokenHash(rawToken),
+	got, err := testApp.TestSeeds().Services.Kobo.AuthenticateKoboDevice(
+		ctx, ownerID, "SN9999",
 	)
 	require.NoError(t, err)
-	assert.Equal(t, ownerID, gotUserID)
+	assert.Equal(t, device.ID, got)
+	// Registering the same serial again reuses the device.
+	again, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+		ctx, ownerID, "Renamed", "SN9999",
+	)
+	require.NoError(t, err)
+	assert.Equal(t, device.ID, again.ID)
 }
 
 func TestRegisterKoboDevice_MultipleDevicesIndependent(t *testing.T) {
@@ -552,38 +522,29 @@ func TestRegisterKoboDevice_MultipleDevicesIndependent(t *testing.T) {
 			`DELETE FROM books.kobo_devices WHERE user_id = $1`, ownerID)
 	})
 
-	_, rawA, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
-		ctx,
-		ownerID,
-		"Kobo A",
-		"",
+	deviceA, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+		ctx, ownerID, "Kobo A", "SN-A",
 	)
 	require.NoError(t, err)
-	_, rawB, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
-		ctx,
-		ownerID,
-		"Kobo B",
-		"",
+	deviceB, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+		ctx, ownerID, "Kobo B", "SN-B",
 	)
 	require.NoError(t, err)
 
-	gotA, _, err := testApp.TestSeeds().Services.Kobo.GetKoboAuthByTokenHash(
-		ctx,
-		tokenHash(rawA),
+	gotA, err := testApp.TestSeeds().Services.Kobo.AuthenticateKoboDevice(
+		ctx, ownerID, "SN-A",
 	)
 	require.NoError(t, err)
-	assert.Equal(t, ownerID, gotA)
-
-	gotB, _, err := testApp.TestSeeds().Services.Kobo.GetKoboAuthByTokenHash(
-		ctx,
-		tokenHash(rawB),
+	assert.Equal(t, deviceA.ID, gotA)
+	gotB, err := testApp.TestSeeds().Services.Kobo.AuthenticateKoboDevice(
+		ctx, ownerID, "SN-B",
 	)
 	require.NoError(t, err)
-	assert.Equal(t, ownerID, gotB)
+	assert.Equal(t, deviceB.ID, gotB)
 }
 
-// TestDisconnectKoboDevice_RevokesToken: a disconnected device's token gets 401.
-func TestDisconnectKoboDevice_RevokesToken(t *testing.T) {
+// A connected Kobo whose key is withdrawn or disconnected gets 401.
+func TestDisconnectKoboDevice_StopsSync(t *testing.T) {
 	ctx := context.Background()
 	ts := httptest.NewServer(getRoutes())
 	t.Cleanup(ts.Close)
@@ -594,22 +555,19 @@ func TestDisconnectKoboDevice_RevokesToken(t *testing.T) {
 			`DELETE FROM books.kobo_devices WHERE user_id = $1`, ownerID)
 	})
 
-	device, rawToken, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
-		ctx, ownerID, "Revoke E2E", "",
+	token := uuid.NewString()
+	device, err := testApp.TestSeeds().Services.Kobo.RegisterKoboDevice(
+		ctx, ownerID, "Revoke E2E", token,
 	)
+	rememberKoboOwner(token, ownerID)
 	require.NoError(t, err)
 
 	resp, err := http.DefaultClient.Do(
-		koboReq(t, http.MethodPost, koboURL(ts, rawToken, "/v1/initialization"), nil),
+		koboReq(t, http.MethodPost, koboURL(ts, token, "/v1/initialization"), nil),
 	)
 	require.NoError(t, err)
 	resp.Body.Close()
-	require.Equal(
-		t,
-		http.StatusOK,
-		resp.StatusCode,
-		"token must be valid before disconnect",
-	)
+	require.Equal(t, http.StatusOK, resp.StatusCode, "a connected Kobo syncs")
 
 	deviceID, err := uuid.Parse(device.ID)
 	require.NoError(t, err)
@@ -619,12 +577,12 @@ func TestDisconnectKoboDevice_RevokesToken(t *testing.T) {
 	)
 
 	resp2, err := http.DefaultClient.Do(
-		koboReq(t, http.MethodPost, koboURL(ts, rawToken, "/v1/initialization"), nil),
+		koboReq(t, http.MethodPost, koboURL(ts, token, "/v1/initialization"), nil),
 	)
 	require.NoError(t, err)
 	resp2.Body.Close()
 	assert.Equal(t, http.StatusUnauthorized, resp2.StatusCode,
-		"token must be invalid (401) after disconnect")
+		"a disconnected Kobo syncs no more")
 }
 
 func newKoboTestClient(t *testing.T) booksTestClient {
@@ -647,32 +605,30 @@ func TestConnectRegisterKoboDevice_ReturnsDeviceAndToken(t *testing.T) {
 
 	resp, err := newKoboTestClient(t).RegisterKoboDevice(ctx, req)
 	require.NoError(t, err)
-	assert.NotEmpty(t, resp.RawToken)
 	require.NotNil(t, resp.Device)
 	assert.Equal(t, "My Kobo Touch", resp.Device.Name)
 	assert.Equal(t, "N418ABCD1234", resp.Device.Serial)
 	assert.NotEmpty(t, resp.Device.Id)
 }
 
-func TestConnectRegisterKoboDevice_TokenLookupAfterRegister(t *testing.T) {
+func TestConnectRegisterKoboDevice_DeviceCanSync(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	req := &booksv1.RegisterKoboDeviceRequest{Name: "Lookup Test"}
+	req := &booksv1.RegisterKoboDeviceRequest{
+		Name: "Lookup Test", Serial: uuid.NewString(),
+	}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())
 
 	resp, err := newKoboTestClient(t).RegisterKoboDevice(ctx, req)
 	require.NoError(t, err)
 
-	hash := tokenHash(resp.RawToken)
-	gotUserID, _, err := testApp.TestSeeds().
-		Repositories.KoboDevices.GetKoboAuthByTokenHash(
-		ctx,
-		hash,
+	got, err := testApp.TestSeeds().Services.Kobo.AuthenticateKoboDevice(
+		ctx, userID, req.Serial,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, userID, gotUserID)
+	assert.Equal(t, resp.Device.Id, got)
 }
 
 func TestConnectListKoboDevices_ReturnsRegisteredDevices(t *testing.T) {
@@ -718,14 +674,14 @@ func TestConnectDisconnectKoboDevice_RemovesDevice(t *testing.T) {
 		discReq,
 	)
 	require.NoError(t, err)
-
-	hash := tokenHash(regResp.RawToken)
-	_, _, err = testApp.TestSeeds().Repositories.KoboDevices.GetKoboAuthByTokenHash(
-		ctx,
-		hash,
+	list, err := client.ListKoboDevices(
+		testhelper.WithCookie(ctx, accessToken.String()),
+		&booksv1.ListKoboDevicesRequest{},
 	)
-	assert.True(t, errors.Is(err, database.ErrResourceNotFound),
-		"token must be revoked after disconnect")
+	require.NoError(t, err)
+	for _, device := range list.Devices {
+		assert.NotEqual(t, deviceID, device.Id)
+	}
 }
 
 func TestConnectDisconnectKoboDevice_InvalidID(t *testing.T) {

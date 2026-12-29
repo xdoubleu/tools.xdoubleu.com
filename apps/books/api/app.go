@@ -5,6 +5,7 @@ import (
 	"embed"
 	"errors"
 	"log/slog"
+	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,11 +15,13 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/coverfetch"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/pocketid"
 	booksdb "tools.xdoubleu.com/apps/books/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/unicat"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/wikidata"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
+	"tools.xdoubleu.com/apps/books/api/internal/services/kobokeys"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/webfetch"
 	"tools.xdoubleu.com/platform/api/app"
@@ -174,6 +177,13 @@ func NewInner(
 	)
 	a.figuresJob = jobs.NewFigureAnalysisJob(a.services.Figures)
 	a.kepubJob = jobs.NewKEPUBConversionJob(a.services.KEPUBQueue)
+	publicURL, address := os.Getenv("POCKET_ID_URL"), os.Getenv("POCKET_ID_ADDRESS")
+	if publicURL != "" && address != "" {
+		a.services.KoboKeys = kobokeys.New(
+			a.services.Kobo,
+			pocketid.NewKobo(publicURL, address, webURL+"/kobo/callback"),
+		)
+	}
 
 	return a
 }

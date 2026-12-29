@@ -221,8 +221,7 @@ export interface paths {
     /** List books kobo devices */
     get: operations['list-books-kobo-devices']
     put?: never
-    /** Post books kobo devices */
-    post: operations['post-books-kobo-devices']
+    post?: never
     delete?: never
     options?: never
     head?: never
@@ -276,6 +275,40 @@ export interface paths {
     post?: never
     /** Delete books kobo devices by ID logging */
     delete: operations['delete-books-kobo-devices-by-id-logging']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/books/kobo/key': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post books kobo key */
+    post: operations['post-books-kobo-key']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/books/kobo/key/finish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Post books kobo key finish */
+    post: operations['post-books-kobo-key-finish']
+    delete?: never
     options?: never
     head?: never
     patch?: never
@@ -744,6 +777,7 @@ export interface components {
     Connected: {
       id: string
       path: string
+      serial?: string
     }
     Content: {
       html: string
@@ -878,6 +912,17 @@ export interface components {
       /** @enum {string} */
       status?: 'ready' | 'converting' | 'failed'
     }
+    KoboKey: {
+      url: string
+    }
+    KoboKeyFinishBody: {
+      code: string
+      state: string
+    }
+    KoboKeyStartBody: {
+      name: string
+      serial?: string
+    }
     KoboLogEntry: {
       method: string
       notes?: string
@@ -936,10 +981,6 @@ export interface components {
       series?: components['schemas']['Series']
       status?: string
       title: string
-    }
-    NewDeviceBody: {
-      name: string
-      serial?: string
     }
     NewNameBody: {
       name: string
@@ -1644,39 +1685,6 @@ export interface operations {
       }
     }
   }
-  'post-books-kobo-devices': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['NewDeviceBody']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['Connected']
-        }
-      }
-      /** @description Error */
-      default: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/problem+json': components['schemas']['ErrorModel']
-        }
-      }
-    }
-  }
   'delete-books-kobo-devices-by-id': {
     parameters: {
       query?: never
@@ -1783,6 +1791,72 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-books-kobo-key': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['KoboKeyStartBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['KoboKey']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/problem+json': components['schemas']['ErrorModel']
+        }
+      }
+    }
+  }
+  'post-books-kobo-key-finish': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['KoboKeyFinishBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Connected']
+        }
       }
       /** @description Error */
       default: {

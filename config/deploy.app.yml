@@ -48,7 +48,7 @@ env:
     <% if app == "connections" %>
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
-    <% if app == "food" %>
+    <% if %w[food books].include?(app) %>
     POCKET_ID_URL: https://id.xdoubleu.com
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>

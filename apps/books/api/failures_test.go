@@ -52,7 +52,7 @@ func TestDatabaseFailuresOfReadsAreReturned(t *testing.T) {
 
 	f := &testhelper.Fuse{Left: 0, Err: errors.New("injected"), Blown: false}
 	devices := booksdb.New(testhelper.FailingDB{DB: testDB, Fuse: f}).KoboDevices
-	_, _, err := kobodevices.NewService(devices).
+	_, err := kobodevices.NewService(devices).
 		RegisterKoboDevice(ctx, userID, "k", "s")
 	assert.Error(t, err)
 }

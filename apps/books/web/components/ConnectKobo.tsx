@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { connectKobo, restoreKobo } from '../lib/connectKobo'
+import { Input } from '@/components/ui/input'
+import { restoreKobo } from '../lib/connectKobo'
 import {
   probeGateway,
   REQUIRED_GATEWAY_VERSION,
@@ -59,19 +60,26 @@ type Work = { run: () => Promise<void>; done: string }
 function PluggedIn({ kobo, busy, change }: KoboProps) {
   const name = defaultDeviceName(kobo.serial)
   const ours = syncsWithUs(kobo.currentEndpoint, window.location.origin)
-  const work = ours
-    ? { run: () => restoreKobo(kobo), done: 'restored' }
-    : { run: () => connectKobo(kobo), done: 'connected' }
+  if (!ours) {
+    return (
+      <form
+        method="post"
+        action="/kobo/connect"
+        className="flex flex-wrap items-center justify-between gap-2"
+      >
+        <p className="text-sm">{name} is plugged in.</p>
+        <Input type="hidden" name="serial" value={kobo.serial} readOnly />
+        <Input type="hidden" name="name" value={defaultDeviceName(kobo.serial)} readOnly />
+        <Button type="submit">Connect</Button>
+      </form>
+    )
+  }
+  const work = { run: () => restoreKobo(kobo), done: 'restored' }
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-sm">{ours ? `${name} syncs with Books.` : `${name} is plugged in.`}</p>
-      <Button
-        type="button"
-        variant={ours ? 'secondary' : undefined}
-        disabled={busy}
-        onClick={() => change(work)}
-      >
-        {ours ? 'Back to only the Kobo store' : 'Connect'}
+      <p className="text-sm">{name} syncs with Books.</p>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => change(work)}>
+        Back to only the Kobo store
       </Button>
     </div>
   )

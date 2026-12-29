@@ -88,7 +88,7 @@ func getRoutesWithFailingDB(t *testing.T, upstreamURL, failSQL string) http.Hand
 		failingDB{DB: testDB, failSQL: failSQL},
 		clients,
 	)
-	return gatetest.BuildMux(app)
+	return gatetest.BuildMux(withTestHeaderAuth(app))
 }
 
 // addStoreLibraryBook adds a library book for owner; isbn may be empty.
