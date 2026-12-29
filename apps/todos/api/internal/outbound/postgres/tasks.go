@@ -263,16 +263,17 @@ func (r *Repository) CreateTask(
 		err := q.QueryRow(ctx, `
 			INSERT INTO todos.tasks AS t (
 				id, owner_user_id, project_id, section_id, title, description, due_date,
-				priority, deadline, recur_rule
+				priority, deadline, recur_rule, webhook_id, external_id
 			)
 			VALUES (
-				COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10
+				COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9,
+				$10, $11, $12
 			)
 			ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
 				WHERE t.owner_user_id = EXCLUDED.owner_user_id
 			RETURNING id`,
 			id, userID, in.ProjectID, in.SectionID, in.Title, in.Description, in.DueDate,
-			in.Priority, in.Deadline, in.RecurRule,
+			in.Priority, in.Deadline, in.RecurRule, in.WebhookID, in.ExternalID,
 		).Scan(&taskID)
 		if err != nil {
 			return domain.Task{}, err

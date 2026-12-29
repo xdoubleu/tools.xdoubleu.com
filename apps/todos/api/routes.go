@@ -41,7 +41,9 @@ func (s Standalone) Describe() ([]byte, error) {
 // api adds the routes to r and returns their description.
 func (s Standalone) api(r *gate.Router) *rest.API {
 	api := rest.New("Todos")
-	todoshttp.New(s.services.Todos, s.Logger).Owned(api.On(r.Users()))
+	h := todoshttp.New(s.services.Todos, s.Logger)
+	h.Owned(api.On(r.Users()))
+	h.Hooks(api.On(r.Public("the webhook's bearer token")))
 	return api
 }
 

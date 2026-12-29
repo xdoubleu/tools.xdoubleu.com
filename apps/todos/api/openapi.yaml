@@ -22,6 +22,14 @@ components:
         - title
         - done
       type: object
+    ChangedWebhookBody:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+      required:
+        - name
+      type: object
     Comment:
       additionalProperties: false
       properties:
@@ -38,6 +46,27 @@ components:
         - id
         - author
         - body
+        - createdAt
+      type: object
+    CreatedWebhook:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        projectId:
+          type: string
+        token:
+          type: string
+      required:
+        - token
+        - id
+        - projectId
+        - name
         - createdAt
       type: object
     DoneTaskBody:
@@ -99,6 +128,19 @@ components:
             - https://example.com/errors/example
           format: uri
           type: string
+      type: object
+    Ingested:
+      additionalProperties: false
+      properties:
+        comment:
+          $ref: "#/components/schemas/Comment"
+        created:
+          type: boolean
+        task:
+          $ref: "#/components/schemas/Task"
+      required:
+        - created
+        - task
       type: object
     NewCommentBody:
       additionalProperties: false
@@ -197,6 +239,21 @@ components:
           type: string
       required:
         - title
+      type: object
+    NewWebhookBody:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        projectId:
+          format: uuid
+          type: string
+      required:
+        - name
+        - projectId
       type: object
     Parsed:
       additionalProperties: false
@@ -370,11 +427,83 @@ components:
       required:
         - title
       type: object
+    Webhook:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        projectId:
+          type: string
+      required:
+        - id
+        - projectId
+        - name
+        - createdAt
+      type: object
+    WebhookEnvelope:
+      additionalProperties: false
+      properties:
+        comment:
+          type: string
+        description:
+          type: string
+        externalId:
+          type: string
+        labels:
+          items:
+            type: string
+          type: array
+        priority:
+          format: int64
+          type: integer
+        section:
+          type: string
+        title:
+          type: string
+      type: object
 info:
   title: Todos
   version: "1"
 openapi: 3.1.0
 paths:
+  /todos/hooks/{id}:
+    post:
+      operationId: post-todos-hooks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Authorization
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookEnvelope"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingested"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos hooks by ID
   /todos/labels:
     get:
       operationId: list-todos-labels
@@ -991,3 +1120,121 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Post todos tasks by ID subtasks
+  /todos/webhooks:
+    get:
+      operationId: list-todos-webhooks
+      parameters:
+        - explode: false
+          in: query
+          name: projectId
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Webhook"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos webhooks
+    post:
+      operationId: post-todos-webhooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewWebhookBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedWebhook"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos webhooks
+  /todos/webhooks/{id}:
+    delete:
+      operationId: delete-todos-webhooks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete todos webhooks by ID
+    put:
+      operationId: put-todos-webhooks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangedWebhookBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Webhook"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put todos webhooks by ID
+  /todos/webhooks/{id}/rotate:
+    post:
+      operationId: post-todos-webhooks-by-id-rotate
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedWebhook"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos webhooks by ID rotate

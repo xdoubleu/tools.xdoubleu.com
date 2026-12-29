@@ -149,6 +149,8 @@ func (f TaskFields) input() domain.TaskInput {
 		RecurRule:   f.Recur,
 		Priority:    f.Priority,
 		LabelIDs:    f.LabelIDs,
+		WebhookID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		ExternalID:  "",
 	}
 }
 

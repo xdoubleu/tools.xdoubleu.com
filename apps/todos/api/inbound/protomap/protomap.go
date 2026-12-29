@@ -79,6 +79,8 @@ func TaskInput(
 		RecurRule:   recur,
 		Priority:    int(priority),
 		LabelIDs:    labels,
+		WebhookID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		ExternalID:  "",
 	}, nil
 }
 

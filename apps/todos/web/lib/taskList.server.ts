@@ -75,13 +75,22 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
   const tag = tags.find((t) => t.id === id)
   if (!tag) throw new Response(null, { status: 404 })
   const query = kind === 'project' ? { projectId: tag.id } : { labelId: tag.id }
-  const [list, sections] = await Promise.all([
+  const [list, sections, webhooks] = await Promise.all([
     loadTaskList(visit, query),
     kind === 'project'
       ? api.GET('/todos/sections', { params: { query: { projectId: tag.id } } })
+      : Promise.resolve(undefined),
+    kind === 'project'
+      ? api.GET('/todos/webhooks', { params: { query: { projectId: tag.id } } })
       : Promise.resolve(undefined)
   ])
-  return { name: tag.name, list, sections: sections ? answered(visit, sections) : [] }
+  return {
+    name: tag.name,
+    list,
+    sections: sections ? answered(visit, sections) : [],
+    webhooks: webhooks ? answered(visit, webhooks) : [],
+    origin: new URL(visit.request.url).origin
+  }
 }
 
 /** Plans a task for another day, or none; tells which day it was before. */

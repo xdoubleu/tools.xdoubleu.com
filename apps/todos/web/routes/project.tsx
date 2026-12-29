@@ -10,9 +10,11 @@ import {
 import { LinkTabs } from '@platform/components/LinkTabs'
 import { SectionsManager } from '../components/SectionsManager'
 import { TaskList } from '../components/TaskList'
+import { WebhooksManager } from '../components/WebhooksManager'
 import { anchor, text } from '../lib/forms'
 import { changeSection } from '../lib/sections.server'
 import { changeTask, loadTagList } from '../lib/taskList.server'
+import { changeWebhook } from '../lib/webhooks.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const tag = await loadTagList(visit, 'project', visit.params)
@@ -22,9 +24,21 @@ export async function loader(visit: LoaderFunctionArgs) {
 
 export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
-  if (text(form, 'kind') === 'section') {
+  const kind = text(form, 'kind')
+  if (kind === 'section') {
     const error = await changeSection(visit, form)
-    if (error) return data({ error }, 400)
+    if (error) return data({ error, kind: 'section' as const }, 400)
+    const url = new URL(visit.request.url)
+    return redirect(`${url.pathname}${url.search}${anchor(form)}`)
+  }
+  if (kind === 'webhook') {
+    const result = await changeWebhook(visit, form)
+    if (result.error) {
+      return data({ error: result.error, kind: 'webhook' as const, webhookSecret: undefined }, 400)
+    }
+    if (result.secret) {
+      return data({ error: undefined, kind: 'webhook' as const, webhookSecret: result.secret })
+    }
     const url = new URL(visit.request.url)
     return redirect(`${url.pathname}${url.search}${anchor(form)}`)
   }
@@ -32,8 +46,11 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function ProjectPage() {
-  const { name, list, sections, view } = useLoaderData<typeof loader>()
+  const { name, list, sections, webhooks, origin, view } = useLoaderData<typeof loader>()
   const refused = useActionData<typeof action>()
+  const sectionError = refused?.kind === 'section' ? refused.error : undefined
+  const webhookError = refused?.kind === 'webhook' ? refused.error : undefined
+  const webhookSecret = refused?.kind === 'webhook' ? refused.webhookSecret : undefined
   const { id = '' } = useParams()
   const path = `/project/${id}`
   const boardPath = `${path}?view=board`
@@ -55,7 +72,18 @@ export default function ProjectPage() {
           ]}
         />
       }
-      before={<SectionsManager projectId={id} sections={sections} error={refused?.error} />}
+      before={
+        <>
+          <SectionsManager projectId={id} sections={sections} error={sectionError} />
+          <WebhooksManager
+            projectId={id}
+            origin={origin}
+            webhooks={webhooks}
+            error={webhookError}
+            secret={webhookSecret}
+          />
+        </>
+      }
     />
   )
 }

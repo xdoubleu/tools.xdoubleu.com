@@ -58,6 +58,8 @@ const LABELS = 'GET /todos/labels'
 const SECTIONS = 'GET /todos/sections?projectId=p1'
 const COMMENTS = 'GET /todos/tasks/t1/comments'
 const ADD_SECTION = 'POST /todos/sections'
+const WEBHOOKS = 'GET /todos/webhooks?projectId=p1'
+const ADD_WEBHOOK = 'POST /todos/webhooks'
 const ADD_COMMENT = 'POST /todos/tasks/t1/comments'
 const ADD = 'POST /todos/quick-add'
 const PREVIEW = 'POST /todos/quick-add/preview'
@@ -101,6 +103,7 @@ beforeEach(() => {
     [PROJECTS]: [{ id: 'p1', name: 'Home', color: 'red' }],
     [LABELS]: [{ id: 'l1', name: 'errand', color: '' }],
     [SECTIONS]: projectSections,
+    [WEBHOOKS]: [],
     [COMMENTS]: [],
     [TASK]: milk,
     [SAVE]: milk,
@@ -381,6 +384,113 @@ describe('a project’s sections', () => {
       kind: 'section',
       intent: 'rename',
       id: 's1',
+      name: 'x'
+    })
+    expect(rename.status).toBe(400)
+    expect(await rename.text()).toContain('Try a shorter name.')
+  })
+})
+
+describe('a project’s webhooks', () => {
+  const hook = { id: 'h1', name: 'Chat', projectId: 'p1', createdAt: '2030-01-02T10:00:00Z' }
+
+  it('are shown above the list with their full URL and add form', async () => {
+    api.answers[WEBHOOKS] = [hook]
+    const html = await page('/project/p1')
+    expect(html).toContain('Chat')
+    expect(html).toContain(`${site}/todos/hooks/h1`)
+    expect(html).toContain('name="projectId" value="p1"')
+    expect(html).toContain('Rotate token')
+    expect(html).toContain('Delete webhook…')
+  })
+
+  it('are fetched for a project, not a label', async () => {
+    await page('/project/p1')
+    expect(api.calls.some((call) => call.what === WEBHOOKS)).toBe(true)
+    api.calls = []
+    await page('/label/l1')
+    expect(api.calls.some((call) => call.what.startsWith('GET /todos/webhooks'))).toBe(false)
+  })
+
+  it('are added, showing the token once in the action response', async () => {
+    const created = { ...hook, token: 'secret-token-1' }
+    api.answers[ADD_WEBHOOK] = created
+    const res = await post('/project/p1', {
+      kind: 'webhook',
+      intent: 'add',
+      projectId: 'p1',
+      name: 'Chat',
+      anchor: 'webhooks'
+    })
+    expect(res.status).toBe(200)
+    expect(sent(ADD_WEBHOOK)).toEqual([{ name: 'Chat', projectId: 'p1' }])
+    const html = await res.text()
+    expect(html).toContain(`${site}/todos/hooks/h1`)
+    expect(html).toContain('secret-token-1')
+    expect(html).toContain('Authorization: Bearer secret-token-1')
+    expect(html).toContain('shown only once')
+
+    api.answers[WEBHOOKS] = [hook]
+    const reloaded = await page('/project/p1')
+    expect(reloaded).toContain(`${site}/todos/hooks/h1`)
+    expect(reloaded).not.toContain('secret-token-1')
+  })
+
+  it('rotate a token and show the new one once', async () => {
+    api.answers['POST /todos/webhooks/h1/rotate'] = { ...hook, token: 'secret-token-2' }
+    const res = await post('/project/p1?view=board', {
+      kind: 'webhook',
+      intent: 'rotate',
+      id: 'h1',
+      anchor: 'webhook-h1'
+    })
+    expect(res.status).toBe(200)
+    expect(sent('POST /todos/webhooks/h1/rotate')).toHaveLength(1)
+    const html = await res.text()
+    expect(html).toContain('secret-token-2')
+    expect(html).toContain('Authorization: Bearer secret-token-2')
+  })
+
+  it('are renamed and deleted, going back to the same page', async () => {
+    api.answers['PUT /todos/webhooks/h1'] = hook
+    const renamed = await post('/project/p1', {
+      kind: 'webhook',
+      intent: 'rename',
+      id: 'h1',
+      name: 'Team chat',
+      anchor: 'webhook-h1'
+    })
+    expect(leadsTo(renamed)).toBe('/project/p1#webhook-h1')
+    expect(sent('PUT /todos/webhooks/h1')).toEqual([{ name: 'Team chat' }])
+
+    const deleted = await post('/project/p1?view=board', {
+      kind: 'webhook',
+      intent: 'delete',
+      id: 'h1',
+      anchor: 'webhook-h1'
+    })
+    expect(leadsTo(deleted)).toBe('/project/p1?view=board#webhook-h1')
+    expect(sent('DELETE /todos/webhooks/h1')).toHaveLength(1)
+  })
+
+  it('say what is wrong with a webhook name', async () => {
+    const add = (name: string) =>
+      post('/project/p1', { kind: 'webhook', intent: 'add', projectId: 'p1', name })
+    const empty = await add('')
+    expect(empty.status).toBe(400)
+    expect(await empty.text()).toContain('Give the webhook a name.')
+    expect(sent(ADD_WEBHOOK)).toEqual([])
+
+    api.failures[ADD_WEBHOOK] = 422
+    const long = await add('x')
+    expect(long.status).toBe(400)
+    expect(await long.text()).toContain('Try a shorter name.')
+
+    api.failures['PUT /todos/webhooks/h1'] = 422
+    const rename = await post('/project/p1', {
+      kind: 'webhook',
+      intent: 'rename',
+      id: 'h1',
       name: 'x'
     })
     expect(rename.status).toBe(400)

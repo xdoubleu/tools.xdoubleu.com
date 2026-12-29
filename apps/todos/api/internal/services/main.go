@@ -25,6 +25,9 @@ const (
 // ErrInvalid marks input a caller can fix.
 var ErrInvalid = errors.New("invalid")
 
+// ErrUnauthorized marks a missing or wrong webhook token.
+var ErrUnauthorized = errors.New("invalid webhook token")
+
 func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalid, fmt.Sprintf(format, args...))
 }
@@ -92,6 +95,27 @@ type Repository interface {
 	AddComment(
 		ctx context.Context, userID string, taskID uuid.UUID, author, body string,
 	) (domain.Comment, error)
+
+	ListWebhooks(
+		ctx context.Context, userID string, projectID uuid.NullUUID,
+	) ([]domain.Webhook, error)
+	CreateWebhook(
+		ctx context.Context, userID string, id uuid.NullUUID, projectID uuid.UUID,
+		name, tokenHash string,
+	) (domain.Webhook, error)
+	UpdateWebhook(
+		ctx context.Context, userID string, id uuid.UUID, name string,
+	) (domain.Webhook, error)
+	RotateWebhook(
+		ctx context.Context, userID string, id uuid.UUID, tokenHash string,
+	) (domain.Webhook, error)
+	DeleteWebhook(ctx context.Context, userID string, id uuid.UUID) error
+	GetWebhookWithSecret(
+		ctx context.Context, id uuid.UUID,
+	) (domain.Webhook, string, error)
+	FindWebhookTask(
+		ctx context.Context, userID string, webhookID uuid.UUID, externalID string,
+	) (domain.Task, error)
 }
 
 type Services struct {
@@ -257,6 +281,8 @@ func (s *TodosService) spawnNext(
 		RecurRule:   task.RecurRule,
 		Priority:    task.Priority,
 		LabelIDs:    nil,
+		WebhookID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		ExternalID:  "",
 	}
 	if task.ProjectID != "" {
 		pid, err := uuid.Parse(task.ProjectID)

@@ -53,7 +53,7 @@ func Clean(t *testing.T, db postgres.DB) {
 	t.Helper()
 	t.Cleanup(func() {
 		for _, table := range []string{
-			"comments", "sections", "tasks", "projects", "labels",
+			"comments", "sections", "tasks", "webhooks", "projects", "labels",
 		} {
 			_, err := db.Exec(
 				context.Background(),

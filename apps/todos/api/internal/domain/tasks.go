@@ -67,6 +67,9 @@ type TaskInput struct {
 	RecurRule string
 	Priority  int
 	LabelIDs  []uuid.UUID
+	// WebhookID and ExternalID tie a task created by a webhook to its source.
+	WebhookID  uuid.NullUUID
+	ExternalID string
 }
 
 // TaskFilter narrows a task list.

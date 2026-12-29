@@ -124,3 +124,87 @@ func TestTaskNumbersMigrationBackfills(t *testing.T) {
 			"AND column_name IN ('number', 'section_id')").Scan(&exists))
 	assert.False(t, exists)
 }
+
+// TestWebhooksMigration checks the webhook table and task link up and down.
+func TestWebhooksMigration(t *testing.T) {
+	ctx := context.Background()
+	pool, ok := testDB.(*pgxpool.Pool)
+	require.True(t, ok)
+	t.Cleanup(func() {
+		_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, testApp.ApplyMigrations(ctx, pool))
+	})
+
+	_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+	require.NoError(t, err)
+	for _, file := range []string{
+		"20261129184755_init.sql", "20261129195053_deadline_recur.sql",
+		"20261229000000_task_numbers_sections_comments.sql",
+	} {
+		_, err = testDB.Exec(ctx, upSection(t, file))
+		require.NoError(t, err)
+	}
+	const file = "20261230000000_webhooks.sql"
+	_, err = testDB.Exec(ctx, upSection(t, file))
+	require.NoError(t, err)
+
+	var projectID, hookID, taskID string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.projects (owner_user_id, name)
+		VALUES ('u', 'Ops') RETURNING id::text`).Scan(&projectID))
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.webhooks (owner_user_id, project_id, name, token_hash)
+		VALUES ('u', $1, 'Alerts', 'hash') RETURNING id::text`,
+		projectID).Scan(&hookID))
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.tasks (
+			owner_user_id, project_id, title, webhook_id, external_id
+		) VALUES ('u', $1, 'from webhook', $2, 'alert-1')
+		RETURNING id::text`, projectID, hookID).Scan(&taskID))
+
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO todos.tasks (owner_user_id, title, webhook_id, external_id)
+		VALUES ('u', 'duplicate', $1, 'alert-1')`, hookID)
+	assert.Error(t, err, "webhook tasks with the same external id are unique")
+
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO todos.tasks (owner_user_id, title, webhook_id, external_id)
+		VALUES ('u', 'no external', $1, '')`, hookID)
+	require.NoError(t, err)
+	_, err = testDB.Exec(ctx, `
+		INSERT INTO todos.tasks (owner_user_id, title, webhook_id, external_id)
+		VALUES ('u', 'no external again', $1, '')`, hookID)
+	require.NoError(t, err)
+
+	_, err = testDB.Exec(ctx, "DELETE FROM todos.webhooks WHERE id = $1", hookID)
+	require.NoError(t, err)
+	var link *string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		SELECT webhook_id::text FROM todos.tasks WHERE id = $1`, taskID).
+		Scan(&link))
+	assert.Nil(t, link)
+
+	require.NoError(t, testDB.QueryRow(ctx, `
+		INSERT INTO todos.webhooks (owner_user_id, project_id, name, token_hash)
+		VALUES ('u', $1, 'Cascade', 'hash') RETURNING id::text`,
+		projectID).Scan(&hookID))
+	_, err = testDB.Exec(ctx, "DELETE FROM todos.projects WHERE id = $1", projectID)
+	require.NoError(t, err)
+	var hooks int
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT count(*) FROM todos.webhooks").Scan(&hooks))
+	assert.Zero(t, hooks)
+
+	_, err = testDB.Exec(ctx, downSection(t, file))
+	require.NoError(t, err)
+	var exists bool
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT to_regclass('todos.webhooks') IS NOT NULL").Scan(&exists))
+	assert.False(t, exists)
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT count(*) > 0 FROM information_schema.columns "+
+			"WHERE table_schema = 'todos' AND table_name = 'tasks' "+
+			"AND column_name IN ('webhook_id', 'external_id')").Scan(&exists))
+	assert.False(t, exists)
+}
