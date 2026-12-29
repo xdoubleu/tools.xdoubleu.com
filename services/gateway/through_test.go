@@ -5,13 +5,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/oauth2"
 )
 
 const (
@@ -121,51 +118,10 @@ func (s *stack) testConnections(t *testing.T) {
 		s.signedIn(t, s.outsider).get(t, page).status)
 }
 
-// calendarKey signs person in to the calendar client and returns its access token.
+// calendarKey signs person in to a program and returns its access token.
 func (s *stack) calendarKey(t *testing.T, person string) string {
 	t.Helper()
-	b := s.visitor(t, nil)
-	s.signIn(t, b, person)
-	b.client.CheckRedirect = func(r *http.Request, _ []*http.Request) error {
-		if r.URL.Host != pocketIDHost || r.URL.Path == "/interaction" {
-			return http.ErrUseLastResponse
-		}
-		return nil
-	}
-	verifier := oauth2.GenerateVerifier()
-	redirect := foodURL + "/calendar/callback"
-	query := url.Values{
-		"client_id": {"calendar"}, "response_type": {"code"}, "state": {random(t)},
-		"redirect_uri": {redirect}, "code_challenge_method": {"S256"},
-		"code_challenge": {oauth2.S256ChallengeFromVerifier(verifier)},
-		"scope":          {"openid groups"},
-	}
-	loc := b.location(t, pocketIDURL+"/authorize?"+query.Encode())
-	if loc.Host == pocketIDHost && loc.Path == "/interaction" {
-		id := loc.Query().Get("interaction")
-		require.NotEmpty(t, id, loc)
-		next, ok := s.ask(t, b.client, http.MethodPost,
-			"oidc/interactions/"+id+"/complete",
-			object{"step": "consent", "scopes": []string{"openid", "groups"}},
-		)["redirectUrl"].(string)
-		require.True(t, ok)
-		if strings.HasPrefix(next, "/") {
-			next = pocketIDURL + next
-		}
-		loc = b.location(t, next)
-	}
-	code := loc.Query().Get("code")
-	require.NotEmpty(t, code, loc)
-	answer := b.post(t, pocketIDURL+"/api/oidc/token", url.Values{
-		"grant_type": {"authorization_code"}, "client_id": {"calendar"}, "code": {code},
-		"redirect_uri": {redirect}, "code_verifier": {verifier},
-	})
-	var token struct {
-		Access string `json:"access_token"`
-	}
-	require.NoError(t, json.Unmarshal([]byte(answer.body), &token))
-	require.NotEmpty(t, token.Access, answer.body)
-	return token.Access
+	return s.allow(t, person, "", "openid groups")
 }
 
 // A calendar key is a person's Pocket ID token: the gateway checks it, passes
