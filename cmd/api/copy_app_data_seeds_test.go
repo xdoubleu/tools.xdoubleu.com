@@ -127,7 +127,7 @@ INSERT INTO books.book_reading_state (user_id, book_id, source, percent,
 	position, updated_at)
 VALUES ('ONE', '11111111-1111-1111-1111-111111111111', 'web', 40,
 	'{"href": "a.html", "offset": 3}', '2026-01-02 10:00+00');
-INSERT INTO books.kobo_devices (id, user_id, token_hash, name)
+INSERT INTO books.kobo_devices (id, user_id, device_id, name)
 VALUES ('44444444-4444-4444-4444-444444444444', 'ONE', 'hash', 'Kobo');
 INSERT INTO books.kobo_device_reading_states
 VALUES ('44444444-4444-4444-4444-444444444444',
