@@ -1,0 +1,540 @@
+components:
+  schemas:
+    Delivery:
+      additionalProperties: false
+      properties:
+        destination:
+          type: string
+        error:
+          type: string
+        fingerprint:
+          type: string
+        id:
+          type: string
+        labels:
+          additionalProperties:
+            type: string
+          type: object
+        receivedAt:
+          format: date-time
+          type: string
+        result:
+          type: string
+        rule:
+          type: string
+        severity:
+          type: string
+        source:
+          type: string
+        sourceUrl:
+          type: string
+        status:
+          enum:
+            - sent
+            - failed
+            - ignored
+          type: string
+        summary:
+          type: string
+      required:
+        - id
+        - receivedAt
+        - source
+        - rule
+        - fingerprint
+        - severity
+        - summary
+        - sourceUrl
+        - labels
+        - destination
+        - status
+        - error
+        - result
+      type: object
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          type:
+            - array
+            - "null"
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    HookFields:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        token:
+          type: string
+        url:
+          type: string
+      required:
+        - name
+        - url
+      type: object
+    NewHookBody:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        token:
+          type: string
+        url:
+          type: string
+      required:
+        - name
+        - url
+      type: object
+    NewRuleBody:
+      additionalProperties: false
+      properties:
+        destination:
+          enum:
+            - board
+            - slack
+            - both
+          type: string
+        enabled:
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        labels:
+          items:
+            type: string
+          type: array
+        matchRule:
+          type: string
+        matchSeverity:
+          type: string
+        matchSource:
+          type: string
+        name:
+          type: string
+        priority:
+          format: int64
+          type: integer
+        section:
+          type: string
+        todosHookId:
+          type: string
+      required:
+        - name
+        - destination
+      type: object
+    Rule:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        destination:
+          enum:
+            - board
+            - slack
+            - both
+          type: string
+        enabled:
+          type: boolean
+        id:
+          type: string
+        labels:
+          items:
+            type: string
+          type: array
+        matchRule:
+          type: string
+        matchSeverity:
+          type: string
+        matchSource:
+          type: string
+        name:
+          type: string
+        priority:
+          format: int64
+          type: integer
+        section:
+          type: string
+        todosHookId:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - id
+        - name
+        - enabled
+        - matchSource
+        - matchRule
+        - matchSeverity
+        - destination
+        - section
+        - labels
+        - priority
+        - createdAt
+        - updatedAt
+      type: object
+    RuleFields:
+      additionalProperties: false
+      properties:
+        destination:
+          enum:
+            - board
+            - slack
+            - both
+          type: string
+        enabled:
+          type: boolean
+        labels:
+          items:
+            type: string
+          type: array
+        matchRule:
+          type: string
+        matchSeverity:
+          type: string
+        matchSource:
+          type: string
+        name:
+          type: string
+        priority:
+          format: int64
+          type: integer
+        section:
+          type: string
+        todosHookId:
+          type: string
+      required:
+        - name
+        - destination
+      type: object
+    SettingsView:
+      additionalProperties: false
+      properties:
+        slackConfigured:
+          type: boolean
+      required:
+        - slackConfigured
+      type: object
+    SlackWebhookInputBody:
+      additionalProperties: false
+      properties:
+        slackWebhookUrl:
+          type: string
+      required:
+        - slackWebhookUrl
+      type: object
+    TodoHook:
+      additionalProperties: false
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+      required:
+        - id
+        - name
+        - url
+        - createdAt
+      type: object
+info:
+  title: Alerts
+  version: "1"
+openapi: 3.1.0
+paths:
+  /alerts/deliveries:
+    get:
+      operationId: list-alerts-deliveries
+      parameters:
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 100
+            format: int64
+            maximum: 500
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Delivery"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List alerts deliveries
+  /alerts/rules:
+    get:
+      operationId: list-alerts-rules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Rule"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List alerts rules
+    post:
+      operationId: post-alerts-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewRuleBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rule"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post alerts rules
+  /alerts/rules/{id}:
+    delete:
+      operationId: delete-alerts-rules-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete alerts rules by ID
+    put:
+      operationId: put-alerts-rules-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RuleFields"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rule"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put alerts rules by ID
+  /alerts/settings:
+    get:
+      operationId: get-alerts-settings
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get alerts settings
+    put:
+      operationId: put-alerts-settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlackWebhookInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsView"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put alerts settings
+  /alerts/todos-hooks:
+    get:
+      operationId: list-alerts-todos-hooks
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/TodoHook"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List alerts todos hooks
+    post:
+      operationId: post-alerts-todos-hooks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewHookBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodoHook"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post alerts todos hooks
+  /alerts/todos-hooks/{id}:
+    delete:
+      operationId: delete-alerts-todos-hooks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete alerts todos hooks by ID
+    put:
+      operationId: put-alerts-todos-hooks-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HookFields"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodoHook"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put alerts todos hooks by ID

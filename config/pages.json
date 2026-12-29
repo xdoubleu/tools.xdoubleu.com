@@ -398,5 +398,21 @@
   {
     "path": "/:id/quiz/:moduleId",
     "file": "apps/learningpaths/web/routes/quiz.tsx"
+  },
+  {
+    "path": "/",
+    "file": "apps/alerts/web/routes/rules.tsx"
+  },
+  {
+    "path": "/hooks",
+    "file": "apps/alerts/web/routes/hooks.tsx"
+  },
+  {
+    "path": "/deliveries",
+    "file": "apps/alerts/web/routes/deliveries.tsx"
+  },
+  {
+    "path": "/settings",
+    "file": "apps/alerts/web/routes/settings.tsx"
   }
 ]
