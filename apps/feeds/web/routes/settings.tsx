@@ -74,7 +74,10 @@ export async function action(visit: ActionFunctionArgs) {
       break
     }
     case 'save': {
-      const body = { dailyEmail: text(form, 'dailyEmail') !== '' }
+      const body = {
+        dailyEmail: text(form, 'dailyEmail') !== '',
+        problemEmail: text(form, 'problemEmail') !== ''
+      }
       accepted(visit, await api.PUT('/feeds/settings', { body }))
       return redirect('/settings?saved')
     }
@@ -85,7 +88,8 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function SettingsPage() {
-  const { dailyEmail, rules, suggestions, names, notice } = useLoaderData<typeof loader>()
+  const { dailyEmail, problemEmail, rules, suggestions, names, notice } =
+    useLoaderData<typeof loader>()
   const refused = useActionData<typeof action>()
   return (
     <AppFrame app={feeds} current="/settings">
@@ -98,8 +102,8 @@ export default function SettingsPage() {
       )}
       <SettingsSections>
         <SettingsSection
-          title="Daily email"
-          description="A morning email with your top 5 unread items."
+          title="Emails"
+          description="The morning email with your top 5 unread items, and a note when a feed breaks or goes quiet."
         >
           <KeepPlaceForm anchor="" className="flex flex-wrap items-center gap-4">
             <Checkbox
@@ -107,6 +111,12 @@ export default function SettingsPage() {
               value="on"
               defaultChecked={dailyEmail}
               label="Email me my top items every morning"
+            />
+            <Checkbox
+              name="problemEmail"
+              value="on"
+              defaultChecked={problemEmail}
+              label="Email me when a feed breaks or goes quiet"
             />
             <Button type="submit" name="intent" value="save" variant="secondary">
               Save

@@ -46,6 +46,37 @@ func (repo *EmailPreferencesRepository) SetDailyEmail(
 	return err
 }
 
+// ProblemEmailEnabled reports whether userID gets problem emails; users
+// without a row are opted in.
+func (repo *EmailPreferencesRepository) ProblemEmailEnabled(
+	ctx context.Context,
+	userID string,
+) (bool, error) {
+	var enabled bool
+	err := repo.db.QueryRow(ctx,
+		`SELECT problem_email FROM feeds.email_preferences WHERE user_id = $1`,
+		userID,
+	).Scan(&enabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	return enabled, err
+}
+
+// SetProblemEmail opts userID in or out of problem emails.
+func (repo *EmailPreferencesRepository) SetProblemEmail(
+	ctx context.Context,
+	userID string,
+	enabled bool,
+) error {
+	_, err := repo.db.Exec(ctx, `
+		INSERT INTO feeds.email_preferences (user_id, problem_email)
+		VALUES ($1, $2)
+		ON CONFLICT (user_id) DO UPDATE SET problem_email = EXCLUDED.problem_email
+	`, userID, enabled)
+	return err
+}
+
 // ListDailyDue returns the opted-in users with feeds who haven't been sent
 // the daily email on day, creating missing preference rows.
 func (repo *EmailPreferencesRepository) ListDailyDue(

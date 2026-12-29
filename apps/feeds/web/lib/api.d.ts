@@ -478,6 +478,7 @@ export interface components {
         };
         Settings: {
             dailyEmail: boolean;
+            problemEmail: boolean;
         };
         Stats: {
             feed: string;

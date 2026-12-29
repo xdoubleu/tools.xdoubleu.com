@@ -166,20 +166,23 @@ func TestEmailPreferences_RPC(t *testing.T) {
 	got, err := client.GetEmailPreferences(ctx, &feedsv1.GetEmailPreferencesRequest{})
 	require.NoError(t, err)
 	assert.True(t, got.DailyEmail, "opted in by default")
+	assert.True(t, got.ProblemEmail, "opted in by default")
 
 	_, err = client.SetEmailPreferences(ctx,
-		&feedsv1.SetEmailPreferencesRequest{DailyEmail: false})
+		&feedsv1.SetEmailPreferencesRequest{DailyEmail: false, ProblemEmail: false})
 	require.NoError(t, err)
 	got, err = client.GetEmailPreferences(ctx, &feedsv1.GetEmailPreferencesRequest{})
 	require.NoError(t, err)
 	assert.False(t, got.DailyEmail)
+	assert.False(t, got.ProblemEmail)
 
 	_, err = client.SetEmailPreferences(ctx,
-		&feedsv1.SetEmailPreferencesRequest{DailyEmail: true})
+		&feedsv1.SetEmailPreferencesRequest{DailyEmail: true, ProblemEmail: true})
 	require.NoError(t, err)
 	got, err = client.GetEmailPreferences(ctx, &feedsv1.GetEmailPreferencesRequest{})
 	require.NoError(t, err)
 	assert.True(t, got.DailyEmail)
+	assert.True(t, got.ProblemEmail)
 }
 
 func TestDailyEmailJob_Runs(t *testing.T) {

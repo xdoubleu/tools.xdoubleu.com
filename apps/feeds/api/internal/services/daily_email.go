@@ -66,6 +66,23 @@ func (s *DailyEmailService) SetDailyEmail(
 	return s.prefs.SetDailyEmail(ctx, userID, enabled)
 }
 
+// ProblemEmailEnabled reports whether userID receives problem emails.
+func (s *DailyEmailService) ProblemEmailEnabled(
+	ctx context.Context,
+	userID string,
+) (bool, error) {
+	return s.prefs.ProblemEmailEnabled(ctx, userID)
+}
+
+// SetProblemEmail opts userID in or out of problem emails.
+func (s *DailyEmailService) SetProblemEmail(
+	ctx context.Context,
+	userID string,
+	enabled bool,
+) error {
+	return s.prefs.SetProblemEmail(ctx, userID, enabled)
+}
+
 // SendDue sends today's email to every opted-in user not yet handled today, from
 // dailyEmailHour UTC on; it returns the number sent. A user whose list has no
 // unread item, or who can't get mail, is skipped for the day. A failed user is
