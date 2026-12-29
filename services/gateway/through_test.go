@@ -156,6 +156,8 @@ func (s *stack) testFoodCalendar(t *testing.T) {
 // A Kobo key is a person's Pocket ID token: the gateway checks it, passes who
 // the person is and keeps the key in the address for Books' answers.
 func (s *stack) testKobo(t *testing.T) {
+	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+		object{"userIds": []string{s.owner}})
 	key := s.calendarKey(t, s.owner)
 	kobo := s.visitor(t, http.Header{
 		"X-Forwarded-Proto": {"https"}, "X-Kobo-Synctoken": {"x"},
@@ -178,7 +180,7 @@ func (s *stack) testKobo(t *testing.T) {
 		return kobo.get(t, booksURL+path).status != http.StatusOK
 	}, soon, every)
 	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
-		object{"userIds": []string{s.owner}})
+		object{"userIds": []string{}})
 	for _, page := range []string{"/", "/books/library", "/books/kobos", "/settings"} {
 		assert.True(t, kobo.get(t, booksURL+page).asksToSignIn(), page)
 	}
