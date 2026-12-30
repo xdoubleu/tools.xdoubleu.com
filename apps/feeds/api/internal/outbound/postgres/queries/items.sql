@@ -554,3 +554,15 @@ WHERE i.feed_id = f.id AND i.read_at IS NULL
   AND i.restored_at IS NULL AND i.expired_at IS NULL
   AND i.ingest_error IS NULL
   AND i.id = any($1::uuid[]);
+
+-- name: SearchItemsByUser :many
+SELECT
+	i.id,
+	i.title
+FROM feeds.items AS i
+INNER JOIN feeds.feeds AS f ON i.feed_id = f.id
+WHERE f.user_id = $1
+  AND i.ingest_error IS NULL
+  AND i.title ILIKE '%' || sqlc.arg('query')::text || '%'
+ORDER BY i.published_at DESC, i.created_at DESC
+LIMIT $2;

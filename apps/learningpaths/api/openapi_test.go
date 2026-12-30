@@ -10,6 +10,7 @@ import (
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/config"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
@@ -21,7 +22,10 @@ func TestDescription(t *testing.T) {
 	got, err := learningpaths.NewStandalone(
 		context.Background(), sharedmocks.NewMockedAuthService(userID),
 		logging.NewNopLogger(), testDB,
-		learningpaths.Elsewhere{}, //nolint:exhaustruct // the routes are the same
+		//nolint:exhaustruct // only the routes are described
+		config.Config{},
+		//nolint:exhaustruct // the routes are the same
+		learningpaths.Elsewhere{},
 	).Describe()
 	require.NoError(t, err)
 	if os.Getenv("UPDATE_OPENAPI") != "" {

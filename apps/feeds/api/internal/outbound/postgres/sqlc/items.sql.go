@@ -1418,6 +1418,50 @@ func (q *Queries) RestoreExpired(ctx context.Context, arg RestoreExpiredParams) 
 	return i, err
 }
 
+const searchItemsByUser = `-- name: SearchItemsByUser :many
+SELECT
+	i.id,
+	i.title
+FROM feeds.items AS i
+INNER JOIN feeds.feeds AS f ON i.feed_id = f.id
+WHERE f.user_id = $1
+  AND i.ingest_error IS NULL
+  AND i.title ILIKE '%' || $3::text || '%'
+ORDER BY i.published_at DESC, i.created_at DESC
+LIMIT $2
+`
+
+type SearchItemsByUserParams struct {
+	UserID string
+	Limit  int32
+	Query  string
+}
+
+type SearchItemsByUserRow struct {
+	ID    uuid.UUID
+	Title string
+}
+
+func (q *Queries) SearchItemsByUser(ctx context.Context, arg SearchItemsByUserParams) ([]SearchItemsByUserRow, error) {
+	rows, err := q.db.Query(ctx, searchItemsByUser, arg.UserID, arg.Limit, arg.Query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SearchItemsByUserRow{}
+	for rows.Next() {
+		var i SearchItemsByUserRow
+		if err := rows.Scan(&i.ID, &i.Title); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const signalStats = `-- name: SignalStats :many
 SELECT
 feed_id,

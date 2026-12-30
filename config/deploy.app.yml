@@ -59,6 +59,11 @@ env:
     # A soft limit, below the container's: Go then clears up sooner.
     GOMEMLIMIT: 1100MiB
     <% end %>
+    <% if app == "learningpaths" %>
+    BOOKS_ADDRESS: http://books:8002
+    FEEDS_ADDRESS: http://feeds:8002
+    TODOS_ADDRESS: http://todos:8002
+    <% end %>
     <% if %w[feeds family games].include?(app) %>
     CONNECTIONS_ADDRESS: http://connections:8002
     <% end %>
@@ -127,6 +132,24 @@ env:
     - KEY_FROM_TASTE:TASTE_FAMILY_KEY
     # To send an invite by mail.
     - CONNECTIONS_KEY:FAMILY_CONNECTIONS_KEY
+    <% end %>
+    <% if app == "books" %>
+    # The app that may look up and add books linked in a learning path.
+    - KEY_FROM_LEARNINGPATHS:LEARNINGPATHS_BOOKS_KEY
+    <% end %>
+    <% if app == "feeds" %>
+    # The app that may look up feed items linked in a learning path.
+    - KEY_FROM_LEARNINGPATHS:LEARNINGPATHS_FEEDS_KEY
+    <% end %>
+    <% if app == "learningpaths" %>
+    # Seals the per-user Todoist tokens; the same key as the old server.
+    - ENCRYPTION_KEY
+    - TODOIST_OAUTH_CLIENT_ID
+    - TODOIST_OAUTH_CLIENT_SECRET
+    # The apps Learning paths asks on the visitor's behalf.
+    - TODOS_KEY:LEARNINGPATHS_TODOS_KEY
+    - BOOKS_KEY:LEARNINGPATHS_BOOKS_KEY
+    - FEEDS_KEY:LEARNINGPATHS_FEEDS_KEY
     <% end %>
     <% if app == "todos" %>
     # The app that may add and read someone's learning-path reminders.

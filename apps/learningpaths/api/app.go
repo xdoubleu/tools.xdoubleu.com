@@ -61,17 +61,41 @@ func New(
 		),
 		db: db,
 	}
+	a.services, a.resyncJob = wireServices(
+		a.Logger, authService, cfg, db, sealer, books, feeds, nil,
+	)
+
+	const amountOfWorkers = 1
+	a.jobQueue = jobqueue.NewJobQueue(a.Ctx, logger, amountOfWorkers, jobQueueSize, db)
+	return a
+}
+
+const jobQueueSize = 2
+
+// wireServices builds the app's services from its storage and the other apps.
+func wireServices(
+	logger *slog.Logger,
+	authService auth.Service,
+	cfg config.Config,
+	db postgres.DB,
+	sealer *crypto.Sealer,
+	books BookLookup,
+	feeds FeedItemLookup,
+	reminders services.Reminders,
+) (*services.Services, *jobs.TodoistResyncJob) {
 	todoistConf := todoist.OAuthConfig(
 		cfg.TodoistOAuthClientID, cfg.TodoistOAuthClientSecret, cfg.APIURL,
 	)
 	repos := lpdb.New(db, sealer)
-	reminders := services.NewTodosReminders(
-		repos.LearningPaths,
-		todoclient.NewClient(cfg.TodosAddress, cfg.LearningPathsTodosKey),
-		a.Logger,
-	)
-	a.services = services.New(
-		a.Logger,
+	if reminders == nil {
+		reminders = services.NewTodosReminders(
+			repos.LearningPaths,
+			todoclient.NewClient(cfg.TodosAddress, cfg.LearningPathsTodosKey),
+			logger,
+		)
+	}
+	svc := services.New(
+		logger,
 		repos.LearningPaths,
 		repos.OAuthConnections,
 		authService,
@@ -81,17 +105,13 @@ func New(
 		feeds,
 		reminders,
 	)
-
-	const amountOfWorkers = 1
-	const jobQueueSize = 2
-	a.jobQueue = jobqueue.NewJobQueue(a.Ctx, logger, amountOfWorkers, jobQueueSize, db)
-	if resyncer, ok := a.services.Reminders.(interface {
+	var resyncJob *jobs.TodoistResyncJob
+	if resyncer, ok := svc.Reminders.(interface {
 		ResyncAll(context.Context) error
 	}); ok {
-		a.resyncJob = jobs.NewTodoistResyncJob(resyncer)
+		resyncJob = jobs.NewTodoistResyncJob(resyncer)
 	}
-
-	return a
+	return svc, resyncJob
 }
 
 // pathsStore is the storage of the paths alone. Without a sealer it can't read

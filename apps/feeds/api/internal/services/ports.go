@@ -85,6 +85,9 @@ type itemsStore interface {
 		limit, offset int32,
 		feedID *uuid.UUID,
 	) ([]domain.Item, bool, error)
+	SearchByUser(
+		ctx context.Context, userID, query string, limit int32,
+	) ([]domain.Item, error)
 	ListCuratedCandidates(
 		ctx context.Context, userID string, limit int,
 	) ([]domain.CuratedCandidate, error)

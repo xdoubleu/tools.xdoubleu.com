@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Copies the data of Games, Movies, Feeds, Books or Food from the old database to the
-# app's own, before the app's first start there. It copies everything in one
+# Copies the data of Games, Movies, Feeds, Books, Learning paths or Food from the
+# old database to the app's own, before the app's first start there. It copies everything in one
 # transaction or nothing, and never changes the old database. Stop what writes the
 # old data first. Once it has copied, running it again does nothing.
 # KEEP_UNLINKED=1 also copies what belongs to accounts without Pocket ID, under
 # their old ID. cmd/api/copy_app_data_test.go tests it.
-# Usage: scripts/copy_app_data.sh user@host games|movies|feeds|books|food
+# Usage: scripts/copy_app_data.sh user@host games|movies|feeds|books|learningpaths|food
 set -euo pipefail
 
 usage() {
-	echo "usage: $0 user@host games|movies|feeds|books|food" >&2
+	echo "usage: $0 user@host games|movies|feeds|books|learningpaths|food" >&2
 	exit 1
 }
 [ $# -eq 2 ] || usage
@@ -17,7 +17,7 @@ host=$1 app=$2
 family_tables=''
 dir=$(dirname "$0")
 case $app in
-games | feeds | books) schemas=$app ;;
+games | feeds | books | learningpaths) schemas=$app ;;
 movies) schemas=movies ;;
 food) schemas='recipes mealplans shoppinglist' ;;
 *) usage ;;

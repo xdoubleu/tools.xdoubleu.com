@@ -137,7 +137,7 @@ func TestGateway(t *testing.T) {
 func (s *stack) testKeyPerApp(t *testing.T) {
 	for _, app := range []string{
 		"trains", "todos", "family", "connections", "games", "movies", "food",
-		"feeds", "books", "alerts",
+		"feeds", "books", "alerts", "learningpaths",
 	} {
 		as := http.Header{
 			"X-User-Id": {s.owner}, "X-User-Groups": {app},

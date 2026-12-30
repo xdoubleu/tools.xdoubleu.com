@@ -2,7 +2,8 @@
 # Works out the keys of the apps in config/app-keys.json from one main key, $APPS_KEY,
 # and exports them: <APP>_DB_PASSWORD, <APP>_GATEWAY_KEY, <APP>_CLIENT_SECRET,
 # <APP>_FAMILY_KEY, with which the app asks Family who someone shares with,
-# <APP>_CONNECTIONS_KEY, to ask Connections, and <APP>_TODOS_KEY, to ask Todos.
+# <APP>_CONNECTIONS_KEY, to ask Connections, <APP>_TODOS_KEY, to ask Todos,
+# and <APP>_BOOKS_KEY and <APP>_FEEDS_KEY, to ask Books and Feeds.
 # The same key comes out everywhere, so nothing has to store them. A higher
 # number in app-keys.json replaces an app's keys.
 # Never keys that encrypt stored data: those can't be replaced.
@@ -18,7 +19,7 @@ main = os.environ["APPS_KEY"].encode()
 if len(main) < 64:
     sys.exit("APPS_KEY is shorter than 64 characters")
 for app, version in json.load(open(sys.argv[1])).items():
-    for use in ("DB_PASSWORD", "GATEWAY_KEY", "CLIENT_SECRET", "FAMILY_KEY", "CONNECTIONS_KEY", "TODOS_KEY"):
+    for use in ("DB_PASSWORD", "GATEWAY_KEY", "CLIENT_SECRET", "FAMILY_KEY", "CONNECTIONS_KEY", "TODOS_KEY", "BOOKS_KEY", "FEEDS_KEY"):
         text = f"{app}/{use}/{version}".encode()
         print(f"{app.upper()}_{use}={hmac.new(main, text, hashlib.sha256).hexdigest()}")
 PY
