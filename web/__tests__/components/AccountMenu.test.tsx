@@ -56,16 +56,12 @@ describe('AccountMenu', () => {
     )
   })
 
-  it('links to account settings and family', () => {
+  it('links to family', () => {
     openMenu()
-    expect(screen.getByRole('menuitem', { name: 'Account settings' })).toHaveAttribute(
-      'href',
-      '/settings'
-    )
     expect(screen.getByRole('menuitem', { name: 'Family' })).toHaveAttribute('href', '/family')
   })
 
-  it.each(['Account settings', 'Family'])('closes after following %s', (name) => {
+  it.each(['Family'])('closes after following %s', (name) => {
     openMenu()
     fireEvent.click(screen.getByRole('menuitem', { name }))
     expect(screen.queryByRole('menuitem', { name })).not.toBeInTheDocument()

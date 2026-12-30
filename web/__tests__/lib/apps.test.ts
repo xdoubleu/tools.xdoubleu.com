@@ -20,12 +20,12 @@ describe('visibleApps', () => {
 
   it('shows a regular user only granted and always-visible apps', () => {
     const result = ids(visibleApps({ role: 'user', appAccess: ['books', 'feeds'] }))
-    expect(result).toEqual(['feeds', 'books', 'settings', 'family'])
+    expect(result).toEqual(['feeds', 'books', 'family'])
   })
 
   it('hides admin-only apps from users and treats missing grants as none', () => {
     const result = ids(visibleApps({ role: 'user' }))
-    expect(result).toEqual(['settings', 'family'])
+    expect(result).toEqual(['family'])
   })
 })
 
@@ -118,8 +118,7 @@ describe('appForPath', () => {
     ['/books/library', 'books'],
     ['/games/123', 'games'],
     ['/games/stats', 'games'],
-    ['/connections', 'connections'],
-    ['/settings', 'settings']
+    ['/connections', 'connections']
   ])('maps %s to %s', (path, id) => {
     expect(appForPath(path)?.id).toBe(id)
   })
@@ -189,7 +188,7 @@ describe('resolvePins', () => {
   })
 
   it('never pins the account entries', () => {
-    const user = { ...books, tabPins: ['settings'], tabPinsCustomised: true }
+    const user = { ...books, tabPins: ['family'], tabPinsCustomised: true }
     expect(ids(resolvePins(user))).toEqual([])
   })
 

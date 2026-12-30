@@ -70,14 +70,11 @@ describe('PhoneTabBar', () => {
     expect(current()).toBe('Feeds')
   })
 
-  it.each(['/', '/apps', '/trains', '/settings', '/nowhere'])(
-    'highlights My apps on %s',
-    (path) => {
-      user('user', ['books', 'feeds', 'food', 'trains'])
-      renderBar(path)
-      expect(current()).toBe('My apps')
-    }
-  )
+  it.each(['/', '/apps', '/trains', '/family', '/nowhere'])('highlights My apps on %s', (path) => {
+    user('user', ['books', 'feeds', 'food', 'trains'])
+    renderBar(path)
+    expect(current()).toBe('My apps')
+  })
 })
 
 describe('useTabBarVisible', () => {

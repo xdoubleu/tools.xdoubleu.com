@@ -289,7 +289,7 @@ func TestPocketID_LinksAndUnlinks(t *testing.T) {
 
 	attempt, location := beginPocketIDLink(t, client.BeginPocketIDLink, session)
 	page, _ := finishPocketID(t, f.answer(t, location, subject), &session, attempt)
-	assert.Equal(t, "/settings?pocket_id=linked", page)
+	assert.Equal(t, "/?pocket_id=linked", page)
 
 	ctx := withCookies(context.Background(), session)
 	got, err := client.GetPocketIDLink(ctx, &authv1.GetPocketIDLinkRequest{})
@@ -301,7 +301,7 @@ func TestPocketID_LinksAndUnlinks(t *testing.T) {
 	second := http.Cookie{Name: "accessToken", Value: freshTestUser(t)}
 	attempt, location = beginPocketIDLink(t, client.BeginPocketIDLink, second)
 	page, _ = finishPocketID(t, f.answer(t, location, subject), &second, attempt)
-	assert.Equal(t, "/settings?pocket_id=taken", page)
+	assert.Equal(t, "/?pocket_id=taken", page)
 
 	_, err = client.UnlinkPocketID(
 		withCookies(context.Background(), session), &authv1.UnlinkPocketIDRequest{})
@@ -321,9 +321,9 @@ func TestPocketID_LinkNeedsTheSamePersonSignedIn(t *testing.T) {
 	callback := f.answer(t, location, uuid.NewString())
 
 	page, _ := finishPocketID(t, callback, attempt)
-	assert.Equal(t, "/settings?pocket_id=failed", page)
+	assert.Equal(t, "/?pocket_id=failed", page)
 	page, _ = finishPocketID(t, callback, &other, attempt)
-	assert.Equal(t, "/settings?pocket_id=failed", page)
+	assert.Equal(t, "/?pocket_id=failed", page)
 }
 
 func TestPocketID_LinkingNeedsARecentSignIn(t *testing.T) {

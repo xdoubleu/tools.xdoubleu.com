@@ -18,8 +18,8 @@ const (
 	StartPath    = "/auth/pocket-id/start"
 	CallbackPath = "/auth/pocket-id/callback"
 
-	signInPage   = "/auth/sign-in"
-	settingsPage = "/settings"
+	signInPage = "/auth/sign-in"
+	homePage   = "/"
 
 	resultLinked   = "linked"
 	resultTaken    = "taken"
@@ -122,7 +122,7 @@ func (f *Flow) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 	page := signInPage
 	if a.LinkUserID != "" {
-		page = settingsPage
+		page = homePage
 	}
 	who, err := f.provider.Identify(r.Context(), a, r.URL.Query().Get("code"))
 	if err != nil {
