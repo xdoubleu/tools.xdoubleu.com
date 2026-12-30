@@ -8,7 +8,7 @@ import {
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
 import { answered } from '@platform/lib/api.server'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
 import { SettingsSections } from '@/components/ui/settings-section'
 import { todos } from '../app'
 import { TagSection } from '../components/TagSection'
@@ -40,7 +40,10 @@ export default function ListsPage() {
   return (
     <AppFrame app={todos} current="/lists">
       <title>Projects and labels</title>
-      <PageHeader title="Projects and labels" />
+      <PageHeader
+        title="Projects and labels"
+        actions={<PageHeaderLink href="/help">Shortcuts</PageHeaderLink>}
+      />
       <SettingsSections>
         <TagSection
           kind="project"
