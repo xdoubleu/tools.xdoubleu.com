@@ -10,7 +10,6 @@ import {
   type LucideIcon,
   Plug,
   Rss,
-  Settings,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
@@ -183,15 +182,6 @@ export const APPS: AppEntry[] = [
     description: 'Generate shopping lists from meal plans',
     group: 'Food',
     icon: ShoppingCart
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    href: '/settings',
-    description: 'User preferences',
-    group: 'Account',
-    icon: Settings,
-    alwaysVisible: true
   },
   {
     id: 'family',

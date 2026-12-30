@@ -23,7 +23,7 @@ type AccountMenuProps = {
   className?: string
 }
 
-/** Settings, family, appearance and sign out, in one menu. */
+/** Family, appearance and sign out, in one menu. */
 export default function AccountMenu({ align = 'right', className }: AccountMenuProps) {
   const signOut = useSignOut()
   const [open, setOpen] = useState(false)
@@ -60,14 +60,6 @@ export default function AccountMenu({ align = 'right', className }: AccountMenuP
         )}
       >
         <div role="menu" aria-label="Account">
-          <Link
-            href="/settings"
-            role="menuitem"
-            className={linkItemClass}
-            onClick={() => setOpen(false)}
-          >
-            Account settings
-          </Link>
           <Link
             href="/family"
             role="menuitem"
