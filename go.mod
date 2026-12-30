@@ -104,5 +104,3 @@ ignore (
 )
 
 tool github.com/xdoubleu/diff-coverage
-
-replace tools.xdoubleu.com/wardcase => ./wardcase

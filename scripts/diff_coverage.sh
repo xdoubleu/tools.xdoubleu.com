@@ -18,7 +18,7 @@ go)
   # jobapitest is a contract the api and runner modules run against their own stores;
   # sqlc code is generated from the query files.
   set -- --exclude '**/*_mock.go' --exclude '**/gen/**' --exclude '**/sqlc/**' \
-    --exclude '**/menubar_darwin.go' --exclude 'cmd/factory-runner/entry.go' \
+    --exclude '**/menubar_darwin.go' \
     --exclude '**/jobapitest/**' "$@"
   ;;
 lcov)
