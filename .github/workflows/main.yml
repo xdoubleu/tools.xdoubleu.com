@@ -85,18 +85,21 @@ jobs:
     if: |
       always() &&
       needs.changes.result == 'success' &&
-      needs.changes.outputs.check_apps != '[]' &&
+      (needs.changes.outputs.check_apps != '[]' ||
+      needs.changes.outputs.apps != '[]' ||
+      needs.changes.outputs.services == 'true' ||
+      github.event_name == 'workflow_dispatch') &&
       (needs.ci-shared.result == 'success' || needs.ci-shared.result == 'skipped')
     name: CI apps
     permissions:
       contents: read
-      packages: write
     uses: ./.github/workflows/ci-apps.yml
     with:
       check_apps: ${{ needs.changes.outputs.check_apps }}
       api_apps: ${{ needs.changes.outputs.api_apps }}
       web_apps: ${{ needs.changes.outputs.web_apps }}
       apps: ${{ needs.changes.outputs.apps }}
+      services: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.services == 'true' }}
       lint: ${{ github.event_name != 'push' }}
     secrets:
       GATEWAY_SENTRY_DSN: ${{ secrets.GATEWAY_SENTRY_DSN }}
@@ -174,20 +177,41 @@ jobs:
             fi
           done
 
+  # Pushes the images ci-apps built and saved as deploy-images. Runs on main before
+  # anything that applies infra or deploys, so every deploy sees the pushed tags.
+  push-images:
+    needs: [changes, ci-pass]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.ci-pass.result == 'success' &&
+      (needs.changes.outputs.apps != '[]' ||
+      needs.changes.outputs.services == 'true' ||
+      github.event_name == 'workflow_dispatch')
+    name: Push images
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/push-images.yml
+    with:
+      apps: ${{ needs.changes.outputs.apps }}
+      services: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.services == 'true' }}
 
   # The only production deploy of the api. Runs `kamal deploy`, so the host must have been
-  # bootstrapped once with `kamal setup` (infra/README.md). Waits for ci-pass and
-  # infra-apply (success-or-skipped).
+  # bootstrapped once with `kamal setup` (infra/README.md). Waits for ci-pass,
+  # push-images and infra-apply (success-or-skipped).
   # The concurrency group is not ref-scoped: concurrent `kamal deploy`s on one
   # host fail on the lock or racing pulls, and cancelling mid-deploy would leave
   # a half-applied release.
   deploy-kamal:
-    needs: [ci-pass, infra-apply]
+    needs: [ci-pass, infra-apply, push-images]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       needs.ci-pass.result == 'success' &&
-      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
+      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
+      (needs.push-images.result == 'success' || needs.push-images.result == 'skipped')
     concurrency:
       group: hetzner-vps-deploy
       cancel-in-progress: false
@@ -379,7 +403,7 @@ jobs:
   deploy-app:
     # After infra-apply, whose rebuild would drop what this just deployed, and after
     # the old server, which has to stop writing an app's data before it is copied.
-    needs: [changes, ci-pass, infra-apply, deploy-kamal]
+    needs: [changes, ci-pass, infra-apply, deploy-kamal, push-images]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
@@ -388,11 +412,11 @@ jobs:
       github.event_name == 'workflow_dispatch') &&
       needs.ci-pass.result == 'success' &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
-      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
+      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped') &&
+      (needs.push-images.result == 'success' || needs.push-images.result == 'skipped')
     name: Deploy services and apps
     permissions:
       contents: read
-      packages: write
     uses: ./.github/workflows/deploy-apps.yml
     with:
       apps: ${{ needs.changes.outputs.apps }}
@@ -459,15 +483,16 @@ jobs:
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and
   # rebuilds from the snapshot if apply fails (lossy rollback, no approval
-  # gate). Waits for build jobs only; test flakiness says nothing about infra.
+  # gate). Waits for ci-pass and image pushes only; test flakiness says nothing about infra.
   infra-apply:
-    needs: [changes, ci-pass]
+    needs: [changes, ci-pass, push-images]
     if: |
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       (needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.cloudflare == 'true') &&
-      needs.ci-pass.result == 'success'
+      needs.ci-pass.result == 'success' &&
+      (needs.push-images.result == 'success' || needs.push-images.result == 'skipped')
     # Shares deploy-kamal's group: both SSH into the same host.
     concurrency:
       group: hetzner-vps-deploy
