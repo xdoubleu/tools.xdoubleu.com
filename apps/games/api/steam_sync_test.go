@@ -16,9 +16,11 @@ import (
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
+	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
+	"tools.xdoubleu.com/platform/api/connections"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
@@ -94,16 +96,8 @@ func newSyncTestApp(
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return client },
+		gamestest.SteamAccounts{},
 	)
-
-	err := app.SaveIntegrations(
-		ctx,
-		userID,
-		games.Integrations{
-			SteamUserID: "76561197960287930",
-		},
-	)
-	require.NoError(t, err)
 
 	t.Cleanup(func() {
 		_, _ = testDB.Exec(ctx,
@@ -525,7 +519,6 @@ func TestSyncGame_UnconfiguredCreds(t *testing.T) {
 	ctx := context.Background()
 	const user = "syncgame-nocreds-user"
 
-	// Create app without calling SaveIntegrations so creds are empty.
 	app := games.NewInner(
 		context.Background(),
 		sharedmocks.NewMockedAuthService(user),
@@ -533,6 +526,7 @@ func TestSyncGame_UnconfiguredCreds(t *testing.T) {
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return nil },
+		gamestest.SteamAccounts{Err: connections.ErrNotConnected},
 	)
 
 	err := app.TestSeeds().Services.Steam.SyncGame(ctx, user, 9999)

@@ -169,9 +169,6 @@ message GetWikidataGapsResponse { repeated WikidataGap gaps = 1; }
 message GetIntegrationsRequest {}
 message GetIntegrationsResponse { Integrations integrations = 1; }
 
-message SaveIntegrationsRequest { Integrations integrations = 1; }
-message SaveIntegrationsResponse {}
-
 message SetGameFavouriteRequest {
   int32 game_id = 1;
   bool favourite = 2;
@@ -196,7 +193,6 @@ service GamesService {
   rpc GetSeries(GetSeriesRequest) returns (GetSeriesResponse);
   rpc GetWikidataGaps(GetWikidataGapsRequest) returns (GetWikidataGapsResponse);
   rpc GetIntegrations(GetIntegrationsRequest) returns (GetIntegrationsResponse);
-  rpc SaveIntegrations(SaveIntegrationsRequest) returns (SaveIntegrationsResponse);
   rpc SetGameFavourite(SetGameFavouriteRequest) returns (SetGameFavouriteResponse);
   rpc SetGameCoOp(SetGameCoOpRequest) returns (SetGameCoOpResponse);
 }

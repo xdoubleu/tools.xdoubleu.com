@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	games "tools.xdoubleu.com/apps/games/api"
+	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
@@ -104,16 +105,9 @@ func TestConnectGetSteam_WithBacklogAndInProgress(t *testing.T) {
 			testCfg,
 			testDB,
 			factory,
+			gamestest.SteamAccounts{},
 		)
-		err := app2.SaveIntegrations(
-			ctx,
-			isolatedUser,
-			games.Integrations{
-				SteamUserID: "76561197960287930",
-			},
-		)
-		require.NoError(t, err)
-		err = app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUser)
+		err := app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUser)
 		require.NoError(t, err)
 		t.Cleanup(func() {
 			_, _ = testDB.Exec(context.Background(),

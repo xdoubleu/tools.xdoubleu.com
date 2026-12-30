@@ -168,12 +168,12 @@ func (t tools) mcpGetIntegrations(
 	if err != nil {
 		return nil, err
 	}
-	integrations, err := t.s.Integrations.Get(ctx, uid)
+	steamID, err := t.s.Accounts.SteamID(ctx, uid)
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
 	return &gamesv1.GetIntegrationsResponse{
-		Integrations: &gamesv1.Integrations{SteamUserId: integrations.SteamUserID},
+		Integrations: &gamesv1.Integrations{SteamUserId: steamID},
 	}, nil
 }
 

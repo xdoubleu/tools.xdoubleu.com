@@ -1866,86 +1866,6 @@ func (x *GetIntegrationsResponse) GetIntegrations() *Integrations {
 	return nil
 }
 
-type SaveIntegrationsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Integrations  *Integrations          `protobuf:"bytes,1,opt,name=integrations,proto3" json:"integrations,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SaveIntegrationsRequest) Reset() {
-	*x = SaveIntegrationsRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SaveIntegrationsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SaveIntegrationsRequest) ProtoMessage() {}
-
-func (x *SaveIntegrationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SaveIntegrationsRequest.ProtoReflect.Descriptor instead.
-func (*SaveIntegrationsRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *SaveIntegrationsRequest) GetIntegrations() *Integrations {
-	if x != nil {
-		return x.Integrations
-	}
-	return nil
-}
-
-type SaveIntegrationsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SaveIntegrationsResponse) Reset() {
-	*x = SaveIntegrationsResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SaveIntegrationsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SaveIntegrationsResponse) ProtoMessage() {}
-
-func (x *SaveIntegrationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SaveIntegrationsResponse.ProtoReflect.Descriptor instead.
-func (*SaveIntegrationsResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{32}
-}
-
 type SetGameFavouriteRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	GameId        int32                  `protobuf:"varint,1,opt,name=game_id,json=gameId,proto3" json:"game_id,omitempty"`
@@ -1956,7 +1876,7 @@ type SetGameFavouriteRequest struct {
 
 func (x *SetGameFavouriteRequest) Reset() {
 	*x = SetGameFavouriteRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[33]
+	mi := &file_games_v1_games_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1968,7 +1888,7 @@ func (x *SetGameFavouriteRequest) String() string {
 func (*SetGameFavouriteRequest) ProtoMessage() {}
 
 func (x *SetGameFavouriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[33]
+	mi := &file_games_v1_games_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1981,7 +1901,7 @@ func (x *SetGameFavouriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameFavouriteRequest.ProtoReflect.Descriptor instead.
 func (*SetGameFavouriteRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{33}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SetGameFavouriteRequest) GetGameId() int32 {
@@ -2007,7 +1927,7 @@ type SetGameFavouriteResponse struct {
 
 func (x *SetGameFavouriteResponse) Reset() {
 	*x = SetGameFavouriteResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[34]
+	mi := &file_games_v1_games_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2019,7 +1939,7 @@ func (x *SetGameFavouriteResponse) String() string {
 func (*SetGameFavouriteResponse) ProtoMessage() {}
 
 func (x *SetGameFavouriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[34]
+	mi := &file_games_v1_games_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2032,7 +1952,7 @@ func (x *SetGameFavouriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameFavouriteResponse.ProtoReflect.Descriptor instead.
 func (*SetGameFavouriteResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{34}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SetGameFavouriteResponse) GetGame() *Game {
@@ -2052,7 +1972,7 @@ type SetGameCoOpRequest struct {
 
 func (x *SetGameCoOpRequest) Reset() {
 	*x = SetGameCoOpRequest{}
-	mi := &file_games_v1_games_proto_msgTypes[35]
+	mi := &file_games_v1_games_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2064,7 +1984,7 @@ func (x *SetGameCoOpRequest) String() string {
 func (*SetGameCoOpRequest) ProtoMessage() {}
 
 func (x *SetGameCoOpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[35]
+	mi := &file_games_v1_games_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2077,7 +1997,7 @@ func (x *SetGameCoOpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameCoOpRequest.ProtoReflect.Descriptor instead.
 func (*SetGameCoOpRequest) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{35}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SetGameCoOpRequest) GetGameId() int32 {
@@ -2103,7 +2023,7 @@ type SetGameCoOpResponse struct {
 
 func (x *SetGameCoOpResponse) Reset() {
 	*x = SetGameCoOpResponse{}
-	mi := &file_games_v1_games_proto_msgTypes[36]
+	mi := &file_games_v1_games_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +2035,7 @@ func (x *SetGameCoOpResponse) String() string {
 func (*SetGameCoOpResponse) ProtoMessage() {}
 
 func (x *SetGameCoOpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_games_v1_games_proto_msgTypes[36]
+	mi := &file_games_v1_games_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2128,7 +2048,7 @@ func (x *SetGameCoOpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetGameCoOpResponse.ProtoReflect.Descriptor instead.
 func (*SetGameCoOpResponse) Descriptor() ([]byte, []int) {
-	return file_games_v1_games_proto_rawDescGZIP(), []int{36}
+	return file_games_v1_games_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SetGameCoOpResponse) GetGame() *Game {
@@ -2271,10 +2191,7 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x04gaps\x18\x01 \x03(\v2\x15.games.v1.WikidataGapR\x04gaps\"\x18\n" +
 	"\x16GetIntegrationsRequest\"U\n" +
 	"\x17GetIntegrationsResponse\x12:\n" +
-	"\fintegrations\x18\x01 \x01(\v2\x16.games.v1.IntegrationsR\fintegrations\"U\n" +
-	"\x17SaveIntegrationsRequest\x12:\n" +
-	"\fintegrations\x18\x01 \x01(\v2\x16.games.v1.IntegrationsR\fintegrations\"\x1a\n" +
-	"\x18SaveIntegrationsResponse\"P\n" +
+	"\fintegrations\x18\x01 \x01(\v2\x16.games.v1.IntegrationsR\fintegrations\"P\n" +
 	"\x17SetGameFavouriteRequest\x12\x17\n" +
 	"\agame_id\x18\x01 \x01(\x05R\x06gameId\x12\x1c\n" +
 	"\tfavourite\x18\x02 \x01(\bR\tfavourite\">\n" +
@@ -2289,7 +2206,7 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\x15PLAY_MODE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rPLAY_MODE_ALL\x10\x01\x12\x12\n" +
 	"\x0ePLAY_MODE_SOLO\x10\x02\x12\x13\n" +
-	"\x0fPLAY_MODE_CO_OP\x10\x032\xe2\b\n" +
+	"\x0fPLAY_MODE_CO_OP\x10\x032\x87\b\n" +
 	"\fGamesService\x12A\n" +
 	"\bGetSteam\x12\x19.games.v1.GetSteamRequest\x1a\x1a.games.v1.GetSteamResponse\x12M\n" +
 	"\fGetSteamGame\x12\x1d.games.v1.GetSteamGameRequest\x1a\x1e.games.v1.GetSteamGameResponse\x12e\n" +
@@ -2301,7 +2218,6 @@ const file_games_v1_games_proto_rawDesc = "" +
 	"\tGetSeries\x12\x1a.games.v1.GetSeriesRequest\x1a\x1b.games.v1.GetSeriesResponse\x12V\n" +
 	"\x0fGetWikidataGaps\x12 .games.v1.GetWikidataGapsRequest\x1a!.games.v1.GetWikidataGapsResponse\x12V\n" +
 	"\x0fGetIntegrations\x12 .games.v1.GetIntegrationsRequest\x1a!.games.v1.GetIntegrationsResponse\x12Y\n" +
-	"\x10SaveIntegrations\x12!.games.v1.SaveIntegrationsRequest\x1a\".games.v1.SaveIntegrationsResponse\x12Y\n" +
 	"\x10SetGameFavourite\x12!.games.v1.SetGameFavouriteRequest\x1a\".games.v1.SetGameFavouriteResponse\x12J\n" +
 	"\vSetGameCoOp\x12\x1c.games.v1.SetGameCoOpRequest\x1a\x1d.games.v1.SetGameCoOpResponseB)Z'tools.xdoubleu.com/gen/games/v1;gamesv1b\x06proto3"
 
@@ -2318,7 +2234,7 @@ func file_games_v1_games_proto_rawDescGZIP() []byte {
 }
 
 var file_games_v1_games_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_games_v1_games_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_games_v1_games_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_games_v1_games_proto_goTypes = []any{
 	(PlayMode)(0),                          // 0: games.v1.PlayMode
 	(*Game)(nil),                           // 1: games.v1.Game
@@ -2352,12 +2268,10 @@ var file_games_v1_games_proto_goTypes = []any{
 	(*GetWikidataGapsResponse)(nil),        // 29: games.v1.GetWikidataGapsResponse
 	(*GetIntegrationsRequest)(nil),         // 30: games.v1.GetIntegrationsRequest
 	(*GetIntegrationsResponse)(nil),        // 31: games.v1.GetIntegrationsResponse
-	(*SaveIntegrationsRequest)(nil),        // 32: games.v1.SaveIntegrationsRequest
-	(*SaveIntegrationsResponse)(nil),       // 33: games.v1.SaveIntegrationsResponse
-	(*SetGameFavouriteRequest)(nil),        // 34: games.v1.SetGameFavouriteRequest
-	(*SetGameFavouriteResponse)(nil),       // 35: games.v1.SetGameFavouriteResponse
-	(*SetGameCoOpRequest)(nil),             // 36: games.v1.SetGameCoOpRequest
-	(*SetGameCoOpResponse)(nil),            // 37: games.v1.SetGameCoOpResponse
+	(*SetGameFavouriteRequest)(nil),        // 32: games.v1.SetGameFavouriteRequest
+	(*SetGameFavouriteResponse)(nil),       // 33: games.v1.SetGameFavouriteResponse
+	(*SetGameCoOpRequest)(nil),             // 34: games.v1.SetGameCoOpRequest
+	(*SetGameCoOpResponse)(nil),            // 35: games.v1.SetGameCoOpResponse
 }
 var file_games_v1_games_proto_depIdxs = []int32{
 	1,  // 0: games.v1.SteamResponse.not_started:type_name -> games.v1.Game
@@ -2380,40 +2294,37 @@ var file_games_v1_games_proto_depIdxs = []int32{
 	24, // 17: games.v1.GetSeriesResponse.series:type_name -> games.v1.Series
 	27, // 18: games.v1.GetWikidataGapsResponse.gaps:type_name -> games.v1.WikidataGap
 	7,  // 19: games.v1.GetIntegrationsResponse.integrations:type_name -> games.v1.Integrations
-	7,  // 20: games.v1.SaveIntegrationsRequest.integrations:type_name -> games.v1.Integrations
-	1,  // 21: games.v1.SetGameFavouriteResponse.game:type_name -> games.v1.Game
-	1,  // 22: games.v1.SetGameCoOpResponse.game:type_name -> games.v1.Game
-	8,  // 23: games.v1.GamesService.GetSteam:input_type -> games.v1.GetSteamRequest
-	10, // 24: games.v1.GamesService.GetSteamGame:input_type -> games.v1.GetSteamGameRequest
-	12, // 25: games.v1.GamesService.GetSteamDistribution:input_type -> games.v1.GetSteamDistributionRequest
-	14, // 26: games.v1.GamesService.GetRecentlyActiveGames:input_type -> games.v1.GetRecentlyActiveGamesRequest
-	18, // 27: games.v1.GamesService.RefreshSteam:input_type -> games.v1.RefreshSteamRequest
-	16, // 28: games.v1.GamesService.RefreshSteamGame:input_type -> games.v1.RefreshSteamGameRequest
-	21, // 29: games.v1.GamesService.GetWishlist:input_type -> games.v1.GetWishlistRequest
-	25, // 30: games.v1.GamesService.GetSeries:input_type -> games.v1.GetSeriesRequest
-	28, // 31: games.v1.GamesService.GetWikidataGaps:input_type -> games.v1.GetWikidataGapsRequest
-	30, // 32: games.v1.GamesService.GetIntegrations:input_type -> games.v1.GetIntegrationsRequest
-	32, // 33: games.v1.GamesService.SaveIntegrations:input_type -> games.v1.SaveIntegrationsRequest
-	34, // 34: games.v1.GamesService.SetGameFavourite:input_type -> games.v1.SetGameFavouriteRequest
-	36, // 35: games.v1.GamesService.SetGameCoOp:input_type -> games.v1.SetGameCoOpRequest
-	9,  // 36: games.v1.GamesService.GetSteam:output_type -> games.v1.GetSteamResponse
-	11, // 37: games.v1.GamesService.GetSteamGame:output_type -> games.v1.GetSteamGameResponse
-	13, // 38: games.v1.GamesService.GetSteamDistribution:output_type -> games.v1.GetSteamDistributionResponse
-	15, // 39: games.v1.GamesService.GetRecentlyActiveGames:output_type -> games.v1.GetRecentlyActiveGamesResponse
-	19, // 40: games.v1.GamesService.RefreshSteam:output_type -> games.v1.RefreshSteamResponse
-	17, // 41: games.v1.GamesService.RefreshSteamGame:output_type -> games.v1.RefreshSteamGameResponse
-	22, // 42: games.v1.GamesService.GetWishlist:output_type -> games.v1.GetWishlistResponse
-	26, // 43: games.v1.GamesService.GetSeries:output_type -> games.v1.GetSeriesResponse
-	29, // 44: games.v1.GamesService.GetWikidataGaps:output_type -> games.v1.GetWikidataGapsResponse
-	31, // 45: games.v1.GamesService.GetIntegrations:output_type -> games.v1.GetIntegrationsResponse
-	33, // 46: games.v1.GamesService.SaveIntegrations:output_type -> games.v1.SaveIntegrationsResponse
-	35, // 47: games.v1.GamesService.SetGameFavourite:output_type -> games.v1.SetGameFavouriteResponse
-	37, // 48: games.v1.GamesService.SetGameCoOp:output_type -> games.v1.SetGameCoOpResponse
-	36, // [36:49] is the sub-list for method output_type
-	23, // [23:36] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	1,  // 20: games.v1.SetGameFavouriteResponse.game:type_name -> games.v1.Game
+	1,  // 21: games.v1.SetGameCoOpResponse.game:type_name -> games.v1.Game
+	8,  // 22: games.v1.GamesService.GetSteam:input_type -> games.v1.GetSteamRequest
+	10, // 23: games.v1.GamesService.GetSteamGame:input_type -> games.v1.GetSteamGameRequest
+	12, // 24: games.v1.GamesService.GetSteamDistribution:input_type -> games.v1.GetSteamDistributionRequest
+	14, // 25: games.v1.GamesService.GetRecentlyActiveGames:input_type -> games.v1.GetRecentlyActiveGamesRequest
+	18, // 26: games.v1.GamesService.RefreshSteam:input_type -> games.v1.RefreshSteamRequest
+	16, // 27: games.v1.GamesService.RefreshSteamGame:input_type -> games.v1.RefreshSteamGameRequest
+	21, // 28: games.v1.GamesService.GetWishlist:input_type -> games.v1.GetWishlistRequest
+	25, // 29: games.v1.GamesService.GetSeries:input_type -> games.v1.GetSeriesRequest
+	28, // 30: games.v1.GamesService.GetWikidataGaps:input_type -> games.v1.GetWikidataGapsRequest
+	30, // 31: games.v1.GamesService.GetIntegrations:input_type -> games.v1.GetIntegrationsRequest
+	32, // 32: games.v1.GamesService.SetGameFavourite:input_type -> games.v1.SetGameFavouriteRequest
+	34, // 33: games.v1.GamesService.SetGameCoOp:input_type -> games.v1.SetGameCoOpRequest
+	9,  // 34: games.v1.GamesService.GetSteam:output_type -> games.v1.GetSteamResponse
+	11, // 35: games.v1.GamesService.GetSteamGame:output_type -> games.v1.GetSteamGameResponse
+	13, // 36: games.v1.GamesService.GetSteamDistribution:output_type -> games.v1.GetSteamDistributionResponse
+	15, // 37: games.v1.GamesService.GetRecentlyActiveGames:output_type -> games.v1.GetRecentlyActiveGamesResponse
+	19, // 38: games.v1.GamesService.RefreshSteam:output_type -> games.v1.RefreshSteamResponse
+	17, // 39: games.v1.GamesService.RefreshSteamGame:output_type -> games.v1.RefreshSteamGameResponse
+	22, // 40: games.v1.GamesService.GetWishlist:output_type -> games.v1.GetWishlistResponse
+	26, // 41: games.v1.GamesService.GetSeries:output_type -> games.v1.GetSeriesResponse
+	29, // 42: games.v1.GamesService.GetWikidataGaps:output_type -> games.v1.GetWikidataGapsResponse
+	31, // 43: games.v1.GamesService.GetIntegrations:output_type -> games.v1.GetIntegrationsResponse
+	33, // 44: games.v1.GamesService.SetGameFavourite:output_type -> games.v1.SetGameFavouriteResponse
+	35, // 45: games.v1.GamesService.SetGameCoOp:output_type -> games.v1.SetGameCoOpResponse
+	34, // [34:46] is the sub-list for method output_type
+	22, // [22:34] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_games_v1_games_proto_init() }
@@ -2430,7 +2341,7 @@ func file_games_v1_games_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_games_v1_games_proto_rawDesc), len(file_games_v1_games_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   37,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

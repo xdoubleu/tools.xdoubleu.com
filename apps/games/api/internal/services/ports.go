@@ -74,18 +74,10 @@ type ProgressStore interface {
 	GetLatest(ctx context.Context, userID string) (string, error)
 }
 
-// IntegrationsStore stores a user's integration settings.
-type IntegrationsStore interface {
-	Get(ctx context.Context, userID string) (domain.UserIntegrations, error)
-	Upsert(ctx context.Context, i domain.UserIntegrations) error
-	SteamPlayers(ctx context.Context) ([]string, error)
-}
-
 // Stores are the storage ports the services are built on.
 type Stores struct {
-	Steam        SteamStore
-	Progress     ProgressStore
-	Integrations IntegrationsStore
-	Series       SeriesStore
-	Wikidata     WikidataStore
+	Steam    SteamStore
+	Progress ProgressStore
+	Series   SeriesStore
+	Wikidata WikidataStore
 }

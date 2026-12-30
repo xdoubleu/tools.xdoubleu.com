@@ -145,14 +145,7 @@ func TestProgress(t *testing.T) {
 
 func TestSettings(t *testing.T) {
 	c := newClient(t)
-	const path = "/settings"
-	assert.Equal(t, gone,
-		c.status(http.MethodPut, path, body{"steamUserId": "123"}))
-	assert.Equal(t, "123", read[gameshttp.Settings](c, path).SteamUserID)
-	for _, id := range []string{"me", "123456789012345678901"} {
-		assert.Equal(t, refused,
-			c.status(http.MethodPut, path, body{"steamUserId": id}), id)
-	}
-	assert.Equal(t, gone, c.status(http.MethodPut, path, body{"steamUserId": ""}))
-	assert.Empty(t, read[gameshttp.Settings](c, path).SteamUserID)
+	assert.True(t, read[gameshttp.Settings](c, "/settings").Connected)
+	assert.Equal(t, http.StatusMethodNotAllowed,
+		c.status(http.MethodPut, "/settings", body{"connected": false}))
 }

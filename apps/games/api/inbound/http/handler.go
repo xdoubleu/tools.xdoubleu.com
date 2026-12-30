@@ -52,7 +52,6 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Get(api, "/games/distribution/{bucket}", h.distribution)
 	huma.Get(api, "/games/progress", h.progress)
 	huma.Get(api, "/games/settings", h.settings)
-	huma.Put(api, "/games/settings", h.saveSettings, noContent)
 }
 
 type answer[T any] struct{ Body T }

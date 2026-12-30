@@ -19,18 +19,18 @@ type SteamService struct {
 	clientFactory func(apiKey string) SteamClient
 	steamAPIKey   string
 	steam         SteamStore
-	integrations  *IntegrationsService
+	accounts      *AccountsService
 }
 
 // SyncUser refreshes a user's Steam data: fetch and compute in memory, then
 // persist in one transaction, so any error keeps the prior data. A per-game
 // fetch failure only skips that game.
 func (service *SteamService) SyncUser(ctx context.Context, userID string) error {
-	creds, err := service.integrations.Get(ctx, userID)
+	steamID, err := service.accounts.SteamID(ctx, userID)
 	if err != nil {
 		return err
 	}
-	if service.steamAPIKey == "" || creds.SteamUserID == "" {
+	if service.steamAPIKey == "" || steamID == "" {
 		service.logger.DebugContext(
 			ctx,
 			"steam not configured for user",
@@ -42,12 +42,12 @@ func (service *SteamService) SyncUser(ctx context.Context, userID string) error 
 
 	client := service.clientFactory(service.steamAPIKey)
 
-	gamesMap, err := service.buildGamesMap(ctx, client, creds.SteamUserID, userID)
+	gamesMap, err := service.buildGamesMap(ctx, client, steamID, userID)
 	if err != nil {
 		return err
 	}
 
-	fetched := service.fetchAchievements(ctx, client, creds.SteamUserID, gamesMap)
+	fetched := service.fetchAchievements(ctx, client, steamID, gamesMap)
 
 	// Include stored achievements of games whose fetch failed, so the progress
 	// graph covers the whole library.
@@ -75,7 +75,7 @@ func (service *SteamService) SyncUser(ctx context.Context, userID string) error 
 		return err
 	}
 
-	service.syncWishlist(ctx, client, creds.SteamUserID, userID, gamesMap)
+	service.syncWishlist(ctx, client, steamID, userID, gamesMap)
 	return nil
 }
 
@@ -611,11 +611,11 @@ func (service *SteamService) SyncGame(
 	userID string,
 	gameID int,
 ) error {
-	creds, err := service.integrations.Get(ctx, userID)
+	steamID, err := service.accounts.SteamID(ctx, userID)
 	if err != nil {
 		return err
 	}
-	if service.steamAPIKey == "" || creds.SteamUserID == "" {
+	if service.steamAPIKey == "" || steamID == "" {
 		service.logger.DebugContext(
 			ctx,
 			"steam not configured for user",
@@ -635,7 +635,7 @@ func (service *SteamService) SyncGame(
 	client := service.clientFactory(service.steamAPIKey)
 
 	rows, err := service.fetchAchievementsForGame(
-		ctx, client, creds.SteamUserID, gameID,
+		ctx, client, steamID, gameID,
 	)
 	if err != nil {
 		return err

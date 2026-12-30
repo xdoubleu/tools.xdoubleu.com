@@ -19,12 +19,51 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/connections"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // UserID is the signed-in user of the shared app.
 const UserID = "4001e9cf-3fbe-4b09-863f-bd1654cfbf76"
+
+// SteamID is the Steam account the fake Connections returns by default.
+const SteamID = "76561197960287930"
+
+// SteamAccounts is a Connections stand-in for tests.
+type SteamAccounts struct {
+	// ID is for everyone; when empty, IDs is used, and SteamID by default.
+	ID    string
+	IDs   map[string]string
+	Names []string
+	Err   error
+}
+
+func (a SteamAccounts) SteamID(
+	_ context.Context, userID string,
+) (string, error) {
+	if a.Err != nil {
+		return "", a.Err
+	}
+	if a.ID != "" {
+		return a.ID, nil
+	}
+	if a.IDs != nil {
+		id, ok := a.IDs[userID]
+		if !ok {
+			return "", connections.ErrNotConnected
+		}
+		return id, nil
+	}
+	return SteamID, nil
+}
+
+func (a SteamAccounts) SteamPlayers(context.Context) ([]string, error) {
+	if a.Err != nil {
+		return nil, a.Err
+	}
+	return a.Names, nil
+}
 
 // Fixture is a migrated app over the test database.
 type Fixture struct {
@@ -58,12 +97,9 @@ func Setup() Fixture {
 		cfg,
 		db,
 		newSteamClient,
+		SteamAccounts{},
 	)
 	if err := app.ApplyMigrations(ctx, db); err != nil {
-		panic(err)
-	}
-	//nolint:exhaustruct //intentionally empty to mark user as onboarded
-	if err := app.SaveIntegrations(ctx, UserID, games.Integrations{}); err != nil {
 		panic(err)
 	}
 	return Fixture{App: app, Cfg: cfg, DB: db}
@@ -80,13 +116,13 @@ func (f Fixture) Services() *services.Services {
 		f.Cfg,
 		nil,
 		services.Stores{
-			Steam:        repos.Steam,
-			Progress:     repos.Progress,
-			Integrations: repos.Integrations,
-			Series:       repos.Steam,
-			Wikidata:     repos.Wikidata,
+			Steam:    repos.Steam,
+			Progress: repos.Progress,
+			Series:   repos.Steam,
+			Wikidata: repos.Wikidata,
 		},
 		newSteamClient,
+		SteamAccounts{},
 	)
 }
 
@@ -94,9 +130,6 @@ func (f Fixture) Services() *services.Services {
 func (f Fixture) SeedSteamData(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
-	require.NoError(t, f.App.SaveIntegrations(
-		ctx, UserID, games.Integrations{SteamUserID: "76561197960287930"},
-	))
 	require.NoError(t, f.Services().Steam.SyncUser(ctx, UserID))
 }
 

@@ -28,14 +28,12 @@ func TestStandaloneStartsItsJobs(t *testing.T) {
 
 // On the old server someone has another ID than in Games.
 func TestToolsReadWhatThePersonHasInGames(t *testing.T) {
-	const oldID, id = "tools-old-id", "tools-games-id"
-	require.NoError(t, testApp.SaveIntegrations(t.Context(), id,
-		games.Integrations{SteamUserID: "76561197960287931"}))
+	const oldID = "tools-old-id"
 	//nolint:exhaustruct // a name is enough
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	testApp.ToolsFor(func(_ context.Context, user string) (string, error) {
 		assert.Equal(t, oldID, user)
-		return id, nil
+		return "tools-games-id", nil
 	}).RegisterMCPTools(mcptools.NewTools(srv, access.Of("games")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
@@ -63,5 +61,5 @@ func TestToolsReadWhatThePersonHasInGames(t *testing.T) {
 	require.Len(t, res.Content, 1)
 	text, ok := res.Content[0].(*mcp.TextContent)
 	require.True(t, ok)
-	assert.Contains(t, text.Text, "76561197960287931")
+	assert.Contains(t, text.Text, "76561197960287930")
 }

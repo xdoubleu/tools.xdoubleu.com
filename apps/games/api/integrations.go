@@ -1,13 +1,10 @@
 package games
 
-import (
-	"context"
-
-	"tools.xdoubleu.com/apps/games/api/internal/domain"
-)
+import "context"
 
 // Integrations is the public-facing settings type for Backlog integrations.
 type Integrations struct {
+	// SteamUserID is the Steam account connected in Connections; empty for none.
 	SteamUserID string
 }
 
@@ -15,22 +12,9 @@ func (app *Games) GetIntegrations(
 	ctx context.Context,
 	userID string,
 ) (Integrations, error) {
-	i, err := app.services.Integrations.Get(ctx, userID)
+	steamID, err := app.services.Accounts.SteamID(ctx, userID)
 	if err != nil {
 		return Integrations{}, err
 	}
-	return Integrations{
-		SteamUserID: i.SteamUserID,
-	}, nil
-}
-
-func (app *Games) SaveIntegrations(
-	ctx context.Context,
-	userID string,
-	i Integrations,
-) error {
-	return app.services.Integrations.Save(ctx, domain.UserIntegrations{
-		UserID:      userID,
-		SteamUserID: i.SteamUserID,
-	})
+	return Integrations{SteamUserID: steamID}, nil
 }

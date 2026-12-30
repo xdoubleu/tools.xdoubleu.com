@@ -348,12 +348,10 @@ components:
     Settings:
       additionalProperties: false
       properties:
-        steamUserId:
-          maxLength: 20
-          pattern: ^[0-9]*$
-          type: string
+        connected:
+          type: boolean
       required:
-        - steamUserId
+        - connected
       type: object
     WishlistGame:
       additionalProperties: false
@@ -673,24 +671,6 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Get games settings
-    put:
-      operationId: put-games-settings
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Settings"
-        required: true
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put games settings
   /games/wishlist:
     get:
       operationId: list-games-wishlist

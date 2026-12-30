@@ -257,6 +257,32 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Post messages by topic
+  /people/{site}:
+    get:
+      operationId: list-people-by-site
+      parameters:
+        - in: path
+          name: site
+          required: true
+          schema:
+            maxLength: 20
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  type: string
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List people by site
   /people/{userId}/mail:
     post:
       operationId: post-people-by-user-id-mail

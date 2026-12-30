@@ -8,48 +8,29 @@ import (
 	"github.com/stretchr/testify/require"
 
 	games "tools.xdoubleu.com/apps/games/api"
+	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
+	"tools.xdoubleu.com/apps/games/api/internal/services"
+	"tools.xdoubleu.com/platform/api/connections"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
-func TestGetIntegrationsEmpty(t *testing.T) {
-	i, err := testApp.GetIntegrations(context.Background(), "no-integrations-user")
+func TestGetIntegrationsConnected(t *testing.T) {
+	i, err := testApp.GetIntegrations(context.Background(), userID)
+	require.NoError(t, err)
+	assert.Equal(t, gamestest.SteamID, i.SteamUserID)
+}
+
+func TestGetIntegrationsNotConnected(t *testing.T) {
+	app := games.NewInner(
+		t.Context(),
+		sharedmocks.NewMockedAuthService(userID),
+		testApp.Logger,
+		testCfg,
+		testDB,
+		func(string) services.SteamClient { return nil },
+		gamestest.SteamAccounts{Err: connections.ErrNotConnected},
+	)
+	i, err := app.GetIntegrations(t.Context(), userID)
 	require.NoError(t, err)
 	assert.Empty(t, i.SteamUserID)
-}
-
-func TestSaveAndGetIntegrations(t *testing.T) {
-	ctx := context.Background()
-	want := games.Integrations{
-		SteamUserID: "steam-user",
-	}
-
-	err := testApp.SaveIntegrations(ctx, userID, want)
-	require.NoError(t, err)
-
-	got, err := testApp.GetIntegrations(ctx, userID)
-	require.NoError(t, err)
-	assert.Equal(t, want, got)
-}
-
-func TestSaveIntegrationsIsolation(t *testing.T) {
-	ctx := context.Background()
-	userA := "isolation-user-a"
-	userB := "isolation-user-b"
-
-	err := testApp.SaveIntegrations(ctx, userA, games.Integrations{
-		SteamUserID: "111111",
-	})
-	require.NoError(t, err)
-
-	err = testApp.SaveIntegrations(ctx, userB, games.Integrations{
-		SteamUserID: "222222",
-	})
-	require.NoError(t, err)
-
-	gotA, err := testApp.GetIntegrations(ctx, userA)
-	require.NoError(t, err)
-	assert.Equal(t, "111111", gotA.SteamUserID)
-
-	gotB, err := testApp.GetIntegrations(ctx, userB)
-	require.NoError(t, err)
-	assert.Equal(t, "222222", gotB.SteamUserID)
 }

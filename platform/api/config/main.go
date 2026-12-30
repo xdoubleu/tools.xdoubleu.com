@@ -63,7 +63,10 @@ type Config struct {
 	// FamilyAddress is where the tools of Movies, Food and Taste ask Family who
 	// someone shares with, each with the key that its app has there.
 	FamilyAddress, MoviesFamilyKey, FoodFamilyKey, TasteFamilyKey string
-	Release                                                       string
+	// ConnectionsAddress and GamesConnectionsKey let Games ask Connections for
+	// someone's Steam account.
+	ConnectionsAddress, GamesConnectionsKey string
+	Release                                 string
 	// JWTSecret signs local session access-token JWTs.
 	JWTSecret string
 	// OAuthHMACSecret keys the embedded OAuth 2.1 server's HMAC token strategy.
@@ -330,6 +333,8 @@ func (c *parser) loadMovedApps(cfg *Config) {
 	cfg.TasteFamilyKey = c.envSecret("TASTE_FAMILY_KEY", "")
 	cfg.FeedsDBDsn = c.envSecret("FEEDS_DB_DSN", "")
 	cfg.BooksDBDsn = c.envSecret("BOOKS_DB_DSN", "")
+	cfg.ConnectionsAddress = c.envStr("CONNECTIONS_ADDRESS", "http://connections:8002")
+	cfg.GamesConnectionsKey = c.envSecret("GAMES_CONNECTIONS_KEY", "")
 }
 
 func New(logger *slog.Logger) Config {

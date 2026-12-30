@@ -49,9 +49,6 @@ const (
 	// GamesServiceGetIntegrationsProcedure is the procedure name of the GamesService's GetIntegrations
 	// RPC.
 	GamesServiceGetIntegrationsProcedure = "/games.v1.GamesService/GetIntegrations"
-	// GamesServiceSaveIntegrationsProcedure is the procedure name of the GamesService's
-	// SaveIntegrations RPC.
-	GamesServiceSaveIntegrationsProcedure = "/games.v1.GamesService/SaveIntegrations"
 	// GamesServiceSetGameFavouriteProcedure is the procedure name of the GamesService's
 	// SetGameFavourite RPC.
 	GamesServiceSetGameFavouriteProcedure = "/games.v1.GamesService/SetGameFavourite"
@@ -130,13 +127,6 @@ var (
 			Procedure:  GamesServiceGetIntegrationsProcedure,
 		}
 	})
-	gamesServiceSaveIntegrationsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_games_v1_games_proto.Services().ByName("GamesService").Methods().ByName("SaveIntegrations"),
-			Procedure:  GamesServiceSaveIntegrationsProcedure,
-		}
-	})
 	gamesServiceSetGameFavouriteSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -166,7 +156,6 @@ type GamesServiceClient interface {
 	GetSeries(context.Context, *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error)
 	GetWikidataGaps(context.Context, *v1.GetWikidataGapsRequest) (*v1.GetWikidataGapsResponse, error)
 	GetIntegrations(context.Context, *v1.GetIntegrationsRequest) (*v1.GetIntegrationsResponse, error)
-	SaveIntegrations(context.Context, *v1.SaveIntegrationsRequest) (*v1.SaveIntegrationsResponse, error)
 	SetGameFavourite(context.Context, *v1.SetGameFavouriteRequest) (*v1.SetGameFavouriteResponse, error)
 	SetGameCoOp(context.Context, *v1.SetGameCoOpRequest) (*v1.SetGameCoOpResponse, error)
 }
@@ -190,7 +179,6 @@ type GamesServiceHandler interface {
 	GetSeries(context.Context, *v1.GetSeriesRequest) (*v1.GetSeriesResponse, error)
 	GetWikidataGaps(context.Context, *v1.GetWikidataGapsRequest) (*v1.GetWikidataGapsResponse, error)
 	GetIntegrations(context.Context, *v1.GetIntegrationsRequest) (*v1.GetIntegrationsResponse, error)
-	SaveIntegrations(context.Context, *v1.SaveIntegrationsRequest) (*v1.SaveIntegrationsResponse, error)
 	SetGameFavourite(context.Context, *v1.SetGameFavouriteRequest) (*v1.SetGameFavouriteResponse, error)
 	SetGameCoOp(context.Context, *v1.SetGameCoOpRequest) (*v1.SetGameCoOpResponse, error)
 }
@@ -209,7 +197,6 @@ func RegisterGamesServiceHandler(server *connect.Server, svc GamesServiceHandler
 		connect.Method{Spec: gamesServiceGetSeriesSpec(), Handler: adapter.getSeries},
 		connect.Method{Spec: gamesServiceGetWikidataGapsSpec(), Handler: adapter.getWikidataGaps},
 		connect.Method{Spec: gamesServiceGetIntegrationsSpec(), Handler: adapter.getIntegrations},
-		connect.Method{Spec: gamesServiceSaveIntegrationsSpec(), Handler: adapter.saveIntegrations},
 		connect.Method{Spec: gamesServiceSetGameFavouriteSpec(), Handler: adapter.setGameFavourite},
 		connect.Method{Spec: gamesServiceSetGameCoOpSpec(), Handler: adapter.setGameCoOp},
 	)
@@ -256,10 +243,6 @@ func (UnimplementedGamesServiceHandler) GetWikidataGaps(context.Context, *v1.Get
 
 func (UnimplementedGamesServiceHandler) GetIntegrations(context.Context, *v1.GetIntegrationsRequest) (*v1.GetIntegrationsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "games.v1.GamesService.GetIntegrations is not implemented")
-}
-
-func (UnimplementedGamesServiceHandler) SaveIntegrations(context.Context, *v1.SaveIntegrationsRequest) (*v1.SaveIntegrationsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "games.v1.GamesService.SaveIntegrations is not implemented")
 }
 
 func (UnimplementedGamesServiceHandler) SetGameFavourite(context.Context, *v1.SetGameFavouriteRequest) (*v1.SetGameFavouriteResponse, error) {
@@ -349,14 +332,6 @@ func (c *gamesServiceClient) GetWikidataGaps(ctx context.Context, req *v1.GetWik
 func (c *gamesServiceClient) GetIntegrations(ctx context.Context, req *v1.GetIntegrationsRequest) (*v1.GetIntegrationsResponse, error) {
 	var res v1.GetIntegrationsResponse
 	if err := c.client.CallUnary(ctx, gamesServiceGetIntegrationsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *gamesServiceClient) SaveIntegrations(ctx context.Context, req *v1.SaveIntegrationsRequest) (*v1.SaveIntegrationsResponse, error) {
-	var res v1.SaveIntegrationsResponse
-	if err := c.client.CallUnary(ctx, gamesServiceSaveIntegrationsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -494,18 +469,6 @@ func (h gamesServiceHandler) getIntegrations(ctx context.Context, _ connect.Spec
 		return err
 	}
 	res, err := h.svc.GetIntegrations(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h gamesServiceHandler) saveIntegrations(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.SaveIntegrationsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.SaveIntegrations(ctx, &req)
 	if err != nil {
 		return err
 	}
