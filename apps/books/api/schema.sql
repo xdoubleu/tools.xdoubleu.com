@@ -6,7 +6,7 @@ CREATE SCHEMA IF NOT EXISTS books;
 CREATE TABLE books.books (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     title TEXT NOT NULL,
-    authors TEXT [] NOT NULL DEFAULT '{}',
+    authors TEXT[] NOT NULL DEFAULT '{}',
     isbn13 TEXT,
     cover_url TEXT,
     description TEXT,
@@ -25,8 +25,8 @@ CREATE TABLE books.user_books (
     book_id UUID NOT NULL REFERENCES books.books (id) ON DELETE CASCADE,
     status TEXT NOT NULL,
     rating SMALLINT,
-    finished_at TIMESTAMPTZ [],
-    tags TEXT [] NOT NULL DEFAULT '{}',
+    finished_at TIMESTAMPTZ[],
+    tags TEXT[] NOT NULL DEFAULT '{}',
     shelf_positions JSONB NOT NULL DEFAULT '{}',
     progress_mode TEXT NOT NULL DEFAULT 'pages',
     current_page INTEGER NOT NULL DEFAULT 0,
@@ -35,9 +35,15 @@ CREATE TABLE books.user_books (
     added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (user_id, book_id),
-    CONSTRAINT chk_user_books_rating CHECK (rating IS NULL OR rating BETWEEN 1 AND 5),
-    CONSTRAINT user_books_progress_mode_chk CHECK (progress_mode IN ('pages', 'percent')),
-    CONSTRAINT user_books_progress_percent_chk CHECK (progress_percent BETWEEN 0 AND 100)
+    CONSTRAINT chk_user_books_rating CHECK (
+        rating IS NULL OR rating BETWEEN 1 AND 5
+    ),
+    CONSTRAINT user_books_progress_mode_chk CHECK (
+        progress_mode IN ('pages', 'percent')
+    ),
+    CONSTRAINT user_books_progress_percent_chk CHECK (
+        progress_percent BETWEEN 0 AND 100
+    )
 );
 
 CREATE TABLE books.book_files (
@@ -49,7 +55,9 @@ CREATE TABLE books.book_files (
     size_bytes BIGINT NOT NULL DEFAULT 0,
     checksum TEXT,
     original_filename TEXT,
-    status TEXT NOT NULL DEFAULT 'ready' CHECK (status IN ('ready', 'converting', 'failed')),
+    status TEXT NOT NULL DEFAULT 'ready' CHECK (
+        status IN ('ready', 'converting', 'failed')
+    ),
     source_file_id UUID REFERENCES books.book_files (id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()

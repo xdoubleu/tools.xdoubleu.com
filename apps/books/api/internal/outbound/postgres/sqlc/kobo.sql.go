@@ -15,7 +15,7 @@ import (
 
 const authenticateKoboDevice = `-- name: AuthenticateKoboDevice :one
 UPDATE books.kobo_devices
-SET device_id = COALESCE(device_id, $2), last_seen_at = now()
+SET device_id = COALESCE(device_id, $2), last_seen_at = NOW()
 WHERE user_id = $1 AND (device_id = $2 OR serial = $2)
 RETURNING id
 `
@@ -34,7 +34,7 @@ func (q *Queries) AuthenticateKoboDevice(ctx context.Context, arg AuthenticateKo
 
 const authenticateKoboDeviceUnclaimed = `-- name: AuthenticateKoboDeviceUnclaimed :one
 UPDATE books.kobo_devices AS d
-SET device_id = $2, last_seen_at = now()
+SET device_id = $2, last_seen_at = NOW()
 WHERE d.id = (
 	SELECT kd.id FROM books.kobo_devices AS kd
 	WHERE kd.user_id = $1 AND kd.device_id IS NULL
@@ -108,7 +108,8 @@ func (q *Queries) DeleteKEPUBConversion(ctx context.Context, arg DeleteKEPUBConv
 }
 
 const deleteKoboDevice = `-- name: DeleteKoboDevice :execrows
-DELETE FROM books.kobo_devices WHERE id = $1 AND user_id = $2
+DELETE FROM books.kobo_devices
+WHERE id = $1 AND user_id = $2
 `
 
 type DeleteKoboDeviceParams struct {
@@ -141,8 +142,13 @@ func (q *Queries) EnqueueKEPUBConversion(ctx context.Context, arg EnqueueKEPUBCo
 }
 
 const getKoboDevice = `-- name: GetKoboDevice :one
-SELECT id, user_id, name, COALESCE(serial, '') AS serial,
-	created_at, last_seen_at
+SELECT
+id,
+user_id,
+name,
+created_at,
+	last_seen_at,
+COALESCE(serial, '') AS serial
 FROM books.kobo_devices
 WHERE id = $1 AND user_id = $2
 `
@@ -156,9 +162,9 @@ type GetKoboDeviceRow struct {
 	ID         uuid.UUID
 	UserID     string
 	Name       string
-	Serial     string
 	CreatedAt  time.Time
 	LastSeenAt *time.Time
+	Serial     string
 }
 
 func (q *Queries) GetKoboDevice(ctx context.Context, arg GetKoboDeviceParams) (GetKoboDeviceRow, error) {
@@ -168,16 +174,21 @@ func (q *Queries) GetKoboDevice(ctx context.Context, arg GetKoboDeviceParams) (G
 		&i.ID,
 		&i.UserID,
 		&i.Name,
-		&i.Serial,
 		&i.CreatedAt,
 		&i.LastSeenAt,
+		&i.Serial,
 	)
 	return i, err
 }
 
 const getKoboDeviceBySerial = `-- name: GetKoboDeviceBySerial :one
-SELECT id, user_id, name, COALESCE(serial, '') AS serial,
-	created_at, last_seen_at
+SELECT
+id,
+user_id,
+name,
+created_at,
+	last_seen_at,
+COALESCE(serial, '') AS serial
 FROM books.kobo_devices
 WHERE user_id = $1 AND serial = $2
 ORDER BY created_at DESC
@@ -193,9 +204,9 @@ type GetKoboDeviceBySerialRow struct {
 	ID         uuid.UUID
 	UserID     string
 	Name       string
-	Serial     string
 	CreatedAt  time.Time
 	LastSeenAt *time.Time
+	Serial     string
 }
 
 func (q *Queries) GetKoboDeviceBySerial(ctx context.Context, arg GetKoboDeviceBySerialParams) (GetKoboDeviceBySerialRow, error) {
@@ -205,9 +216,9 @@ func (q *Queries) GetKoboDeviceBySerial(ctx context.Context, arg GetKoboDeviceBy
 		&i.ID,
 		&i.UserID,
 		&i.Name,
-		&i.Serial,
 		&i.CreatedAt,
 		&i.LastSeenAt,
+		&i.Serial,
 	)
 	return i, err
 }
@@ -228,7 +239,12 @@ func (q *Queries) GetKoboLastSeenAt(ctx context.Context, userID string) (*time.T
 }
 
 const getKoboStoreBook = `-- name: GetKoboStoreBook :one
-SELECT entitlement_id, isbn13, title, authors, owned
+SELECT
+entitlement_id,
+isbn13,
+title,
+authors,
+owned
 FROM books.kobo_store_books
 WHERE user_id = $1 AND entitlement_id = $2
 `
@@ -260,7 +276,9 @@ func (q *Queries) GetKoboStoreBook(ctx context.Context, arg GetKoboStoreBookPara
 }
 
 const listKoboDeviceHeld = `-- name: ListKoboDeviceHeld :many
-SELECT book_id, state_updated_at
+SELECT
+book_id,
+state_updated_at
 FROM books.kobo_device_reading_states
 WHERE device_id = $1
 `
@@ -291,8 +309,13 @@ func (q *Queries) ListKoboDeviceHeld(ctx context.Context, deviceID uuid.UUID) ([
 }
 
 const listKoboDevices = `-- name: ListKoboDevices :many
-SELECT id, user_id, name, COALESCE(serial, '') AS serial,
-	created_at, last_seen_at
+SELECT
+id,
+user_id,
+name,
+created_at,
+	last_seen_at,
+COALESCE(serial, '') AS serial
 FROM books.kobo_devices
 WHERE user_id = $1
 ORDER BY created_at ASC
@@ -302,9 +325,9 @@ type ListKoboDevicesRow struct {
 	ID         uuid.UUID
 	UserID     string
 	Name       string
-	Serial     string
 	CreatedAt  time.Time
 	LastSeenAt *time.Time
+	Serial     string
 }
 
 func (q *Queries) ListKoboDevices(ctx context.Context, userID string) ([]ListKoboDevicesRow, error) {
@@ -320,9 +343,9 @@ func (q *Queries) ListKoboDevices(ctx context.Context, userID string) ([]ListKob
 			&i.ID,
 			&i.UserID,
 			&i.Name,
-			&i.Serial,
 			&i.CreatedAt,
 			&i.LastSeenAt,
+			&i.Serial,
 		); err != nil {
 			return nil, err
 		}
@@ -335,8 +358,16 @@ func (q *Queries) ListKoboDevices(ctx context.Context, userID string) ([]ListKob
 }
 
 const listKoboStoreBooks = `-- name: ListKoboStoreBooks :many
-SELECT entitlement_id, isbn13, title, authors, owned,
-       last_percent, last_read_at, last_outcome, last_mirrored_at,
+SELECT
+entitlement_id,
+isbn13,
+title,
+authors,
+owned,
+       last_percent,
+last_read_at,
+last_outcome,
+last_mirrored_at,
        updated_at
 FROM books.kobo_store_books
 WHERE user_id = $1
@@ -388,7 +419,9 @@ func (q *Queries) ListKoboStoreBooks(ctx context.Context, userID string) ([]List
 }
 
 const listOldestKEPUBConversions = `-- name: ListOldestKEPUBConversions :many
-SELECT user_id, book_id
+SELECT
+user_id,
+book_id
 FROM books.kepub_conversion_requests
 ORDER BY requested_at
 LIMIT $1
@@ -422,14 +455,18 @@ func (q *Queries) ListOldestKEPUBConversions(ctx context.Context, limit int32) (
 const markKoboDeviceHeld = `-- name: MarkKoboDeviceHeld :exec
 INSERT INTO books.kobo_device_reading_states
     (device_id, book_id, state_updated_at)
-SELECT $1::uuid, b.book_id, c.state_updated_at
-FROM unnest($2::uuid[]) WITH ORDINALITY AS b (book_id, ord)
-JOIN unnest($3::timestamptz[]) WITH ORDINALITY AS c (state_updated_at, ord)
-	ON c.ord = b.ord
+SELECT
+$1::uuid,
+b.book_id,
+c.state_updated_at
+FROM UNNEST($2::uuid[]) WITH ORDINALITY AS b (book_id, ord)
+INNER JOIN
+    UNNEST($3::timestamptz[]) WITH ORDINALITY AS c (state_updated_at, ord)
+	ON b.ord = c.ord
 ON CONFLICT (device_id, book_id) DO UPDATE
     SET state_updated_at = GREATEST(
         books.kobo_device_reading_states.state_updated_at,
-        EXCLUDED.state_updated_at
+        excluded.state_updated_at
     )
 `
 
@@ -447,7 +484,7 @@ func (q *Queries) MarkKoboDeviceHeld(ctx context.Context, arg MarkKoboDeviceHeld
 const recordKoboStoreOutcome = `-- name: RecordKoboStoreOutcome :exec
 UPDATE books.kobo_store_books
 SET last_percent = $3, last_read_at = $4, last_outcome = $5,
-    last_mirrored_at = now()
+    last_mirrored_at = NOW()
 WHERE user_id = $1 AND entitlement_id = $2
 `
 
@@ -473,13 +510,14 @@ func (q *Queries) RecordKoboStoreOutcome(ctx context.Context, arg RecordKoboStor
 const upsertKoboStoreBook = `-- name: UpsertKoboStoreBook :exec
 INSERT INTO books.kobo_store_books
     (user_id, entitlement_id, isbn13, title, authors, owned)
-VALUES ($1, $2, $3, $4, $5, COALESCE($6::boolean, false))
+VALUES ($1, $2, $3, $4, $5, COALESCE($6::boolean, FALSE))
 ON CONFLICT (user_id, entitlement_id) DO UPDATE
-    SET isbn13 = EXCLUDED.isbn13,
-        title = EXCLUDED.title,
-        authors = EXCLUDED.authors,
-        owned = COALESCE($6::boolean, books.kobo_store_books.owned),
-        updated_at = now()
+    SET isbn13 = excluded.isbn13,
+        title = excluded.title,
+        authors = excluded.authors,
+        owned
+        = COALESCE($6::boolean, books.kobo_store_books.owned),
+        updated_at = NOW()
 `
 
 type UpsertKoboStoreBookParams struct {
