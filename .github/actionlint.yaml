@@ -3,6 +3,6 @@ self-hosted-runner:
   labels:
     - ubuntu-26.04-arm
 paths:
-  .github/workflows/{main,cd-app}.yml:
+  .github/workflows/{main,deploy-apps}.yml:
     ignore:
       - 'unexpected key "queue" for "concurrency" section'
