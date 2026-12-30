@@ -98,7 +98,7 @@ fx() {
             conclusion: (if $c == "pending" then null else $c end)} end;
     {jobs: [
       {name: "changes", status: "completed", conclusion: "success"},
-      job("Migration Versions"; $mig),
+      job("ci-pass"; $mig),
       job("Apply Infra via OpenTofu"; $infra),
       job(if $bapi == "skipped" then "Build API Workflow" else "Build API Workflow / Build API" end; $bapi),
       {name: "Deploy to Hetzner via Kamal", status: "queued", conclusion: null}
@@ -201,13 +201,13 @@ for state in pending cancelled failure; do
   expect "infra-apply $state on the tip: previous commit ships" api 5
 done
 
-# 6. migration-versions must have passed; no run at all is not deployable.
+# 6. ci-pass must have passed; no run at all is not deployable.
 fx_reset
 fx 6 failure skipped success
 fx 5 success skipped success
 live api 4
 resolve 5 1 api
-expect "migration-versions failed on the tip: previous commit ships" api 5
+expect "ci-pass failed on the tip: previous commit ships" api 5
 fx_reset
 fx_norun 6
 fx 5 success skipped success
@@ -364,7 +364,6 @@ expect "dispatch redeploys when the live config differs" api 6
 # 14. The job names the script reads must exist in the workflows.
 names_ok=1
 for pair in \
-  "main.yml|name: Migration Versions" \
   "main.yml|name: Apply Infra via OpenTofu" \
   "main.yml|name: Build API Workflow" \
   "main.yml|name: Deploy to Hetzner via Kamal" \
@@ -374,7 +373,8 @@ for pair in \
     failn "job name drifted from the script: ${pair#*|} in ${pair%%|*}"
   fi
 done
-for n in 'Migration Versions' 'Apply Infra via OpenTofu' 'Build API Workflow'; do
+grep -q '^  ci-pass:' "$ROOT_DIR/.github/workflows/main.yml" || { names_ok=0; failn "job ci-pass missing in main.yml"; }
+for n in 'ci-pass' 'Apply Infra via OpenTofu' 'Build API Workflow'; do
   grep -qF "'$n'" "$SCRIPT" || { names_ok=0; failn "script doesn't read job name: $n"; }
 done
 [ "$names_ok" = 1 ] && pass "job names match the workflows"

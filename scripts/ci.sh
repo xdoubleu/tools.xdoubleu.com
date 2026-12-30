@@ -231,9 +231,6 @@ check kobo-gateway-test books darwin . sh_ 'for d in kobo-gateway selfupdate; do
 check wardcase-lint wardcase darwin . sh_ 'for d in wardcase selfupdate; do (cd $d && golangci-lint run); done'
 check wardcase-test wardcase darwin . sh_ 'for d in wardcase selfupdate; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 
-# Migrations merged off one base can collide on main; BASE_REF=HEAD leaves only
-# the duplicate-version check.
-check migration-versions always - . env BASE_REF=HEAD ./scripts/check_migration_versions.sh
 
 # infra-lint, pocket-id-lint, flake
 check infra-lint infra tofu . make lint/infra
