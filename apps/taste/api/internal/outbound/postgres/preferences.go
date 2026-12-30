@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -23,10 +24,7 @@ func (r *PreferencesRepository) EmailNewPicks(
 	ctx context.Context,
 	userID string,
 ) (bool, error) {
-	var enabled bool
-	err := r.db.QueryRow(ctx,
-		`SELECT email_new_picks FROM taste.preferences WHERE user_id = $1`, userID,
-	).Scan(&enabled)
+	enabled, err := sqlc.New(r.db).GetEmailNewPicks(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, nil
 	}
@@ -42,9 +40,9 @@ func (r *PreferencesRepository) SetEmailNewPicks(
 	userID string,
 	enabled bool,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO taste.preferences (user_id, email_new_picks) VALUES ($1, $2)
-		ON CONFLICT (user_id) DO UPDATE SET email_new_picks = EXCLUDED.email_new_picks`,
-		userID, enabled)
+	err := sqlc.New(r.db).SetEmailNewPicks(ctx, sqlc.SetEmailNewPicksParams{
+		UserID:        userID,
+		EmailNewPicks: enabled,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }

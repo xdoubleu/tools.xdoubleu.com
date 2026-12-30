@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
+	"tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -18,27 +19,24 @@ func NewShowsRepository(db postgres.DB) *ShowsRepository {
 	return &ShowsRepository{db: db}
 }
 
-const showColumns = `id, user_id, itunes_id, title, author, artwork_url,
-	apple_url, added_at`
-
 // Add favourites a show; an existing favourite is refreshed from the latest
 // iTunes metadata and keeps its added_at.
 func (r *ShowsRepository) Add(
 	ctx context.Context,
 	s domain.Show,
 ) (*domain.Show, error) {
-	return scanShow(r.db.QueryRow(ctx, `
-		INSERT INTO podcasts.shows
-			(user_id, itunes_id, title, author, artwork_url, apple_url)
-		VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (user_id, itunes_id) DO UPDATE SET
-			title = EXCLUDED.title,
-			author = EXCLUDED.author,
-			artwork_url = EXCLUDED.artwork_url,
-			apple_url = EXCLUDED.apple_url
-		RETURNING `+showColumns,
-		s.UserID, s.ITunesID, s.Title, s.Author, s.ArtworkURL, s.AppleURL,
-	))
+	row, err := sqlc.New(r.db).AddShow(ctx, sqlc.AddShowParams{
+		UserID:     s.UserID,
+		ItunesID:   s.ITunesID,
+		Title:      s.Title,
+		Author:     s.Author,
+		ArtworkUrl: s.ArtworkURL,
+		AppleUrl:   s.AppleURL,
+	})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return showFromRow(row), nil
 }
 
 // List returns the user's favourites, newest first.
@@ -46,25 +44,15 @@ func (r *ShowsRepository) List(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Show, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT `+showColumns+`
-		FROM podcasts.shows
-		WHERE user_id = $1
-		ORDER BY added_at DESC, id`, userID)
+	rows, err := sqlc.New(r.db).ListShows(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	out := []domain.Show{}
-	for rows.Next() {
-		s, scanErr := scanShow(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		out = append(out, *s)
+	out := make([]domain.Show, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, *showFromRow(row))
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // Favourited returns which of the given iTunes IDs the user has favourited.
@@ -73,23 +61,18 @@ func (r *ShowsRepository) Favourited(
 	userID string,
 	itunesIDs []int64,
 ) (map[int64]bool, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT itunes_id FROM podcasts.shows
-		WHERE user_id = $1 AND itunes_id = ANY($2)`, userID, itunesIDs)
+	ids, err := sqlc.New(r.db).FavouritedShows(ctx, sqlc.FavouritedShowsParams{
+		UserID:  userID,
+		Column2: itunesIDs,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	out := map[int64]bool{}
-	for rows.Next() {
-		var id int64
-		if err = rows.Scan(&id); err != nil {
-			return nil, err
-		}
+	out := make(map[int64]bool, len(ids))
+	for _, id := range ids {
 		out[id] = true
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // Remove deletes one of the user's favourites; another user's reads as
@@ -99,29 +82,28 @@ func (r *ShowsRepository) Remove(
 	userID string,
 	id uuid.UUID,
 ) error {
-	tag, err := r.db.Exec(ctx,
-		`DELETE FROM podcasts.shows WHERE id = $1 AND user_id = $2`, id, userID)
+	done, err := sqlc.New(r.db).RemoveShow(ctx, sqlc.RemoveShowParams{
+		ID:     id,
+		UserID: userID,
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
 }
 
-type rowScanner interface {
-	Scan(dest ...any) error
-}
-
-func scanShow(row rowScanner) (*domain.Show, error) {
-	var s domain.Show
-	err := row.Scan(
-		&s.ID, &s.UserID, &s.ITunesID, &s.Title, &s.Author, &s.ArtworkURL,
-		&s.AppleURL, &s.AddedAt,
-	)
-	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+func showFromRow(row sqlc.PodcastsShow) *domain.Show {
+	return &domain.Show{
+		ID:         row.ID,
+		UserID:     row.UserID,
+		ITunesID:   row.ItunesID,
+		Title:      row.Title,
+		Author:     row.Author,
+		ArtworkURL: row.ArtworkUrl,
+		AppleURL:   row.AppleUrl,
+		AddedAt:    row.AddedAt,
 	}
-	return &s, nil
 }

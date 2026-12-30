@@ -2,11 +2,15 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
+	"tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -18,30 +22,32 @@ func NewRecommendationsRepository(db postgres.DB) *RecommendationsRepository {
 	return &RecommendationsRepository{db: db}
 }
 
-const (
-	recommendationColumns = `id, domain, track, title, creator, year,
-	catalog_ref, url, image_url, why, sources, score, generated_at, feedback,
-	saved, accepted, on_my_services`
-	// touched matches picks the user acted on; a new run keeps them.
-	touched = `(feedback <> '' OR saved OR accepted)`
-)
-
 // List returns userID's picks from the latest run, or every saved pick when
 // savedOnly, best first; an empty domain or track matches all.
 func (r *RecommendationsRepository) List(
 	ctx context.Context,
-	userID, domain, track string,
+	userID, domainName, track string,
 	savedOnly bool,
 ) ([]domain.Recommendation, error) {
-	return r.query(ctx, `
-		SELECT `+recommendationColumns+`
-		FROM taste.recommendations
-		WHERE user_id = $1 AND ($2 = '' OR domain = $2) AND ($3 = '' OR track = $3)
-		  AND feedback <> 'seen'
-		  AND CASE WHEN $4 THEN saved ELSE generated_at = (
-		      SELECT recommended_at FROM taste.profiles WHERE user_id = $1
-		  ) END
-		ORDER BY score DESC, title`, userID, domain, track, savedOnly)
+	rows, err := sqlc.New(r.db).ListRecommendations(ctx,
+		sqlc.ListRecommendationsParams{
+			UserID:  userID,
+			Column2: domainName,
+			Column3: track,
+			Column4: savedOnly,
+		})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	out := make([]domain.Recommendation, 0, len(rows))
+	for _, row := range rows {
+		rec, convErr := recommendationFromRow(recommendationRow(row))
+		if convErr != nil {
+			return nil, convErr
+		}
+		out = append(out, *rec)
+	}
+	return out, nil
 }
 
 // Touched returns what generation reads of every pick userID acted on,
@@ -50,58 +56,80 @@ func (r *RecommendationsRepository) Touched(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Recommendation, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id, domain, track, title, catalog_ref, feedback
-		FROM taste.recommendations
-		WHERE user_id = $1 AND `+touched+`
-		ORDER BY feedback_at DESC NULLS LAST, generated_at DESC`, userID)
+	rows, err := sqlc.New(r.db).TouchedRecommendations(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-	var out []domain.Recommendation
-	for rows.Next() {
-		var rec domain.Recommendation
-		if err = rows.Scan(
-			&rec.ID, &rec.Domain, &rec.Track, &rec.Title, &rec.CatalogRef, &rec.Feedback,
-		); err != nil {
+	out := make([]domain.Recommendation, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, domain.Recommendation{ //nolint:exhaustruct // partial
+			ID:         row.ID.String(),
+			Domain:     row.Domain,
+			Track:      row.Track,
+			Title:      row.Title,
+			CatalogRef: row.CatalogRef,
+			Feedback:   row.Feedback,
+		})
+	}
+	return out, nil
+}
+
+// recommendationRow mirrors the columns every pick query returns.
+type recommendationRow = struct {
+	ID           uuid.UUID
+	Domain       string
+	Track        string
+	Title        string
+	Creator      string
+	Year         int32
+	CatalogRef   string
+	Url          string //nolint:revive // matches sqlc generated row fields
+	ImageUrl     string //nolint:revive // matches sqlc generated row fields
+	Why          string
+	Sources      []byte
+	Score        int32
+	GeneratedAt  time.Time
+	Feedback     string
+	Saved        bool
+	Accepted     bool
+	OnMyServices bool
+}
+
+func recommendationFromRow(
+	row recommendationRow,
+) (*domain.Recommendation, error) {
+	rec := &domain.Recommendation{ //nolint:exhaustruct // Sources decoded below
+		ID:           row.ID.String(),
+		Domain:       row.Domain,
+		Track:        row.Track,
+		Title:        row.Title,
+		Creator:      row.Creator,
+		Year:         int(row.Year),
+		CatalogRef:   row.CatalogRef,
+		URL:          row.Url,
+		ImageURL:     row.ImageUrl,
+		Why:          row.Why,
+		Score:        int(row.Score),
+		GeneratedAt:  row.GeneratedAt,
+		Feedback:     row.Feedback,
+		Saved:        row.Saved,
+		Accepted:     row.Accepted,
+		OnMyServices: row.OnMyServices,
+	}
+	if len(row.Sources) > 0 {
+		if err := json.Unmarshal(row.Sources, &rec.Sources); err != nil {
 			return nil, postgres.PgxErrorToHTTPError(err)
 		}
-		out = append(out, rec)
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return rec, nil
 }
 
-func (r *RecommendationsRepository) query(
-	ctx context.Context,
-	sql string,
-	args ...any,
-) ([]domain.Recommendation, error) {
-	rows, err := r.db.Query(ctx, sql, args...)
+func parseID(id string) (uuid.UUID, error) {
+	parsed, err := uuid.Parse(id)
 	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+		return uuid.Nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-	var out []domain.Recommendation
-	for rows.Next() {
-		rec, scanErr := scanRecommendation(rows)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		out = append(out, *rec)
-	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
-}
-
-func scanRecommendation(row pgx.Row) (*domain.Recommendation, error) {
-	var rec domain.Recommendation
-	err := row.Scan(
-		&rec.ID, &rec.Domain, &rec.Track, &rec.Title, &rec.Creator, &rec.Year,
-		&rec.CatalogRef, &rec.URL, &rec.ImageURL, &rec.Why, &rec.Sources,
-		&rec.Score, &rec.GeneratedAt, &rec.Feedback, &rec.Saved, &rec.Accepted,
-		&rec.OnMyServices,
-	)
-	return &rec, err
+	return parsed, nil
 }
 
 // Get returns userID's pick id.
@@ -109,10 +137,16 @@ func (r *RecommendationsRepository) Get(
 	ctx context.Context,
 	userID, id string,
 ) (*domain.Recommendation, error) {
-	rec, err := scanRecommendation(r.db.QueryRow(ctx, `
-		SELECT `+recommendationColumns+`
-		FROM taste.recommendations WHERE user_id = $1 AND id = $2`, userID, id))
-	return rec, postgres.PgxErrorToHTTPError(err)
+	pickID, err := parseID(id)
+	if err != nil {
+		return nil, err
+	}
+	row, err := sqlc.New(r.db).GetRecommendation(ctx,
+		sqlc.GetRecommendationParams{UserID: userID, ID: pickID})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return recommendationFromRow(recommendationRow(row))
 }
 
 // SetFeedback records feedback on userID's pick id and returns it.
@@ -121,7 +155,21 @@ func (r *RecommendationsRepository) SetFeedback(
 	userID, id, feedback string,
 	at time.Time,
 ) (*domain.Recommendation, error) {
-	return r.update(ctx, `feedback = $3, feedback_at = $4`, userID, id, feedback, at)
+	pickID, err := parseID(id)
+	if err != nil {
+		return nil, err
+	}
+	row, err := sqlc.New(r.db).SetRecommendationFeedback(ctx,
+		sqlc.SetRecommendationFeedbackParams{
+			UserID:     userID,
+			ID:         pickID,
+			Feedback:   feedback,
+			FeedbackAt: &at,
+		})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return recommendationFromRow(recommendationRow(row))
 }
 
 // SetSaved saves or unsaves userID's pick id and returns it.
@@ -130,7 +178,20 @@ func (r *RecommendationsRepository) SetSaved(
 	userID, id string,
 	saved bool,
 ) (*domain.Recommendation, error) {
-	return r.update(ctx, `saved = $3`, userID, id, saved)
+	pickID, err := parseID(id)
+	if err != nil {
+		return nil, err
+	}
+	row, err := sqlc.New(r.db).SetRecommendationSaved(ctx,
+		sqlc.SetRecommendationSavedParams{
+			UserID: userID,
+			ID:     pickID,
+			Saved:  saved,
+		})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return recommendationFromRow(recommendationRow(row))
 }
 
 // SetAccepted marks userID's pick id as added to its backlog and returns it.
@@ -138,7 +199,16 @@ func (r *RecommendationsRepository) SetAccepted(
 	ctx context.Context,
 	userID, id string,
 ) (*domain.Recommendation, error) {
-	return r.update(ctx, `accepted = TRUE`, userID, id)
+	pickID, err := parseID(id)
+	if err != nil {
+		return nil, err
+	}
+	row, err := sqlc.New(r.db).SetRecommendationAccepted(ctx,
+		sqlc.SetRecommendationAcceptedParams{UserID: userID, ID: pickID})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return recommendationFromRow(recommendationRow(row))
 }
 
 // SetSeen marks userID's pick id as logged done in its app and returns it.
@@ -147,19 +217,20 @@ func (r *RecommendationsRepository) SetSeen(
 	userID, id string,
 	at time.Time,
 ) (*domain.Recommendation, error) {
-	return r.update(ctx, `feedback = 'seen', feedback_at = $3`, userID, id, at)
-}
-
-func (r *RecommendationsRepository) update(
-	ctx context.Context,
-	set, userID, id string,
-	args ...any,
-) (*domain.Recommendation, error) {
-	rec, err := scanRecommendation(r.db.QueryRow(ctx, `
-		UPDATE taste.recommendations SET `+set+`
-		WHERE user_id = $1 AND id = $2
-		RETURNING `+recommendationColumns, append([]any{userID, id}, args...)...))
-	return rec, postgres.PgxErrorToHTTPError(err)
+	pickID, err := parseID(id)
+	if err != nil {
+		return nil, err
+	}
+	row, err := sqlc.New(r.db).SetRecommendationSeen(ctx,
+		sqlc.SetRecommendationSeenParams{
+			UserID:     userID,
+			ID:         pickID,
+			FeedbackAt: &at,
+		})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return recommendationFromRow(recommendationRow(row))
 }
 
 // HitRates counts userID's hits and misses per domain and track.
@@ -167,26 +238,20 @@ func (r *RecommendationsRepository) HitRates(
 	ctx context.Context,
 	userID string,
 ) ([]domain.HitRate, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT domain, track,
-		       COUNT(*) FILTER (WHERE feedback = 'hit'),
-		       COUNT(*) FILTER (WHERE feedback = 'miss')
-		FROM taste.recommendations
-		WHERE user_id = $1 AND feedback IN ('hit', 'miss')
-		GROUP BY domain, track`, userID)
+	rows, err := sqlc.New(r.db).HitRates(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-	var out []domain.HitRate
-	for rows.Next() {
-		var h domain.HitRate
-		if err = rows.Scan(&h.Domain, &h.Track, &h.Hits, &h.Misses); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		out = append(out, h)
+	out := make([]domain.HitRate, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, domain.HitRate{
+			Domain: row.Domain,
+			Track:  row.Track,
+			Hits:   int(row.Hits),
+			Misses: int(row.Misses),
+		})
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return out, nil
 }
 
 // Replace swaps userID's untouched picks for recs and records the run as
@@ -197,30 +262,50 @@ func (r *RecommendationsRepository) Replace(
 	recs []domain.Recommendation,
 	at time.Time,
 ) error {
-	batch := &pgx.Batch{} //nolint:exhaustruct // QueuedQueries populated via Queue()
-	batch.Queue(`
-		DELETE FROM taste.recommendations
-		WHERE user_id = $1 AND NOT `+touched, userID)
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := sqlc.New(tx)
+	if err = q.DeleteUntouchedRecommendations(ctx, userID); err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
 	for _, rec := range recs {
-		batch.Queue(`
-			INSERT INTO taste.recommendations
-			    (user_id, domain, track, title, creator, year, catalog_ref, url,
-			     image_url, why, sources, score, generated_at, on_my_services)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-			userID, rec.Domain, rec.Track, rec.Title, rec.Creator, rec.Year,
-			rec.CatalogRef, rec.URL, rec.ImageURL, rec.Why, rec.Sources,
-			rec.Score, at, rec.OnMyServices,
-		)
+		sources, marshalErr := json.Marshal(rec.Sources)
+		if marshalErr != nil {
+			return postgres.PgxErrorToHTTPError(marshalErr)
+		}
+		err = q.InsertRecommendation(ctx, sqlc.InsertRecommendationParams{
+			UserID:       userID,
+			Domain:       rec.Domain,
+			Track:        rec.Track,
+			Title:        rec.Title,
+			Creator:      rec.Creator,
+			Year:         int32(rec.Year), //nolint:gosec // DB column is INT
+			CatalogRef:   rec.CatalogRef,
+			Url:          rec.URL,
+			ImageUrl:     rec.ImageURL,
+			Why:          rec.Why,
+			Sources:      sources,
+			Score:        int32(rec.Score), //nolint:gosec // DB column is INT
+			GeneratedAt:  at,
+			OnMyServices: rec.OnMyServices,
+		})
+		if err != nil {
+			return postgres.PgxErrorToHTTPError(err)
+		}
 	}
 	// The latest run is the one whose time matches the profile's, so the
 	// profile row must exist.
-	batch.Queue(`
-		INSERT INTO taste.profiles (user_id, recommended_at) VALUES ($1, $2)
-		ON CONFLICT (user_id) DO UPDATE
-		SET recommended_at = $2, recommendations_attempted_at = $2,
-		    recommendations_error = ''`, userID, at)
-	// A batch runs in one implicit transaction.
-	return postgres.PgxErrorToHTTPError(r.db.SendBatch(ctx, batch).Close())
+	err = q.SaveRecommendationsRun(ctx, sqlc.SaveRecommendationsRunParams{
+		UserID:        userID,
+		RecommendedAt: &at,
+	})
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	return postgres.PgxErrorToHTTPError(tx.Commit(ctx))
 }
 
 // SaveError notes a failed run, keeping the previous picks.
@@ -229,17 +314,14 @@ func (r *RecommendationsRepository) SaveError(
 	userID, note string,
 	at time.Time,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		UPDATE taste.profiles
-		SET recommendations_error = $2, recommendations_attempted_at = $3
-		WHERE user_id = $1`, userID, note, at)
+	err := sqlc.New(r.db).SaveRecommendationsError(ctx,
+		sqlc.SaveRecommendationsErrorParams{
+			UserID:                     userID,
+			RecommendationsError:       note,
+			RecommendationsAttemptedAt: &at,
+		})
 	return postgres.PgxErrorToHTTPError(err)
 }
-
-// picksPending matches a picks request no attempt has started since.
-const picksPending = `(recommendations_requested_at IS NOT NULL
-	AND (recommendations_attempted_at IS NULL
-	     OR recommendations_attempted_at < recommendations_requested_at))`
 
 // Request marks userID's picks pending as of at, unless a request since
 // notBefore exists or there is no profile to write them from; it reports
@@ -249,15 +331,16 @@ func (r *RecommendationsRepository) Request(
 	userID string,
 	at, notBefore time.Time,
 ) (bool, error) {
-	tag, err := r.db.Exec(ctx, `
-		UPDATE taste.profiles SET recommendations_requested_at = $2
-		WHERE user_id = $1 AND generated_at IS NOT NULL
-		  AND (recommendations_requested_at IS NULL
-		       OR recommendations_requested_at < $3)`, userID, at, notBefore)
+	done, err := sqlc.New(r.db).RequestRecommendations(ctx,
+		sqlc.RequestRecommendationsParams{
+			UserID:                       userID,
+			RecommendationsRequestedAt:   &at,
+			RecommendationsRequestedAt_2: &notBefore,
+		})
 	if err != nil {
 		return false, postgres.PgxErrorToHTTPError(err)
 	}
-	return tag.RowsAffected() == 1, nil
+	return done == 1, nil
 }
 
 // Due returns the users among userIDs with a profile whose picks were
@@ -268,28 +351,15 @@ func (r *RecommendationsRepository) Due(
 	userIDs []string,
 	retryBefore time.Time,
 ) ([]string, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT user_id FROM taste.profiles
-		WHERE user_id = ANY($1) AND generated_at IS NOT NULL
-		  AND (`+picksPending+`
-		       OR ((recommended_at IS NULL OR recommended_at < generated_at)
-		           AND (recommendations_attempted_at IS NULL
-		                OR recommendations_attempted_at < generated_at
-		                OR recommendations_attempted_at < $2)))
-		ORDER BY user_id`, userIDs, retryBefore)
+	due, err := sqlc.New(r.db).DueRecommendations(ctx,
+		sqlc.DueRecommendationsParams{
+			Column1:                    userIDs,
+			RecommendationsAttemptedAt: &retryBefore,
+		})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-	var due []string
-	for rows.Next() {
-		var id string
-		if err = rows.Scan(&id); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		due = append(due, id)
-	}
-	return due, postgres.PgxErrorToHTTPError(rows.Err())
+	return due, nil
 }
 
 // Status returns the state of userID's latest picks run; a request is only
@@ -298,15 +368,17 @@ func (r *RecommendationsRepository) Status(
 	ctx context.Context,
 	userID string,
 ) (domain.PicksStatus, error) {
-	var st domain.PicksStatus
-	err := r.db.QueryRow(ctx, `
-		SELECT recommended_at, recommendations_error,
-		       recommendations_requested_at,
-		       generated_at IS NOT NULL AND `+picksPending+`
-		FROM taste.profiles WHERE user_id = $1`, userID,
-	).Scan(&st.GeneratedAt, &st.Error, &st.RequestedAt, &st.Pending)
-	if err == pgx.ErrNoRows { //nolint:errorlint // pgx returns it unwrapped
-		return st, nil
+	row, err := sqlc.New(r.db).RecommendationsStatus(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.PicksStatus{}, nil //nolint:exhaustruct // zero value
 	}
-	return st, postgres.PgxErrorToHTTPError(err)
+	if err != nil {
+		return domain.PicksStatus{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return domain.PicksStatus{
+		GeneratedAt: row.RecommendedAt,
+		Error:       row.RecommendationsError,
+		RequestedAt: row.RecommendationsRequestedAt,
+		Pending:     row.Pending,
+	}, nil
 }
