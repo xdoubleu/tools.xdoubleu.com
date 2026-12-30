@@ -78,7 +78,7 @@ env:
     # The monitoring scope Alerts itself owns; the tokens still come from Connections.
     ALERTS_GITHUB_REPO: <%= ENV["ALERTS_GITHUB_REPO"].to_s.empty? ? "xdoubleu/tools.xdoubleu.com" : ENV["ALERTS_GITHUB_REPO"] %>
     ALERTS_SENTRY_ORG: <%= ENV["ALERTS_SENTRY_ORG"].to_s.empty? ? "xdoubleu" : ENV["ALERTS_SENTRY_ORG"] %>
-    ALERTS_SENTRY_PROJECTS: <%= ENV.fetch("ALERTS_SENTRY_PROJECTS", "") %>
+    ALERTS_SENTRY_PROJECTS: <%= ENV.fetch("ALERTS_SENTRY_PROJECTS", "").to_json %>
     <% end %>
   secret:
     - RELEASE
