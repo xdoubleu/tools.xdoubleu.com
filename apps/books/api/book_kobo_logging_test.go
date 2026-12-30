@@ -70,9 +70,7 @@ func TestKoboLogging_CapturesSyncRequestAndResponse(t *testing.T) {
 	resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 
-	entries := testApp.TestSeeds().Services.KoboLog.List(deviceID)
-	require.Len(t, entries, 1)
-	e := entries[0]
+	e := waitForLogEntry(t, testApp, deviceID, "/v1/library/sync")
 	assert.Equal(t, http.MethodGet, e.Method)
 	assert.True(t, strings.HasSuffix(e.Path, "/v1/library/sync"))
 	assert.NotContains(t, e.Path, rawToken,
@@ -244,7 +242,9 @@ func TestConnectGetKoboDeviceLogs_ReturnsEntries(t *testing.T) {
 	)
 	require.NoError(t, err)
 	resp.Body.Close()
+	require.Equal(t, http.StatusOK, resp.StatusCode)
 
+	waitForLogEntry(t, testApp, deviceID, "/v1/initialization")
 	req := &booksv1.GetKoboDeviceLogsRequest{Id: deviceID}
 	ctx, info := connect.NewClientContext(ctx)
 	info.RequestHeader().Set("Cookie", accessToken.String())
