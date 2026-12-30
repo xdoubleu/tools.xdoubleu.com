@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-30T12:00:00Z",
+  "tasks": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "number": 101,
+      "title": "Fix the flaky importer test",
+      "body": "## Signal\n\nThe importer test fails when run after midnight.\n\n## Root cause\n\nIt compares local dates.",
+      "status": "in_review",
+      "priority": "p0",
+      "labels": ["bug", "platform", "Bug"],
+      "createdBy": "human:alice",
+      "bodyEditedBy": "agent:claude",
+      "bodyEditedChannel": "mcp",
+      "createdAt": "2026-11-01T09:00:00+00:00",
+      "updatedAt": "2026-12-01T10:00:00+00:00",
+      "repo": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "owner": "xdoubleu",
+        "name": "tools.xdoubleu.com"
+      },
+      "pickupBlocked": "",
+      "mergeSha": "",
+      "reporterId": "user-1",
+      "reporterNotifiedAt": null,
+      "comments": [
+        {
+          "id": "c1111111-1111-4111-8111-111111111111",
+          "author": "human:alice",
+          "body": "Looks good to me.",
+          "createdAt": "2026-12-01T10:30:00+00:00"
+        },
+        {
+          "id": "c2222222-2222-4222-8222-222222222222",
+          "author": "agent:claude",
+          "body": "Pushed a fix and patched the test.",
+          "createdAt": "2026-12-01T11:00:00+00:00"
+        }
+      ],
+      "signals": [
+        {
+          "id": "s1111111-1111-4111-8111-111111111111",
+          "source": "sentry",
+          "externalId": "TOOLS-42",
+          "url": "https://sentry.example/issues/42",
+          "state": "open",
+          "closedAt": null,
+          "closedReason": "",
+          "createdAt": "2026-12-01T08:00:00+00:00",
+          "updatedAt": "2026-12-01T08:00:00+00:00"
+        }
+      ],
+      "wait": {
+        "kind": "pull_request",
+        "taskNumbers": [],
+        "text": "Waiting on PR",
+        "reviewAt": null,
+        "setBy": "human:alice",
+        "setAt": "2026-12-01T10:40:00+00:00",
+        "prUrl": "https://github.com/xdoubleu/tools.xdoubleu.com/pull/2001",
+        "branch": "fix/flaky-test",
+        "headSha": "abc123",
+        "resumeCount": 0,
+        "parkedAt": "2026-12-01T10:40:00+00:00"
+      },
+      "linkedPullRequests": [
+        {
+          "url": "https://github.com/xdoubleu/tools.xdoubleu.com/pull/2001",
+          "state": "open",
+          "ci": "passing",
+          "review": "approved",
+          "checkedAt": "2026-12-01T12:00:00+00:00",
+          "mergeable": "mergeable",
+          "unmergeableSince": null
+        },
+        {
+          "url": "https://github.com/xdoubleu/tools.xdoubleu.com/pull/1999",
+          "state": "closed",
+          "ci": "failing",
+          "review": "",
+          "checkedAt": "2026-11-30T12:00:00+00:00",
+          "mergeable": "",
+          "unmergeableSince": null
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1111111-1111-4111-8111-111111111111",
+          "status": "succeeded",
+          "branch": "fix/flaky-test",
+          "prUrl": "https://github.com/xdoubleu/tools.xdoubleu.com/pull/2001",
+          "prState": "open",
+          "prCi": "passing",
+          "prReview": "approved",
+          "outcome": "fixed",
+          "createdBy": "human:alice",
+          "createdAt": "2026-12-01T09:30:00+00:00",
+          "startedAt": "2026-12-01T09:31:00+00:00",
+          "finishedAt": "2026-12-01T10:00:00+00:00",
+          "harness": "claude_code",
+          "model": "",
+          "finishedHarness": "claude_code",
+          "finishedModel": "",
+          "parentJobId": null,
+          "limited": false,
+          "routine": "",
+          "alertKey": ""
+        }
+      ]
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "number": 102,
+      "title": "Already done card",
+      "body": "This shipped long ago.",
+      "status": "done",
+      "priority": "p2",
+      "labels": [],
+      "createdBy": "human:bob",
+      "bodyEditedBy": "human:bob",
+      "bodyEditedChannel": "browser",
+      "createdAt": "2026-10-01T09:00:00+00:00",
+      "updatedAt": "2026-10-02T09:00:00+00:00",
+      "repo": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "owner": "xdoubleu",
+        "name": "tools.xdoubleu.com"
+      },
+      "pickupBlocked": "",
+      "mergeSha": "def456",
+      "reporterId": null,
+      "reporterNotifiedAt": null,
+      "comments": [],
+      "signals": [],
+      "wait": null,
+      "linkedPullRequests": [],
+      "jobs": []
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "number": 103,
+      "title": "Needs an owner decision",
+      "body": "Pick one of the two options.",
+      "status": "waiting",
+      "priority": "p1",
+      "labels": ["enhancement", "platform"],
+      "createdBy": "agent:claude",
+      "bodyEditedBy": "agent:claude",
+      "bodyEditedChannel": "mcp",
+      "createdAt": "2026-12-10T09:00:00+00:00",
+      "updatedAt": "2026-12-10T09:05:00+00:00",
+      "repo": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "owner": "xdoubleu",
+        "name": "tools.xdoubleu.com"
+      },
+      "pickupBlocked": "",
+      "mergeSha": "",
+      "reporterId": null,
+      "reporterNotifiedAt": null,
+      "comments": [
+        {
+          "id": "c3333333-3333-4333-8333-333333333333",
+          "author": "human:alice",
+          "body": "Option A please.",
+          "createdAt": "2026-12-10T12:00:00+00:00"
+        }
+      ],
+      "signals": [],
+      "wait": {
+        "kind": "owner",
+        "taskNumbers": [],
+        "text": "Owner must choose an option",
+        "reviewAt": "2026-12-20T09:00:00+00:00",
+        "setBy": "human:alice",
+        "setAt": "2026-12-10T09:05:00+00:00",
+        "prUrl": "",
+        "branch": "",
+        "headSha": "",
+        "resumeCount": 0,
+        "parkedAt": null
+      },
+      "linkedPullRequests": [],
+      "jobs": []
+    }
+  ],
+  "repos": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "owner": "xdoubleu",
+      "name": "tools.xdoubleu.com",
+      "createdAt": "2026-09-01T00:00:00+00:00",
+      "updatedAt": "2026-09-01T00:00:00+00:00",
+      "archivedAt": null,
+      "requireReview": false,
+      "sentryProjects": []
+    }
+  ],
+  "lingeringPullRequests": []
+}
