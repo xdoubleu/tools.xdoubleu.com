@@ -80,3 +80,25 @@ func TestHandler_FailsWhenTheBuildIsMissing(t *testing.T) {
 
 	require.Error(t, err)
 }
+
+func TestHandler_SendsOldAppPathsToTheirOwnAddresses(t *testing.T) {
+	original := testApp.config
+	testApp.config.WebDir = buildDir(t)
+	t.Cleanup(func() { testApp.config = original })
+
+	h, err := testApp.Handler()
+	require.NoError(t, err)
+
+	for old, own := range map[string]string{
+		"/family":             "https://family.xdoubleu.com/family",
+		"/family/invite?x=1":  "https://family.xdoubleu.com/family/invite?x=1",
+		"/connections":        "https://connections.xdoubleu.com/connections",
+		"/learningpaths/list": "https://learningpaths.xdoubleu.com/learningpaths/list",
+		"/learningpaths/new":  "https://learningpaths.xdoubleu.com/learningpaths/new",
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, old, nil))
+		assert.Equal(t, http.StatusFound, rec.Code, old)
+		assert.Equal(t, own, rec.Header().Get("Location"), old)
+	}
+}

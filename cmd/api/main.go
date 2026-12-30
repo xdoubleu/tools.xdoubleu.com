@@ -63,7 +63,6 @@ type Application struct {
 	oauth2as                      *oauth2as.Wiring
 	oauthConnect                  *connectflow.ConnectFlow
 	pocketID                      *pocketid.Flow
-	family                        family.Service
 	platform                      *Platform
 	apps                          *Apps
 	disabledApps                  DisabledApps
@@ -98,7 +97,6 @@ func (app *Application) accountDeps() *account.Deps {
 		Auth:     app.auth,
 		Config:   app.config,
 		AppUsers: app.appUsersRepo,
-		Family:   app.family,
 		PocketID: app.accountPocketID(),
 	}
 }
@@ -543,14 +541,6 @@ func NewApplication(
 	}
 
 	notificationsSvc := newNotificationsService(ctx, logger, config, db)
-	familySvc := family.New(
-		familyRepo,
-		authSvc,
-		notificationsSvc,
-		config.WebURL,
-		logger,
-	)
-
 	oauthConnRepo := oauthconn.NewOAuthConnectionsRepository(db, authSealer)
 	githubClient, sentryClient := newObservabilityClients(
 		logger, config, oauthConnRepo,
@@ -582,7 +572,6 @@ func NewApplication(
 		authSealer: authSealer,
 		// wired below, after migrations create the auth schema
 		oauth2as:                 nil,
-		family:                   familySvc,
 		appUsersRepo:             appUsersRepo,
 		usage:                    observability.NewUsageRecorder(logger, db),
 		notifications:            notificationsSvc,

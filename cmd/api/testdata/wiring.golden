@@ -110,12 +110,6 @@ POST /factory.v1.TaskService/UpdateTask: 401, 403
 POST /factory/alerts/{repo}: 401, 401
 POST /factory/github-webhook: 503, 503
 POST /factory/routine-trigger: 503, 503
-POST /family.v1.FamilyService/: 401, 404
-POST /family.v1.FamilyService/AcceptFamilyInvite: 401, 415
-POST /family.v1.FamilyService/DeclineFamilyInvite: 401, 415
-POST /family.v1.FamilyService/GetFamily: 401, 415
-POST /family.v1.FamilyService/InviteToFamily: 401, 415
-POST /family.v1.FamilyService/LeaveFamily: 401, 415
 POST /feeds/email/inbound: 401, 401
 POST /oauth2/authorize: 302, 302
 POST /oauth2/register: 400, 400

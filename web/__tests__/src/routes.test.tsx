@@ -35,10 +35,7 @@ describe('pageRoutes', () => {
 })
 
 describe('redirectRoutes', () => {
-  it.each([
-    ['/monitoring/connections', '/connections'],
-    ['/learningpaths', '/learningpaths/list']
-  ])('sends %s on to %s', async (from, to) => {
+  it.each([['/monitoring/connections', '/connections']])('sends %s on to %s', async (from, to) => {
     const router = createMemoryRouter([...redirectRoutes, { path: '*', Component: () => null }], {
       initialEntries: [from]
     })
@@ -66,6 +63,8 @@ describe('serverPageRoutes', () => {
       '/polls/*',
       '/trains/*',
       '/todos/*',
+      '/family/*',
+      '/connections/*',
       '/games/*',
       '/movies/*',
       '/feeds/*',
@@ -74,6 +73,8 @@ describe('serverPageRoutes', () => {
       '/recipes/*',
       '/shoppinglist/*',
       '/books/*',
+      '/taste/*',
+      '/learningpaths/*',
       '/alerts/*'
     ])
   })
@@ -82,9 +83,9 @@ describe('serverPageRoutes', () => {
 describe('router', () => {
   it("finds each app's pages and can load them", async () => {
     const routes = router.routes[0].children ?? []
-    const taste = routes.filter((route) => route.path?.startsWith('taste'))
-    expect(taste.map((route) => route.path)).toContain('taste/backlog')
-    for (const route of taste) {
+    const factory = routes.filter((route) => route.path?.startsWith('factory'))
+    expect(factory.map((route) => route.path)).toContain('factory/repos')
+    for (const route of factory) {
       expect(typeof route.lazy).toBe('function')
       if (typeof route.lazy === 'function') {
         expect((await route.lazy()).Component).toBeDefined()

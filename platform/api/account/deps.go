@@ -5,20 +5,17 @@ import (
 
 	accessv1connect "tools.xdoubleu.com/gen/access/v1/accessv1connect"
 	authv1connect "tools.xdoubleu.com/gen/auth/v1/authv1connect"
-	familyv1connect "tools.xdoubleu.com/gen/family/v1/familyv1connect"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
 )
 
 // Deps is the account module's slice of the Application: the auth service,
-// its repositories and config the auth/access/family RPCs need.
+// its repositories and config the auth/access RPCs need.
 type Deps struct {
 	Auth     *auth.LocalService
 	Config   config.Config
 	AppUsers *AppUsersRepository
-	Family   family.Service
 	// PocketID is nil when signing in with Pocket ID is off.
 	PocketID *PocketID
 }
@@ -31,8 +28,5 @@ func Register(r *gate.Router, d *Deps) {
 		})
 	r.Connect(func(s *connect.Server) {
 		accessv1connect.RegisterAccessServiceHandler(s, &accessConnectHandler{app: d})
-	})
-	r.SignedIn("everyone's own family").Connect(func(s *connect.Server) {
-		familyv1connect.RegisterFamilyServiceHandler(s, &familyConnectHandler{app: d})
 	})
 }
