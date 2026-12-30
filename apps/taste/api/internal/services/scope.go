@@ -17,8 +17,8 @@ type AppAccess interface {
 	CanAccess(ctx context.Context, appName string) bool
 }
 
-// familyStore resolves a user's family, creating a family-of-one on demand.
-type familyStore interface {
+// FamilyStore resolves a user's family, creating a family-of-one on demand.
+type FamilyStore interface {
 	EnsureFamily(ctx context.Context, userID string) (uuid.UUID, error)
 }
 
@@ -33,11 +33,11 @@ type Scope struct {
 
 // ScopeService resolves the scope of a request.
 type ScopeService struct {
-	family familyStore
+	family FamilyStore
 	access AppAccess
 }
 
-func NewScopeService(family familyStore, access AppAccess) *ScopeService {
+func NewScopeService(family FamilyStore, access AppAccess) *ScopeService {
 	return &ScopeService{family: family, access: access}
 }
 

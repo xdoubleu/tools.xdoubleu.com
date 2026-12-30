@@ -60,10 +60,10 @@ type Config struct {
 	FeedsDBDsn string
 	// BooksDBDsn is the same for Books.
 	BooksDBDsn string
-	// FamilyAddress is where the tools of Movies and Food ask Family who someone shares
-	// with, each with the key that its app has there.
-	FamilyAddress, MoviesFamilyKey, FoodFamilyKey string
-	Release                                       string
+	// FamilyAddress is where the tools of Movies, Food and Taste ask Family who
+	// someone shares with, each with the key that its app has there.
+	FamilyAddress, MoviesFamilyKey, FoodFamilyKey, TasteFamilyKey string
+	Release                                                       string
 	// JWTSecret signs local session access-token JWTs.
 	JWTSecret string
 	// OAuthHMACSecret keys the embedded OAuth 2.1 server's HMAC token strategy.
@@ -327,6 +327,7 @@ func (c *parser) loadMovedApps(cfg *Config) {
 	cfg.MoviesFamilyKey = c.envSecret("MOVIES_FAMILY_KEY", "")
 	cfg.FoodDBDsn = c.envSecret("FOOD_DB_DSN", "")
 	cfg.FoodFamilyKey = c.envSecret("FOOD_FAMILY_KEY", "")
+	cfg.TasteFamilyKey = c.envSecret("TASTE_FAMILY_KEY", "")
 	cfg.FeedsDBDsn = c.envSecret("FEEDS_DB_DSN", "")
 	cfg.BooksDBDsn = c.envSecret("BOOKS_DB_DSN", "")
 }

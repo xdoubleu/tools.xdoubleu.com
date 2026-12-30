@@ -52,7 +52,7 @@ env:
     POCKET_ID_URL: https://id.xdoubleu.com
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
-    <% if %w[food movies].include?(app) %>
+    <% if %w[food movies taste].include?(app) %>
     FAMILY_ADDRESS: http://family:8002
     <% end %>
     <% if app == "books" %>
@@ -90,6 +90,9 @@ env:
     <% if app == "food" %>
     - FAMILY_KEY:FOOD_FAMILY_KEY
     <% end %>
+    <% if app == "taste" %>
+    - FAMILY_KEY:TASTE_FAMILY_KEY
+    <% end %>
     <% if app == "feeds" %>
     - CONNECTIONS_KEY:FEEDS_CONNECTIONS_KEY
     # Newsletters: their domain, how Resend signs, and the key to fetch the text.
@@ -109,4 +112,5 @@ env:
     # The apps that may ask who someone shares with.
     - KEY_FROM_MOVIES:MOVIES_FAMILY_KEY
     - KEY_FROM_FOOD:FOOD_FAMILY_KEY
+    - KEY_FROM_TASTE:TASTE_FAMILY_KEY
     <% end %>
