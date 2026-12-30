@@ -35,10 +35,7 @@ describe('pageRoutes', () => {
 })
 
 describe('redirectRoutes', () => {
-  it.each([
-    ['/monitoring/connections', '/connections'],
-    ['/learningpaths', '/learningpaths/list']
-  ])('sends %s on to %s', async (from, to) => {
+  it.each([['/monitoring/connections', '/connections']])('sends %s on to %s', async (from, to) => {
     const router = createMemoryRouter([...redirectRoutes, { path: '*', Component: () => null }], {
       initialEntries: [from]
     })
@@ -66,6 +63,8 @@ describe('serverPageRoutes', () => {
       '/polls/*',
       '/trains/*',
       '/todos/*',
+      '/family/*',
+      '/connections/*',
       '/games/*',
       '/movies/*',
       '/feeds/*',
@@ -74,6 +73,7 @@ describe('serverPageRoutes', () => {
       '/recipes/*',
       '/shoppinglist/*',
       '/books/*',
+      '/learningpaths/*',
       '/alerts/*'
     ])
   })

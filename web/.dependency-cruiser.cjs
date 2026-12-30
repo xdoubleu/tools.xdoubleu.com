@@ -7,8 +7,6 @@ const SHARED_FOLDERS = ['ui', 'notifications', 'gen', 'oauth2as', 'offline']
 
 // hooks/ is flat, so each hook is assigned here; a hook in no domain is shared.
 const DOMAIN_HOOKS = {
-  connections: ['useConnections'],
-  family: ['useFamily'],
   'user-management': ['useUserManagement']
 }
 const SHARED_HOOKS = [

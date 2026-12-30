@@ -32,8 +32,7 @@ export function pageRoutes(modules: Record<string, () => Promise<PageModule>>): 
 
 // Paths with no page of their own.
 export const redirectRoutes: RouteObject[] = [
-  { path: 'monitoring/connections', loader: () => redirect('/connections') },
-  { path: 'learningpaths', loader: () => redirect('/learningpaths/list') }
+  { path: 'monitoring/connections', loader: () => redirect('/connections') }
 ]
 
 // An app that still has its old pages here keeps its addresses.

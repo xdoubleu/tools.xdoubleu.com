@@ -95,12 +95,6 @@ POST /factory.v1.TaskService/UpdateTask: factory_admin
 POST /factory/alerts/{repo}: public: the repo's own secret
 POST /factory/github-webhook: public: signed by GitHub
 POST /factory/routine-trigger: public: signed by the sender
-POST /family.v1.FamilyService/: signed in: everyone's own family
-POST /family.v1.FamilyService/AcceptFamilyInvite: signed in: everyone's own family
-POST /family.v1.FamilyService/DeclineFamilyInvite: signed in: everyone's own family
-POST /family.v1.FamilyService/GetFamily: signed in: everyone's own family
-POST /family.v1.FamilyService/InviteToFamily: signed in: everyone's own family
-POST /family.v1.FamilyService/LeaveFamily: signed in: everyone's own family
 POST /feeds/email/inbound: public: only passes on to Feeds, which checks the signature
 POST /observability.v1.ConnectionsService/: factory_admin
 POST /observability.v1.ConnectionsService/DisconnectOAuthConnection: factory_admin
