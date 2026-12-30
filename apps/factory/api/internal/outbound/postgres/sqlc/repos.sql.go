@@ -14,7 +14,7 @@ import (
 
 const archiveRepo = `-- name: ArchiveRepo :one
 UPDATE factory.repos SET
-	archived_at = COALESCE(archived_at, now()), updated_at = now()
+	archived_at = coalesce(archived_at, now()), updated_at = now()
 WHERE id = $1
 RETURNING id, owner, name, default_branch,
 	time_limit_minutes, auto_pickup, require_review,
@@ -146,7 +146,8 @@ func (q *Queries) CreateRepo(ctx context.Context, arg CreateRepoParams) (CreateR
 }
 
 const disableRepoRoutines = `-- name: DisableRepoRoutines :exec
-UPDATE factory.routines SET enabled = false WHERE repo_id = $1
+UPDATE factory.routines SET enabled = FALSE
+WHERE repo_id = $1
 `
 
 func (q *Queries) DisableRepoRoutines(ctx context.Context, repoID uuid.UUID) error {
@@ -155,11 +156,23 @@ func (q *Queries) DisableRepoRoutines(ctx context.Context, repoID uuid.UUID) err
 }
 
 const getRepo = `-- name: GetRepo :one
-SELECT id, owner, name, default_branch,
-	time_limit_minutes, auto_pickup, require_review,
-	sentry_projects, red_pr_label, red_pr_branch_prefix, alert_secret_hash,
-	archived_at, created_at, updated_at
-FROM factory.repos WHERE id = $1
+SELECT
+id,
+owner,
+name,
+default_branch,
+	time_limit_minutes,
+auto_pickup,
+require_review,
+	sentry_projects,
+red_pr_label,
+red_pr_branch_prefix,
+alert_secret_hash,
+	archived_at,
+created_at,
+updated_at
+FROM factory.repos
+WHERE id = $1
 `
 
 type GetRepoRow struct {
@@ -202,12 +215,24 @@ func (q *Queries) GetRepo(ctx context.Context, id uuid.UUID) (GetRepoRow, error)
 }
 
 const listRepos = `-- name: ListRepos :many
-SELECT id, owner, name, default_branch,
-	time_limit_minutes, auto_pickup, require_review,
-	sentry_projects, red_pr_label, red_pr_branch_prefix, alert_secret_hash,
-	archived_at, created_at, updated_at
+SELECT
+id,
+owner,
+name,
+default_branch,
+	time_limit_minutes,
+auto_pickup,
+require_review,
+	sentry_projects,
+red_pr_label,
+red_pr_branch_prefix,
+alert_secret_hash,
+	archived_at,
+created_at,
+updated_at
 FROM factory.repos
-WHERE archived_at IS NULL ORDER BY owner, name
+WHERE archived_at IS NULL
+ORDER BY owner, name
 `
 
 type ListReposRow struct {

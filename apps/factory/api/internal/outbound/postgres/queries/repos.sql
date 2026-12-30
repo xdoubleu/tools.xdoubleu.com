@@ -1,10 +1,22 @@
 -- name: ListRepos :many
-SELECT id, owner, name, default_branch,
-	time_limit_minutes, auto_pickup, require_review,
-	sentry_projects, red_pr_label, red_pr_branch_prefix, alert_secret_hash,
-	archived_at, created_at, updated_at
+SELECT
+id,
+owner,
+name,
+default_branch,
+	time_limit_minutes,
+auto_pickup,
+require_review,
+	sentry_projects,
+red_pr_label,
+red_pr_branch_prefix,
+alert_secret_hash,
+	archived_at,
+created_at,
+updated_at
 FROM factory.repos
-WHERE archived_at IS NULL ORDER BY owner, name;
+WHERE archived_at IS NULL
+ORDER BY owner, name;
 
 -- name: CreateRepo :one
 INSERT INTO factory.repos
@@ -30,11 +42,23 @@ RETURNING id, owner, name, default_branch,
 	archived_at, created_at, updated_at;
 
 -- name: GetRepo :one
-SELECT id, owner, name, default_branch,
-	time_limit_minutes, auto_pickup, require_review,
-	sentry_projects, red_pr_label, red_pr_branch_prefix, alert_secret_hash,
-	archived_at, created_at, updated_at
-FROM factory.repos WHERE id = $1;
+SELECT
+id,
+owner,
+name,
+default_branch,
+	time_limit_minutes,
+auto_pickup,
+require_review,
+	sentry_projects,
+red_pr_label,
+red_pr_branch_prefix,
+alert_secret_hash,
+	archived_at,
+created_at,
+updated_at
+FROM factory.repos
+WHERE id = $1;
 
 -- name: SetRepoAlertSecretHash :one
 UPDATE factory.repos SET alert_secret_hash = $2, updated_at = now()
@@ -46,7 +70,7 @@ RETURNING id, owner, name, default_branch,
 
 -- name: ArchiveRepo :one
 UPDATE factory.repos SET
-	archived_at = COALESCE(archived_at, now()), updated_at = now()
+	archived_at = coalesce(archived_at, now()), updated_at = now()
 WHERE id = $1
 RETURNING id, owner, name, default_branch,
 	time_limit_minutes, auto_pickup, require_review,
@@ -54,7 +78,8 @@ RETURNING id, owner, name, default_branch,
 	archived_at, created_at, updated_at;
 
 -- name: DisableRepoRoutines :exec
-UPDATE factory.routines SET enabled = false WHERE repo_id = $1;
+UPDATE factory.routines SET enabled = FALSE
+WHERE repo_id = $1;
 
 -- name: CancelRepoQueuedJobs :exec
 UPDATE factory.jobs SET status = 'cancelled', finished_at = now(),

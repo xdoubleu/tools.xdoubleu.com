@@ -12,7 +12,8 @@ import (
 )
 
 const deleteRoutine = `-- name: DeleteRoutine :one
-DELETE FROM factory.routines WHERE repo_id = $1 AND name = $2
+DELETE FROM factory.routines
+WHERE repo_id = $1 AND name = $2
 RETURNING name, repo_id, enabled, interval_minutes, created_at, updated_by
 `
 
@@ -36,10 +37,18 @@ func (q *Queries) DeleteRoutine(ctx context.Context, arg DeleteRoutineParams) (F
 }
 
 const dueRoutines = `-- name: DueRoutines :many
-SELECT name, repo_id, enabled, interval_minutes, created_at, updated_by
-FROM factory.routines r
+SELECT
+name,
+repo_id,
+enabled,
+interval_minutes,
+created_at,
+updated_by
+FROM factory.routines AS r
 WHERE enabled AND interval_minutes > 0 AND NOT EXISTS (
-	SELECT 1 FROM factory.jobs j WHERE j.routine = r.name AND j.repo_id = r.repo_id AND (
+	SELECT 1
+	FROM factory.jobs AS j
+	WHERE j.routine = r.name AND j.repo_id = r.repo_id AND (
 		j.status IN ('queued', 'running')
 		OR j.created_at > now() - make_interval(mins => r.interval_minutes)
 	)
@@ -75,7 +84,13 @@ func (q *Queries) DueRoutines(ctx context.Context) ([]FactoryRoutine, error) {
 }
 
 const getRoutine = `-- name: GetRoutine :one
-SELECT name, repo_id, enabled, interval_minutes, created_at, updated_by
+SELECT
+name,
+repo_id,
+enabled,
+interval_minutes,
+created_at,
+updated_by
 FROM factory.routines
 WHERE repo_id = $1 AND name = $2
 `
@@ -100,8 +115,15 @@ func (q *Queries) GetRoutine(ctx context.Context, arg GetRoutineParams) (Factory
 }
 
 const listRoutines = `-- name: ListRoutines :many
-SELECT name, repo_id, enabled, interval_minutes, created_at, updated_by
-FROM factory.routines ORDER BY repo_id, name
+SELECT
+name,
+repo_id,
+enabled,
+interval_minutes,
+created_at,
+updated_by
+FROM factory.routines
+ORDER BY repo_id, name
 `
 
 func (q *Queries) ListRoutines(ctx context.Context) ([]FactoryRoutine, error) {
@@ -132,12 +154,13 @@ func (q *Queries) ListRoutines(ctx context.Context) ([]FactoryRoutine, error) {
 }
 
 const saveRoutine = `-- name: SaveRoutine :one
-INSERT INTO factory.routines (name, repo_id, enabled, interval_minutes, updated_by)
+INSERT INTO
+    factory.routines (name, repo_id, enabled, interval_minutes, updated_by)
 VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (repo_id, name) DO UPDATE SET
-	enabled = EXCLUDED.enabled,
-	interval_minutes = EXCLUDED.interval_minutes,
-	updated_by = EXCLUDED.updated_by
+	enabled = excluded.enabled,
+	interval_minutes = excluded.interval_minutes,
+	updated_by = excluded.updated_by
 RETURNING name, repo_id, enabled, interval_minutes, created_at, updated_by
 `
 

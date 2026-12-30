@@ -13,7 +13,8 @@ import (
 )
 
 const deleteJobEventsBefore = `-- name: DeleteJobEventsBefore :execrows
-DELETE FROM factory.job_events WHERE created_at < $1
+DELETE FROM factory.job_events
+WHERE created_at < $1
 `
 
 func (q *Queries) DeleteJobEventsBefore(ctx context.Context, createdAt pgtype.Timestamptz) (int64, error) {
@@ -25,7 +26,12 @@ func (q *Queries) DeleteJobEventsBefore(ctx context.Context, createdAt pgtype.Ti
 }
 
 const jobEventsAfter = `-- name: JobEventsAfter :many
-SELECT job_id, seq, kind, payload, created_at
+SELECT
+job_id,
+seq,
+kind,
+payload,
+created_at
 FROM factory.job_events
 WHERE job_id = $1 AND seq > $2
 ORDER BY seq LIMIT $3
@@ -64,12 +70,24 @@ func (q *Queries) JobEventsAfter(ctx context.Context, arg JobEventsAfterParams) 
 }
 
 const lastJobEvents = `-- name: LastJobEvents :many
-SELECT job_id, seq, kind, payload, created_at FROM (
-	SELECT job_id, seq, kind, payload, created_at
+SELECT
+job_id,
+seq,
+kind,
+payload,
+created_at
+FROM (
+	SELECT
+job_id,
+seq,
+kind,
+payload,
+created_at
 	FROM factory.job_events
 	WHERE job_id = $1
 	ORDER BY seq DESC LIMIT $2
-) tail ORDER BY seq
+) AS tail
+ORDER BY seq
 `
 
 type LastJobEventsParams struct {
