@@ -3,12 +3,14 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
+	"tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -25,19 +27,27 @@ func (r *ProfilesRepository) Get(
 	ctx context.Context,
 	userID string,
 ) (*domain.Profile, error) {
-	p := domain.Profile{UserID: userID} //nolint:exhaustruct // scanned below
-	err := r.db.QueryRow(ctx, `
-		SELECT sections, model, generated_at, requested_at, pending, last_error
-		FROM taste.profiles WHERE user_id = $1`, userID,
-	).Scan(
-		&p.Sections, &p.Model, &p.GeneratedAt, &p.RequestedAt, &p.Pending,
-		&p.LastError,
-	)
+	row, err := sqlc.New(r.db).GetProfile(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil //nolint:nilnil // no profile yet is not an error
 	}
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	p := domain.Profile{ //nolint:exhaustruct // fields set below
+		UserID:      userID,
+		Model:       row.Model,
+		GeneratedAt: row.GeneratedAt,
+		RequestedAt: row.RequestedAt,
+		Pending:     row.Pending,
+		LastError:   row.LastError,
+	}
+	if row.Sections != nil {
+		var sections domain.ProfileSections
+		if err = json.Unmarshal(row.Sections, &sections); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		p.Sections = &sections
 	}
 	return &p, nil
 }
@@ -49,24 +59,16 @@ func (r *ProfilesRepository) Request(
 	userID string,
 	at, notBefore time.Time,
 ) (bool, error) {
-	tag, err := r.db.Exec(ctx, `
-		INSERT INTO taste.profiles
-		    (user_id, requested_at, pending, recommendations_requested_at)
-		VALUES ($1, $2, true, $2)
-		ON CONFLICT (user_id) DO UPDATE
-		SET requested_at = EXCLUDED.requested_at, pending = true,
-		    recommendations_requested_at = EXCLUDED.requested_at
-		WHERE taste.profiles.requested_at IS NULL
-		   OR taste.profiles.requested_at < $3`, userID, at, notBefore)
+	done, err := sqlc.New(r.db).RequestProfile(ctx, sqlc.RequestProfileParams{
+		UserID:        userID,
+		RequestedAt:   &at,
+		RequestedAt_2: &notBefore,
+	})
 	if err != nil {
 		return false, postgres.PgxErrorToHTTPError(err)
 	}
-	return tag.RowsAffected() == 1, nil
+	return done == 1, nil
 }
-
-// keepRequestedSince keeps a profile pending when it was requested after
-// generation started ($2), so that request isn't consumed by older output.
-const keepRequestedSince = `pending = COALESCE(taste.profiles.requested_at > $2, false)`
 
 // SaveGenerated stores a profile generated from startedAt and clears any
 // error.
@@ -77,15 +79,16 @@ func (r *ProfilesRepository) SaveGenerated(
 	model string,
 	startedAt time.Time,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO taste.profiles
-		    (user_id, sections, model, generated_at, attempted_at)
-		VALUES ($1, $3, $4, $2, $2)
-		ON CONFLICT (user_id) DO UPDATE
-		SET sections = EXCLUDED.sections, model = EXCLUDED.model,
-		    generated_at = EXCLUDED.generated_at,
-		    attempted_at = EXCLUDED.attempted_at, last_error = '',
-		    `+keepRequestedSince, userID, startedAt, sections, model)
+	encoded, err := json.Marshal(sections)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	err = sqlc.New(r.db).SaveGeneratedProfile(ctx, sqlc.SaveGeneratedProfileParams{
+		UserID:      userID,
+		GeneratedAt: &startedAt,
+		Sections:    encoded,
+		Model:       model,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -96,13 +99,11 @@ func (r *ProfilesRepository) SaveError(
 	userID, note string,
 	startedAt time.Time,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO taste.profiles (user_id, last_error, attempted_at)
-		VALUES ($1, $3, $2)
-		ON CONFLICT (user_id) DO UPDATE
-		SET last_error = EXCLUDED.last_error,
-		    attempted_at = EXCLUDED.attempted_at,
-		    `+keepRequestedSince, userID, startedAt, note)
+	err := sqlc.New(r.db).SaveProfileError(ctx, sqlc.SaveProfileErrorParams{
+		UserID:      userID,
+		AttemptedAt: &startedAt,
+		LastError:   note,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -113,14 +114,11 @@ func (r *ProfilesRepository) SaveEmpty(
 	userID, note string,
 	startedAt time.Time,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO taste.profiles (user_id, last_error, attempted_at)
-		VALUES ($1, $3, $2)
-		ON CONFLICT (user_id) DO UPDATE
-		SET sections = NULL, model = '', generated_at = NULL,
-		    last_error = EXCLUDED.last_error,
-		    attempted_at = EXCLUDED.attempted_at,
-		    `+keepRequestedSince, userID, startedAt, note)
+	err := sqlc.New(r.db).SaveEmptyProfile(ctx, sqlc.SaveEmptyProfileParams{
+		UserID:      userID,
+		AttemptedAt: &startedAt,
+		LastError:   note,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -131,24 +129,12 @@ func (r *ProfilesRepository) Due(
 	userIDs []string,
 	staleBefore time.Time,
 ) ([]string, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT u.id
-		FROM unnest($1::text[]) AS u (id)
-		LEFT JOIN taste.profiles p ON p.user_id = u.id
-		WHERE p.user_id IS NULL OR p.pending
-		   OR p.attempted_at IS NULL OR p.attempted_at < $2
-		ORDER BY u.id`, userIDs, staleBefore)
+	due, err := sqlc.New(r.db).DueProfiles(ctx, sqlc.DueProfilesParams{
+		Column1:     userIDs,
+		AttemptedAt: &staleBefore,
+	})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-	var due []string
-	for rows.Next() {
-		var id string
-		if err = rows.Scan(&id); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		due = append(due, id)
-	}
-	return due, postgres.PgxErrorToHTTPError(rows.Err())
+	return due, nil
 }

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
+	"tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -36,6 +37,7 @@ func (r *BacklogVerdictsRepository) Feedback(
 }
 
 // query reads subject's verdicts matching where, newest first when limited.
+// The filter and order vary with the caller, so this query stays in Go.
 func (r *BacklogVerdictsRepository) query(
 	ctx context.Context,
 	where, subject string,
@@ -75,11 +77,14 @@ func (r *BacklogVerdictsRepository) MarkRemoved(
 	verdicts []domain.BacklogVerdict,
 	at time.Time,
 ) error {
+	q := sqlc.New(r.db)
 	for _, v := range verdicts {
-		_, err := r.db.Exec(ctx, `
-			UPDATE taste.backlog_verdicts SET removed_at = $4
-			WHERE subject = $1 AND app = $2 AND item_id = $3`,
-			v.Subject, v.App, v.ItemID, at)
+		err := q.MarkBacklogVerdictRemoved(ctx, sqlc.MarkBacklogVerdictRemovedParams{
+			Subject:   v.Subject,
+			App:       v.App,
+			ItemID:    v.ItemID,
+			RemovedAt: &at,
+		})
 		if err != nil {
 			return postgres.PgxErrorToHTTPError(err)
 		}
@@ -93,25 +98,22 @@ func (r *BacklogVerdictsRepository) Save(
 	ctx context.Context,
 	verdicts []domain.BacklogVerdict,
 ) error {
+	q := sqlc.New(r.db)
 	for _, v := range verdicts {
-		_, err := r.db.Exec(ctx, `
-			INSERT INTO taste.backlog_verdicts
-			    (subject, scope, domain, app, item_id, title, verdict, reason,
-			     confidence, profile_hash, dismissed, scored_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-			ON CONFLICT (subject, app, item_id) DO UPDATE
-			SET scope = EXCLUDED.scope, domain = EXCLUDED.domain,
-			    title = EXCLUDED.title, removed_at = NULL,
-			    verdict = CASE
-			        WHEN taste.backlog_verdicts.dismissed
-			         AND EXCLUDED.verdict = 'consider_dropping' THEN 'keep'
-			        ELSE EXCLUDED.verdict END,
-			    reason = EXCLUDED.reason,
-			    confidence = EXCLUDED.confidence,
-			    profile_hash = EXCLUDED.profile_hash,
-			    scored_at = EXCLUDED.scored_at`,
-			v.Subject, v.Scope, v.Domain, v.App, v.ItemID, v.Title, v.Verdict,
-			v.Reason, v.Confidence, v.ProfileHash, v.Dismissed, v.ScoredAt)
+		err := q.SaveBacklogVerdict(ctx, sqlc.SaveBacklogVerdictParams{
+			Subject:     v.Subject,
+			Scope:       v.Scope,
+			Domain:      v.Domain,
+			App:         v.App,
+			ItemID:      v.ItemID,
+			Title:       v.Title,
+			Verdict:     v.Verdict,
+			Reason:      v.Reason,
+			Confidence:  int32(v.Confidence), //nolint:gosec // DB column is INT
+			ProfileHash: v.ProfileHash,
+			Dismissed:   v.Dismissed,
+			ScoredAt:    v.ScoredAt,
+		})
 		if err != nil {
 			return postgres.PgxErrorToHTTPError(err)
 		}
@@ -125,12 +127,14 @@ func (r *BacklogVerdictsRepository) Dismiss(
 	ctx context.Context,
 	subject, app, itemID string,
 ) (bool, error) {
-	tag, err := r.db.Exec(ctx, `
-		UPDATE taste.backlog_verdicts
-		SET dismissed = true, verdict = 'keep'
-		WHERE subject = $1 AND app = $2 AND item_id = $3`, subject, app, itemID)
+	done, err := sqlc.New(r.db).DismissBacklogVerdict(ctx,
+		sqlc.DismissBacklogVerdictParams{
+			Subject: subject,
+			App:     app,
+			ItemID:  itemID,
+		})
 	if err != nil {
 		return false, postgres.PgxErrorToHTTPError(err)
 	}
-	return tag.RowsAffected() == 1, nil
+	return done == 1, nil
 }
