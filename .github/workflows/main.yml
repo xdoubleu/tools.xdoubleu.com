@@ -724,18 +724,6 @@ jobs:
           export BOOKS_DB_DSN="postgres://books:$BOOKS_DB_PASSWORD@postgres:5432/books"
           bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
 
-      # Tells Sentry the release is live, which resolves issues whose linked
-      # commit says `Fixes <SHORT-ID>`. Best effort: the deploy is
-      # already done.
-      - name: Mark the api release deployed in Sentry
-        if: steps.version.outputs.api != 'skip'
-        continue-on-error: true
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
-          VERSION: ${{ steps.version.outputs.api }}
-        run: npx --yes @sentry/cli@2 releases deploys "$VERSION" new -e production
-
   # Every app with a container of its own that this commit changed, each in its own
   # version. A new app needs cmd/<app> and a line in config/app-keys.json; nothing
   # here.
