@@ -162,9 +162,9 @@ func TestWhoManagesAnAppGetsIn(t *testing.T) {
 	require.NoError(t, err)
 
 	for group, want := range map[string]int{
-		"books":         http.StatusOK,
-		"books_admin":   http.StatusOK,
-		"factory_admin": http.StatusForbidden,
+		"books":             http.StatusOK,
+		"books_admin":       http.StatusOK,
+		"connections_admin": http.StatusForbidden,
 	} {
 		res := send(h, http.MethodGet, "/mine", userHeader, "u1", groupsHeader, group)
 		assert.Equal(t, want, res.StatusCode, group)

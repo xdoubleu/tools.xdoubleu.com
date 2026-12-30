@@ -25,7 +25,7 @@ func TestAnAppGetsOnlyWhatIsListed(t *testing.T) {
 	w := newWorld(t)
 	me := someone("learningpaths,games")
 	w.connects(me, "/personal/todoist", todoistToken, lasting)
-	w.connects(someone("factory_admin"), "/platform/github", githubToken, lasting)
+	w.connects(someone("connections_admin"), "/platform/github", githubToken, lasting)
 	w.inPocketID(me, false, "learningpaths", "games", "factory", "food")
 
 	assert.Equal(t, "token-1", w.gets("learningpaths", todoistOf(me)))
@@ -118,7 +118,7 @@ func TestWhoLeavesTheLastAppIsDisconnected(t *testing.T) {
 	for _, p := range []person{stays, leaves, unclear} {
 		w.connects(p, "/personal/todoist", todoistToken, lasting)
 	}
-	w.connects(someone("factory_admin"), "/platform/github", githubToken, lasting)
+	w.connects(someone("connections_admin"), "/platform/github", githubToken, lasting)
 	w.inPocketID(stays, false, "learningpaths")
 	w.inPocketID(leaves, false, "games")
 
@@ -204,7 +204,7 @@ func TestWhenATokenCannotBeRenewed(t *testing.T) {
 
 func TestAnAccountWithTooFewRightsHasToBeConnectedAgain(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("factory_admin")
+	admin := someone("connections_admin")
 	w.connects(admin, "/platform/github", githubToken, lasting)
 	_, err := testDB.Exec(context.Background(),
 		"UPDATE connections.accounts SET scopes = 'repo'")
@@ -217,7 +217,7 @@ func TestAnAccountWithTooFewRightsHasToBeConnectedAgain(t *testing.T) {
 // Tokens sealed with another key can't be read, but can be thrown away.
 func TestAnotherKey(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("factory_admin")
+	admin := someone("connections_admin")
 	w.connects(admin, "/platform/github", githubToken, lasting)
 	_, err := testDB.Exec(context.Background(),
 		"UPDATE connections.accounts SET access_token = 'x'")
@@ -235,7 +235,7 @@ func TestAnAppListsPeopleConnectedToItsSite(t *testing.T) {
 	w.connects(gone, "/personal/todoist", todoistToken, lasting)
 	w.inPocketID(me, false, "learningpaths")
 	w.inPocketID(gone, false, "games")
-	w.connects(someone("factory_admin"), "/platform/github", githubToken, lasting)
+	w.connects(someone("connections_admin"), "/platform/github", githubToken, lasting)
 
 	status, body := w.ask("learningpaths", "/people/todoist")
 	assert.Equal(t, ok, status)

@@ -86,8 +86,8 @@ func (w world) lastPage() string {
 
 func TestAnAdminChoosesAChannelInSlack(t *testing.T) {
 	w := newWorld(t)
-	admin := someone("factory_admin")
-	w.member(admin, fullMember, "factory_admin")
+	admin := someone("connections_admin")
+	w.member(admin, fullMember, "connections_admin")
 
 	w.slackSays(opened)
 	page := w.lastPage()
@@ -115,18 +115,18 @@ func TestInSlackOnlyAnAdminOfPocketIDSeesAndChoosesChannels(t *testing.T) {
 	for name, tt := range map[string]struct{ user, group string }{
 		"no admin": {fullMember, "factory"},
 		"another workspace": {
-			strings.Replace(fullMember, "T1", "T2", 1), "factory_admin",
+			strings.Replace(fullMember, "T1", "T2", 1), "connections_admin",
 		},
 		"not confirmed": {
-			strings.Replace(fullMember, "true", "false", 1), "factory_admin",
+			strings.Replace(fullMember, "true", "false", 1), "connections_admin",
 		},
 		"a guest": {
 			strings.Replace(fullMember, "{", `{"is_restricted":true,`, 1),
-			"factory_admin",
+			"connections_admin",
 		},
 		"gone": {
 			strings.Replace(fullMember, "{", `{"deleted":true,`, 1),
-			"factory_admin",
+			"connections_admin",
 		},
 	} {
 		w := newWorld(t)
@@ -142,7 +142,7 @@ func TestInSlackOnlyAnAdminOfPocketIDSeesAndChoosesChannels(t *testing.T) {
 func TestInSlackNoClearAnswerIsNo(t *testing.T) {
 	for _, at := range []string{memberAt, usersAt} {
 		w := newWorld(t)
-		w.member(someone(""), fullMember, "factory_admin")
+		w.member(someone(""), fullMember, "connections_admin")
 		w.answers(at, http.StatusForbidden, `{"ok":false,"error":"missing_scope"}`)
 		w.slackSays(choice("C1"))
 		assert.Contains(t, w.lastPage(), "Only admins", at)
@@ -150,8 +150,8 @@ func TestInSlackNoClearAnswerIsNo(t *testing.T) {
 	}
 	w := newWorld(t)
 	p := someone("")
-	w.member(p, fullMember, "factory_admin")
-	w.withAddress(p, false, "factory_admin")
+	w.member(p, fullMember, "connections_admin")
+	w.withAddress(p, false, "connections_admin")
 	w.slackSays(opened)
 	assert.Contains(t, w.lastPage(), "Only admins", "not verified in Pocket ID")
 	w.answers(usersAt, ok, `{"data":[]}`)

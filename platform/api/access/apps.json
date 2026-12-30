@@ -1,15 +1,15 @@
 {
   "alerts": {
     "users": "alerts",
-    "admins": "factory_admin",
+    "admins": "connections_admin",
     "needs": ["connections"],
     "connections": ["github", "sentry"]
   },
   "books": { "users": "books", "admins": "books_admin" },
-  "connections": { "admins": "factory_admin" },
+  "connections": { "admins": "connections_admin" },
   "factory": {
     "users": "factory",
-    "admins": "factory_admin",
+    "admins": "connections_admin",
     "needs": ["connections"],
     "connections": ["github", "sentry"],
     "sends": ["agents"]

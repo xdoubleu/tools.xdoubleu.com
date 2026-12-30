@@ -287,7 +287,7 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 	s.stranger = person("stranger", s.food)
 	s.movies = group("movies")
 	s.watcher = person("watcher", s.movies)
-	s.manager = person("manager", group("factory_admin"))
+	s.manager = person("manager", group("connections_admin"))
 	s.addProgram(t)
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "calendar", "name": "Food calendar", "isPublic": true, "pkceEnabled": true,

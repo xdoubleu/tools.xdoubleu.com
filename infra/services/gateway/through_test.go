@@ -112,7 +112,7 @@ func (s *stack) testConnections(t *testing.T) {
 	page := connectionsURL + "/"
 	told := s.signedIn(t, s.manager).told(t, page)
 	require.NotNil(t, told)
-	assert.Equal(t, []string{"factory_admin"}, told["X-User-Groups"])
+	assert.Equal(t, []string{"connections_admin"}, told["X-User-Groups"])
 	assert.Empty(t, told["X-User-Email"])
 	assert.Equal(t, http.StatusForbidden,
 		s.signedIn(t, s.outsider).get(t, page).status)

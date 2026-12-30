@@ -24,7 +24,7 @@ func TestWhoMayDoWhat(t *testing.T) {
 		personal, steam, todoist, platform, github, other int
 	}{
 		"nobody": {
-			person{"", "games,factory_admin"},
+			person{"", "games,connections_admin"},
 			unknown, unknown, unknown, unknown, unknown, unknown,
 		},
 		"without any app": {
@@ -44,11 +44,11 @@ func TestWhoMayDoWhat(t *testing.T) {
 			someone("factory"), ok, refused, refused, refused, refused, notFound,
 		},
 		"who manages the factory": {
-			someone("factory,factory_admin"), ok, refused, refused, ok, ok, notFound,
+			someone("factory,connections_admin"), ok, refused, refused, ok, ok, notFound,
 		},
 		// Who manages an app may also use it, so one group does the same as both.
 		"who has only the group of who manages it": {
-			someone("factory_admin"), ok, refused, refused, ok, ok, notFound,
+			someone("connections_admin"), ok, refused, refused, ok, ok, notFound,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -74,7 +74,7 @@ func TestWhoMayDoWhat(t *testing.T) {
 		})
 	}
 	got, _ := w.send(
-		someone("factory_admin"), http.MethodPost, "/platform/todoist/sign-in", "",
+		someone("connections_admin"), http.MethodPost, "/platform/todoist/sign-in", "",
 	)
 	assert.Equal(t, notFound, got)
 	assert.Empty(t, w.internet.Asked)
@@ -103,7 +103,7 @@ func TestSomeoneSeesOnlyTheirOwn(t *testing.T) {
 
 func TestWhereSomeoneSignsIn(t *testing.T) {
 	w := newWorld(t)
-	me, admin := someone("learningpaths"), someone("factory_admin")
+	me, admin := someone("learningpaths"), someone("connections_admin")
 	for path, want := range map[string]struct {
 		who                   person
 		at, app, back, scopes string
@@ -189,7 +189,7 @@ func TestTheDatabaseKeepsPlatformAndPeopleApart(t *testing.T) {
 
 func TestAServiceThatIsNotSetUp(t *testing.T) {
 	w := newWorld(t, "GITHUB_CLIENT_SECRET")
-	admin := someone("factory_admin")
+	admin := someone("connections_admin")
 	seen := w.sees(admin, "/platform")
 	assert.False(t, seen["github"].SetUp)
 	assert.True(t, seen["sentry"].SetUp)
@@ -205,7 +205,7 @@ func TestDisconnectingCountsRightAwayAndCancelsAtTheService(t *testing.T) {
 		cancelTodoist = "POST api.todoist.com/api/v1/revoke"
 		cancelGitHub  = "DELETE api.github.com/applications/github-id/token"
 	)
-	me, admin := someone("learningpaths"), someone("factory_admin")
+	me, admin := someone("learningpaths"), someone("connections_admin")
 	for name, tt := range map[string]struct {
 		who              person
 		path, token, app string
