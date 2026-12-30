@@ -4,9 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
+	"tools.xdoubleu.com/apps/games/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/progresshistory"
 )
@@ -21,33 +22,23 @@ func (repo *ProgressRepository) GetByDates(
 	dateStart time.Time,
 	dateEnd time.Time,
 ) ([]progresshistory.Record, error) {
-	query := `
-		SELECT value, date
-		FROM games.progress
-		WHERE user_id = $1 AND date >= $2 AND date <= $3
-		ORDER BY date ASC
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID, dateStart, dateEnd)
+	rows, err := sqlc.New(repo.db).GetProgressByDates(
+		ctx, sqlc.GetProgressByDatesParams{
+			UserID: userID,
+			Date:   pgtype.Date{Time: dateStart, Valid: true}, //nolint:exhaustruct //no infinity
+			Date_2: pgtype.Date{Time: dateEnd, Valid: true},   //nolint:exhaustruct //no infinity
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
-	records := []progresshistory.Record{}
-	for rows.Next() {
-		var record progresshistory.Record
-
-		err = rows.Scan(&record.Value, &record.Date)
-		if err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-
-		records = append(records, record)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	records := make([]progresshistory.Record, 0, len(rows))
+	for _, row := range rows {
+		records = append(records, progresshistory.Record{
+			Value: row.Value,
+			Date:  row.Date.Time,
+		})
 	}
 
 	return records, nil
@@ -57,16 +48,7 @@ func (repo *ProgressRepository) GetLatest(
 	ctx context.Context,
 	userID string,
 ) (string, error) {
-	query := `
-		SELECT value
-		FROM games.progress
-		WHERE user_id = $1
-		ORDER BY date DESC
-		LIMIT 1
-	`
-
-	var value string
-	err := repo.db.QueryRow(ctx, query, userID).Scan(&value)
+	value, err := sqlc.New(repo.db).GetLatestProgress(ctx, userID)
 	if err != nil {
 		return "", postgres.PgxErrorToHTTPError(err)
 	}
@@ -78,16 +60,12 @@ func (repo *ProgressRepository) GetLastValueBefore(
 	userID string,
 	date time.Time,
 ) (string, error) {
-	query := `
-		SELECT value
-		FROM games.progress
-		WHERE user_id = $1 AND date < $2::date
-		ORDER BY date DESC
-		LIMIT 1
-	`
-
-	var value string
-	err := repo.db.QueryRow(ctx, query, userID, date).Scan(&value)
+	value, err := sqlc.New(repo.db).GetLastProgressValueBefore(
+		ctx, sqlc.GetLastProgressValueBeforeParams{
+			UserID:  userID,
+			Column2: pgtype.Date{Time: date, Valid: true}, //nolint:exhaustruct //no infinity
+		},
+	)
 	if err != nil {
 		return "", postgres.PgxErrorToHTTPError(err)
 	}
@@ -107,23 +85,17 @@ func (repo *ProgressRepository) UpsertTx(
 		q = repo.db
 	}
 
-	query := `
-		INSERT INTO games.progress (user_id, date, value)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (user_id, date)
-		DO UPDATE SET value = $3
-	`
-
-	//nolint:exhaustruct //fields are optional
-	b := &pgx.Batch{}
+	queries := sqlc.New(q)
 	for i := range dates {
 		date, _ := time.Parse(domain.ProgressDateFormat, dates[i])
-		b.Queue(query, userID, date, values[i])
-	}
-
-	err := q.SendBatch(ctx, b).Close()
-	if err != nil {
-		return postgres.PgxErrorToHTTPError(err)
+		err := queries.UpsertProgress(ctx, sqlc.UpsertProgressParams{
+			UserID: userID,
+			Date:   pgtype.Date{Time: date, Valid: true}, //nolint:exhaustruct //no infinity
+			Value:  values[i],
+		})
+		if err != nil {
+			return postgres.PgxErrorToHTTPError(err)
+		}
 	}
 
 	return nil
