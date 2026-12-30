@@ -152,6 +152,13 @@ locals {
       secret   = true
       groups   = local.opens.learningpaths
     }
+    taste = {
+      name     = "Taste"
+      url      = "https://taste.xdoubleu.com"
+      callback = "https://taste.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = local.opens.taste
+    }
     # Not a page in My apps: people get a calendar key from Food itself.
     calendar = {
       name                          = "Food calendar"

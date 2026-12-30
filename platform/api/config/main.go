@@ -62,6 +62,8 @@ type Config struct {
 	BooksDBDsn string
 	// LearningPathsDBDsn is the same for Learning paths.
 	LearningPathsDBDsn string
+	// TasteDBDsn is the same for Taste.
+	TasteDBDsn string
 	// FamilyAddress is where the tools of Movies, Food and Taste ask Family who
 	// someone shares with, each with the key that its app has there.
 	FamilyAddress, MoviesFamilyKey, FoodFamilyKey, TasteFamilyKey string
@@ -349,6 +351,7 @@ func (c *parser) loadMovedApps(cfg *Config) {
 	cfg.ConnectionsAddress = c.envStr("CONNECTIONS_ADDRESS", "http://connections:8002")
 	cfg.GamesConnectionsKey = c.envSecret("GAMES_CONNECTIONS_KEY", "")
 	cfg.LearningPathsDBDsn = c.envSecret("LEARNINGPATHS_DB_DSN", "")
+	cfg.TasteDBDsn = c.envSecret("TASTE_DB_DSN", "")
 }
 
 func New(logger *slog.Logger) Config {

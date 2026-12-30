@@ -54,13 +54,17 @@ type mcpRemoveFavouriteShowArgs struct {
 	ID string `json:"id" jsonschema:"the favourite show's id, from taste_list_favourite_shows"`
 }
 
+// Account returns who a user of the server with the tools is in Taste.
+type Account func(ctx context.Context, userID string) (string, error)
+
 type tools struct {
-	svc *services.Services
+	svc     *services.Services
+	account Account
 }
 
 // Register exposes the consumption log and its stats, scoped to the caller.
-func Register(add *mcptools.Tools, svc *services.Services) {
-	h := &tools{svc: svc}
+func Register(add *mcptools.Tools, svc *services.Services, account Account) {
+	h := &tools{svc: svc, account: account}
 
 	mcptools.AddReadTool(add, "taste_get_stats",
 		"The user's consumption across books, feeds, games, movies, series and "+
@@ -123,8 +127,19 @@ func mapError(err error) error {
 	)
 }
 
-func (h *tools) scopeOf(ctx context.Context, shared bool) (services.Scope, error) {
+func (h *tools) caller(ctx context.Context) (string, error) {
 	uid, err := userID(ctx)
+	if err != nil {
+		return "", err
+	}
+	if h.account == nil {
+		return uid, nil
+	}
+	return h.account(ctx, uid)
+}
+
+func (h *tools) scopeOf(ctx context.Context, shared bool) (services.Scope, error) {
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return services.Scope{}, err
 	}
@@ -138,7 +153,7 @@ func (h *tools) scopeOf(ctx context.Context, shared bool) (services.Scope, error
 func (h *tools) mcpListFavouriteShows(
 	ctx context.Context, _ mcptools.NoArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +171,7 @@ func (h *tools) mcpListFavouriteShows(
 func (h *tools) mcpAddFavouriteShow(
 	ctx context.Context, args mcpAddFavouriteShowArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +187,7 @@ func (h *tools) mcpAddFavouriteShow(
 func (h *tools) mcpRemoveFavouriteShow(
 	ctx context.Context, args mcpRemoveFavouriteShowArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}

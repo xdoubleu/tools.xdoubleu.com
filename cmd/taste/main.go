@@ -15,10 +15,14 @@ import (
 	"tools.xdoubleu.com/platform/api/service"
 )
 
+const tasteURL = "https://taste.xdoubleu.com"
+
 func main() {
 	err := service.Run("taste",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
 			cfg := config.New(l)
+			cfg.WebURL = tasteURL
+			cfg.APIURL = tasteURL
 			families := family.NewClient(
 				os.Getenv("FAMILY_ADDRESS"), os.Getenv("FAMILY_KEY"),
 			)

@@ -50,7 +50,7 @@ copy() {
 		from pg_tables where $tables order by 1"
 	rows "$old" pg_temp.links \
 		'select user_id, subject from auth.pocket_id_links'
-	if [ "$app" = movies ] &&
+	if { [ "$app" = movies ] || [ "$app" = taste ]; } &&
 		[ "$(ask postgres "select count(*) from pg_database
 			where datname = '$family_db'")" = 1 ]; then
 		rows "$family_db" pg_temp.new_members \
@@ -91,7 +91,8 @@ begin
 		select format('%I.%I', table_schema, table_name) as tbl,
 			format('%I', column_name) as col
 		from information_schema.columns
-		where column_name in ('user_id', 'owner_user_id')
+		where (column_name in ('user_id', 'owner_user_id')
+				or table_schema = 'taste' and column_name = 'subject')
 			and data_type in ('text', 'character varying')
 			and (table_schema = any(
 					string_to_array(current_setting('copy.schemas'), ' '))
@@ -132,6 +133,7 @@ begin
 end $$;
 SQL
 	if [ "$app" = movies ]; then shared_lists; fi
+	if [ "$app" = taste ]; then taste_shared_lists; fi
 	for s in $schemas; do
 		echo "comment on schema $s is 'copied from tools.xdoubleu.com';"
 	done
@@ -171,6 +173,56 @@ begin
 		update global.family_members set family_id = found where family_id = f.id;
 		update movies.user_titles set user_id = 'family:' || found
 		where user_id = 'family:' || f.id;
+	end loop;
+end $$;
+SQL
+}
+
+# Taste keeps a family's shared profile and verdicts under its family's ID too.
+taste_shared_lists() {
+	cat <<'SQL'
+do $$
+declare
+	f record;
+	found uuid;
+begin
+	for f in
+		select distinct substr(id, 8)::uuid as id from (
+			select user_id as id from taste.profiles where user_id like 'family:%'
+			union all
+			select user_id from taste.recommendations where user_id like 'family:%'
+			union all
+			select user_id from taste.preferences where user_id like 'family:%'
+			union all
+			select subject from taste.backlog_verdicts where subject like 'family:%'
+		) shared
+	loop
+		if not exists (select from global.family_members where family_id = f.id)
+		then
+			raise notice 'a shared taste of an empty family stays unseen';
+			continue;
+		end if;
+		select case when count(n.user_id) = count(*)
+			and count(distinct n.family_id) = 1
+			then min(n.family_id::text)::uuid end
+		into found
+		from global.family_members m
+		left join pg_temp.new_members n using (user_id)
+		where m.family_id = f.id;
+		if found is null then
+			raise exception 'the people of a shared taste are not together in '
+				'Family yet: each of them opens Family, and joins there';
+		end if;
+		insert into global.families (id) values (found) on conflict do nothing;
+		update global.family_members set family_id = found where family_id = f.id;
+		update taste.profiles set user_id = 'family:' || found
+		where user_id = 'family:' || f.id;
+		update taste.recommendations set user_id = 'family:' || found
+		where user_id = 'family:' || f.id;
+		update taste.preferences set user_id = 'family:' || found
+		where user_id = 'family:' || f.id;
+		update taste.backlog_verdicts set subject = 'family:' || found
+		where subject = 'family:' || f.id;
 	end loop;
 end $$;
 SQL
