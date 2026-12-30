@@ -741,14 +741,10 @@ jobs:
       (needs.migration-versions.result == 'success' || github.event_name == 'workflow_dispatch') &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
       (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.changes.outputs.apps) }}
-    name: CD ${{ matrix.app }}
-    uses: ./.github/workflows/cd-app.yml
+    name: Deploy apps
+    uses: ./.github/workflows/deploy-apps.yml
     with:
-      app: ${{ matrix.app }}
+      apps: ${{ needs.changes.outputs.apps }}
     secrets: inherit
 
   pocket-id-apply:
