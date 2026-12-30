@@ -18,6 +18,11 @@ describe('app metadata for home screen and manifest', () => {
     expect(manifest.name).toBe('Food')
     expect(manifest.theme_color).toBe('#e23d28')
     expect(manifest.icons.map((icon) => icon.src)).toContain('/icons/mealplans-192.png')
+    expect(manifest.icons).toContainEqual({
+      src: '/icons/mealplans-apple.png',
+      sizes: '180x180',
+      type: 'image/png'
+    })
   })
 
   it('uses the host name for apps with and without their own icon set', () => {

@@ -59,10 +59,11 @@ export function Layout({ children }: LayoutProps) {
         <meta name="theme-color" content={app?.themeColor} />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="application-name" content={app?.name} />
         <meta name="apple-mobile-web-app-title" content={app?.name} />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="apple-touch-icon" href={app?.iconApple} />
+        <link rel="manifest" href="/app.webmanifest" />
+        <link rel="apple-touch-icon" sizes="180x180" href={app?.iconApple} />
         <script src="/theme-init.js" />
         <script src="/time-zone.js" />
         <Meta />
