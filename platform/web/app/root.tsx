@@ -63,7 +63,6 @@ export function Layout({ children }: LayoutProps) {
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href={app?.iconApple} />
-        <link rel="icon" href={app?.iconSvg} type="image/svg+xml" />
         <script src="/theme-init.js" />
         <script src="/time-zone.js" />
         <Meta />
