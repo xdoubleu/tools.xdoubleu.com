@@ -73,6 +73,7 @@ describe('serverPageRoutes', () => {
       '/recipes/*',
       '/shoppinglist/*',
       '/books/*',
+      '/taste/*',
       '/learningpaths/*',
       '/alerts/*'
     ])
@@ -82,9 +83,9 @@ describe('serverPageRoutes', () => {
 describe('router', () => {
   it("finds each app's pages and can load them", async () => {
     const routes = router.routes[0].children ?? []
-    const taste = routes.filter((route) => route.path?.startsWith('taste'))
-    expect(taste.map((route) => route.path)).toContain('taste/backlog')
-    for (const route of taste) {
+    const factory = routes.filter((route) => route.path?.startsWith('factory'))
+    expect(factory.map((route) => route.path)).toContain('factory/repos')
+    for (const route of factory) {
       expect(typeof route.lazy).toBe('function')
       if (typeof route.lazy === 'function') {
         expect((await route.lazy()).Component).toBeDefined()
