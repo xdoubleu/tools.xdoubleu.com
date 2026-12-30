@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/service"
 )
 
@@ -26,6 +27,10 @@ var testDB postgres.DB
 
 func TestMain(m *testing.M) {
 	testDB = alertstest.DB()
+	// service.Run creates the job-runs table before it calls Start.
+	if err := jobqueue.CreateTable(context.Background(), testDB); err != nil {
+		panic(err)
+	}
 	os.Exit(m.Run())
 }
 
