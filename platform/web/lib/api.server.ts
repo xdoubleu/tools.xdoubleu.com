@@ -111,3 +111,28 @@ type Outcome = { response: Response }
 export function accepted(visit: Visit, { response }: Outcome) {
   if (!response.ok) answered(visit, { response })
 }
+
+/** Sends JSON to the API for the visitor, for routes not in an app's description. */
+export async function apiJson(
+  visit: Visit,
+  method: string,
+  path: string,
+  body?: unknown
+): Promise<Response> {
+  const jar = visit.context.get(cookieJar)
+  const headers = new Headers()
+  for (const name of VISITOR) {
+    const value = visit.request.headers.get(name)
+    if (value) headers.set(name, value)
+  }
+  const cookies = jar.toString()
+  if (cookies) headers.set('cookie', cookies)
+  if (body !== undefined) headers.set('content-type', 'application/json')
+  const answer = await fetch(apiUrl() + path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  })
+  jar.renew(answer.headers.getSetCookie())
+  return answer
+}

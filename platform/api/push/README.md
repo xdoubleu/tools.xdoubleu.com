@@ -1,0 +1,38 @@
+# Web Push
+
+Web Push notifications for the standalone apps, built on the standard Push API,
+a service worker at `/sw.js`, and VAPID. The shared page frame shows an opt-in
+only for apps whose `FramedApp` sets `push: true`; the control stays hidden
+without JavaScript, and pages keep working server-rendered.
+
+## Secrets (owner)
+
+Add these repository secrets; never commit their values:
+
+- `WEB_PUSH_VAPID_PUBLIC_KEY` — the VAPID public key (base64url, 65 bytes).
+- `WEB_PUSH_VAPID_PRIVATE_KEY` — the matching VAPID private key (base64url).
+- `WEB_PUSH_SUBJECT` — a contact URI starting with `mailto:` or `https://`.
+
+Generate a pair once with a standard tool, for example
+`npx web-push generate-vapid-keys`, and keep the same pair for every app that
+turns push on. Set all three per app (`config/deploy.app.yml` currently passes
+them to Food, the pilot). When all three are empty push is off; a partial set
+fails startup.
+
+On the iPhone, open the app in Safari, use Share → Add to Home Screen, then open
+it from the Home Screen icon and tap "Turn on notifications". iOS 16.4+ only
+delivers Web Push to Home Screen web apps, and the permission prompt requires
+that tap.
+
+## Moving parts
+
+- `platform/web/app/sw.ts` serves `/sw.js`: it shows pushed payloads, opens the
+  notification URL on tap, and clears caches left by the old offline pages.
+- `platform/web/app/manifest.ts` and `platform/web/lib/appMeta.ts` serve the
+  per-app manifest and home-screen tags.
+- `web/public/push.js` runs the permission flow and posts the subscription
+  through `platform/web/app/push.ts` to this package's API.
+- `platform/api/push` stores subscriptions per user and sends with VAPID.
+  Alerts and app notifications hook in later by calling `Service.Notify` with
+  the person's ID and a `Notification`; nothing sends app notifications yet
+  beyond the test button.

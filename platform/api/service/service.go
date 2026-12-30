@@ -29,6 +29,7 @@ import (
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/middleware"
 	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 const (
@@ -121,7 +122,19 @@ func run(
 	if err = startJobs(ctx, app, db); err != nil {
 		return errors.Join(err, app.Shutdown(context.WithoutCancel(ctx)))
 	}
-	api, err := apiHandler(name, app, logger)
+	var pushSvc *push.Service
+	if set.push.Enabled() {
+		if err = push.Migrate(ctx, db); err != nil {
+			return err
+		}
+		pushSvc = push.NewService(
+			push.NewPostgresStore(db),
+			push.NewWebPushSender(set.push),
+			set.push.PublicKey,
+			logger,
+		)
+	}
+	api, err := apiHandler(name, app, pushSvc, logger)
 	if err != nil {
 		return err
 	}
@@ -159,9 +172,15 @@ func startJobs(ctx context.Context, app App, db *pgxpool.Pool) error {
 	return nil
 }
 
-func apiHandler(name string, app App, logger *slog.Logger) (http.Handler, error) {
+func apiHandler(
+	name string, app App, pushSvc *push.Service, logger *slog.Logger,
+) (http.Handler, error) {
 	mux := http.NewServeMux()
-	app.Routes(name, gate.New(mux, logger, Visitor{}, access.Of(name)))
+	router := gate.New(mux, logger, Visitor{}, access.Of(name))
+	app.Routes(name, router)
+	if pushSvc != nil {
+		pushSvc.Routes(router)
+	}
 	report, err := sentrytools.Middleware()
 	if err != nil {
 		return nil, err

@@ -12,5 +12,6 @@ export const food: FramedApp = {
     { href: '/shoppinglist', label: 'Shopping list' }
   ],
   // The top of the shopping list, so that is one tap away on a phone too.
-  action: { href: '/shoppinglist?add', label: 'Add item' }
+  action: { href: '/shoppinglist?add', label: 'Add item' },
+  push: true
 }

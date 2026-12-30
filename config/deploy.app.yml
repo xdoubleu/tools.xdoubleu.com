@@ -102,6 +102,10 @@ env:
     <% end %>
     <% if app == "food" %>
     - FAMILY_KEY:FOOD_FAMILY_KEY
+    # Web Push: the owner's VAPID key pair and contact. All empty turns it off.
+    - WEB_PUSH_VAPID_PUBLIC_KEY
+    - WEB_PUSH_VAPID_PRIVATE_KEY
+    - WEB_PUSH_SUBJECT
     <% end %>
     <% if app == "taste" %>
     - FAMILY_KEY:TASTE_FAMILY_KEY

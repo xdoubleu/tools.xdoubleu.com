@@ -120,7 +120,7 @@ func (testApp) Routes(_ string, r *gate.Router) {
 }
 
 func TestTheGatewaySaysWhoGetsIn(t *testing.T) {
-	h, err := apiHandler("polls", testApp{}, logging.NewNopLogger())
+	h, err := apiHandler("polls", testApp{}, nil, logging.NewNopLogger())
 	require.NoError(t, err)
 
 	for want, header := range map[int][]string{
@@ -134,7 +134,7 @@ func TestTheGatewaySaysWhoGetsIn(t *testing.T) {
 }
 
 func TestWhoManagesAnAppGetsIn(t *testing.T) {
-	h, err := apiHandler("books", testApp{}, logging.NewNopLogger())
+	h, err := apiHandler("books", testApp{}, nil, logging.NewNopLogger())
 	require.NoError(t, err)
 
 	for group, want := range map[string]int{
@@ -189,7 +189,7 @@ func TestRunStopsWhenItCannotStart(t *testing.T) {
 }
 
 func TestRunServesUntilItIsStopped(t *testing.T) {
-	set := settings{
+	set := settings{ //nolint:exhaustruct // only the keys under test
 		env: "test", release: "", sentryDSN: "", gatewayKey: testKey, askerKeys: nil,
 		dsn: testhelper.NewTestConfig().DBDsn,
 	}

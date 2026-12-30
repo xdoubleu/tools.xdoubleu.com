@@ -5,11 +5,13 @@ import {
   Meta,
   Outlet,
   useRouteError,
+  useRouteLoaderData,
   type LoaderFunctionArgs
 } from 'react-router'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { analyticsFor } from '../lib/analytics.server'
+import { appMetaFor } from '../lib/appMeta'
 import { keepSession } from '../lib/session.server'
 import './app.css'
 
@@ -30,7 +32,7 @@ const contentSecurityPolicy = [
 export const middleware = [keepSession]
 
 export function loader(visit: LoaderFunctionArgs) {
-  return { analytics: analyticsFor(visit) }
+  return { analytics: analyticsFor(visit), app: appMetaFor(visit.request) }
 }
 
 export function headers() {
@@ -47,11 +49,21 @@ type LayoutProps = { children: ReactNode }
 
 /** The document. It loads no React in the browser: links and forms are the native ones. */
 export function Layout({ children }: LayoutProps) {
+  const data = useRouteLoaderData<typeof loader>('root')
+  const app = data?.app
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content={app?.themeColor} />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content={app?.name} />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href={app?.iconApple} />
+        <link rel="icon" href={app?.iconSvg} type="image/svg+xml" />
         <script src="/theme-init.js" />
         <script src="/time-zone.js" />
         <Meta />
