@@ -250,7 +250,6 @@ func TestAnAppListsPeopleConnectedToItsSite(t *testing.T) {
 
 func TestPeopleOfASiteNotSetUp(t *testing.T) {
 	w := newWorld(t, "TODOIST_CLIENT_ID")
-	w.connects(someone("learningpaths"), "/personal/todoist", todoistToken, lasting)
 	status, _ := w.ask("learningpaths", "/people/todoist")
 	assert.Equal(t, notFound, status)
 }
