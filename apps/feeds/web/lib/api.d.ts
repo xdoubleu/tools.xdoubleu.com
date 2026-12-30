@@ -126,6 +126,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/feeds/people/{userId}/items/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List feeds people by user ID items search */
+        get: operations["list-feeds-people-by-user-id-items-search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feeds/people/{userId}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get feeds people by user ID items by item ID */
+        get: operations["get-feeds-people-by-user-id-items-by-item-id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/feeds/rules": {
         parameters: {
             query?: never;
@@ -335,10 +369,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/people/{userId}/consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List people by user ID consumption */
+        get: operations["list-people-by-user-id-consumption"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/people/{userId}/feeds/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get people by user ID feeds find */
+        get: operations["get-people-by-user-id-feeds-find"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AppChoice: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
+        AppItem: {
+            bookmarked: boolean;
+            read: boolean;
+            sourceUrl: string;
+            title: string;
+        };
         Article: {
             /** Format: date-time */
             arrivedAt: string;
@@ -360,6 +439,19 @@ export interface components {
             readAt?: string;
             rule?: components["schemas"]["RuleMatch"];
             title: string;
+        };
+        CatalogMatch: {
+            /** Format: int64 */
+            audience?: number;
+            creator: string;
+            imageUrl: string;
+            known: boolean;
+            onMyServices: boolean;
+            ref: string;
+            title: string;
+            url: string;
+            /** Format: int64 */
+            year: number;
         };
         ChangedSubscriptionBody: {
             /** Format: int64 */
@@ -406,6 +498,18 @@ export interface components {
              * @example https://example.com/errors/example
              */
             type: string;
+        };
+        Event: {
+            /** Format: date-time */
+            at: string;
+            creator: string;
+            domain: string;
+            itemId: string;
+            reason: string;
+            /** Format: int64 */
+            signal: number;
+            tags: string[] | null;
+            title: string;
         };
         Item: {
             /** Format: date-time */
@@ -852,6 +956,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-feeds-people-by-user-id-items-search": {
+        parameters: {
+            query?: {
+                query?: string;
+            };
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppChoice"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-feeds-people-by-user-id-items-by-item-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppItem"];
+                };
             };
             /** @description Error */
             default: {
@@ -1362,6 +1531,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnhealthyFeed"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-people-by-user-id-consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-people-by-user-id-feeds-find": {
+        parameters: {
+            query: {
+                title?: string;
+                url: string;
+            };
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogMatch"];
                 };
             };
             /** @description Error */
