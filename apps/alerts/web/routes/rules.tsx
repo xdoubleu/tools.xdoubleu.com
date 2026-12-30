@@ -34,10 +34,7 @@ const SAVE_ERROR =
 
 export async function loader(visit: LoaderFunctionArgs) {
   const api = alertsApi(visit)
-  const [rules, hooks] = await Promise.all([
-    api.GET('/rules'),
-    api.GET('/todos-hooks')
-  ])
+  const [rules, hooks] = await Promise.all([api.GET('/rules'), api.GET('/todos-hooks')])
   return { rules: answered(visit, rules), hooks: answered(visit, hooks) }
 }
 
