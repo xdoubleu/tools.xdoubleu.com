@@ -10,6 +10,7 @@ import (
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
 	"tools.xdoubleu.com/platform/api/mailer"
 	"tools.xdoubleu.com/platform/api/notifications"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 // maxEmailedPicks is how many of the best picks an email names.
@@ -33,12 +34,18 @@ type latestPicks interface {
 	) ([]domain.Recommendation, domain.PicksStatus, error)
 }
 
-// NotifyService emails a user when a run has written new picks, unless they
-// turned that off.
+// PushNotifier sends a Web Push notification to someone's subscribed devices.
+type PushNotifier interface {
+	Notify(ctx context.Context, userID string, n push.Notification) (int, error)
+}
+
+// NotifyService emails and pushes a user when a run has written new picks,
+// unless they turned that off.
 type NotifyService struct {
 	prefs  preferenceStore
 	picks  latestPicks
 	mail   EmailSender
+	push   PushNotifier
 	webURL string
 	logger *slog.Logger
 }
@@ -52,9 +59,13 @@ func NewNotifyService(
 	logger *slog.Logger,
 ) *NotifyService {
 	return &NotifyService{
-		prefs: prefs, picks: picks, mail: mail, webURL: webURL, logger: logger,
+		prefs: prefs, picks: picks, mail: mail, push: nil,
+		webURL: webURL, logger: logger,
 	}
 }
+
+// SetPush turns on Web Push for new picks when push is not nil.
+func (s *NotifyService) SetPush(push PushNotifier) { s.push = push }
 
 // EmailNewPicks reports whether userID gets the email.
 func (s *NotifyService) EmailNewPicks(
@@ -77,9 +88,6 @@ func (s *NotifyService) SetEmailNewPicks(
 // nothing without an address, a mailer or picks, or when they opted out. A
 // failure is logged, never returned: the picks are already stored.
 func (s *NotifyService) NotifyNewPicks(ctx context.Context, userID, email string) {
-	if s.mail == nil || email == "" {
-		return
-	}
 	enabled, err := s.prefs.EmailNewPicks(ctx, userID)
 	if err != nil {
 		s.logger.WarnContext(ctx, "taste: couldn't read the email preference",
@@ -98,6 +106,10 @@ func (s *NotifyService) NotifyNewPicks(ctx context.Context, userID, email string
 	if len(recs) == 0 {
 		return
 	}
+	s.pushPicks(ctx, userID, recs)
+	if s.mail == nil || email == "" {
+		return
+	}
 	s.mail.EnqueueTo(email, subject(len(recs)), s.body(recs),
 		func(ctx context.Context, sendErr error) error {
 			if sendErr != nil && !errors.Is(sendErr, mailer.ErrNotConfigured) {
@@ -106,6 +118,25 @@ func (s *NotifyService) NotifyNewPicks(ctx context.Context, userID, email string
 			}
 			return nil
 		})
+}
+
+func (s *NotifyService) pushPicks(
+	ctx context.Context, userID string, recs []domain.Recommendation,
+) {
+	if s.push == nil {
+		return
+	}
+	body := fmt.Sprintf("%d new recommendations are ready.", len(recs))
+	_, err := s.push.Notify(ctx, userID, push.Notification{
+		Title: subject(len(recs)),
+		Body:  body,
+		URL:   s.webURL + "/taste",
+		Tag:   "taste-picks",
+	})
+	if err != nil {
+		s.logger.WarnContext(ctx, "taste: couldn't send the new picks push",
+			slog.String("user_id", userID), slog.Any("error", err))
+	}
 }
 
 func subject(n int) string {

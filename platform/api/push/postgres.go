@@ -49,6 +49,26 @@ func (s *PostgresStore) Delete(ctx context.Context, userID, endpoint string) err
 	return err
 }
 
+// ListAll returns every subscription of the instance.
+func (s *PostgresStore) ListAll(ctx context.Context) ([]Subscription, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT user_id, endpoint, p256dh, auth, created_at
+		FROM push.subscriptions ORDER BY created_at
+	`)
+	if err != nil {
+		return nil, err
+	}
+	var subs []Subscription
+	var sub Subscription
+	_, err = pgx.ForEachRow(rows, []any{
+		&sub.UserID, &sub.Endpoint, &sub.P256dh, &sub.Auth, &sub.CreatedAt,
+	}, func() error {
+		subs = append(subs, sub)
+		return nil
+	})
+	return subs, err
+}
+
 // List returns every subscription of userID.
 func (s *PostgresStore) List(
 	ctx context.Context, userID string,

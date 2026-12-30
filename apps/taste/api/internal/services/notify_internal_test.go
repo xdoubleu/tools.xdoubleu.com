@@ -12,6 +12,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/mailer"
 	"tools.xdoubleu.com/platform/api/notifications"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 type sentMail struct{ to, subject, body string }
@@ -165,4 +166,42 @@ func TestNotifyService_Preference(t *testing.T) {
 	require.NoError(t, n.SetEmailNewPicks(context.Background(), "u", false))
 	require.NotNil(t, prefs.set)
 	assert.False(t, *prefs.set)
+}
+
+type fakePush struct {
+	sent []push.Notification
+	err  error
+}
+
+func (f *fakePush) Notify(
+	_ context.Context, _ string, n push.Notification,
+) (int, error) {
+	f.sent = append(f.sent, n)
+	return 1, f.err
+}
+
+func TestNotifyNewPicks_AlsoPushes(t *testing.T) {
+	recs := []domain.Recommendation{pickOf("A", "books", "w")}
+	for name, sendErr := range map[string]error{"ok": nil, "failed": errors.New("down")} {
+		t.Run(name, func(t *testing.T) {
+			mail := newMail(nil)
+			pushNotifier := &fakePush{sent: nil, err: sendErr}
+			n := notifier(prefsOf(true, nil), picksOf(recs, nil), mail)
+			n.SetPush(pushNotifier)
+			n.NotifyNewPicks(context.Background(), "u", "me@example.com")
+			require.Len(t, pushNotifier.sent, 1)
+			assert.Equal(t, "1 new recommendation for you", pushNotifier.sent[0].Title)
+			assert.Equal(t, "https://web.example/taste", pushNotifier.sent[0].URL)
+			assert.Len(t, mail.sent, 1)
+		})
+	}
+}
+
+func TestNotifyNewPicks_PushesWithoutMail(t *testing.T) {
+	recs := []domain.Recommendation{pickOf("A", "books", "w")}
+	pushNotifier := &fakePush{sent: nil, err: nil}
+	n := notifier(prefsOf(true, nil), picksOf(recs, nil), nil)
+	n.SetPush(pushNotifier)
+	n.NotifyNewPicks(context.Background(), "u", "")
+	require.Len(t, pushNotifier.sent, 1)
 }

@@ -58,6 +58,7 @@ type Store interface {
 	Save(ctx context.Context, sub Subscription) error
 	Delete(ctx context.Context, userID, endpoint string) error
 	List(ctx context.Context, userID string) ([]Subscription, error)
+	ListAll(ctx context.Context) ([]Subscription, error)
 }
 
 // Sender delivers a notification to one subscription. It returns ErrGone when
@@ -174,6 +175,31 @@ func (s *Service) Notify(
 	if s.sender == nil {
 		return 0, ErrNotConfigured
 	}
+	subs, err := s.store.List(ctx, userID)
+	if err != nil {
+		return 0, err
+	}
+	return s.sendAll(ctx, subs, n)
+}
+
+// NotifyAll sends n to every subscribed device of every user and returns how
+// many got it. It serves alerts that belong to the owner of the whole instance.
+func (s *Service) NotifyAll(
+	ctx context.Context, n Notification,
+) (int, error) {
+	if s.sender == nil {
+		return 0, ErrNotConfigured
+	}
+	subs, err := s.store.ListAll(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return s.sendAll(ctx, subs, n)
+}
+
+func (s *Service) sendAll(
+	ctx context.Context, subs []Subscription, n Notification,
+) (int, error) {
 	n.Title = strings.TrimSpace(n.Title)
 	if n.Title == "" {
 		n.Title = "Notification"
@@ -183,10 +209,6 @@ func (s *Service) Notify(
 	}
 	if len(n.Body) > maxBodyLength {
 		n.Body = n.Body[:maxBodyLength]
-	}
-	subs, err := s.store.List(ctx, userID)
-	if err != nil {
-		return 0, err
 	}
 	sent := 0
 	var failed error

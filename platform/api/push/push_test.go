@@ -58,6 +58,14 @@ func (s *fakeStore) List(
 	return out, nil
 }
 
+func (s *fakeStore) ListAll(_ context.Context) ([]push.Subscription, error) {
+	out := make([]push.Subscription, 0, len(s.subs))
+	for _, sub := range s.subs {
+		out = append(out, sub)
+	}
+	return out, nil
+}
+
 type fakeSender struct {
 	err       error
 	sent      []push.Notification
@@ -163,6 +171,26 @@ func TestNotifyPrunesGoneAndSurvivesFailures(t *testing.T) {
 
 	off := push.NewService(store, nil, "", logging.NewNopLogger())
 	_, err = off.Notify(t.Context(), "u1", note("x", ""))
+	assert.ErrorIs(t, err, push.ErrNotConfigured)
+}
+
+func TestNotifyAllReachesEveryUser(t *testing.T) {
+	t.Parallel()
+	store := newFakeStore()
+	sender := newSender()
+	svc := push.NewService(store, sender, "pub", logging.NewNopLogger())
+	for _, user := range []string{"u1", "u2"} {
+		in := validInput()
+		in.Endpoint = endpoint + "/" + user
+		require.NoError(t, svc.Subscribe(t.Context(), user, in))
+	}
+	sent, err := svc.NotifyAll(t.Context(), note("Urgent", "down"))
+	require.NoError(t, err)
+	assert.Equal(t, 2, sent)
+	require.Len(t, sender.sent, 2)
+
+	off := push.NewService(store, nil, "", logging.NewNopLogger())
+	_, err = off.NotifyAll(t.Context(), note("x", ""))
 	assert.ErrorIs(t, err, push.ErrNotConfigured)
 }
 
