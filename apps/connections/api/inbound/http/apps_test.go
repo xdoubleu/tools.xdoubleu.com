@@ -247,3 +247,19 @@ func TestAnAppListsPeopleConnectedToItsSite(t *testing.T) {
 	status, _ = w.ask("learningpaths", "/people/github")
 	assert.Equal(t, refused, status)
 }
+
+func TestPeopleOfASiteNotSetUp(t *testing.T) {
+	w := newWorld(t, "TODOIST_CLIENT_ID")
+	w.connects(someone("learningpaths"), "/personal/todoist", todoistToken, lasting)
+	status, _ := w.ask("learningpaths", "/people/todoist")
+	assert.Equal(t, notFound, status)
+}
+
+func TestPeopleWhenPocketIDDoesNotAnswer(t *testing.T) {
+	w := newWorld(t)
+	me := someone("learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	w.answers("GET pocket-id/api/admin/users/"+me.id, http.StatusInternalServerError, "")
+	status, _ := w.ask("learningpaths", "/people/todoist")
+	assert.Equal(t, outOfOrder, status)
+}

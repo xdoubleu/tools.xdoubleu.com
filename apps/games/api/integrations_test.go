@@ -28,7 +28,7 @@ func TestGetIntegrationsNotConnected(t *testing.T) {
 		testCfg,
 		testDB,
 		func(string) services.SteamClient { return nil },
-		gamestest.SteamAccounts{Err: connections.ErrNotConnected},
+		gamestest.SteamAccounts{Names: nil, Err: connections.ErrNotConnected},
 	)
 	i, err := app.GetIntegrations(t.Context(), userID)
 	require.NoError(t, err)

@@ -105,7 +105,7 @@ func TestConnectGetSteam_WithBacklogAndInProgress(t *testing.T) {
 			testCfg,
 			testDB,
 			factory,
-			gamestest.SteamAccounts{},
+			gamestest.SteamAccounts{Names: nil, Err: nil},
 		)
 		err := app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUser)
 		require.NoError(t, err)

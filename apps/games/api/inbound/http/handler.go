@@ -60,8 +60,7 @@ type answers[T any] struct {
 	Body []T `nullable:"false"`
 }
 
-func accepted(op *huma.Operation)  { op.DefaultStatus = http.StatusAccepted }
-func noContent(op *huma.Operation) { op.DefaultStatus = http.StatusNoContent }
+func accepted(op *huma.Operation) { op.DefaultStatus = http.StatusAccepted }
 
 // owner is who sent the request; the gate lets nobody through without.
 func owner(ctx context.Context) string {

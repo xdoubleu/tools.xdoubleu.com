@@ -96,7 +96,7 @@ func newSyncTestApp(
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return client },
-		gamestest.SteamAccounts{},
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
 
 	t.Cleanup(func() {
@@ -526,7 +526,7 @@ func TestSyncGame_UnconfiguredCreds(t *testing.T) {
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return nil },
-		gamestest.SteamAccounts{Err: connections.ErrNotConnected},
+		gamestest.SteamAccounts{Names: nil, Err: connections.ErrNotConnected},
 	)
 
 	err := app.TestSeeds().Services.Steam.SyncGame(ctx, user, 9999)

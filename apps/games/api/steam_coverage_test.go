@@ -273,7 +273,7 @@ func TestSyncUser_SchemaOnlyAchievements(t *testing.T) {
 		func(_ string) services.SteamClient {
 			return mockEmptyAchievementsSteamClient{}
 		},
-		gamestest.SteamAccounts{},
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
 
 	err := app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUserID)

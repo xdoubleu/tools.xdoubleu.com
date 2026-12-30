@@ -21,7 +21,7 @@ func (p namedPlayers) SteamPlayers(context.Context) ([]string, error) {
 }
 
 func TestSteamPlayersComeFromConnections(t *testing.T) {
-	const player, other = "job-player", "job-no-steam"
+	const player = "job-player"
 	app := games.NewInner(
 		t.Context(),
 		testApp.SignIn(),
@@ -29,10 +29,7 @@ func TestSteamPlayersComeFromConnections(t *testing.T) {
 		testCfg,
 		testDB,
 		func(string) services.SteamClient { return nil },
-		gamestest.SteamAccounts{
-			IDs:   map[string]string{player: "123456", other: ""},
-			Names: []string{player},
-		},
+		gamestest.SteamAccounts{Names: []string{player}, Err: nil},
 	)
 
 	players, err := app.TestSeeds().Services.Accounts.SteamPlayers(t.Context())

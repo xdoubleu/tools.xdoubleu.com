@@ -148,7 +148,6 @@ func TestConnectGetSteamGame_UnknownGameIsNotFound(t *testing.T) {
 // TestConnectRefreshSteamGame_GameNotFound: an unknown game is NotFound
 // without Steam configured.
 func TestConnectRefreshSteamGame_GameNotFound(t *testing.T) {
-	//nolint:exhaustruct //empty: Steam not configured
 	client := newGamesTestClient(t)
 	ctx, info := connect.NewClientContext(t.Context())
 	info.RequestHeader().Set("Cookie", accessToken.String())

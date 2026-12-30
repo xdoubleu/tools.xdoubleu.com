@@ -19,9 +19,7 @@ export default function SettingsPage() {
       <title>Games settings</title>
       <PageHeader title="Settings" />
       <p>
-        {connected
-          ? 'Your Steam account is connected.'
-          : 'No Steam account is connected.'}{' '}
+        {connected ? 'Your Steam account is connected.' : 'No Steam account is connected.'}{' '}
         <a href={connections} className="underline">
           Manage Steam in Connections
         </a>

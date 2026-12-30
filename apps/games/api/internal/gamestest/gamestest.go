@@ -32,28 +32,15 @@ const SteamID = "76561197960287930"
 
 // SteamAccounts is a Connections stand-in for tests.
 type SteamAccounts struct {
-	// ID is for everyone; when empty, IDs is used, and SteamID by default.
-	ID    string
-	IDs   map[string]string
+	// Names are the people SteamPlayers returns.
 	Names []string
-	Err   error
+	// Err, when set, is what SteamID and SteamPlayers return.
+	Err error
 }
 
-func (a SteamAccounts) SteamID(
-	_ context.Context, userID string,
-) (string, error) {
+func (a SteamAccounts) SteamID(context.Context, string) (string, error) {
 	if a.Err != nil {
 		return "", a.Err
-	}
-	if a.ID != "" {
-		return a.ID, nil
-	}
-	if a.IDs != nil {
-		id, ok := a.IDs[userID]
-		if !ok {
-			return "", connections.ErrNotConnected
-		}
-		return id, nil
 	}
 	return SteamID, nil
 }
@@ -97,7 +84,7 @@ func Setup() Fixture {
 		cfg,
 		db,
 		newSteamClient,
-		SteamAccounts{},
+		SteamAccounts{Names: nil, Err: nil},
 	)
 	if err := app.ApplyMigrations(ctx, db); err != nil {
 		panic(err)
@@ -122,7 +109,7 @@ func (f Fixture) Services() *services.Services {
 			Wikidata: repos.Wikidata,
 		},
 		newSteamClient,
-		SteamAccounts{},
+		SteamAccounts{Names: nil, Err: nil},
 	)
 }
 

@@ -43,7 +43,7 @@ func TestConnectGetSteamGame_SortBranches(t *testing.T) {
 		func(_ string) services.SteamClient {
 			return twoAchievementsMock{}
 		},
-		gamestest.SteamAccounts{},
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
 
 	err := app2.TestSeeds().Services.Steam.SyncUser(context.Background(), isolatedUser)
@@ -91,7 +91,7 @@ func TestConnectRefreshSteamGame_SortBranches(t *testing.T) {
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return twoAchievementsMock{} },
-		gamestest.SteamAccounts{},
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
 	require.NoError(
 		t,
@@ -143,7 +143,7 @@ func TestConnectRefreshSteamGame_AllSortBranches(t *testing.T) {
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return fourAchievementsMock{} },
-		gamestest.SteamAccounts{},
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
 	require.NoError(t, app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUser))
 
