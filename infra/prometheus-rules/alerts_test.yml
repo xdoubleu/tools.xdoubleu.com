@@ -152,7 +152,7 @@ tests:
       exp_annotations:
         summary: Alerts do not arrive through webhook
         description: Alertmanager has failed to deliver through webhook for over 10 minutes. Its log says why; a 401
-          or 503 from the Alerts bridge is a missing or wrong ALERTS_ALERTMANAGER_WEBHOOK_SECRET.
+          or 403 from the Alerts bridge is a missing, wrong or revoked ingest key (ALERTS_ALERTMANAGER_URL).
 - interval: 1m
   input_series:
   - series: process_start_time_seconds{job="api", instance="a"}

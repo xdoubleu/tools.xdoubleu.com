@@ -48,8 +48,8 @@ variable "observability_ingest_secret" {
   sensitive   = true
 }
 
-variable "alerts_webhook_secret" {
-  description = "Bearer token Alertmanager sends to POST /alerts/ingest/alertmanager on the Alerts bridge. null_resource.prometheus writes it to a file on the VPS that infra/alertmanager.yml reads via credentials_file. The ALERTS_ALERTMANAGER_WEBHOOK_SECRET repo Secret; supplied in the infra-apply CI job as TF_VAR_alerts_webhook_secret."
+variable "alerts_webhook_url" {
+  description = "Full Alertmanager webhook URL for the Alerts bridge, holding a person's Pocket ID ingest key: https://alerts.xdoubleu.com/ingest/<token>/alertmanager. infra/main.tf substitutes it for __ALERTS_WEBHOOK_URL__ in infra/alertmanager.yml. The ALERTS_ALERTMANAGER_URL repo Secret; supplied in the infra-apply CI job as TF_VAR_alerts_webhook_url."
   type        = string
   sensitive   = true
 }

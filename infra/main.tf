@@ -256,6 +256,10 @@ resource "null_resource" "node_exporter" {
 locals {
   # The origin probe target needs the VPS address.
   prometheus_config = replace(file("${path.module}/prometheus.yml"), "__SERVER_IP__", var.server_ip)
+  # Alertmanager's Alerts bridge webhook needs the person's Pocket ID ingest key.
+  alertmanager_config = replace(
+    file("${path.module}/alertmanager.yml"), "__ALERTS_WEBHOOK_URL__", var.alerts_webhook_url
+  )
 }
 
 # Prometheus + postgres_exporter; reuses random_password.postgres for
@@ -268,15 +272,13 @@ resource "null_resource" "prometheus" {
     config_hash   = sha256(local.prometheus_config)
     blackbox_hash = filesha256("${path.module}/blackbox.yml")
     alerts_hash   = filesha256("${path.module}/prometheus-rules/alerts.yml")
-    # Alertmanager config; its secret is hashed below.
-    alertmanager_hash = filesha256("${path.module}/alertmanager.yml")
+    # Alertmanager config, including the Alerts bridge ingest URL.
+    alertmanager_hash = sha256(local.alertmanager_config)
     # Hash, not the password itself.
     password_hash = sha256(random_password.postgres.result)
     # Restarts Prometheus when the /metrics bearer token rotates.
     ingest_secret_hash = sha256(var.observability_ingest_secret)
-    # Restarts Alertmanager when the Alerts bridge webhook token rotates.
-    alert_secret_hash = sha256(var.alerts_webhook_secret)
-    slack_hash        = sha256(var.slack_webhook_url)
+    slack_hash         = sha256(var.slack_webhook_url)
     # Setup commands live in a file so edits change a trigger; an inline
     # remote-exec edit changes no trigger and never runs.
     setup_hash = filesha256("${path.module}/prometheus-setup.sh")
@@ -314,14 +316,8 @@ resource "null_resource" "prometheus" {
   }
 
   provisioner "file" {
-    source      = "${path.module}/alertmanager.yml"
+    content     = local.alertmanager_config
     destination = "/home/deploy/prometheus/alertmanager.yml"
-  }
-
-  # Bearer token Alertmanager sends to the Alerts bridge; mounted read-only.
-  provisioner "file" {
-    content     = var.alerts_webhook_secret
-    destination = "/home/deploy/prometheus/alertmanager_secret"
   }
 
   # Where Alertmanager posts urgent alerts; mounted read-only.

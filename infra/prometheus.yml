@@ -1,6 +1,6 @@
 # Uploaded by null_resource.prometheus (infra/main.tf). Rules live in
 # infra/prometheus-rules/alerts.yml and are delivered by Alertmanager
-# (alertmanager.yml) to the factory.
+# (alertmanager.yml) to the Alerts bridge.
 global:
   scrape_interval: 30s
   evaluation_interval: 30s

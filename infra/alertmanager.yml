@@ -27,11 +27,8 @@ receivers:
         text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ with .Labels.instance }} ({{ . }}){{ end }}{{ "\n" }}{{ end }}'
   - name: alerts
     webhook_configs:
-      - url: https://alerts.xdoubleu.com/alerts/ingest/alertmanager
+      # Full URL with a Pocket ID ingest key; infra/main.tf writes
+      # ALERTS_ALERTMANAGER_URL here.
+      - url: __ALERTS_WEBHOOK_URL__
         # The bridge ignores resolved alerts for now.
         send_resolved: true
-        http_config:
-          authorization:
-            type: Bearer
-            # ALERTS_ALERTMANAGER_WEBHOOK_SECRET, written by infra/main.tf.
-            credentials_file: /etc/alertmanager/webhook_secret

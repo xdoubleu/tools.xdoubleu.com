@@ -1,4 +1,4 @@
-# Prometheus alert rules, delivered by Alertmanager (alertmanager.yml) to the factory.
+# Prometheus alert rules, delivered by Alertmanager (alertmanager.yml) to the Alerts bridge.
 # Every rule carries a `routine` label (the factory routine its firing queues) and a
 # `severity`; only critical ones also reach Slack.
 # A rule whose metric can vanish has an explicit absent() branch, since Prometheus has
@@ -68,7 +68,7 @@ groups:
     annotations:
       summary: Alerts do not arrive through {{ $labels.integration }}
       description: Alertmanager has failed to deliver through {{ $labels.integration }} for over 10 minutes. Its
-        log says why; a 401 or 503 from the Alerts bridge is a missing or wrong ALERTS_ALERTMANAGER_WEBHOOK_SECRET.
+        log says why; a 401 or 403 from the Alerts bridge is a missing, wrong or revoked ingest key (ALERTS_ALERTMANAGER_URL).
   - alert: OriginCertExpiring
     expr: probe_ssl_earliest_cert_expiry{job="blackbox-origin"} - time() < 86400 * 30
     for: 5m
