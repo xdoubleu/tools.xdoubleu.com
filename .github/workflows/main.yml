@@ -171,25 +171,21 @@ jobs:
       packages: write
     secrets: inherit
 
-  # Every app that changed, or that uses what changed.
+  # Every app that changed, or that uses what changed, in one job.
   ci-app:
     needs: [changes, local-ci]
     if: always() && needs.changes.result == 'success' && needs.changes.outputs.check_apps != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.changes.outputs.check_apps) }}
-    name: CI ${{ matrix.app }}
+    name: CI apps
     permissions:
       contents: read
       packages: write
-    uses: ./.github/workflows/ci-app.yml
+    uses: ./.github/workflows/ci-apps.yml
     with:
-      app: ${{ matrix.app }}
-      api: ${{ needs.local-ci.outputs.covered != 'true' && contains(fromJSON(needs.changes.outputs.api_apps), matrix.app) }}
-      web: ${{ needs.local-ci.outputs.covered != 'true' && contains(fromJSON(needs.changes.outputs.web_apps), matrix.app) }}
+      check_apps: ${{ needs.changes.outputs.check_apps }}
+      api_apps: ${{ needs.local-ci.outputs.covered != 'true' && needs.changes.outputs.api_apps || '[]' }}
+      web_apps: ${{ needs.local-ci.outputs.covered != 'true' && needs.changes.outputs.web_apps || '[]' }}
+      apps: ${{ needs.changes.outputs.apps }}
       lint: ${{ github.event_name != 'push' }}
-      image: ${{ contains(fromJSON(needs.changes.outputs.apps), matrix.app) }}
 
   ci-shared:
     needs: [changes, local-ci]
