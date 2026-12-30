@@ -53,9 +53,24 @@ func NewClient(address, key string) *Client {
 // Mail sends userID a mail in plain text. Connections knows the address; this app
 // doesn't.
 func (c *Client) Mail(ctx context.Context, userID, subject, text string) error {
-	if c.key == "" {
-		return errNoKey
+	return c.send(ctx, "/people/"+url.PathEscape(userID)+"/mail", subject, text)
+}
+
+// MailToAddress sends email an invite mail. Connections checks that the verified
+// address belongs to someone before sending it.
+func (c *Client) MailToAddress(
+	ctx context.Context, email, subject, text string,
+) error {
+	body, err := json.Marshal(map[string]string{
+		"email": email, "subject": subject, "text": text,
+	})
+	if err != nil {
+		return err
 	}
+	return c.post(ctx, "/mail", body)
+}
+
+func (c *Client) send(ctx context.Context, path, subject, text string) error {
 	if short := []rune(subject); len(short) > maxSubject {
 		subject = string(short[:maxSubject])
 	}
@@ -63,8 +78,15 @@ func (c *Client) Mail(ctx context.Context, userID, subject, text string) error {
 	if err != nil {
 		return err
 	}
+	return c.post(ctx, path, body)
+}
+
+func (c *Client) post(ctx context.Context, path string, body []byte) error {
+	if c.key == "" {
+		return errNoKey
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		c.address+"/people/"+url.PathEscape(userID)+"/mail", bytes.NewReader(body))
+		c.address+path, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}

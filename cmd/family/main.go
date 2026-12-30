@@ -10,6 +10,7 @@ import (
 
 	family "tools.xdoubleu.com/apps/family/api"
 	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/connections"
 	"tools.xdoubleu.com/platform/api/service"
 )
 
@@ -17,7 +18,9 @@ func main() {
 	err := service.Run("family",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
 			//nolint:exhaustruct // Family has no settings
-			return family.New(ctx, nil, l, config.Config{}, db)
+			return family.New(ctx, nil, l, config.Config{}, db, connections.NewClient(
+				os.Getenv("CONNECTIONS_ADDRESS"), os.Getenv("CONNECTIONS_KEY"),
+			))
 		},
 		os.Args[1:]...,
 	)

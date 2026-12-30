@@ -68,3 +68,18 @@ func TestMailSaysWhenItWasNotSent(t *testing.T) {
 	require.Error(t, connections.NewClient("http://127.0.0.1:1", "").
 		Mail(t.Context(), "me", "Hello", "x"))
 }
+
+func TestMailToAddressAsksWithItsKey(t *testing.T) {
+	var got map[string]string
+	client := answering(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer the key", r.Header.Get("Authorization"))
+		assert.Equal(t, "POST /mail", r.Method+" "+r.URL.Path)
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+		w.WriteHeader(http.StatusNoContent)
+	})
+	require.NoError(t, client.MailToAddress(
+		t.Context(), "friend@example.com", "Hello", "Join us"))
+	assert.Equal(t, map[string]string{
+		"email": "friend@example.com", "subject": "Hello", "text": "Join us",
+	}, got)
+}

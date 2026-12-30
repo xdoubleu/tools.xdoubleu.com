@@ -25,7 +25,8 @@ func TestFamilyOpensThroughTheAppsThatNeedIt(t *testing.T) {
 	needing := []string{"food", "movies", "taste"}
 	assert.Equal(t, needing, NeededBy("family"))
 	assert.Equal(t, Groups{
-		Users: "", Admins: "", Needs: nil, Connections: nil, Sends: nil, Through: needing,
+		Users: "", Admins: "", Needs: nil, Connections: nil,
+		Sends: []string{"mail"}, Through: needing,
 	}, Of("family"))
 	assert.Empty(t, NeededBy("food"))
 }
@@ -87,10 +88,11 @@ func TestSendingGivesAKeyButOpensNoPage(t *testing.T) {
 	assert.True(t, MaySend("factory", "agents"))
 	assert.False(t, MaySend("factory", "mail"))
 	assert.True(t, MaySend("feeds", "mail"))
+	assert.True(t, MaySend("family", "mail"))
 	assert.False(t, MaySend("polls", "mail"))
 	assert.False(t, MaySend("unknown", ""))
 	assert.Equal(t, []string{
-		"factory", "feeds", "games", "learningpaths", "taste",
+		"factory", "family", "feeds", "games", "learningpaths", "taste",
 	}, AskersOf("connections"))
 	assert.NotContains(t, Of("connections").Through, "feeds")
 	assert.Equal(t, NeededBy("family"), AskersOf("family"))

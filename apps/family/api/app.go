@@ -34,10 +34,11 @@ func New(
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
+	mailer services.Mailer,
 ) *Family {
 	return &Family{
 		Base:    app.NewBase(ctx, authService, logger, cfg),
-		handler: familyhttp.New(services.New(familydb.New(db)), logger),
+		handler: familyhttp.New(services.New(familydb.New(db), mailer, logger), logger),
 	}
 }
 

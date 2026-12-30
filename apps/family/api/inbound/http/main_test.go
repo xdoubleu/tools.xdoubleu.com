@@ -46,17 +46,25 @@ func serve(h http.Handler, r *http.Request) (int, string) {
 }
 
 // person is a visitor, as the gateway describes them.
-type person struct{ id, email, groups string }
+type person struct {
+	id, email, groups string
+	// app is the one to ask; nil is the shared test app.
+	app *family.Family
+}
 
 func someone() person {
 	id := uuid.NewString()
-	return person{id: id, email: id + "@example.com", groups: "food"}
+	return person{id: id, email: id + "@example.com", groups: "food", app: nil}
 }
 
 func (p person) send(t *testing.T, method, path, body string) (int, string) {
 	t.Helper()
 	mux := http.NewServeMux()
-	testApp.Routes("family", router(mux, service.Visitor{}))
+	app := testApp
+	if p.app != nil {
+		app = p.app
+	}
+	app.Routes("family", router(mux, service.Visitor{}))
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("X-User-Id", p.id)
