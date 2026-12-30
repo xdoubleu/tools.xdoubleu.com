@@ -118,7 +118,7 @@ func subject(n int) string {
 // body names the best picks (recs is best first) and links to the rest.
 func (s *NotifyService) body(recs []domain.Recommendation) string {
 	var b strings.Builder
-	b.WriteString("Your taste profile has new picks on tools.xdoubleu.com.\n\n")
+	b.WriteString("Your taste profile has new picks on taste.xdoubleu.com.\n\n")
 	for _, r := range recs[:min(len(recs), maxEmailedPicks)] {
 		fmt.Fprintf(&b, "- %s (%s): %s\n", r.Title, r.Domain, r.Why)
 	}

@@ -147,7 +147,7 @@ func registerAuthoringGuideResource(add *mcptools.Tools) {
 		URI:      authoringGuideURI,
 		MIMEType: authoringGuideMIME,
 		Description: "How to author, refine, and track a learning path on " +
-			"tools.xdoubleu.com: the data model, the learningpaths_* MCP tools, " +
+			"learningpaths.xdoubleu.com: the data model, the learningpaths_* MCP tools, " +
 			"the create workflow, and the curation rubric.",
 	}, authoringGuideHandler)
 }

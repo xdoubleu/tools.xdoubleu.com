@@ -183,7 +183,7 @@ func execUpdatedBinary() error {
 // run on the main thread.
 func buildStatusItem() {
 	header := C.CString(fmt.Sprintf(
-		"Kobo Gateway %s — for tools.xdoubleu.com",
+		"Kobo Gateway %s — for books.xdoubleu.com",
 		kobogateway.ShortRelease(ui.release),
 	))
 	defer C.free(unsafe.Pointer(header))

@@ -54,7 +54,7 @@ tools mutate is listed in [AGENTS.md](AGENTS.md#mcp).
 Connect a local Claude Code (OAuth is automatic):
 
 ```bash
-claude mcp add --transport http tools-apps https://tools.xdoubleu.com/api/apps/mcp
+claude mcp add --transport http tools-apps https://mcp.xdoubleu.com
 ```
 
 Auth is
