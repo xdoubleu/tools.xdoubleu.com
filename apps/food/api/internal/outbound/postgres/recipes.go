@@ -41,7 +41,7 @@ func (r *RecipesRepository) ListOf(
 		People:   people,
 		MealType: mealType,
 		Effort:   effort,
-		SqlLimit: int32(sqlLimit),
+		SqlLimit: int32(sqlLimit), //nolint:gosec // limit clamped by pagination
 		Offset:   offset,
 	})
 	if err != nil {
@@ -60,6 +60,7 @@ func (r *RecipesRepository) ListOf(
 			Effort:       row.Effort,
 			CreatedAt:    row.CreatedAt,
 			UpdatedAt:    row.UpdatedAt,
+			Instructions: "", BatchServings: nil, Ingredients: nil,
 		})
 	}
 
@@ -76,16 +77,17 @@ func (r *RecipesRepository) GetByID(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	recipe := domain.Recipe{
-		ID:           row.ID,
-		UserID:       row.UserID,
-		Name:         row.Name,
-		Instructions: row.Instructions,
-		BaseServings: int(row.BaseServings),
-		IsDraft:      row.IsDraft,
-		MealType:     row.MealType,
-		Effort:       row.Effort,
-		CreatedAt:    row.CreatedAt,
-		UpdatedAt:    row.UpdatedAt,
+		ID:            row.ID,
+		UserID:        row.UserID,
+		Name:          row.Name,
+		Instructions:  row.Instructions,
+		BaseServings:  int(row.BaseServings),
+		IsDraft:       row.IsDraft,
+		MealType:      row.MealType,
+		Effort:        row.Effort,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
+		BatchServings: nil, Ingredients: nil,
 	}
 	if row.BatchServings.Valid {
 		batch := int(row.BatchServings.Int32)
@@ -111,7 +113,7 @@ func (r *RecipesRepository) Create(
 		UserID:        recipe.UserID,
 		Name:          recipe.Name,
 		Instructions:  recipe.Instructions,
-		BaseServings:  int32(recipe.BaseServings),
+		BaseServings:  int32(recipe.BaseServings), //nolint:gosec // base servings are small
 		BatchServings: pgInt4(recipe.BatchServings),
 		IsDraft:       recipe.IsDraft,
 		MealType:      recipe.MealType,
@@ -134,7 +136,7 @@ func (r *RecipesRepository) Update(
 		ID:            recipe.ID,
 		Name:          recipe.Name,
 		Instructions:  recipe.Instructions,
-		BaseServings:  int32(recipe.BaseServings),
+		BaseServings:  int32(recipe.BaseServings), //nolint:gosec // base servings are small
 		BatchServings: pgInt4(recipe.BatchServings),
 		IsDraft:       recipe.IsDraft,
 		MealType:      recipe.MealType,

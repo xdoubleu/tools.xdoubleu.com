@@ -52,6 +52,7 @@ func (r *ShoppingRepository) GetCustomItems(
 	for _, row := range rows {
 		result = append(result, domain.ShoppingItem{
 			ID: row.CiID, Name: row.Name, Unit: row.Unit, Amount: row.CiAmount,
+			RecipeName: "", GroupName: "",
 		})
 	}
 	return result, nil
@@ -80,6 +81,7 @@ func (r *ShoppingRepository) AddCustomItem(
 	}
 	return domain.ShoppingItem{
 		ID: row.ID, Name: row.Name, Unit: row.Unit, Amount: row.Amount,
+		RecipeName: "", GroupName: "",
 	}, nil
 }
 
@@ -101,6 +103,7 @@ func (r *ShoppingRepository) UpdateCustomItem(
 	}
 	return domain.ShoppingItem{
 		ID: row.ID, Name: row.Name, Unit: row.Unit, Amount: row.Amount,
+		RecipeName: "", GroupName: "",
 	}, nil
 }
 
@@ -157,6 +160,7 @@ func (r *ShoppingRepository) GetMealPlanExportItems(
 			Name:       row.Name,
 			Unit:       row.Unit,
 			Amount:     row.TotalAmount,
+			ID:         "",
 		})
 	}
 	return result, nil

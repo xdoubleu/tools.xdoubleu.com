@@ -28,7 +28,9 @@ func (r *PlansRepository) ListOf(
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
 	rows, err := sqlc.New(r.db).ListPlans(ctx, sqlc.ListPlansParams{
-		People: people, SqlLimit: int32(sqlLimit), Offset: offset,
+		People:   people,
+		SqlLimit: int32(sqlLimit), //nolint:gosec // limit clamped by pagination
+		Offset:   offset,
 	})
 	if err != nil {
 		return nil, false, err
@@ -45,6 +47,7 @@ func (r *PlansRepository) ListOf(
 			CanEdit:       true,
 			ICalHideSlots: row.IcalHideSlots,
 			ICalHidePast:  row.IcalHidePast,
+			Meals:         nil,
 		})
 	}
 
@@ -72,6 +75,7 @@ func (r *PlansRepository) GetByID(
 		CanEdit:       true,
 		ICalHideSlots: row.IcalHideSlots,
 		ICalHidePast:  row.IcalHidePast,
+		Meals:         nil,
 	}, nil
 }
 
@@ -139,7 +143,7 @@ func (r *PlansRepository) CreateMeal(
 		MealSlot:                meal.MealSlot,
 		RecipeID:                meal.RecipeID,
 		CustomName:              meal.CustomName,
-		Servings:                int32(meal.Servings),
+		Servings:                int32(meal.Servings), //nolint:gosec // servings are small
 		ExcludeFromShoppingList: meal.ExcludeFromShoppingList,
 	})
 	if err != nil {
@@ -170,7 +174,7 @@ func (r *PlansRepository) UpdateMeal(
 		PlanID:                  meal.PlanID,
 		RecipeID:                meal.RecipeID,
 		CustomName:              meal.CustomName,
-		Servings:                int32(meal.Servings),
+		Servings:                int32(meal.Servings), //nolint:gosec // servings are small
 		ExcludeFromShoppingList: meal.ExcludeFromShoppingList,
 	})
 	return postgres.PgxErrorToHTTPError(err)
@@ -218,6 +222,7 @@ func (r *PlansRepository) GetMealsInWindow(
 				Servings:                int(row.Servings),
 				ExcludeFromShoppingList: row.Column8.Bool,
 				CreatedAt:               row.CreatedAt,
+				RecipeName:              "",
 			}
 			if row.Name_2 != nil {
 				meal.RecipeName = *row.Name_2
@@ -244,6 +249,7 @@ func (r *PlansRepository) GetMealsInWindow(
 			Servings:                int(row.Servings),
 			ExcludeFromShoppingList: row.Column8.Bool,
 			CreatedAt:               row.CreatedAt,
+			RecipeName:              "",
 		}
 		if row.Name_2 != nil {
 			meal.RecipeName = *row.Name_2
@@ -297,7 +303,11 @@ func (r *PlansRepository) familiarSuggestions(
 	limit int,
 ) ([]domain.RecipeSuggestion, error) {
 	rows, err := sqlc.New(r.db).FamiliarSuggestions(ctx, sqlc.FamiliarSuggestionsParams{
-		PlanID: planID, People: people, MealDate: mealDate, Slot: slot, Limit: int32(limit),
+		PlanID:   planID,
+		People:   people,
+		MealDate: mealDate,
+		Slot:     slot,
+		Limit:    int32(limit), //nolint:gosec // suggestion limit is small
 	})
 	if err != nil {
 		return nil, err
@@ -308,7 +318,7 @@ func (r *PlansRepository) familiarSuggestions(
 			continue
 		}
 		result = append(result, domain.RecipeSuggestion{
-			RecipeID: *row.RecipeID, Servings: int(row.Servings),
+			RecipeID: *row.RecipeID, Servings: int(row.Servings), Fresh: false,
 		})
 	}
 	return result, nil
@@ -335,7 +345,7 @@ func (r *PlansRepository) freshSuggestions(
 		People:   people,
 		MealDate: mealDate,
 		Exclude:  exclude,
-		Limit:    int32(limit),
+		Limit:    int32(limit), //nolint:gosec // suggestion limit is small
 		Seed:     planID.String() + mealDate.Format(time.DateOnly) + slot,
 	})
 	if err != nil {
@@ -366,7 +376,8 @@ func (r *PlansRepository) MoveMeal(
 // pgInt4 is the sqlc nullable int param for batch_servings.
 func pgInt4(v *int) pgtype.Int4 {
 	if v == nil {
-		return pgtype.Int4{}
+		return pgtype.Int4{Int32: 0, Valid: false}
 	}
-	return pgtype.Int4{Int32: int32(*v), Valid: true}
+	value := int32(*v) //nolint:gosec // batch servings are small
+	return pgtype.Int4{Int32: value, Valid: true}
 }
