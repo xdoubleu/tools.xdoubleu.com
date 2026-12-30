@@ -113,6 +113,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		},
 		"trains-public":      {"exact /icon.svg", "exact /healthz"},
 		"todos-public":       {"exact /icon.svg", "exact /healthz"},
+		"todos-board-hooks":  {"pathPrefix /board-hooks/"},
 		"family-public":      {"exact /icon.svg", "exact /healthz"},
 		"connections-public": {"exact /icon.svg", "exact /healthz"},
 		"games-public":       {"exact /icon.svg", "exact /healthz"},

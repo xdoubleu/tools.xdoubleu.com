@@ -215,3 +215,59 @@ func TestWebhooksMigration(t *testing.T) {
 			"AND column_name IN ('webhook_id', 'external_id')").Scan(&exists))
 	assert.False(t, exists)
 }
+
+// TestFactoryBoardMigration checks the seeded system board and its hook row.
+func TestFactoryBoardMigration(t *testing.T) {
+	ctx := context.Background()
+	pool, ok := testDB.(*pgxpool.Pool)
+	require.True(t, ok)
+	t.Cleanup(func() {
+		_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, testApp.ApplyMigrations(ctx, pool))
+	})
+
+	_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+	require.NoError(t, err)
+	require.NoError(t, testApp.ApplyMigrations(ctx, pool))
+
+	var projectName, owner string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		SELECT name, owner_user_id FROM todos.projects
+		WHERE id = 'f0000000-0000-4000-8000-000000000001'`).
+		Scan(&projectName, &owner))
+	assert.Equal(t, "Factory", projectName)
+	assert.Equal(t, "system:factory", owner)
+
+	rows, err := testDB.Query(ctx, `
+		SELECT name FROM todos.sections
+		WHERE owner_user_id = 'system:factory' ORDER BY position`)
+	require.NoError(t, err)
+	var names []string
+	for rows.Next() {
+		var name string
+		require.NoError(t, rows.Scan(&name))
+		names = append(names, name)
+	}
+	require.NoError(t, rows.Err())
+	assert.Equal(t, []string{
+		"Backlog", "Ready", "In progress", "In review", "Needs you",
+		"Testing", "Done",
+	}, names)
+
+	var hookID, hookName string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		SELECT id::text, name FROM todos.webhooks
+		WHERE owner_user_id = 'system:factory'`).Scan(&hookID, &hookName))
+	assert.Equal(t, "f0000000-0000-4000-8000-000000000201", hookID)
+	assert.Equal(t, "Alerts", hookName)
+
+	_, err = testDB.Exec(ctx, downSection(t,
+		"20261231000000_factory_board.sql"))
+	require.NoError(t, err)
+	var rowsLeft int
+	require.NoError(t, testDB.QueryRow(ctx, `
+		SELECT count(*) FROM todos.projects WHERE owner_user_id = 'system:factory'`).
+		Scan(&rowsLeft))
+	assert.Zero(t, rowsLeft)
+}

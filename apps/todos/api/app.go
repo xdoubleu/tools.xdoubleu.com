@@ -38,9 +38,15 @@ func WithPocketID(publicURL, address, webURL string) Option {
 	}
 }
 
+// WithBoardHookKey sets the deploy-time key the system board hook must carry.
+func WithBoardHookKey(key string) Option {
+	return func(a *Todos) { a.boardHookKey = key }
+}
+
 type Todos struct {
 	app.Base
-	services *services.Services
+	services     *services.Services
+	boardHookKey string
 }
 
 func New(
@@ -53,7 +59,8 @@ func New(
 ) *Todos {
 	//nolint:exhaustruct //services initialised below
 	a := &Todos{
-		Base: app.NewBase(ctx, authService, logger, cfg),
+		Base:         app.NewBase(ctx, authService, logger, cfg),
+		boardHookKey: os.Getenv("BOARD_HOOK_KEY"),
 	}
 	a.services = services.New(tododb.New(db), authService)
 	publicURL, address := os.Getenv("POCKET_ID_URL"), os.Getenv("POCKET_ID_ADDRESS")

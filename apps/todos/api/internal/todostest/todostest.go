@@ -16,6 +16,7 @@ import (
 	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/factoryboard"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -59,6 +60,14 @@ func Clean(t *testing.T, db postgres.DB) {
 			_, err := db.Exec(
 				context.Background(),
 				"DELETE FROM todos."+table+" WHERE owner_user_id = $1", UserID,
+			)
+			require.NoError(t, err)
+		}
+		for _, table := range []string{"comments", "tasks", "labels"} {
+			_, err := db.Exec(
+				context.Background(),
+				"DELETE FROM todos."+table+" WHERE owner_user_id = $1",
+				factoryboard.Owner,
 			)
 			require.NoError(t, err)
 		}

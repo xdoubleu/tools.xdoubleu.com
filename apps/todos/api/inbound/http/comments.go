@@ -30,8 +30,7 @@ type newComment struct {
 func (h *Handler) addComment(
 	ctx context.Context, in *newComment,
 ) (*answer[Comment], error) {
-	uid := owner(ctx)
 	return one(ctx, h, commentFrom)(h.todos.AddComment(
-		ctx, uid, idOf(in.ID), uid, in.Body.Body,
+		ctx, owner(ctx), idOf(in.ID), visitor(ctx), in.Body.Body,
 	))
 }

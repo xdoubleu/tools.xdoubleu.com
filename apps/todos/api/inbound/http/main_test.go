@@ -19,6 +19,9 @@ var testApp *todos.Todos
 //nolint:gochecknoglobals //needed for tests
 var testDB postgres.DB
 
+const testBoardHookKey = "0123456789abcdef0123456789abcdef" +
+	"0123456789abcdef0123456789abcdef"
+
 func TestMain(m *testing.M) {
 	pocketID := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
@@ -49,6 +52,7 @@ func TestMain(m *testing.M) {
 		}))
 	testApp, testDB = todostest.New(
 		todos.WithPocketID("https://id.example", pocketID.URL, "https://todos.xdoubleu.com"),
+		todos.WithBoardHookKey(testBoardHookKey),
 	)
 	code := m.Run()
 	pocketID.Close()

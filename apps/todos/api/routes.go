@@ -28,13 +28,17 @@ func (a *Todos) Routes(_ string, r *gate.Router) {
 // what the old server still serves.
 type Standalone struct{ *Todos }
 
+// DirectPath is where the system board's hook posts. The deploy-time key in
+// the address is checked by the app itself.
+func (s Standalone) DirectPath() string { return "/board-hooks/" }
+
 // Routes adds the plain HTTP API, for the users of todos.
 func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
 
 // RoutesForApps adds what the apps that need Todos may ask on someone's behalf.
 func (a *Todos) RoutesForApps(r *gate.Router) {
 	api := rest.New("Todos")
-	todoshttp.New(a.services.Todos, a.Logger).ForApps(api.On(
+	todoshttp.New(a.services.Todos, a.Logger, a.boardHookKey).ForApps(api.On(
 		r.SignedIn("an app that needs Todos"),
 	))
 }
@@ -44,10 +48,11 @@ func (s Standalone) Describe() ([]byte, error) {
 	api := rest.New("Todos")
 	on := api.On(gate.New(
 		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
-	))
-	h := todoshttp.New(s.services.Todos, s.Logger)
+	).With(todoshttp.BoardOwner))
+	h := todoshttp.New(s.services.Todos, s.Logger, s.boardHookKey)
 	h.Owned(on)
 	h.Hooks(on)
+	h.BoardHooks(on)
 	h.ForApps(on)
 	return api.Describe()
 }
@@ -55,9 +60,10 @@ func (s Standalone) Describe() ([]byte, error) {
 // api adds the routes to r and returns their description.
 func (s Standalone) api(r *gate.Router) *rest.API {
 	api := rest.New("Todos")
-	h := todoshttp.New(s.services.Todos, s.Logger)
-	h.Owned(api.On(r.Users()))
+	h := todoshttp.New(s.services.Todos, s.Logger, s.boardHookKey)
+	h.Owned(api.On(r.Users().With(todoshttp.BoardOwner)))
 	h.Hooks(api.On(r.SignedIn("a Pocket ID hook key")))
+	h.BoardHooks(api.On(r.Public("the Todos board hook key")))
 	return api
 }
 

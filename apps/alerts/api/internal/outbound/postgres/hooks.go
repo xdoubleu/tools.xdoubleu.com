@@ -92,6 +92,25 @@ func (r *Repository) UpdateTodoHook(
 	return hook, nil
 }
 
+// EnsureTodoHook inserts a hook or updates the one with its id, so the deploy
+// owns that row's name and URL.
+func (r *Repository) EnsureTodoHook(
+	ctx context.Context, id uuid.UUID, name, rawURL string,
+) (domain.TodoHook, error) {
+	hook, err := scanHook(r.db.QueryRow(ctx, `
+		INSERT INTO alerts.todos_hooks AS h (id, name, url)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (id) DO UPDATE SET
+			name = EXCLUDED.name, url = EXCLUDED.url
+		RETURNING `+hookColumns,
+		id, name, rawURL,
+	))
+	if err != nil {
+		return domain.TodoHook{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return hook, nil
+}
+
 // DeleteTodoHook removes a hook.
 func (r *Repository) DeleteTodoHook(ctx context.Context, id uuid.UUID) error {
 	tag, err := r.db.Exec(ctx, `DELETE FROM alerts.todos_hooks WHERE id = $1`, id)

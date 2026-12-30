@@ -10,23 +10,27 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
 // Handler serves someone's own tasks, projects and labels.
 type Handler struct {
-	todos  *services.TodosService
-	errors rest.Errors
+	todos        *services.TodosService
+	errors       rest.Errors
+	boardHookKey string
 }
 
 // New returns the handler on the service's rules.
-func New(todos *services.TodosService, logger *slog.Logger) *Handler {
-	return &Handler{todos: todos, errors: rest.NewErrors(logger,
-		rest.Status{Err: services.ErrInvalid, Status: http.StatusUnprocessableEntity},
-	)}
+func New(
+	todos *services.TodosService, logger *slog.Logger, boardHookKey string,
+) *Handler {
+	return &Handler{
+		todos: todos,
+		errors: rest.NewErrors(logger,
+			rest.Status{Err: services.ErrInvalid, Status: http.StatusUnprocessableEntity},
+		),
+		boardHookKey: boardHookKey,
+	}
 }
 
 // Owned adds the routes, which all act on the visitor's own data.
@@ -60,9 +64,14 @@ type Path struct {
 func created(op *huma.Operation)   { op.DefaultStatus = http.StatusCreated }
 func noContent(op *huma.Operation) { op.DefaultStatus = http.StatusNoContent }
 
-// owner is who sent the request; the gate lets nobody through without.
+// owner is whose data the request acts on; the gate lets nobody through
+// without a visitor, and the board middleware may point the request at the
+// system-owned Factory board.
 func owner(ctx context.Context) string {
-	return contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey).ID
+	if board := boardOwner(ctx); board != "" {
+		return board
+	}
+	return visitor(ctx)
 }
 
 // idOf reads an ID from an address. One that is none finds nothing, like any

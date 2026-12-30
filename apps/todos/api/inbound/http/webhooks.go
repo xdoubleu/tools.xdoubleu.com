@@ -158,10 +158,16 @@ func (h *Handler) ingestWebhook(
 	if err != nil {
 		return nil, h.errors.Answer(ctx, err)
 	}
+	return &answer[Ingested]{Body: ingestedFrom(task, comment, wasCreated)}, nil
+}
+
+func ingestedFrom(
+	task domain.Task, comment *domain.Comment, wasCreated bool,
+) Ingested {
 	body := Ingested{Created: wasCreated, Task: taskFrom(task), Comment: nil}
 	if comment != nil {
 		c := commentFrom(*comment)
 		body.Comment = &c
 	}
-	return &answer[Ingested]{Body: body}, nil
+	return body
 }

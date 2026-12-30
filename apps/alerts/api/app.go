@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/factoryboard"
 )
 
 // webURL is where people reach Alerts.
@@ -46,6 +47,9 @@ type store interface {
 		ctx context.Context, id uuid.NullUUID, name, rawURL string,
 	) (domain.TodoHook, error)
 	UpdateTodoHook(
+		ctx context.Context, id uuid.UUID, name, rawURL string,
+	) (domain.TodoHook, error)
+	EnsureTodoHook(
 		ctx context.Context, id uuid.UUID, name, rawURL string,
 	) (domain.TodoHook, error)
 	DeleteTodoHook(ctx context.Context, id uuid.UUID) error
@@ -95,8 +99,17 @@ func (a *Alerts) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
 	return a.ApplyMigrationsFromFS(ctx, db, embedMigrations, a.GetName())
 }
 
-// Start adds no scheduled jobs.
-func (a *Alerts) Start() error { return nil }
+// Start keeps the system board hook row in step with the deploy.
+func (a *Alerts) Start() error {
+	if a.settings.BoardHookURL == "" {
+		return nil
+	}
+	_, err := a.store.EnsureTodoHook(
+		a.Ctx, uuid.MustParse(factoryboard.HookID), "Factory board",
+		a.settings.BoardHookURL,
+	)
+	return err
+}
 
 // Shutdown stops nothing beyond the process.
 func (a *Alerts) Shutdown(context.Context) error { return nil }
