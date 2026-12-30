@@ -139,12 +139,10 @@ flag kobo_gateway=true; flag factory_runner=true; flag deployable=true
 flag pocket_id=false
 
 out=$(CI_DRY=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
-grep -q 'repo-checks: lint/docs' <<<"$out" || fail "plan lacks repo-checks"
 grep -q '"ok":true' "$tmp/r.json" || fail "report not ok"
 # CI_ONLY runs what it names, even unchanged, and rejects an unknown name.
 out=$(CI_DRY=1 CI_ONLY=web-lint CI_REPORT="$tmp/r.json" scripts/ci.sh main) || true
 grep -q ' web-lint' <<<"$out" || fail "CI_ONLY did not select web-lint"
-grep -q 'repo-checks' <<<"$out" && fail "CI_ONLY ran an unnamed check"
 CI_DRY=1 CI_ONLY=no-such-check CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null && fail "unknown check accepted"
 
 # Every check must be run by a workflow; image and macOS builds ship from their own.

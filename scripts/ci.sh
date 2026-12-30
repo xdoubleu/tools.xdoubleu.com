@@ -234,11 +234,6 @@ check kobo-gateway-test kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupd
 check factory-runner-lint factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do (cd $d && golangci-lint run); done'
 check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 
-# repo-checks: unconditional, the same make targets the workflow calls
-for t in lint/docs lint/docs/test lint/conflict-markers lint/script-modes lint/deploy-version; do
-	check "repo-checks: $t" always - . make "$t"
-done
-
 # Migrations merged off one base can collide on main; BASE_REF=HEAD leaves only
 # the duplicate-version check.
 check migration-versions always - . env BASE_REF=HEAD ./scripts/check_migration_versions.sh
