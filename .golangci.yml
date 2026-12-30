@@ -65,7 +65,12 @@ linters:
     - usetesting
     - wastedassign
     - whitespace
+    - xdoubleu
   settings:
+    custom:
+      xdoubleu:
+        type: module
+        description: This repository's Go code rules.
     maintidx:
       under: 20
     cyclop:

@@ -144,6 +144,13 @@ tools/lint: tools/lint/go tools/lint/sql
 
 tools: tools/lint tools/proto
 
+# golangci-lint with this repository's custom Go rules (tools/golangcilint).
+GOLANGCI_LINT = ./bin/golangci-lint-custom
+
+bin/golangci-lint-custom: .custom-gcl.yml tools/golangcilint/go.mod tools/golangcilint/go.sum $(wildcard tools/golangcilint/plugin/*.go)
+	./scripts/require_tools.sh golangci-lint
+	golangci-lint custom
+
 # Where the Go code lives: the root also holds the web app and other modules.
 GO_DIRS = apps cmd kit platform
 # An app's own code: its folder, and its program when it has one.
@@ -183,29 +190,6 @@ lint/cross-schema:
 	./scripts/test_check_cross_schema.sh
 	./scripts/check_cross_schema.sh
 
-lint/scalar-subqueries:
-	./scripts/test_check_scalar_subqueries.sh
-	./scripts/check_scalar_subqueries.sh
-
-# bare `go` statements under apps/ (use Base.Background.Go)
-lint/goroutines:
-	./scripts/test_check_goroutines.sh
-	./scripts/check_goroutines.sh
-
-# One struct per file. The list is the packages that already comply; add each one
-# as it is fixed.
-ONE_STRUCT_DIRS = $(addprefix apps/factory/api/internal/,\
-	alerting ciagreement jobaccounts joblog routines slacktext)
-
-lint/one-struct:
-	go test ./tools/onestruct
-	go run ./tools/onestruct $(ONE_STRUCT_DIRS) tools/onestruct
-
-# wide TEXT columns read outside a marked single-row read
-lint/wide-text:
-	./scripts/test_check_wide_text.sh
-	./scripts/check_wide_text.sh
-
 lint/proto-local-versions:
 	./scripts/check_proto_local_versions.sh
 
@@ -217,21 +201,21 @@ arch/diagram: tools/arch
 		-ignoreprefixes tools.xdoubleu.com/gen \
 		tools.xdoubleu.com/cmd/api > package-graph.mmd
 
-lint: tools/lint
-	golangci-lint run
+lint: tools/lint bin/golangci-lint-custom
+	$(GOLANGCI_LINT) run
 	$(MAKE) lint/golines
 	$(MAKE) lint/sql
 	$(MAKE) lint/repo
 
 # One or more apps by name: make lint/apps APPS="polls trains".
-lint/apps: tools/lint
-	golangci-lint run $(foreach a,$(APPS),$(APP_PACKAGES))
+lint/apps: tools/lint bin/golangci-lint-custom
+	$(GOLANGCI_LINT) run $(foreach a,$(APPS),$(APP_PACKAGES))
 	$(MAKE) lint/golines GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
 	$(MAKE) lint/sql GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
 
 # The code the apps share, and what only shows over the whole repo.
-lint/shared: tools/lint
-	golangci-lint run ./cmd/... ./kit/... ./platform/... ./services/... ./tools/...
+lint/shared: tools/lint bin/golangci-lint-custom
+	$(GOLANGCI_LINT) run ./cmd/... ./kit/... ./platform/... ./services/... ./tools/...
 	$(MAKE) lint/golines GO_DIRS="cmd kit platform"
 	$(MAKE) lint/sql GO_DIRS="cmd kit platform"
 	$(MAKE) lint/repo
@@ -241,23 +225,20 @@ lint/repo:
 	$(MAKE) lint/migrations
 	$(MAKE) lint/kamal-secrets
 	$(MAKE) lint/cross-schema
-	$(MAKE) lint/scalar-subqueries
-	$(MAKE) lint/goroutines
-	$(MAKE) lint/wide-text
-	$(MAKE) lint/one-struct
+	@cd tools/golangcilint && go test ./...
 	$(MAKE) lint/proto-local-versions
 
-lint/pkg: tools/lint
-	golangci-lint run ./$(PKG)/...
+lint/pkg: tools/lint bin/golangci-lint-custom
+	$(GOLANGCI_LINT) run ./$(PKG)/...
 
-lint/fix/pkg: tools/lint
+lint/fix/pkg: tools/lint bin/golangci-lint-custom
 	$(GOLINES) -w ./$(PKG)
-	golangci-lint run --fix ./$(PKG)/...
+	$(GOLANGCI_LINT) run --fix ./$(PKG)/...
 	gci write --skip-generated -s standard -s default -s "prefix(tools.xdoubleu.com)" ./$(PKG)
 
-lint/fix: tools/lint
+lint/fix: tools/lint bin/golangci-lint-custom
 	$(GOLINES) -w $(GO_DIRS)
-	golangci-lint run --fix
+	$(GOLANGCI_LINT) run --fix
 	gci write --skip-generated -s standard -s default -s "prefix(tools.xdoubleu.com)" $(GO_DIRS)
 	sqlfluff fix --dialect postgres $(GO_DIRS)
 	make lint/proto
@@ -272,8 +253,8 @@ lint/golines: tools/lint/golines
 lint/vuln: tools/vuln
 	govulncheck ./...
 
-lint/go/ci:
-	golangci-lint run
+lint/go/ci: bin/golangci-lint-custom
+	$(GOLANGCI_LINT) run
 
 lint/sql/ci:
 	sqlfluff lint --dialect postgres $(GO_DIRS)

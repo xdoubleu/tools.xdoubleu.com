@@ -1,0 +1,7 @@
+version: v2.16.0
+name: golangci-lint-custom
+destination: ./bin
+plugins:
+  - module: tools.xdoubleu.com/tools/golangcilint
+    import: tools.xdoubleu.com/tools/golangcilint/plugin
+    path: ./tools/golangcilint
