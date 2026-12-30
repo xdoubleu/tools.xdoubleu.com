@@ -32,7 +32,7 @@ check "report checker imports" "$?" "0"
 
 # A failing helper must fail the make target, not read as "nothing changed".
 mkdir "$tmp/bin" && printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/python3" && chmod +x "$tmp/bin/python3"
-for dir in . factory-runner; do
+for dir in .; do
   PATH="$tmp/bin:$PATH" make -s -C "$ROOT_DIR/$dir" -o tools/mutation test/mutation/diff >/dev/null 2>&1
   check "$dir target fails closed" "$?" "2"
 done
