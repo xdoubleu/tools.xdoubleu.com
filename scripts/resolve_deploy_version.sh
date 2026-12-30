@@ -51,7 +51,7 @@ conclusion() {
 # candidates: one line per main commit in the window, newest first:
 #   <sha> <run id|-> <ok|no: deploy-kamal's needs passed> <api built>
 candidates() {
-  local runs sha run jobs gates mig infra bapi
+  local runs sha run jobs gates mig infra bapi pimg
   runs=$(gh_api "repos/$GITHUB_REPOSITORY/actions/workflows/main.yml/runs?branch=main&event=push&per_page=$((WINDOW * 2))" \
     --jq '[.workflow_runs[] | {sha: .head_sha, id: .id}]')
   while read -r sha; do
@@ -64,9 +64,10 @@ candidates() {
     mig=$(conclusion 'ci-pass' "$jobs")
     infra=$(conclusion 'Apply Infra via OpenTofu' "$jobs")
     bapi=$(conclusion 'Build API Workflow' "$jobs")
+    pimg=$(conclusion 'Push images' "$jobs")
     gates=no
     if [[ $mig == success && $infra =~ ^(success|skipped)$ &&
-      $bapi =~ ^(success|skipped)$ ]]; then
+      $bapi =~ ^(success|skipped)$ && $pimg =~ ^(success|skipped)$ ]]; then
       gates=ok
     fi
     echo "$sha $run $gates $([[ $bapi == success ]] && echo yes || echo no)"

@@ -1,0 +1,61 @@
+name: Push Images Workflow
+
+# Pushes the images ci-apps.yml built and saved on main (deploy-images), without
+# rebuilding them. Called from main.yml after ci-pass, before infra-apply and the
+# deploys, so those only run once every image tag they use is in GHCR.
+on:
+  workflow_call:
+    inputs:
+      apps:
+        type: string
+        required: true
+      services:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  push-images:
+    if: inputs.apps != '[]' || inputs.services
+    name: Push images
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: deploy-images
+          path: deploy-images
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push images
+        env:
+          APPS: ${{ inputs.apps }}
+          SERVICES: ${{ inputs.services }}
+        run: |
+          set -euo pipefail
+          push() {
+            local name=$1
+            echo "==> image $name"
+            # Labels (service=...) were set by the CI build and travel with the image.
+            docker load --input "deploy-images/$name.tar"
+            docker tag "ci-local-$name" "ghcr.io/${GITHUB_REPOSITORY,,}/$name:latest"
+            docker tag "ci-local-$name" "ghcr.io/${GITHUB_REPOSITORY,,}/$name:$GITHUB_SHA"
+            docker push "ghcr.io/${GITHUB_REPOSITORY,,}/$name:latest"
+            docker push "ghcr.io/${GITHUB_REPOSITORY,,}/$name:$GITHUB_SHA"
+          }
+          for app in $(jq -r '.[]' <<<"$APPS"); do
+            push "$app"
+          done
+          if [ "$SERVICES" = true ]; then
+            for svc in pocket-id open-webui gateway; do
+              push "$svc"
+            done
+          fi

@@ -83,14 +83,14 @@ chmod +x "$WORK/bin/gh" "$WORK/bin/bundle" "$WORK/bin/ssh"
 # --- fixture builders ---------------------------------------------------
 fx_reset() { rm -rf "$FX"; mkdir -p "$FX"; : > "$FX/commits.txt"; : > "$FX/runs.txt"; }
 
-# fx IDX MIG INFRA BUILD_API: a main commit (call newest first)
+# fx IDX MIG INFRA BUILD_API [PUSH_IMAGES]: a main commit (call newest first)
 # with a push run whose jobs ended as given: success|skipped|failure|cancelled,
-# pending (not finished) or missing (not created yet).
+# pending (not finished) or missing (not created yet). PUSH_IMAGES defaults to success.
 fx() {
-  local idx=$1 run=$((100 + $1))
+  local idx=$1 run=$((100 + $1)) push=${5:-success}
   echo "${S[$idx]}" >> "$FX/commits.txt"
   echo "${S[$idx]} $run" >> "$FX/runs.txt"
-  jq -n --arg mig "$2" --arg infra "$3" --arg bapi "$4" '
+  jq -n --arg mig "$2" --arg infra "$3" --arg bapi "$4" --arg pimg "$push" '
     def job($name; $c):
       if $c == "missing" then empty
       else {name: $name,
@@ -101,6 +101,7 @@ fx() {
       job("ci-pass"; $mig),
       job("Apply Infra via OpenTofu"; $infra),
       job(if $bapi == "skipped" then "Build API Workflow" else "Build API Workflow / Build API" end; $bapi),
+      job(if $pimg == "skipped" then "Push images" else "Push images / Push images" end; $pimg),
       {name: "Deploy to Hetzner via Kamal", status: "queued", conclusion: null}
     ]}' > "$FX/jobs-$run.json"
 }
@@ -200,6 +201,21 @@ for state in pending cancelled failure; do
   resolve 5 1 api
   expect "infra-apply $state on the tip: previous commit ships" api 5
 done
+
+# 5b. push-images gates: pending, cancelled, failed or missing push-images keeps the tip back.
+for state in pending cancelled failure missing; do
+  fx_reset
+  fx 6 success skipped success "$state"
+  fx 5 success skipped success
+  live api 4
+  resolve 5 1 api
+  expect "push-images $state on the tip: previous commit ships" api 5
+done
+fx_reset
+fx 6 success skipped success skipped
+live api 4
+resolve 5 1 api
+expect "push-images skipped on the tip: the tip ships" api 6
 
 # 6. ci-pass must have passed; no run at all is not deployable.
 fx_reset
@@ -366,15 +382,17 @@ names_ok=1
 for pair in \
   "main.yml|name: Apply Infra via OpenTofu" \
   "main.yml|name: Build API Workflow" \
+  "main.yml|name: Push images" \
   "main.yml|name: Deploy to Hetzner via Kamal" \
-  "build-api.yml|name: Build API"; do
+  "build-api.yml|name: Build API" \
+  "push-images.yml|name: Push images"; do
   if ! grep -qxF "    ${pair#*|}" "$ROOT_DIR/.github/workflows/${pair%%|*}"; then
     names_ok=0
     failn "job name drifted from the script: ${pair#*|} in ${pair%%|*}"
   fi
 done
 grep -q '^  ci-pass:' "$ROOT_DIR/.github/workflows/main.yml" || { names_ok=0; failn "job ci-pass missing in main.yml"; }
-for n in 'ci-pass' 'Apply Infra via OpenTofu' 'Build API Workflow'; do
+for n in 'ci-pass' 'Apply Infra via OpenTofu' 'Build API Workflow' 'Push images'; do
   grep -qF "'$n'" "$SCRIPT" || { names_ok=0; failn "script doesn't read job name: $n"; }
 done
 [ "$names_ok" = 1 ] && pass "job names match the workflows"

@@ -1,8 +1,8 @@
 name: Deploy Apps Workflow
 
-# Builds and pushes the images for every app that changed, then deploys them
-# sequentially under the shared host lock. A new app goes in
-# config/app-keys.json, which gives it its keys.
+# Deploys services and changed apps sequentially under the shared host lock.
+# Images are built in ci-apps.yml and pushed by push-images.yml first. A new app
+# goes in config/app-keys.json, which gives it its keys.
 on:
   workflow_call:
     inputs:
@@ -17,53 +17,8 @@ permissions:
   contents: read
 
 jobs:
-  images:
-    if: inputs.apps != '[]'
-    name: Build and push images
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          ref: ${{ github.sha }}
-      # Reuses the artifact main.yml built for ci-apps in this run.
-      - if: contains(inputs.apps, '"books"')
-        uses: ./.github/actions/stage-kobo-gateway
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build, check and push app images
-        env:
-          APPS: ${{ inputs.apps }}
-        run: |
-          set -euo pipefail
-          for app in $(jq -r '.[]' <<<"$APPS"); do
-            echo "==> image $app"
-            docker buildx build \
-              --file platform/web/Dockerfile --target app --build-arg APP="$app" \
-              --load --tag "ci-local-$app" \
-              --cache-from type=gha,scope="$app" \
-              --cache-to type=gha,scope="$app",mode=max .
-            scripts/check_app_starts.sh "ci-local-$app" "$app"
-            docker buildx build \
-              --file platform/web/Dockerfile --target app --build-arg APP="$app" \
-              --push \
-              --tag "ghcr.io/${GITHUB_REPOSITORY,,}/$app:latest" \
-              --tag "ghcr.io/${GITHUB_REPOSITORY,,}/$app:$GITHUB_SHA" \
-              --label "service=tools-xdoubleu-com-$app" \
-              --cache-from type=gha,scope="$app" .
-          done
-
   deploy:
-    needs: images
-    if: always() && (needs.images.result == 'success' || needs.images.result == 'skipped') && (inputs.apps != '[]' || inputs.services)
+    if: inputs.apps != '[]' || inputs.services
     # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
     concurrency:
       group: hetzner-vps-deploy
@@ -122,7 +77,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" pocket_id
-          bundle exec kamal deploy -c config/deploy.pocket-id.yml --version="$GITHUB_SHA"
+          bundle exec kamal deploy -c config/deploy.pocket-id.yml --skip-push --version="$GITHUB_SHA"
       - name: Deploy open-webui via Kamal
         if: inputs.services
         env:
@@ -139,7 +94,7 @@ jobs:
           OPEN_WEBUI_R2_SECRET_ACCESS_KEY: ${{ secrets.OPEN_WEBUI_R2_SECRET_ACCESS_KEY }}
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" open_webui
-          bundle exec kamal deploy -c config/deploy.open-webui.yml --version="$GITHUB_SHA"
+          bundle exec kamal deploy -c config/deploy.open-webui.yml --skip-push --version="$GITHUB_SHA"
       - name: Deploy gateway via Kamal
         if: inputs.services
         env:
@@ -154,7 +109,7 @@ jobs:
           APPS_KEY: ${{ secrets.APPS_KEY }}
         run: |
           source scripts/app_keys.sh
-          bundle exec kamal deploy -c config/deploy.gateway.yml --version="$GITHUB_SHA"
+          bundle exec kamal deploy -c config/deploy.gateway.yml --skip-push --version="$GITHUB_SHA"
       - name: Deploy apps via Kamal
         if: inputs.apps != '[]'
         env:
