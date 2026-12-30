@@ -13,7 +13,7 @@ export async function loader(visit: LoaderFunctionArgs) {
 }
 
 export async function action(visit: ActionFunctionArgs) {
-  accepted(visit, await familyApi(visit).DELETE('/family/me'))
+  accepted(visit, await familyApi(visit).DELETE('/me'))
   return redirect('/')
 }
 

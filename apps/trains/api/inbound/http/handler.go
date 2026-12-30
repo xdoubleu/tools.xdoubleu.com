@@ -43,15 +43,15 @@ func New(svc *services.Services, logger *slog.Logger) *Handler {
 
 // Register adds the routes.
 func (h *Handler) Register(api huma.API) {
-	huma.Get(api, "/trains/stations", h.stations)
-	huma.Get(api, "/trains/stations/meant", h.meantStations)
-	huma.Get(api, "/trains/journeys", h.searchJourneys)
-	huma.Get(api, "/trains/journeys/{id}", h.journey)
-	huma.Get(api, "/trains/commutes", h.listCommutes)
-	huma.Post(api, "/trains/commutes", h.createCommute, status(http.StatusCreated))
-	huma.Put(api, "/trains/commutes/{id}", h.updateCommute)
+	huma.Get(api, "/stations", h.stations)
+	huma.Get(api, "/stations/meant", h.meantStations)
+	huma.Get(api, "/journeys", h.searchJourneys)
+	huma.Get(api, "/journeys/{id}", h.journey)
+	huma.Get(api, "/commutes", h.listCommutes)
+	huma.Post(api, "/commutes", h.createCommute, status(http.StatusCreated))
+	huma.Put(api, "/commutes/{id}", h.updateCommute)
 	huma.Delete(
-		api, "/trains/commutes/{id}", h.deleteCommute, status(http.StatusNoContent),
+		api, "/commutes/{id}", h.deleteCommute, status(http.StatusNoContent),
 	)
 }
 

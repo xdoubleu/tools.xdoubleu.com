@@ -20,7 +20,7 @@ export async function plannedItems(visit: Visit): Promise<ShoppingItem[]> {
   const plans = await allPlans(visit)
   const lists = await Promise.all(
     plans.map(({ id }) =>
-      foodApi(visit).GET('/food/plans/{id}/ingredients', { params: { path: { id }, query } })
+      foodApi(visit).GET('/plans/{id}/ingredients', { params: { path: { id }, query } })
     )
   )
   return lists
@@ -39,7 +39,7 @@ export async function plannedGroups(visit: Visit) {
   const plans = await allPlans(visit)
   const lists = await Promise.all(
     plans.map(({ id }) =>
-      foodApi(visit).GET('/food/plans/{id}/ingredient-groups', { params: { path: { id } } })
+      foodApi(visit).GET('/plans/{id}/ingredient-groups', { params: { path: { id } } })
     )
   )
   return lists.flatMap((list) => answered(visit, list))
@@ -58,7 +58,7 @@ function ownItems(items: Schemas['ShoppingItem'][], names: Schemas['ItemName'][]
 /** The whole list to shop with. */
 export async function loadExport(visit: Visit) {
   const [shopping, names, meals] = await Promise.all([
-    foodApi(visit).GET('/food/shopping'),
+    foodApi(visit).GET('/shopping'),
     getNames(visit),
     plannedItems(visit)
   ])

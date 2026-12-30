@@ -14,7 +14,7 @@ export default function QuizClient({ id, moduleId }: QuizClientProps) {
 
   const learningPath = data?.learningPath
   const quizModule = learningPath?.modules.find((m) => m.id === moduleId)
-  const pathHref = `/learningpaths/${id}`
+  const pathHref = `/${id}`
 
   const completeCheckpoint = async (itemId: string) => {
     await recordItemProgress({ itemId, completed: true })
@@ -26,7 +26,7 @@ export default function QuizClient({ id, moduleId }: QuizClientProps) {
       <PageHeader
         title={quizModule ? `Quiz: ${quizModule.title}` : 'Quiz'}
         breadcrumb={[
-          { label: 'Learning paths', href: '/learningpaths/list' },
+          { label: 'Learning paths', href: '/' },
           { label: learningPath?.title ?? 'Learning path', href: pathHref },
           { label: 'Quiz' }
         ]}

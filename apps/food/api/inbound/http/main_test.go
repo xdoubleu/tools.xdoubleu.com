@@ -63,7 +63,7 @@ func serve(t *testing.T, user string) client {
 		food.Standalone{Food: foodtest.NewFor(testDB, user), Now: clock},
 	))
 	t.Cleanup(ts.Close)
-	return client{t: t, user: user, url: ts.URL + "/food"}
+	return client{t: t, user: user, url: ts.URL}
 }
 
 // family returns clients of two people of one family and of a stranger, none of

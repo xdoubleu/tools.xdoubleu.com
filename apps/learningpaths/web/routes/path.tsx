@@ -25,8 +25,8 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = pathsApi(visit)
   const path = { id: String(visit.params.id) }
   const [found, links] = await Promise.all([
-    api.GET('/learningpaths/paths/{id}', { params: { path } }),
-    api.GET('/learningpaths/links')
+    api.GET('/paths/{id}', { params: { path } }),
+    api.GET('/links')
   ])
   return {
     path: answered(visit, found),
@@ -43,12 +43,12 @@ export async function action(visit: ActionFunctionArgs) {
 
   switch (intent) {
     case 'delete':
-      accepted(visit, await api.DELETE('/learningpaths/paths/{id}', { params }))
+      accepted(visit, await api.DELETE('/paths/{id}', { params }))
       return redirect('/')
     case 'pause':
     case 'resume': {
       const body = { paused: intent === 'pause' }
-      accepted(visit, await api.PUT('/learningpaths/paths/{id}/paused', { params, body }))
+      accepted(visit, await api.PUT('/paths/{id}/paused', { params, body }))
       break
     }
     case 'done':
@@ -56,7 +56,7 @@ export async function action(visit: ActionFunctionArgs) {
       const item = { path: { id: text(form, 'id') } }
       const body = { completed: intent === 'done' }
       const change = { params: item, body }
-      accepted(visit, await api.PUT('/learningpaths/items/{id}/completed', change))
+      accepted(visit, await api.PUT('/items/{id}/completed', change))
       break
     }
     default:

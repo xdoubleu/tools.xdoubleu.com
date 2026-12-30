@@ -4,25 +4,25 @@
  */
 
 export interface paths {
-    "/trains/commutes": {
+    "/commutes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List trains commutes */
-        get: operations["list-trains-commutes"];
+        /** List commutes */
+        get: operations["list-commutes"];
         put?: never;
-        /** Post trains commutes */
-        post: operations["post-trains-commutes"];
+        /** Post commutes */
+        post: operations["post-commutes"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/trains/commutes/{id}": {
+    "/commutes/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -30,25 +30,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put trains commutes by ID */
-        put: operations["put-trains-commutes-by-id"];
+        /** Put commutes by ID */
+        put: operations["put-commutes-by-id"];
         post?: never;
-        /** Delete trains commutes by ID */
-        delete: operations["delete-trains-commutes-by-id"];
+        /** Delete commutes by ID */
+        delete: operations["delete-commutes-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/trains/journeys": {
+    "/journeys": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List trains journeys */
-        get: operations["list-trains-journeys"];
+        /** List journeys */
+        get: operations["list-journeys"];
         put?: never;
         post?: never;
         delete?: never;
@@ -57,15 +57,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/trains/journeys/{id}": {
+    "/journeys/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get trains journeys by ID */
-        get: operations["get-trains-journeys-by-id"];
+        /** Get journeys by ID */
+        get: operations["get-journeys-by-id"];
         put?: never;
         post?: never;
         delete?: never;
@@ -74,15 +74,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/trains/stations": {
+    "/stations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List trains stations */
-        get: operations["list-trains-stations"];
+        /** List stations */
+        get: operations["list-stations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -91,15 +91,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/trains/stations/meant": {
+    "/stations/meant": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List trains stations meant */
-        get: operations["list-trains-stations-meant"];
+        /** List stations meant */
+        get: operations["list-stations-meant"];
         put?: never;
         post?: never;
         delete?: never;
@@ -242,7 +242,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "list-trains-commutes": {
+    "list-commutes": {
         parameters: {
             query?: never;
             header?: never;
@@ -271,7 +271,7 @@ export interface operations {
             };
         };
     };
-    "post-trains-commutes": {
+    "post-commutes": {
         parameters: {
             query?: never;
             header?: never;
@@ -304,7 +304,7 @@ export interface operations {
             };
         };
     };
-    "put-trains-commutes-by-id": {
+    "put-commutes-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -339,7 +339,7 @@ export interface operations {
             };
         };
     };
-    "delete-trains-commutes-by-id": {
+    "delete-commutes-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -368,7 +368,7 @@ export interface operations {
             };
         };
     };
-    "list-trains-journeys": {
+    "list-journeys": {
         parameters: {
             query: {
                 from: string;
@@ -402,7 +402,7 @@ export interface operations {
             };
         };
     };
-    "get-trains-journeys-by-id": {
+    "get-journeys-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -433,7 +433,7 @@ export interface operations {
             };
         };
     };
-    "list-trains-stations": {
+    "list-stations": {
         parameters: {
             query?: never;
             header?: never;
@@ -462,7 +462,7 @@ export interface operations {
             };
         };
     };
-    "list-trains-stations-meant": {
+    "list-stations-meant": {
         parameters: {
             query: {
                 /** @description A station's id or (part of) its name */

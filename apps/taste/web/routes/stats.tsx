@@ -23,7 +23,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const { searchParams } = new URL(visit.request.url)
   const shared = isShared(visit)
   const params = { query: listQuery(shared) }
-  const stats = await tasteApi(visit).GET('/taste/stats', { params })
+  const stats = await tasteApi(visit).GET('/stats', { params })
   return {
     stats: answered(visit, stats),
     shared,

@@ -81,7 +81,7 @@ describe('EditLearningPathClient', () => {
 
     render(<EditLearningPathClient id="lp-1" />)
     const backLink = screen.getByRole('link', { name: 'Learn Go' })
-    expect(backLink).toHaveAttribute('href', '/learningpaths/lp-1')
+    expect(backLink).toHaveAttribute('href', '/lp-1')
   })
 
   it('renders page title', () => {

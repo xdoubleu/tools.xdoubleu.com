@@ -31,7 +31,7 @@ import { readTicks, tickKey } from '../lib/ticks'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const [shopping, names, planned, groups] = await Promise.all([
-    foodApi(visit).GET('/food/shopping'),
+    foodApi(visit).GET('/shopping'),
     getNames(visit),
     plannedItems(visit),
     plannedGroups(visit)

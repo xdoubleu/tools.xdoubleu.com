@@ -20,9 +20,9 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = gamesApi(visit)
   const query = { mode: view.mode }
   const [library, wishlist, series, freshness] = await Promise.all([
-    api.GET('/games/library', { params: { query } }),
-    api.GET('/games/wishlist'),
-    api.GET('/games/series'),
+    api.GET('/library', { params: { query } }),
+    api.GET('/wishlist'),
+    api.GET('/series'),
     loadFreshness(visit)
   ])
   return {

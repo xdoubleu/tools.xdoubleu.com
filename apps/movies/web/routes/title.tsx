@@ -29,7 +29,7 @@ const idOf = ({ id = '' }: Asked) => id
 export async function loader(visit: LoaderFunctionArgs) {
   const shared = isShared(visit)
   const params = { path: { id: idOf(visit.params) }, query: listQuery(shared) }
-  const title = answered(visit, await moviesApi(visit).GET('/movies/titles/{id}', { params }))
+  const title = answered(visit, await moviesApi(visit).GET('/titles/{id}', { params }))
   const timeZone = visitorTimeZone(visit.request)
   return {
     title,

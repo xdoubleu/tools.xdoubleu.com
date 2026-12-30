@@ -22,7 +22,7 @@ import { readVote, voteCookie } from '../lib/voteCookie.server'
 import { votingPage } from '../lib/votes'
 
 async function loadPoll(visit: Visit, token: string): Promise<Schemas['SharedPoll']> {
-  const answer = await pollsApi(visit).GET('/polls/shared/{token}', { params: { path: { token } } })
+  const answer = await pollsApi(visit).GET('/shared/{token}', { params: { path: { token } } })
   return answered(visit, answer)
 }
 
@@ -63,14 +63,14 @@ export async function action(visit: ActionFunctionArgs) {
   const body = { name: fields.name, answers }
   if (stored) {
     const path = { token, id: stored.voteId }
-    const changed = await api.PUT('/polls/shared/{token}/votes/{id}', {
+    const changed = await api.PUT('/shared/{token}/votes/{id}', {
       params: { path },
       body: { ...body, secret: stored.secret }
     })
     if (changed.response.ok) return redirect(back)
     return refused(fields, changed.response)
   }
-  const cast = await api.POST('/polls/shared/{token}/votes', { params: { path: { token } }, body })
+  const cast = await api.POST('/shared/{token}/votes', { params: { path: { token } }, body })
   if (!cast.data) return refused(fields, cast.response)
   const cookie = await voteCookie(token, { voteId: cast.data.id, secret: cast.data.secret })
   return redirect(back, { headers: { 'Set-Cookie': cookie } })

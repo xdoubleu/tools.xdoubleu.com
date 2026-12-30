@@ -38,11 +38,11 @@ type finishCalendarKey struct {
 }
 
 func (h *Handler) calendarRoutes(api huma.API) {
-	const calendar = "/food/plans/{id}/calendar"
+	const calendar = "/plans/{id}/calendar"
 	huma.Get(api, calendar, h.getCalendar)
 	huma.Put(api, calendar, h.changeCalendar, noContent)
 	huma.Post(api, calendar+"/key", h.startCalendarKey)
-	huma.Post(api, "/food/calendar/key", h.finishCalendarKey)
+	huma.Post(api, "/calendar/key", h.finishCalendarKey)
 }
 
 func (h *Handler) getCalendar(

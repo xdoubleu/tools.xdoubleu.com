@@ -63,7 +63,7 @@ func serve(t *testing.T, user string, catalog services.Catalog) client {
 		movies.Standalone{Movies: movietest.NewApp(testDB, user, catalog)},
 	))
 	t.Cleanup(ts.Close)
-	return client{t: t, url: ts.URL + "/movies"}
+	return client{t: t, url: ts.URL}
 }
 
 // newClient sends requests as me, with nothing on my list or that of my family,

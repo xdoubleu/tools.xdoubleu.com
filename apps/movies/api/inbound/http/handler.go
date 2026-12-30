@@ -34,29 +34,29 @@ func New(movies *services.MovieService, logger *slog.Logger) *Handler {
 
 // Owned adds the routes, which all act on a list the visitor may use.
 func (h *Handler) Owned(api huma.API) {
-	huma.Get(api, "/movies/titles", h.list)
-	huma.Post(api, "/movies/titles", h.add, created)
-	huma.Get(api, "/movies/titles/{id}", h.get)
-	huma.Delete(api, "/movies/titles/{id}", h.remove, noContent)
-	huma.Put(api, "/movies/titles/{id}/status", h.setStatus)
-	huma.Put(api, "/movies/titles/{id}/rating", h.setRating)
-	huma.Delete(api, "/movies/titles/{id}/rating", h.clearRating)
+	huma.Get(api, "/titles", h.list)
+	huma.Post(api, "/titles", h.add, created)
+	huma.Get(api, "/titles/{id}", h.get)
+	huma.Delete(api, "/titles/{id}", h.remove, noContent)
+	huma.Put(api, "/titles/{id}/status", h.setStatus)
+	huma.Put(api, "/titles/{id}/rating", h.setRating)
+	huma.Delete(api, "/titles/{id}/rating", h.clearRating)
 
-	huma.Post(api, "/movies/titles/{id}/watches", h.addWatch, created)
-	huma.Put(api, "/movies/titles/{id}/watches/{index}", h.editWatch)
-	huma.Delete(api, "/movies/titles/{id}/watches/{index}", h.removeWatch)
+	huma.Post(api, "/titles/{id}/watches", h.addWatch, created)
+	huma.Put(api, "/titles/{id}/watches/{index}", h.editWatch)
+	huma.Delete(api, "/titles/{id}/watches/{index}", h.removeWatch)
 
-	const season = "/movies/titles/{id}/seasons/{season}"
+	const season = "/titles/{id}/seasons/{season}"
 	huma.Put(api, season+"/watched", h.setSeasonWatched)
 	huma.Post(api, season+"/watches", h.addSeasonWatch, created)
 	huma.Put(api, season+"/watches/{index}", h.editSeasonWatch)
 	huma.Delete(api, season+"/watches/{index}", h.removeSeasonWatch)
 
-	huma.Get(api, "/movies/search", h.search)
-	huma.Get(api, "/movies/stats", h.stats)
-	huma.Get(api, "/movies/services", h.services)
-	huma.Put(api, "/movies/services/{id}", h.addService, noContent)
-	huma.Delete(api, "/movies/services/{id}", h.removeService, noContent)
+	huma.Get(api, "/search", h.search)
+	huma.Get(api, "/stats", h.stats)
+	huma.Get(api, "/services", h.services)
+	huma.Put(api, "/services/{id}", h.addService, noContent)
+	huma.Delete(api, "/services/{id}", h.removeService, noContent)
 }
 
 type answer[T any] struct{ Body T }

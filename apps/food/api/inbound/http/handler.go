@@ -56,11 +56,11 @@ func New(
 // Owned adds the routes. The services let each visitor reach only what is
 // theirs or of someone in their family.
 func (h *Handler) Owned(api huma.API) {
-	huma.Get(api, "/food/recipes", h.listRecipes)
-	huma.Post(api, "/food/recipes", h.addRecipe, created)
-	huma.Get(api, "/food/recipes/{id}", h.getRecipe)
-	huma.Put(api, "/food/recipes/{id}", h.changeRecipe, noContent)
-	huma.Delete(api, "/food/recipes/{id}", h.removeRecipe, noContent)
+	huma.Get(api, "/recipes", h.listRecipes)
+	huma.Post(api, "/recipes", h.addRecipe, created)
+	huma.Get(api, "/recipes/{id}", h.getRecipe)
+	huma.Put(api, "/recipes/{id}", h.changeRecipe, noContent)
+	huma.Delete(api, "/recipes/{id}", h.removeRecipe, noContent)
 
 	h.planRoutes(api)
 	h.calendarRoutes(api)
@@ -68,8 +68,8 @@ func (h *Handler) Owned(api huma.API) {
 }
 
 func (h *Handler) planRoutes(api huma.API) {
-	const plan = "/food/plans/{id}"
-	huma.Get(api, "/food/plans", h.listPlans)
+	const plan = "/plans/{id}"
+	huma.Get(api, "/plans", h.listPlans)
 	huma.Put(api, plan+"/name", h.renamePlan, noContent)
 	huma.Get(api, plan+"/meals", h.listMeals)
 	huma.Post(api, plan+"/meals", h.addMeal, noContent)
@@ -82,16 +82,16 @@ func (h *Handler) planRoutes(api huma.API) {
 }
 
 func (h *Handler) shoppingRoutes(api huma.API) {
-	huma.Get(api, "/food/shopping", h.listShopping)
-	huma.Post(api, "/food/shopping", h.addShopping, created)
-	huma.Put(api, "/food/shopping/{id}", h.changeShopping)
-	huma.Delete(api, "/food/shopping/{id}", h.removeShopping, noContent)
+	huma.Get(api, "/shopping", h.listShopping)
+	huma.Post(api, "/shopping", h.addShopping, created)
+	huma.Put(api, "/shopping/{id}", h.changeShopping)
+	huma.Delete(api, "/shopping/{id}", h.removeShopping, noContent)
 
 	// The name of an item is in the body: it may hold a slash.
-	huma.Get(api, "/food/item-names", h.listNames)
-	huma.Put(api, "/food/item-names/excluded", h.setNameExcluded, noContent)
-	huma.Put(api, "/food/item-names/merged", h.mergeName, noContent)
-	huma.Get(api, "/food/ingredient-units", h.listUnits)
+	huma.Get(api, "/item-names", h.listNames)
+	huma.Put(api, "/item-names/excluded", h.setNameExcluded, noContent)
+	huma.Put(api, "/item-names/merged", h.mergeName, noContent)
+	huma.Get(api, "/ingredient-units", h.listUnits)
 }
 
 type answer[T any] struct{ Body T }

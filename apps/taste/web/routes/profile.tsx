@@ -24,14 +24,14 @@ import { isShared, listQuery, refreshProblem, tasteApi, type Schemas } from '../
 export async function loader(visit: LoaderFunctionArgs) {
   const shared = isShared(visit)
   const params = { query: listQuery(shared) }
-  const answer = await tasteApi(visit).GET('/taste/profile', { params })
+  const answer = await tasteApi(visit).GET('/profile', { params })
   return { profile: answered(visit, answer), shared, timeZone: visitorTimeZone(visit.request) }
 }
 
 export async function action(visit: ActionFunctionArgs) {
   const shared = isShared(visit)
   const params = { query: listQuery(shared) }
-  const answer = await tasteApi(visit).POST('/taste/profile/refresh', { params })
+  const answer = await tasteApi(visit).POST('/profile/refresh', { params })
   const problem = refreshProblem(visit, answer)
   return problem ? data({ problem }, 400) : redirect(listHref('/profile', shared))
 }

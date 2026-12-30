@@ -73,7 +73,7 @@ func serve(t *testing.T, user string, with elsewhere) client {
 	t.Helper()
 	ts := httptest.NewServer(gatetest.BuildMux(newApp(user, with.ports())))
 	t.Cleanup(ts.Close)
-	return client{t: t, url: ts.URL + "/learningpaths"}
+	return client{t: t, url: ts.URL}
 }
 
 // newUser is someone with no paths yet.

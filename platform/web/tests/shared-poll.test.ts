@@ -16,9 +16,9 @@ const poll = {
   winners: []
 }
 
-const READ = 'GET /polls/shared/abc'
-const VOTE = 'POST /polls/shared/abc/votes'
-const CHANGE = 'PUT /polls/shared/abc/votes/v1'
+const READ = 'GET /shared/abc'
+const VOTE = 'POST /shared/abc/votes'
+const CHANGE = 'PUT /shared/abc/votes/v1'
 
 const get = (url: string, headers?: HeadersInit) => handle(new Request(url, { headers }))
 const post = (fields: Record<string, string>, headers?: HeadersInit) =>

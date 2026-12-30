@@ -26,7 +26,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const page = Math.max(1, Math.trunc(Number(searchParams.get('page'))) || 1)
   const part = { limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }
   const query = { ...listQuery(shared), domain, ...part }
-  const answer = await tasteApi(visit).GET('/taste/events', { params: { query } })
+  const answer = await tasteApi(visit).GET('/events', { params: { query } })
   return {
     ...answered(visit, answer),
     shared,

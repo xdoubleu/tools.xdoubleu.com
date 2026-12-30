@@ -15,7 +15,7 @@ import { polls as app } from '../app'
 import { pollsApi } from '../lib/api.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const polls = answered(visit, await pollsApi(visit).GET('/polls'))
+  const polls = answered(visit, await pollsApi(visit).GET('/'))
   return { polls, timeZone: visitorTimeZone(visit.request) }
 }
 

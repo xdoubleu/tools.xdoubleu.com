@@ -26,11 +26,11 @@ type Results = { found?: Schemas['Found'][]; problem?: string }
 async function find(visit: Visit, query: string): Promise<Results> {
   if (query.length < 2) {
     // Asks for something small, to send someone without access away.
-    answered(visit, await tasteApi(visit).GET('/taste/shows'))
+    answered(visit, await tasteApi(visit).GET('/shows'))
     return query ? { problem: 'Search for at least two characters.' } : {}
   }
   const params = { query: { query: query.slice(0, 200) } }
-  const answer = await tasteApi(visit).GET('/taste/search', { params })
+  const answer = await tasteApi(visit).GET('/search', { params })
   if (answer.response.status === 503) {
     return { problem: 'iTunes is unavailable right now. Try again later.' }
   }
@@ -45,7 +45,7 @@ export async function loader(visit: LoaderFunctionArgs) {
 export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
   const body = { itunesId: Number(text(form, 'itunesId')) }
-  const problem = saveProblem(visit, await tasteApi(visit).POST('/taste/shows', { body }))
+  const problem = saveProblem(visit, await tasteApi(visit).POST('/shows', { body }))
   if (problem) return data({ problem }, 400)
   const { pathname, search } = new URL(visit.request.url)
   return redirect(pathname + search + anchor(form))

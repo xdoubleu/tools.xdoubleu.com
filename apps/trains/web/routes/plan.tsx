@@ -34,7 +34,7 @@ import {
 async function findEnd(visit: Visit, text: string): Promise<End> {
   if (!text) return { text, choices: [] }
   const query = { text }
-  const { data: choices } = await trainsApi(visit).GET('/trains/stations/meant', {
+  const { data: choices } = await trainsApi(visit).GET('/stations/meant', {
     params: { query }
   })
   return { text, choices: choices ?? null }
@@ -53,7 +53,7 @@ interface JourneyQuery {
 }
 
 async function findJourneys(visit: Visit, query: JourneyQuery): Promise<Journeys> {
-  const { data: found } = await trainsApi(visit).GET('/trains/journeys', { params: { query } })
+  const { data: found } = await trainsApi(visit).GET('/journeys', { params: { query } })
   return { found: found ?? null }
 }
 
@@ -67,8 +67,8 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = trainsApi(visit)
   // Without iRail there are no stations, but still the visitor's commutes.
   const [commutes, stations, from, to] = await Promise.all([
-    api.GET('/trains/commutes'),
-    api.GET('/trains/stations'),
+    api.GET('/commutes'),
+    api.GET('/stations'),
     findEnd(visit, search.from),
     findEnd(visit, search.to)
   ])
@@ -101,7 +101,7 @@ export async function action(visit: ActionFunctionArgs) {
 
   if (text('intent') === 'delete') {
     const path = { id: text('id') }
-    const { response } = await api.DELETE('/trains/commutes/{id}', { params: { path } })
+    const { response } = await api.DELETE('/commutes/{id}', { params: { path } })
     // One that is gone already is fine too.
     if (!response.ok && response.status !== 404) answered(visit, { response })
     return redirect(pathname + search)
@@ -109,7 +109,7 @@ export async function action(visit: ActionFunctionArgs) {
 
   const [originId, destinationId] = [text('origin'), text('destination')]
   const label = text('label') || (await defaultLabel(visit, originId, destinationId))
-  const saved = await api.POST('/trains/commutes', { body: { label, originId, destinationId } })
+  const saved = await api.POST('/commutes', { body: { label, originId, destinationId } })
   if (saved.response.status === 422) {
     return data({ error: 'Could not save the commute. Try again in a minute.' }, 400)
   }

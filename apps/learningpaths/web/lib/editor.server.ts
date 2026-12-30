@@ -30,8 +30,8 @@ async function search(visit: Visit, finding: Finding): Promise<Finding> {
   const api = pathsApi(visit)
   const answer =
     finding.kind === 'book'
-      ? await api.GET('/learningpaths/books', { params })
-      : await api.GET('/learningpaths/feed-items', { params })
+      ? await api.GET('/books', { params })
+      : await api.GET('/feed-items', { params })
   if (answer.data) return { ...finding, found: answer.data }
   return { ...finding, failed: true }
 }
@@ -83,12 +83,12 @@ export async function savePath(visit: Visit, id?: string) {
   const api = pathsApi(visit)
   const body = pathBody(draft)
   if (id) {
-    const answer = await api.PUT('/learningpaths/paths/{id}', { params: { path: { id } }, body })
+    const answer = await api.PUT('/paths/{id}', { params: { path: { id } }, body })
     if (answer.response.status === 422) return data<Attempt>({ draft, error: REFUSED }, 400)
     accepted(visit, answer)
     return redirect(`/${id}`)
   }
-  const answer = await api.POST('/learningpaths/paths', { body })
+  const answer = await api.POST('/paths', { body })
   if (answer.response.status === 422) return data<Attempt>({ draft, error: REFUSED }, 400)
   return redirect(`/${answered(visit, answer).id}`)
 }

@@ -36,7 +36,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const domain = readDomain(searchParams)
   const chosen = view === SAVED_VIEW ? { saved: true } : { track: view }
   const query = { ...listQuery(shared), domain, ...chosen }
-  const answer = await tasteApi(visit).GET('/taste/picks', { params: { query } })
+  const answer = await tasteApi(visit).GET('/picks', { params: { query } })
   return {
     ...answered(visit, answer),
     shared,
@@ -52,11 +52,11 @@ async function change(visit: ActionFunctionArgs, form: FormData) {
   switch (text(form, 'intent')) {
     case 'refresh': {
       const params = { query: listQuery(isShared(visit)) }
-      return refreshProblem(visit, await api.POST('/taste/picks/refresh', { params }))
+      return refreshProblem(visit, await api.POST('/picks/refresh', { params }))
     }
     case 'email': {
       const body = { enabled: text(form, 'enabled') === 'true' }
-      return saveProblem(visit, await api.PUT('/taste/picks/email', { body }))
+      return saveProblem(visit, await api.PUT('/picks/email', { body }))
     }
     default:
       return changePick(visit, form)

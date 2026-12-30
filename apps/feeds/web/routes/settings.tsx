@@ -24,9 +24,9 @@ import { filteredMessage } from '../lib/filteredMessage'
 export async function loader(visit: LoaderFunctionArgs) {
   const api = feedsApi(visit)
   const [settings, rules, suggestions, names] = await Promise.all([
-    api.GET('/feeds/settings'),
-    api.GET('/feeds/rules'),
-    api.GET('/feeds/suggestions/rules'),
+    api.GET('/settings'),
+    api.GET('/rules'),
+    api.GET('/suggestions/rules'),
     loadNames(visit)
   ])
   const { searchParams } = new URL(visit.request.url)
@@ -51,7 +51,7 @@ async function addRule(visit: Visit, form: FormData) {
     kind: text(form, 'kind') === 'category' ? 'category' : 'title',
     value: text(form, 'value')
   }
-  const answer = await feedsApi(visit).POST('/feeds/rules', { body: typed })
+  const answer = await feedsApi(visit).POST('/rules', { body: typed })
   const problem = PROBLEMS[answer.response.status]
   if (problem) return data({ problem, typed }, 400)
   return redirect(`/settings?hid=${answered(visit, answer).hidden}`)
@@ -65,12 +65,12 @@ export async function action(visit: ActionFunctionArgs) {
       return addRule(visit, form)
     case 'delete': {
       const params = { path: { id: text(form, 'id') } }
-      accepted(visit, await api.DELETE('/feeds/rules/{id}', { params }))
+      accepted(visit, await api.DELETE('/rules/{id}', { params }))
       break
     }
     case 'dismiss': {
       const query = { feed: text(form, 'feed'), category: text(form, 'value') }
-      accepted(visit, await api.DELETE('/feeds/suggestions/rules', { params: { query } }))
+      accepted(visit, await api.DELETE('/suggestions/rules', { params: { query } }))
       break
     }
     case 'save': {
@@ -78,7 +78,7 @@ export async function action(visit: ActionFunctionArgs) {
         dailyEmail: text(form, 'dailyEmail') !== '',
         problemEmail: text(form, 'problemEmail') !== ''
       }
-      accepted(visit, await api.PUT('/feeds/settings', { body }))
+      accepted(visit, await api.PUT('/settings', { body }))
       return redirect('/settings?saved')
     }
     default:

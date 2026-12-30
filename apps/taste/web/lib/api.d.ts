@@ -4,15 +4,15 @@
  */
 
 export interface paths {
-    "/taste/backlog": {
+    "/backlog": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List taste backlog */
-        get: operations["list-taste-backlog"];
+        /** List backlog */
+        get: operations["list-backlog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,7 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/taste/backlog/{app}/{id}/kept": {
+    "/backlog/{app}/{id}/kept": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,8 +29,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put taste backlog by app by ID kept */
-        put: operations["put-taste-backlog-by-app-by-id-kept"];
+        /** Put backlog by app by ID kept */
+        put: operations["put-backlog-by-app-by-id-kept"];
         post?: never;
         delete?: never;
         options?: never;
@@ -38,15 +38,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/taste/events": {
+    "/events": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get taste events */
-        get: operations["get-taste-events"];
+        /** Get events */
+        get: operations["get-events"];
         put?: never;
         post?: never;
         delete?: never;
@@ -55,15 +55,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/taste/picks": {
+    "/picks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get taste picks */
-        get: operations["get-taste-picks"];
+        /** Get picks */
+        get: operations["get-picks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -72,7 +72,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/taste/picks/email": {
+    "/picks/email": {
         parameters: {
             query?: never;
             header?: never;
@@ -80,8 +80,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put taste picks email */
-        put: operations["put-taste-picks-email"];
+        /** Put picks email */
+        put: operations["put-picks-email"];
         post?: never;
         delete?: never;
         options?: never;
@@ -89,24 +89,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/taste/picks/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post taste picks refresh */
-        post: operations["post-taste-picks-refresh"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/taste/picks/{id}/accept": {
+    "/picks/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -115,51 +98,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post taste picks by ID accept */
-        post: operations["post-taste-picks-by-id-accept"];
+        /** Post picks refresh */
+        post: operations["post-picks-refresh"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/taste/picks/{id}/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put taste picks by ID feedback */
-        put: operations["put-taste-picks-by-id-feedback"];
-        post?: never;
-        /** Delete taste picks by ID feedback */
-        delete: operations["delete-taste-picks-by-id-feedback"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/taste/picks/{id}/saved": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put taste picks by ID saved */
-        put: operations["put-taste-picks-by-id-saved"];
-        post?: never;
-        /** Delete taste picks by ID saved */
-        delete: operations["delete-taste-picks-by-id-saved"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/taste/picks/{id}/seen": {
+    "/picks/{id}/accept": {
         parameters: {
             query?: never;
             header?: never;
@@ -168,32 +115,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post taste picks by ID seen */
-        post: operations["post-taste-picks-by-id-seen"];
+        /** Post picks by ID accept */
+        post: operations["post-picks-by-id-accept"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/taste/profile": {
+    "/picks/{id}/feedback": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get taste profile */
-        get: operations["get-taste-profile"];
-        put?: never;
+        get?: never;
+        /** Put picks by ID feedback */
+        put: operations["put-picks-by-id-feedback"];
         post?: never;
-        delete?: never;
+        /** Delete picks by ID feedback */
+        delete: operations["delete-picks-by-id-feedback"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/taste/profile/refresh": {
+    "/picks/{id}/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put picks by ID saved */
+        put: operations["put-picks-by-id-saved"];
+        post?: never;
+        /** Delete picks by ID saved */
+        delete: operations["delete-picks-by-id-saved"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/picks/{id}/seen": {
         parameters: {
             query?: never;
             header?: never;
@@ -202,23 +168,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post taste profile refresh */
-        post: operations["post-taste-profile-refresh"];
+        /** Post picks by ID seen */
+        post: operations["post-picks-by-id-seen"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/taste/search": {
+    "/profile": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List taste search */
-        get: operations["list-taste-search"];
+        /** Get profile */
+        get: operations["get-profile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -227,25 +193,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/taste/shows": {
+    "/profile/refresh": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List taste shows */
-        get: operations["list-taste-shows"];
+        get?: never;
         put?: never;
-        /** Post taste shows */
-        post: operations["post-taste-shows"];
+        /** Post profile refresh */
+        post: operations["post-profile-refresh"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/taste/shows/{id}": {
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List search */
+        get: operations["list-search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shows */
+        get: operations["list-shows"];
+        put?: never;
+        /** Post shows */
+        post: operations["post-shows"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shows/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -255,22 +255,22 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete taste shows by ID */
-        delete: operations["delete-taste-shows-by-id"];
+        /** Delete shows by ID */
+        delete: operations["delete-shows-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/taste/stats": {
+    "/stats": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get taste stats */
-        get: operations["get-taste-stats"];
+        /** Get stats */
+        get: operations["get-stats"];
         put?: never;
         post?: never;
         delete?: never;
@@ -492,7 +492,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "list-taste-backlog": {
+    "list-backlog": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -523,7 +523,7 @@ export interface operations {
             };
         };
     };
-    "put-taste-backlog-by-app-by-id-kept": {
+    "put-backlog-by-app-by-id-kept": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -555,7 +555,7 @@ export interface operations {
             };
         };
     };
-    "get-taste-events": {
+    "get-events": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -589,7 +589,7 @@ export interface operations {
             };
         };
     };
-    "get-taste-picks": {
+    "get-picks": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -623,7 +623,7 @@ export interface operations {
             };
         };
     };
-    "put-taste-picks-email": {
+    "put-picks-email": {
         parameters: {
             query?: never;
             header?: never;
@@ -654,7 +654,7 @@ export interface operations {
             };
         };
     };
-    "post-taste-picks-refresh": {
+    "post-picks-refresh": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -683,7 +683,7 @@ export interface operations {
             };
         };
     };
-    "post-taste-picks-by-id-accept": {
+    "post-picks-by-id-accept": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -716,7 +716,7 @@ export interface operations {
             };
         };
     };
-    "put-taste-picks-by-id-feedback": {
+    "put-picks-by-id-feedback": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -753,7 +753,7 @@ export interface operations {
             };
         };
     };
-    "delete-taste-picks-by-id-feedback": {
+    "delete-picks-by-id-feedback": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -786,7 +786,7 @@ export interface operations {
             };
         };
     };
-    "put-taste-picks-by-id-saved": {
+    "put-picks-by-id-saved": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -819,7 +819,7 @@ export interface operations {
             };
         };
     };
-    "delete-taste-picks-by-id-saved": {
+    "delete-picks-by-id-saved": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -852,7 +852,7 @@ export interface operations {
             };
         };
     };
-    "post-taste-picks-by-id-seen": {
+    "post-picks-by-id-seen": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -889,7 +889,7 @@ export interface operations {
             };
         };
     };
-    "get-taste-profile": {
+    "get-profile": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -920,7 +920,7 @@ export interface operations {
             };
         };
     };
-    "post-taste-profile-refresh": {
+    "post-profile-refresh": {
         parameters: {
             query?: {
                 list?: "mine" | "family";
@@ -949,7 +949,7 @@ export interface operations {
             };
         };
     };
-    "list-taste-search": {
+    "list-search": {
         parameters: {
             query: {
                 query: string;
@@ -980,7 +980,7 @@ export interface operations {
             };
         };
     };
-    "list-taste-shows": {
+    "list-shows": {
         parameters: {
             query?: never;
             header?: never;
@@ -1009,7 +1009,7 @@ export interface operations {
             };
         };
     };
-    "post-taste-shows": {
+    "post-shows": {
         parameters: {
             query?: never;
             header?: never;
@@ -1042,7 +1042,7 @@ export interface operations {
             };
         };
     };
-    "delete-taste-shows-by-id": {
+    "delete-shows-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1071,7 +1071,7 @@ export interface operations {
             };
         };
     };
-    "get-taste-stats": {
+    "get-stats": {
         parameters: {
             query?: {
                 list?: "mine" | "family";

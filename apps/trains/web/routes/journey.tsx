@@ -15,7 +15,7 @@ import { isLive, journeyHref } from '../lib/journeys'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const path = { id: visit.params.journeyId ?? '' }
-  const answer = await trainsApi(visit).GET('/trains/journeys/{id}', { params: { path } })
+  const answer = await trainsApi(visit).GET('/journeys/{id}', { params: { path } })
   // An address that holds no journey is one that doesn't exist.
   if (answer.response.status === 422) throw new Response(null, { status: 404 })
   const journey = answered(visit, answer)

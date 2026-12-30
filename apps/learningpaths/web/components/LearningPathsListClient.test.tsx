@@ -57,10 +57,7 @@ describe('LearningPathsListClient', () => {
   it('links to settings, where Todoist is connected and reconnected', () => {
     mockLearningPaths({ isLoading: true })
     render(<LearningPathsListClient />)
-    expect(screen.getByRole('link', { name: /settings/i })).toHaveAttribute(
-      'href',
-      '/learningpaths/settings'
-    )
+    expect(screen.getByRole('link', { name: /settings/i })).toHaveAttribute('href', '/settings')
   })
 
   it('renders learning path cards with goal and module/item counts', () => {
@@ -81,7 +78,7 @@ describe('LearningPathsListClient', () => {
     })
     render(<LearningPathsListClient />)
     const link = screen.getByRole('link', { name: /Learn Go/ })
-    expect(link).toHaveAttribute('href', '/learningpaths/lp1')
+    expect(link).toHaveAttribute('href', '/lp1')
     expect(link).toHaveTextContent('Ship a backend service')
     expect(link).toHaveTextContent('Ship a backend service · 1 module')
   })

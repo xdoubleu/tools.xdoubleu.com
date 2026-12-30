@@ -9,7 +9,7 @@ import { readRecipe, recipeBody, type RecipeDraft } from './recipe'
 export async function loadRecipeForm(visit: Visit) {
   const [names, units] = await Promise.all([
     getNames(visit),
-    foodApi(visit).GET('/food/ingredient-units')
+    foodApi(visit).GET('/ingredient-units')
   ])
   return { names, units: answered(visit, units) }
 }
@@ -20,7 +20,7 @@ export async function getRecipe(visit: LoaderFunctionArgs) {
   const servings = Number(new URL(visit.request.url).searchParams.get('servings'))
   const query = Number.isInteger(servings) && servings > 0 ? { servings } : {}
   const params = { path: { id }, query }
-  return answered(visit, await foodApi(visit).GET('/food/recipes/{id}', { params }))
+  return answered(visit, await foodApi(visit).GET('/recipes/{id}', { params }))
 }
 
 type Attempt = { draft: RecipeDraft; error?: string }
@@ -37,8 +37,8 @@ export async function saveRecipe(visit: Visit, id?: string) {
   const api = foodApi(visit)
   const body = recipeBody(draft)
   const answer = id
-    ? await api.PUT('/food/recipes/{id}', { params: { path: { id } }, body })
-    : await api.POST('/food/recipes', { body })
+    ? await api.PUT('/recipes/{id}', { params: { path: { id } }, body })
+    : await api.POST('/recipes', { body })
   if (answer.response.status === 422) return data<Attempt>({ draft, error: REFUSED }, 400)
   accepted(visit, answer)
   return redirect(`/recipes/${id ?? answer.data?.id}`)

@@ -38,7 +38,7 @@ export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
   const body = newFeed(kindOf(text(form, 'kind')), form)
   if (!body) return refused('Fill in arXiv categories, such as cs.AI.', form)
-  const answer = await feedsApi(visit).POST('/feeds/subscriptions', { body })
+  const answer = await feedsApi(visit).POST('/subscriptions', { body })
   const problem = problemOf(answer.response.status)
   if (problem) return refused(problem, form)
   const { address = '' } = answered(visit, answer)

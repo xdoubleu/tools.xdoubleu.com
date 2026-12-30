@@ -22,7 +22,7 @@ import { EMPTY_POLL, MAX_OPTIONS, newPoll, readPollFields, withMoreDates } from 
 
 /** Asks for the polls only to send someone without access away before they fill in the form. */
 export async function loader(visit: LoaderFunctionArgs) {
-  answered(visit, await pollsApi(visit).GET('/polls'))
+  answered(visit, await pollsApi(visit).GET('/'))
   return { timeZone: visitorTimeZone(visit.request) }
 }
 
@@ -33,7 +33,7 @@ export async function action(visit: ActionFunctionArgs) {
 
   const poll = newPoll(fields, visitorTimeZone(visit.request))
   if ('error' in poll) return data({ fields, error: poll.error }, 400)
-  const answer = await pollsApi(visit).POST('/polls', { body: poll })
+  const answer = await pollsApi(visit).POST('/', { body: poll })
   if (answer.response.status === 422) {
     return data(
       { fields, error: 'Could not create the poll. A deadline must be in the future.' },

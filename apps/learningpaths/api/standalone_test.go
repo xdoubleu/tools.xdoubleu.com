@@ -46,8 +46,8 @@ func TestStandaloneCallbackAndUnavailableLinks(t *testing.T) {
 	)
 	mux := gatetest.BuildMux(app)
 	for _, path := range []string{
-		"/learningpaths/books?query=x",
-		"/learningpaths/feed-items?query=x",
+		"/books?query=x",
+		"/feed-items?query=x",
 	} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
@@ -55,7 +55,7 @@ func TestStandaloneCallbackAndUnavailableLinks(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/learningpaths/oauth/todoist/callback?state=x&code=y", nil))
+		"/oauth/todoist/callback?state=x&code=y", nil))
 	assert.Equal(t, http.StatusFound, rec.Code)
 	assert.Contains(t, rec.Header().Get("Location"), "todoist_error=1")
 }

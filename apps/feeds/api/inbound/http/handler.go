@@ -47,14 +47,14 @@ func New(s *services.Services, logger *slog.Logger) *Handler {
 
 // Managed adds what is about everyone's feeds, for the admins.
 func (h *Handler) Managed(api huma.API) {
-	huma.Get(api, "/feeds/unhealthy", h.unhealthy)
+	huma.Get(api, "/unhealthy", h.unhealthy)
 }
 
 // Owned adds the routes that act on the visitor's own feeds.
 func (h *Handler) Owned(api huma.API) {
-	huma.Get(api, "/feeds/stream", h.stream)
-	huma.Get(api, "/feeds/items", h.items)
-	const item = "/feeds/items/{id}"
+	huma.Get(api, "/stream", h.stream)
+	huma.Get(api, "/items", h.items)
+	const item = "/items/{id}"
 	huma.Get(api, item, h.article)
 	huma.Post(api, item+"/openings", h.opened, noContent)
 	huma.Put(api, item+"/read", h.read, noContent)
@@ -65,25 +65,25 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Delete(api, item+"/dismissal", h.undismiss, noContent)
 	huma.Post(api, item+"/restore", h.restore, noContent)
 
-	const subscriptions = "/feeds/subscriptions"
+	const subscriptions = "/subscriptions"
 	huma.Get(api, subscriptions, h.subscriptions)
 	huma.Post(api, subscriptions, h.subscribe, created)
-	huma.Get(api, "/feeds/stats", h.stats)
+	huma.Get(api, "/stats", h.stats)
 	huma.Put(api, subscriptions+"/{id}", h.change, noContent)
 	huma.Delete(api, subscriptions+"/{id}", h.unsubscribe, noContent)
 	huma.Post(api, subscriptions+"/{id}/refresh", h.refresh, accepted)
 
-	huma.Get(api, "/feeds/rules", h.rules)
-	huma.Post(api, "/feeds/rules", h.addRule, created)
-	huma.Delete(api, "/feeds/rules/{id}", h.removeRule, noContent)
+	huma.Get(api, "/rules", h.rules)
+	huma.Post(api, "/rules", h.addRule, created)
+	huma.Delete(api, "/rules/{id}", h.removeRule, noContent)
 
-	huma.Get(api, "/feeds/suggestions/rules", h.suggestedRules)
-	huma.Delete(api, "/feeds/suggestions/rules", h.dismissRule, noContent)
-	huma.Get(api, "/feeds/suggestions/drops", h.suggestedDrops)
-	huma.Delete(api, "/feeds/suggestions/drops/{id}", h.dismissDrop, noContent)
+	huma.Get(api, "/suggestions/rules", h.suggestedRules)
+	huma.Delete(api, "/suggestions/rules", h.dismissRule, noContent)
+	huma.Get(api, "/suggestions/drops", h.suggestedDrops)
+	huma.Delete(api, "/suggestions/drops/{id}", h.dismissDrop, noContent)
 
-	huma.Get(api, "/feeds/settings", h.settings)
-	huma.Put(api, "/feeds/settings", h.saveSettings, noContent)
+	huma.Get(api, "/settings", h.settings)
+	huma.Put(api, "/settings", h.saveSettings, noContent)
 }
 
 type answer[T any] struct{ Body T }

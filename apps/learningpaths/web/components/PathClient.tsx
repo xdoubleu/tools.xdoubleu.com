@@ -42,7 +42,7 @@ export default function PathClient({ id }: PathClientProps) {
     if (!learningPath) return
     const req: DeleteLearningPathInput = { id: learningPath.id }
     await deleteLearningPath(req)
-    router.push('/learningpaths/list')
+    router.push('/')
   }
 
   const handleTogglePaused = async () => {
@@ -71,22 +71,19 @@ export default function PathClient({ id }: PathClientProps) {
       {learningPath ? (
         <DetailHeader
           title={learningPath.title}
-          breadcrumb={[
-            { label: 'Learning paths', href: '/learningpaths/list' },
-            { label: learningPath.title }
-          ]}
+          breadcrumb={[{ label: 'Learning paths', href: '/' }, { label: learningPath.title }]}
           subtitle={learningPath.goal || undefined}
           actions={
             <>
               {(!todoistStatus?.connected || todoistStatus.needsReconnect) && (
-                <PageHeaderLink href="/learningpaths/settings">
+                <PageHeaderLink href="/settings">
                   {todoistStatus?.needsReconnect ? 'Reconnect Todoist' : 'Connect Todoist'}
                 </PageHeaderLink>
               )}
               <Button variant="secondary" onClick={handleTogglePaused} disabled={pausing}>
                 {learningPath.paused ? 'Resume' : 'Pause'}
               </Button>
-              <PageHeaderLink href={`/learningpaths/${learningPath.id}/edit`}>Edit</PageHeaderLink>
+              <PageHeaderLink href={`/${learningPath.id}/edit`}>Edit</PageHeaderLink>
             </>
           }
           menu={[{ label: 'Delete', destructive: true, onSelect: () => setDeleteConfirm(true) }]}
@@ -94,10 +91,7 @@ export default function PathClient({ id }: PathClientProps) {
       ) : (
         <PageHeader
           title="Learning path"
-          breadcrumb={[
-            { label: 'Learning paths', href: '/learningpaths/list' },
-            { label: 'Learning path' }
-          ]}
+          breadcrumb={[{ label: 'Learning paths', href: '/' }, { label: 'Learning path' }]}
         />
       )}
       {learningPath && (
@@ -201,7 +195,7 @@ export default function PathClient({ id }: PathClientProps) {
                         <Badge variant="success">Quiz passed</Badge>
                       ) : (
                         <Button asChild size="sm">
-                          <Link href={`/learningpaths/${learningPath.id}/quiz/${module.id}`}>
+                          <Link href={`/${learningPath.id}/quiz/${module.id}`}>
                             Take quiz ({module.quiz.length} questions)
                           </Link>
                         </Button>

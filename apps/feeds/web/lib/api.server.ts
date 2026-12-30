@@ -8,7 +8,7 @@ export type Schemas = components['schemas']
 export const feedsApi = (visit: Visit) => apiClient<paths>(visit)
 
 export async function loadFeeds(visit: Visit): Promise<Schemas['Subscription'][]> {
-  return answered(visit, await feedsApi(visit).GET('/feeds/subscriptions'))
+  return answered(visit, await feedsApi(visit).GET('/subscriptions'))
 }
 
 /** What to call the feed with an ID. */

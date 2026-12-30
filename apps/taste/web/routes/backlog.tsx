@@ -15,9 +15,7 @@ import { listQuery, tasteApi } from '../lib/api.server'
 export async function loader(visit: LoaderFunctionArgs) {
   const api = tasteApi(visit)
   const [mine, family] = await Promise.all(
-    [false, true].map((shared) =>
-      api.GET('/taste/backlog', { params: { query: listQuery(shared) } })
-    )
+    [false, true].map((shared) => api.GET('/backlog', { params: { query: listQuery(shared) } }))
   )
   return { mine: answered(visit, mine), family: answered(visit, family) }
 }
@@ -28,7 +26,7 @@ export async function action(visit: ActionFunctionArgs) {
     path: { app: text(form, 'app'), id: text(form, 'item') },
     query: listQuery(text(form, 'list') === 'family')
   }
-  accepted(visit, await tasteApi(visit).PUT('/taste/backlog/{app}/{id}/kept', { params }))
+  accepted(visit, await tasteApi(visit).PUT('/backlog/{app}/{id}/kept', { params }))
   return redirect(`/backlog${anchor(form)}`)
 }
 

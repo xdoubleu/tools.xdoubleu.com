@@ -40,20 +40,20 @@ const rule = { id: 'r1', kind: 'title', value: 'sponsored', hidden: 3 }
 const suggestion = { feed: 'f1', name: 'Blog', category: 'Ads', items: 10, read: 1 }
 const drop = { feed: 'f1', reason: 'failing', failures: 6, items: 9, dismissed: 8 }
 
-const STREAM = 'GET /feeds/stream?limit=20&offset=0'
-const SAVED = 'GET /feeds/items?limit=20&offset=0&view=saved'
-const EXPIRED = 'GET /feeds/items?limit=20&offset=0&view=expired'
-const FILTERED = 'GET /feeds/items?limit=20&offset=0&view=filtered'
-const ITEM = 'GET /feeds/items/i1'
-const FEEDS = 'GET /feeds/subscriptions'
-const STATS = 'GET /feeds/stats'
-const RULES = 'GET /feeds/rules'
-const SUGGESTED = 'GET /feeds/suggestions/rules'
-const DROPS = 'GET /feeds/suggestions/drops'
-const FAILING = 'GET /feeds/unhealthy'
-const SETTINGS = 'GET /feeds/settings'
-const SUBSCRIBE = 'POST /feeds/subscriptions'
-const ADD_RULE = 'POST /feeds/rules'
+const STREAM = 'GET /stream?limit=20&offset=0'
+const SAVED = 'GET /items?limit=20&offset=0&view=saved'
+const EXPIRED = 'GET /items?limit=20&offset=0&view=expired'
+const FILTERED = 'GET /items?limit=20&offset=0&view=filtered'
+const ITEM = 'GET /items/i1'
+const FEEDS = 'GET /subscriptions'
+const STATS = 'GET /stats'
+const RULES = 'GET /rules'
+const SUGGESTED = 'GET /suggestions/rules'
+const DROPS = 'GET /suggestions/drops'
+const FAILING = 'GET /unhealthy'
+const SETTINGS = 'GET /settings'
+const SUBSCRIBE = 'POST /subscriptions'
+const ADD_RULE = 'POST /rules'
 
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 const get = (path: string) => handle(new Request(site + path, { headers: visitor }))
@@ -123,7 +123,7 @@ describe('the stream', () => {
   it('loads more, in parts the API gives', async () => {
     api.answers[STREAM] = { items: [streamed], more: true }
     // A list that gets no longer ends.
-    api.answers['GET /feeds/stream?limit=19&offset=1'] = { items: [], more: true }
+    api.answers['GET /stream?limit=19&offset=1'] = { items: [], more: true }
     expect(await page('/')).not.toContain('Load more')
 
     const many = (from: number, count: number) =>
@@ -131,8 +131,8 @@ describe('the stream', () => {
     api.answers[STREAM] = { items: many(0, 20), more: true }
     expect(await page('/')).toContain('href="/?show=40#item-n19"')
 
-    api.answers['GET /feeds/stream?limit=100&offset=0'] = { items: many(0, 100), more: true }
-    api.answers['GET /feeds/stream?limit=20&offset=100'] = { items: many(100, 20), more: false }
+    api.answers['GET /stream?limit=100&offset=0'] = { items: many(0, 100), more: true }
+    api.answers['GET /stream?limit=20&offset=100'] = { items: many(100, 20), more: false }
     const html = await page('/?show=120')
     expect(html).toContain('id="item-n119"')
     expect(html).not.toContain('Load more')
@@ -162,11 +162,11 @@ describe('the stream', () => {
 
     expect(leadsTo(await post('/', { id: 'i1', intent: 'undismiss' }))).toBe('/')
     expect(changes()).toEqual([
-      ['PUT /feeds/items/i1/dismissal', undefined],
-      ['DELETE /feeds/items/i1/dismissal', undefined]
+      ['PUT /items/i1/dismissal', undefined],
+      ['DELETE /items/i1/dismissal', undefined]
     ])
     // A second tap finds it done.
-    api.failures['DELETE /feeds/items/i1/dismissal'] = 404
+    api.failures['DELETE /items/i1/dismissal'] = 404
     expect(leadsTo(await post('/', { id: 'i1', intent: 'undismiss' }))).toBe('/')
   })
 
@@ -182,14 +182,14 @@ describe('the stream', () => {
     await post('/', { id: 'i1', intent: 'bookmark' })
     await post('/', { id: 'i1', intent: 'unbookmark' })
     expect(changes()).toEqual([
-      ['PUT /feeds/items/i1/bookmark', undefined],
-      ['DELETE /feeds/items/i1/bookmark', undefined]
+      ['PUT /items/i1/bookmark', undefined],
+      ['DELETE /items/i1/bookmark', undefined]
     ])
   })
 
   it('refuses what it doesn’t know, and an item of someone else', async () => {
     expect((await post('/', { id: 'i1', intent: 'explode' })).status).toBe(400)
-    api.failures['PUT /feeds/items/i9/dismissal'] = 404
+    api.failures['PUT /items/i9/dismissal'] = 404
     expect((await post('/', { id: 'i9', intent: 'dismiss' })).status).toBe(404)
   })
 
@@ -215,7 +215,7 @@ describe('an article', () => {
 
   it('counts opening it once', async () => {
     expect(leadsTo(await get('/i1?opened'))).toBe('/i1')
-    expect(changes()).toEqual([['POST /feeds/items/i1/openings', undefined]])
+    expect(changes()).toEqual([['POST /items/i1/openings', undefined]])
     const html = await page('/i1')
     expect(html).toContain('<p>The text</p>')
     expect(html).toMatch(/Blog · 25 Dec/)
@@ -273,8 +273,8 @@ describe('an article', () => {
     await post('/i1', { intent: 'read', finished: '1' })
     expect(leadsTo(await post('/i1', { intent: 'dismiss' }))).toBe('/?dismissed=i1')
     expect(changes().slice(0, 2)).toEqual([
-      ['PUT /feeds/items/i1/read', {}],
-      ['PUT /feeds/items/i1/read', { progress: 100 }]
+      ['PUT /items/i1/read', {}],
+      ['PUT /items/i1/read', { progress: 100 }]
     ])
   })
 
@@ -283,7 +283,7 @@ describe('an article', () => {
     expect(html).toContain('Mark unread')
     expect(html).not.toContain('name="finished"')
     expect(leadsTo(await post('/i1', { intent: 'unread' }))).toBe('/i1')
-    expect(changes()).toEqual([['DELETE /feeds/items/i1/read', undefined]])
+    expect(changes()).toEqual([['DELETE /items/i1/read', undefined]])
   })
 
   it('is not found when it is someone else’s', async () => {
@@ -327,8 +327,8 @@ describe('items outside the stream', () => {
 
     const restore = { id: 'i1', intent: 'restore' }
     expect(leadsTo(await post('/hidden?feed=f1', restore))).toBe('/hidden?feed=f1&restored=i1')
-    expect(changes()).toEqual([['POST /feeds/items/i1/restore', undefined]])
-    api.failures['POST /feeds/items/i1/restore'] = 409
+    expect(changes()).toEqual([['POST /items/i1/restore', undefined]])
+    api.failures['POST /items/i1/restore'] = 409
     expect(leadsTo(await post('/hidden', restore))).toBe('/hidden?restored=i1')
 
     api.answers[EXPIRED] = list()
@@ -382,10 +382,10 @@ describe('the feeds', () => {
     expect(await send('keep')).toBe('/manage#feed-f1')
     expect(await send('delete', { anchor: '' })).toBe('/manage')
     expect(changes()).toEqual([
-      ['PUT /feeds/subscriptions/f1', { title: 'Mine', expiryDays: 0 }],
-      ['POST /feeds/subscriptions/f1/refresh', undefined],
-      ['DELETE /feeds/suggestions/drops/f1', undefined],
-      ['DELETE /feeds/subscriptions/f1', undefined]
+      ['PUT /subscriptions/f1', { title: 'Mine', expiryDays: 0 }],
+      ['POST /subscriptions/f1/refresh', undefined],
+      ['DELETE /suggestions/drops/f1', undefined],
+      ['DELETE /subscriptions/f1', undefined]
     ])
     expect((await post('/manage', { id: 'f1' })).status).toBe(400)
     expect(await page('/manage?refreshing')).toContain('Looking for new items.')
@@ -499,9 +499,9 @@ describe('the settings', () => {
     await post('/settings', { intent: 'save' })
     await post('/settings', { intent: 'save', problemEmail: 'on' })
     expect(changes()).toEqual([
-      ['PUT /feeds/settings', { dailyEmail: true, problemEmail: true }],
-      ['PUT /feeds/settings', { dailyEmail: false, problemEmail: false }],
-      ['PUT /feeds/settings', { dailyEmail: false, problemEmail: true }]
+      ['PUT /settings', { dailyEmail: true, problemEmail: true }],
+      ['PUT /settings', { dailyEmail: false, problemEmail: false }],
+      ['PUT /settings', { dailyEmail: false, problemEmail: true }]
     ])
   })
 
@@ -518,7 +518,7 @@ describe('the settings', () => {
     expect(changes()).toEqual([
       [ADD_RULE, { kind: 'title', value: 'sponsored' }],
       [ADD_RULE, { feed: 'f1', kind: 'category', value: 'Ads' }],
-      ['DELETE /feeds/suggestions/rules?feed=f1&category=Ads', undefined]
+      ['DELETE /suggestions/rules?feed=f1&category=Ads', undefined]
     ])
     expect(await page('/settings?hid=3')).toContain('Filtered 3 existing items.')
     expect(await page('/settings?hid=1')).toContain('Filtered 1 existing item.')
@@ -540,7 +540,7 @@ describe('the settings', () => {
 
   it('deletes a rule, and refuses what it doesn’t know', async () => {
     expect(leadsTo(await post('/settings', { intent: 'delete', id: 'r1' }))).toBe('/settings')
-    expect(changes()).toEqual([['DELETE /feeds/rules/r1', undefined]])
+    expect(changes()).toEqual([['DELETE /rules/r1', undefined]])
     expect((await post('/settings', {})).status).toBe(400)
   })
 })
@@ -548,7 +548,7 @@ describe('the settings', () => {
 describe('a newsletter that comes in', () => {
   it('reaches the API as it came, with its signature and nothing about a visitor', async () => {
     const body = '{"type":  "email.received"}'
-    const inbound = 'POST /feeds/email/inbound'
+    const inbound = 'POST /email/inbound'
     const send = () =>
       handle(
         new Request(`${site}/email/inbound`, {

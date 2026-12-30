@@ -18,7 +18,7 @@ func TestOAuthConfig(t *testing.T) {
 		conf.Endpoint.TokenURL,
 	)
 	assert.Equal(
-		t, "https://api.example.com/learningpaths/oauth/todoist/callback",
+		t, "https://api.example.com/oauth/todoist/callback",
 		conf.RedirectURL,
 	)
 	assert.Equal(

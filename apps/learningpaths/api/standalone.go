@@ -150,11 +150,11 @@ func (s Standalone) Shutdown(ctx context.Context) error {
 }
 
 // Routes adds the plain HTTP API, for the users of learning paths.
-func (s Standalone) Routes(prefix string, r *gate.Router) {
+func (s Standalone) Routes(_ string, r *gate.Router) {
 	s.api(r)
 	// The Todoist OAuth callback is a plain HTTP redirect, not JSON.
 	r.Users().HandleFunc(
-		"GET /"+prefix+"/oauth/todoist/callback",
+		"GET /oauth/todoist/callback",
 		s.todoistOAuthCallbackRoute(),
 	)
 }

@@ -93,7 +93,7 @@ export async function action(visit: ActionFunctionArgs) {
   if (intent === 'more') return data<Attempt>({ draft })
   const params = { path: { id: place.plan, meal: meal.id } }
   const error = await saveMeal(visit, askedKind(visit, meal), draft, async (body) => [
-    await foodApi(visit).PUT('/food/plans/{id}/meals/{meal}', { params, body })
+    await foodApi(visit).PUT('/plans/{id}/meals/{meal}', { params, body })
   ])
   return error ? data<Attempt>({ draft, error }, 400) : redirect(planHref(place))
 }

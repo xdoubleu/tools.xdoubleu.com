@@ -66,13 +66,13 @@ const stats = {
   seasonsWatched: 1
 }
 
-const LIST = 'GET /movies/titles?list=mine&sort=added&limit=48&offset=0'
+const LIST = 'GET /titles?list=mine&sort=added&limit=48&offset=0'
 const FAMILY = LIST.replace('mine', 'family')
-const MOVIE = 'GET /movies/titles/t1?list=mine'
-const SERIES = 'GET /movies/titles/t2?list=mine'
-const SEARCH = 'GET /movies/search?list=mine&query=matrix'
-const STATS = 'GET /movies/stats?list=mine'
-const SERVICES = 'GET /movies/services'
+const MOVIE = 'GET /titles/t1?list=mine'
+const SERIES = 'GET /titles/t2?list=mine'
+const SEARCH = 'GET /search?list=mine&query=matrix'
+const STATS = 'GET /stats?list=mine'
+const SERVICES = 'GET /services'
 
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 const get = (path: string) => handle(new Request(site + path, { headers: visitor }))
@@ -101,7 +101,7 @@ beforeEach(() => {
   api.answers = {
     [LIST]: { titles: [matrix], more: false },
     [FAMILY]: { titles: [], more: false },
-    'GET /movies/titles?list=mine&limit=1': { titles: [], more: false },
+    'GET /titles?list=mine&limit=1': { titles: [], more: false },
     [MOVIE]: movie,
     [SERIES]: show,
     [SEARCH]: [matrix, { ...matrix, type: 'series', tmdbId: 1, title: 'Matrix, the series' }].map(
@@ -146,7 +146,7 @@ describe('the list', () => {
 
   it('narrows, sorts and has pages', async () => {
     const asked =
-      'GET /movies/titles?list=mine&search=matrix&type=movie&newSeason=true&onMyServices=true&sort=title&limit=48&offset=48'
+      'GET /titles?list=mine&search=matrix&type=movie&newSeason=true&onMyServices=true&sort=title&limit=48&offset=48'
     api.answers[asked] = { titles: [matrix], more: true }
     const query = 'q=matrix&type=movie&status=new&services=on&sort=title'
     const html = await page(`/?${query}&page=2`)
@@ -156,7 +156,7 @@ describe('the list', () => {
   })
 
   it('says when nothing matches', async () => {
-    api.answers['GET /movies/titles?list=mine&status=dropped&sort=added&limit=48&offset=0'] = {
+    api.answers['GET /titles?list=mine&status=dropped&sort=added&limit=48&offset=0'] = {
       titles: [],
       more: false
     }
@@ -195,7 +195,7 @@ describe('adding a title', () => {
   it('asks for a longer search, and says when nothing was found', async () => {
     expect(await page('/add')).not.toContain('at least two characters')
     expect(await page('/add?q=m')).toContain('at least two characters')
-    api.answers['GET /movies/search?list=mine&query=zz'] = []
+    api.answers['GET /search?list=mine&query=zz'] = []
     expect(await page('/add?q=zz')).toContain('No movies or series match “zz”.')
   })
 
@@ -213,9 +213,7 @@ describe('adding a title', () => {
   ])('adds it as %s', async (add, body) => {
     const form = { type: 'series', tmdbId: '1', add, anchor: 'series-1' }
     expect(leadsTo(await post('/add?q=matrix', form))).toBe('/add?q=matrix#series-1')
-    expect(changes()).toEqual([
-      ['POST /movies/titles?list=mine', { type: 'series', tmdbId: 1, ...body }]
-    ])
+    expect(changes()).toEqual([['POST /titles?list=mine', { type: 'series', tmdbId: 1, ...body }]])
   })
 })
 
@@ -251,10 +249,7 @@ describe('a movie', () => {
     expect(leadsTo(res)).toBe('/t1#rating')
     const unknownDate = form.intent === 'status' && { unknownDate: form.status === 'long-ago' }
     expect(changes()).toEqual([
-      [
-        `${method} /movies/titles/t1/${path}?list=mine`,
-        body && Object.assign({}, body, unknownDate)
-      ]
+      [`${method} /titles/t1/${path}?list=mine`, body && Object.assign({}, body, unknownDate)]
     ])
   })
 
@@ -266,18 +261,18 @@ describe('a movie', () => {
     )
     const body = { type: 'movie', tmdbId: 603, unknownDate: true }
     expect(changes()).toEqual([
-      ['POST /movies/titles?list=family', { ...body, status: 'want' }],
-      ['POST /movies/titles?list=mine', { ...body, status: 'watched' }]
+      ['POST /titles?list=family', { ...body, status: 'want' }],
+      ['POST /titles?list=mine', { ...body, status: 'watched' }]
     ])
     expect(await page('/t1?copied')).toContain('family list</a>')
     expect(await page('/t1')).toContain('Add to family list')
-    api.answers['GET /movies/titles/t1?list=family'] = movie
+    api.answers['GET /titles/t1?list=family'] = movie
     expect(await page('/t1?list=shared')).toContain('Add to my list')
   })
 
   it('goes away', async () => {
     expect(leadsTo(await post('/t1?list=shared', { intent: 'delete' }))).toBe('/?list=shared')
-    expect(changes()).toEqual([['DELETE /movies/titles/t1?list=family', undefined]])
+    expect(changes()).toEqual([['DELETE /titles/t1?list=family', undefined]])
   })
 
   it('refuses anything else', async () => {
@@ -289,7 +284,7 @@ describe('a movie', () => {
     for (const form of forms) {
       expect((await post('/t1', form)).status).toBe(400)
     }
-    api.failures['GET /movies/titles/none?list=mine'] = 404
+    api.failures['GET /titles/none?list=mine'] = 404
     expect((await get('/none')).status).toBe(404)
   })
 })
@@ -319,7 +314,7 @@ describe('a series', () => {
     [{ intent: 'remove-watch', index: '0' }, 'DELETE', 'watches/0', undefined]
   ])('changes a season with %j', async (form, method, path, body) => {
     await post('/t2', { ...form, season: '1' })
-    expect(changes()).toEqual([[`${method} /movies/titles/t2/seasons/1/${path}?list=mine`, body]])
+    expect(changes()).toEqual([[`${method} /titles/t2/seasons/1/${path}?list=mine`, body]])
   })
 })
 
@@ -349,8 +344,8 @@ describe('the settings', () => {
     expect(leadsTo(await post('/settings', { id: '350', intent: 'add' }))).toBe('/settings')
     await post('/settings?list=shared', { id: '8', intent: 'remove' })
     expect(changes()).toEqual([
-      ['PUT /movies/services/350', undefined],
-      ['DELETE /movies/services/8', undefined]
+      ['PUT /services/350', undefined],
+      ['DELETE /services/8', undefined]
     ])
   })
 

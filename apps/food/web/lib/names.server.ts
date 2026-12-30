@@ -3,4 +3,4 @@ import { foodApi } from './api.server'
 
 /** The names that items have, and how each is bought. */
 export const getNames = async (visit: Visit) =>
-  answered(visit, await foodApi(visit).GET('/food/item-names'))
+  answered(visit, await foodApi(visit).GET('/item-names'))

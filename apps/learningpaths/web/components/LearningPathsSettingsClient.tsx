@@ -39,10 +39,7 @@ export default function LearningPathsSettingsClient() {
     <PageContainer size="narrow">
       <PageHeader
         title="Learning paths settings"
-        breadcrumb={[
-          { label: 'Learning paths', href: '/learningpaths/list' },
-          { label: 'Settings' }
-        ]}
+        breadcrumb={[{ label: 'Learning paths', href: '/' }, { label: 'Settings' }]}
       />
 
       <SettingsSections>

@@ -575,9 +575,9 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /food/calendar/key:
+  /calendar/key:
     post:
-      operationId: post-food-calendar-key
+      operationId: post-calendar-key
       requestBody:
         content:
           application/json:
@@ -597,10 +597,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post food calendar key
-  /food/ingredient-units:
+      summary: Post calendar key
+  /ingredient-units:
     get:
-      operationId: list-food-ingredient-units
+      operationId: list-ingredient-units
       responses:
         "200":
           content:
@@ -616,10 +616,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food ingredient units
-  /food/item-names:
+      summary: List ingredient units
+  /item-names:
     get:
-      operationId: list-food-item-names
+      operationId: list-item-names
       responses:
         "200":
           content:
@@ -635,10 +635,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food item names
-  /food/item-names/excluded:
+      summary: List item names
+  /item-names/excluded:
     put:
-      operationId: put-food-item-names-excluded
+      operationId: put-item-names-excluded
       requestBody:
         content:
           application/json:
@@ -654,10 +654,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food item names excluded
-  /food/item-names/merged:
+      summary: Put item names excluded
+  /item-names/merged:
     put:
-      operationId: put-food-item-names-merged
+      operationId: put-item-names-merged
       requestBody:
         content:
           application/json:
@@ -673,10 +673,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food item names merged
-  /food/plans:
+      summary: Put item names merged
+  /plans:
     get:
-      operationId: list-food-plans
+      operationId: list-plans
       responses:
         "200":
           content:
@@ -692,10 +692,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food plans
-  /food/plans/{id}/calendar:
+      summary: List plans
+  /plans/{id}/calendar:
     get:
-      operationId: get-food-plans-by-id-calendar
+      operationId: get-plans-by-id-calendar
       parameters:
         - in: path
           name: id
@@ -715,9 +715,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get food plans by ID calendar
+      summary: Get plans by ID calendar
     put:
-      operationId: put-food-plans-by-id-calendar
+      operationId: put-plans-by-id-calendar
       parameters:
         - in: path
           name: id
@@ -739,10 +739,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food plans by ID calendar
-  /food/plans/{id}/calendar/key:
+      summary: Put plans by ID calendar
+  /plans/{id}/calendar/key:
     post:
-      operationId: post-food-plans-by-id-calendar-key
+      operationId: post-plans-by-id-calendar-key
       parameters:
         - in: path
           name: id
@@ -762,10 +762,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post food plans by ID calendar key
-  /food/plans/{id}/ingredient-groups:
+      summary: Post plans by ID calendar key
+  /plans/{id}/ingredient-groups:
     get:
-      operationId: list-food-plans-by-id-ingredient-groups
+      operationId: list-plans-by-id-ingredient-groups
       parameters:
         - in: path
           name: id
@@ -787,10 +787,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food plans by ID ingredient groups
-  /food/plans/{id}/ingredients:
+      summary: List plans by ID ingredient groups
+  /plans/{id}/ingredients:
     get:
-      operationId: list-food-plans-by-id-ingredients
+      operationId: list-plans-by-id-ingredients
       parameters:
         - in: path
           name: id
@@ -822,10 +822,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food plans by ID ingredients
-  /food/plans/{id}/meals:
+      summary: List plans by ID ingredients
+  /plans/{id}/meals:
     get:
-      operationId: list-food-plans-by-id-meals
+      operationId: list-plans-by-id-meals
       parameters:
         - in: path
           name: id
@@ -861,9 +861,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food plans by ID meals
+      summary: List plans by ID meals
     post:
-      operationId: post-food-plans-by-id-meals
+      operationId: post-plans-by-id-meals
       parameters:
         - in: path
           name: id
@@ -885,10 +885,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post food plans by ID meals
-  /food/plans/{id}/meals/{meal}:
+      summary: Post plans by ID meals
+  /plans/{id}/meals/{meal}:
     delete:
-      operationId: delete-food-plans-by-id-meals-by-meal
+      operationId: delete-plans-by-id-meals-by-meal
       parameters:
         - in: path
           name: id
@@ -909,9 +909,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete food plans by ID meals by meal
+      summary: Delete plans by ID meals by meal
     put:
-      operationId: put-food-plans-by-id-meals-by-meal
+      operationId: put-plans-by-id-meals-by-meal
       parameters:
         - in: path
           name: id
@@ -938,10 +938,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food plans by ID meals by meal
-  /food/plans/{id}/meals/{meal}/moment:
+      summary: Put plans by ID meals by meal
+  /plans/{id}/meals/{meal}/moment:
     put:
-      operationId: put-food-plans-by-id-meals-by-meal-moment
+      operationId: put-plans-by-id-meals-by-meal-moment
       parameters:
         - in: path
           name: id
@@ -968,10 +968,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food plans by ID meals by meal moment
-  /food/plans/{id}/name:
+      summary: Put plans by ID meals by meal moment
+  /plans/{id}/name:
     put:
-      operationId: put-food-plans-by-id-name
+      operationId: put-plans-by-id-name
       parameters:
         - in: path
           name: id
@@ -993,10 +993,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food plans by ID name
-  /food/plans/{id}/suggestions:
+      summary: Put plans by ID name
+  /plans/{id}/suggestions:
     get:
-      operationId: list-food-plans-by-id-suggestions
+      operationId: list-plans-by-id-suggestions
       parameters:
         - in: path
           name: id
@@ -1035,10 +1035,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food plans by ID suggestions
-  /food/recipes:
+      summary: List plans by ID suggestions
+  /recipes:
     get:
-      operationId: get-food-recipes
+      operationId: get-recipes
       parameters:
         - explode: false
           in: query
@@ -1085,9 +1085,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get food recipes
+      summary: Get recipes
     post:
-      operationId: post-food-recipes
+      operationId: post-recipes
       requestBody:
         content:
           application/json:
@@ -1107,10 +1107,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post food recipes
-  /food/recipes/{id}:
+      summary: Post recipes
+  /recipes/{id}:
     delete:
-      operationId: delete-food-recipes-by-id
+      operationId: delete-recipes-by-id
       parameters:
         - in: path
           name: id
@@ -1126,9 +1126,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete food recipes by ID
+      summary: Delete recipes by ID
     get:
-      operationId: get-food-recipes-by-id
+      operationId: get-recipes-by-id
       parameters:
         - in: path
           name: id
@@ -1156,9 +1156,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get food recipes by ID
+      summary: Get recipes by ID
     put:
-      operationId: put-food-recipes-by-id
+      operationId: put-recipes-by-id
       parameters:
         - in: path
           name: id
@@ -1180,10 +1180,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food recipes by ID
-  /food/shopping:
+      summary: Put recipes by ID
+  /shopping:
     get:
-      operationId: list-food-shopping
+      operationId: list-shopping
       responses:
         "200":
           content:
@@ -1199,9 +1199,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List food shopping
+      summary: List shopping
     post:
-      operationId: post-food-shopping
+      operationId: post-shopping
       requestBody:
         content:
           application/json:
@@ -1221,10 +1221,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post food shopping
-  /food/shopping/{id}:
+      summary: Post shopping
+  /shopping/{id}:
     delete:
-      operationId: delete-food-shopping-by-id
+      operationId: delete-shopping-by-id
       parameters:
         - in: path
           name: id
@@ -1240,9 +1240,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete food shopping by ID
+      summary: Delete shopping by ID
     put:
-      operationId: put-food-shopping-by-id
+      operationId: put-shopping-by-id
       parameters:
         - in: path
           name: id
@@ -1268,4 +1268,4 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put food shopping by ID
+      summary: Put shopping by ID

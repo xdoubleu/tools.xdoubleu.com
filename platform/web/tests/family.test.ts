@@ -9,12 +9,12 @@ const alone = { members: [{ id: 'me', you: true }], sent: [], received: [], canB
 const together = { ...alone, members: [{ id: 'other', you: false }, ...alone.members] }
 const invited = { ...alone, received: [{ id: 'i1', fromId: 'inviter' }] }
 
-const FAMILY = 'GET /family'
+const FAMILY = 'GET /'
 const INVITE = 'POST /invites'
 const JOIN = 'PUT /received/i1/accepted'
 const DECLINE = 'DELETE /received/i1'
 const WITHDRAW = 'DELETE /invites/i2'
-const LEAVE = 'DELETE /family/me'
+const LEAVE = 'DELETE /me'
 
 // What the gateway says about the visitor.
 const headers = { 'x-user-id': 'me', 'x-user-groups': 'food', 'x-user-email': 'me@example.com' }

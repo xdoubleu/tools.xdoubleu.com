@@ -117,23 +117,23 @@ func want[T any](c client, status int, method, path string, in any) T {
 func (c client) meant(text string) []trainshttp.Station {
 	c.t.Helper()
 	return want[[]trainshttp.Station](c, ok, http.MethodGet,
-		"/trains/stations/meant?text="+url.QueryEscape(text), nil)
+		"/stations/meant?text="+url.QueryEscape(text), nil)
 }
 
 func (c client) commutes() []trainshttp.Commute {
 	c.t.Helper()
-	return want[[]trainshttp.Commute](c, ok, http.MethodGet, "/trains/commutes", nil)
+	return want[[]trainshttp.Commute](c, ok, http.MethodGet, "/commutes", nil)
 }
 
 func search(from, to, when string) string {
-	return "/trains/journeys?" + url.Values{
+	return "/journeys?" + url.Values{
 		"from": {from}, "to": {to}, "time": {when},
 	}.Encode()
 }
 
 func TestStations(t *testing.T) {
 	c := newClient(t)
-	all := want[[]trainshttp.Station](c, ok, http.MethodGet, "/trains/stations", nil)
+	all := want[[]trainshttp.Station](c, ok, http.MethodGet, "/stations", nil)
 	assert.Greater(t, len(all), 500)
 
 	const name = "Bruxelles-Nord / Brussel-Noord / Brussels-North"
@@ -146,14 +146,14 @@ func TestStations(t *testing.T) {
 
 	assert.Greater(t, len(c.meant("brussel")), 1)
 	assert.Empty(t, c.meant("nowhere"))
-	assert.Equal(t, refused, c.status(http.MethodGet, "/trains/stations/meant", nil))
+	assert.Equal(t, refused, c.status(http.MethodGet, "/stations/meant", nil))
 }
 
 // Any station a visitor picks from the list has to be found by its name again.
 func TestEveryStationIsMeantByItsName(t *testing.T) {
 	c := newClient(t)
 	for _, st := range want[[]trainshttp.Station](
-		c, ok, http.MethodGet, "/trains/stations", nil,
+		c, ok, http.MethodGet, "/stations", nil,
 	) {
 		assert.Contains(t, c.meant(st.Name), st)
 	}
@@ -172,7 +172,7 @@ func TestSearchToJourney(t *testing.T) {
 	assert.Contains(t, j.Legs[0].BoardStation, "Brussels-North")
 
 	detail := want[trainshttp.JourneyDetail](c, ok, http.MethodGet,
-		"/trains/journeys/"+j.ID, nil)
+		"/journeys/"+j.ID, nil)
 	assert.Len(t, detail.Legs, len(j.Legs))
 	assert.Equal(t, j.DepartureAt, detail.DepartureAt)
 }
@@ -182,14 +182,14 @@ func TestSearchRefusals(t *testing.T) {
 	for path, status := range map[string]int{
 		search("nope", liege, "2026-10-23T08:00:00Z"): unknown,
 		search(brusselsNorth, liege, "noon"):          refused,
-		"/trains/journeys?from=" + brusselsNorth:      refused,
-		"/trains/journeys/nope":                       refused,
+		"/journeys?from=" + brusselsNorth:             refused,
+		"/journeys/nope":                              refused,
 	} {
 		assert.Equal(t, status, c.status(http.MethodGet, path, nil), path)
 	}
 	// Without a time it is about now.
 	assert.Equal(t, ok, c.status(http.MethodGet,
-		"/trains/journeys?from="+brusselsNorth+"&to="+liege, nil))
+		"/journeys?from="+brusselsNorth+"&to="+liege, nil))
 }
 
 func TestIrailRefuses(t *testing.T) {
@@ -200,11 +200,11 @@ func TestIrailRefuses(t *testing.T) {
 		},
 	})
 	busy := http.StatusServiceUnavailable
-	assert.Equal(t, busy, c.status(http.MethodGet, "/trains/stations", nil))
-	assert.Equal(t, busy, c.status(http.MethodGet, "/trains/stations/meant?text=a", nil))
+	assert.Equal(t, busy, c.status(http.MethodGet, "/stations", nil))
+	assert.Equal(t, busy, c.status(http.MethodGet, "/stations/meant?text=a", nil))
 	assert.Equal(t, busy, c.status(http.MethodGet, search("1", "2", ""), nil))
 	// The visitor's own list doesn't depend on it.
-	assert.Equal(t, ok, c.status(http.MethodGet, "/trains/commutes", nil))
+	assert.Equal(t, ok, c.status(http.MethodGet, "/commutes", nil))
 }
 
 // A cancelled train, with and without another way to get there.
@@ -239,7 +239,7 @@ func TestBrokenJourney(t *testing.T) {
 		},
 	}
 	c := withRailway(t, railway)
-	path := "/trains/journeys/" + services.EncodeJourneyID([]services.LegRef{{
+	path := "/journeys/" + services.EncodeJourneyID([]services.LegRef{{
 		VehicleID: "BE.NMBS.IC1", BoardStopID: "A", BoardTime: soon,
 		AlightStopID: "B", AlightTime: later,
 	}})
@@ -276,18 +276,18 @@ func pair(label, from, to string) body {
 func TestCommutes(t *testing.T) {
 	c := newClient(t)
 	assert.Empty(t, c.commutes())
-	there := want[trainshttp.Commute](c, created, http.MethodPost, "/trains/commutes",
+	there := want[trainshttp.Commute](c, created, http.MethodPost, "/commutes",
 		pair("Home to work", brusselsNorth, liege))
 	assert.Contains(t, there.Origin.Name, "Bruxelles-Nord")
 	assert.Equal(t, liege, there.Destination.ID)
-	back := want[trainshttp.Commute](c, created, http.MethodPost, "/trains/commutes",
+	back := want[trainshttp.Commute](c, created, http.MethodPost, "/commutes",
 		pair("Work to home", liege, brusselsNorth))
 	assert.Equal(t, []trainshttp.Commute{there, back}, c.commutes())
 
-	assert.Equal(t, http.StatusConflict, c.status(http.MethodPost, "/trains/commutes",
+	assert.Equal(t, http.StatusConflict, c.status(http.MethodPost, "/commutes",
 		pair("again", brusselsNorth, liege)))
 
-	path := "/trains/commutes/" + there.ID
+	path := "/commutes/" + there.ID
 	moved := want[trainshttp.Commute](c, ok, http.MethodPut, path,
 		body{"label": "Renamed", "position": 5})
 	assert.Equal(t, "Renamed", moved.Label)
@@ -308,13 +308,13 @@ func TestCommuteRefusals(t *testing.T) {
 		pair("ghost", brusselsNorth, "nope"),
 		{},
 	} {
-		assert.Equal(t, refused, c.status(http.MethodPost, "/trains/commutes", in))
+		assert.Equal(t, refused, c.status(http.MethodPost, "/commutes", in))
 	}
 }
 
 func TestSomeoneElsesCommute(t *testing.T) {
 	c := newClient(t)
-	mine := want[trainshttp.Commute](c, created, http.MethodPost, "/trains/commutes",
+	mine := want[trainshttp.Commute](c, created, http.MethodPost, "/commutes",
 		pair("c", brusselsNorth, liege))
 	_, err := testDB.Exec(context.Background(),
 		"UPDATE trains.saved_commutes SET user_id = 'other' WHERE id = $1", mine.ID)
@@ -323,8 +323,8 @@ func TestSomeoneElsesCommute(t *testing.T) {
 	assert.Empty(t, c.commutes())
 	for _, id := range []string{mine.ID, uuid.NewString(), "nope"} {
 		assert.Equal(t, unknown,
-			c.status(http.MethodDelete, "/trains/commutes/"+id, nil), id)
-		assert.Equal(t, unknown, c.status(http.MethodPut, "/trains/commutes/"+id,
+			c.status(http.MethodDelete, "/commutes/"+id, nil), id)
+		assert.Equal(t, unknown, c.status(http.MethodPut, "/commutes/"+id,
 			body{"label": "x", "position": 0}), id)
 	}
 }
@@ -334,5 +334,5 @@ func TestTheDatabaseIsDown(t *testing.T) {
 		DB: nil, Fuse: &testhelper.Fuse{Left: 0, Err: assert.AnError, Blown: false},
 	}))
 	assert.Equal(t, http.StatusInternalServerError,
-		c.status(http.MethodGet, "/trains/commutes", nil))
+		c.status(http.MethodGet, "/commutes", nil))
 }

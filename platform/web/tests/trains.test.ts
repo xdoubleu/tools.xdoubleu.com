@@ -51,14 +51,14 @@ const detail = {
 }
 const commute = { id: 'c1', label: 'To work', origin: north, destination: liege, position: 0 }
 
-const meant = (text: string) => `GET /trains/stations/meant?text=${encodeURIComponent(text)}`
-const STATIONS = 'GET /trains/stations'
-const COMMUTES = 'GET /trains/commutes'
-const SAVE = 'POST /trains/commutes'
-const DELETE = 'DELETE /trains/commutes/c1'
-const DETAIL = 'GET /trains/journeys/abc'
+const meant = (text: string) => `GET /stations/meant?text=${encodeURIComponent(text)}`
+const STATIONS = 'GET /stations'
+const COMMUTES = 'GET /commutes'
+const SAVE = 'POST /commutes'
+const DELETE = 'DELETE /commutes/c1'
+const DETAIL = 'GET /journeys/abc'
 const search = (from: string, to: string, by = false) =>
-  `GET /trains/journeys?from=${from}&to=${to}&time=2030-01-05T17%3A30%3A00Z&arriveBy=${by}`
+  `GET /journeys?from=${from}&to=${to}&time=2030-01-05T17%3A30%3A00Z&arriveBy=${by}`
 const WHEN = '&when=2030-01-05T18%3A30'
 
 const headers = { Cookie: 'time_zone=Europe%2FBrussels' }

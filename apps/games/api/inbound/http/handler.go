@@ -39,19 +39,19 @@ func New(
 
 // Owned adds the routes, which all act on the visitor's own library.
 func (h *Handler) Owned(api huma.API) {
-	huma.Get(api, "/games/library", h.library)
-	huma.Get(api, "/games/library/{id}", h.game)
-	huma.Put(api, "/games/library/{id}/favourite", h.setFavourite)
-	huma.Put(api, "/games/library/{id}/co-op", h.setCoOp)
-	huma.Post(api, "/games/library/{id}/refresh", h.refreshGame)
-	huma.Get(api, "/games/refresh", h.refreshState)
-	huma.Post(api, "/games/refresh", h.refresh, accepted)
-	huma.Get(api, "/games/recent", h.recent)
-	huma.Get(api, "/games/wishlist", h.wishlist)
-	huma.Get(api, "/games/series", h.series)
-	huma.Get(api, "/games/distribution/{bucket}", h.distribution)
-	huma.Get(api, "/games/progress", h.progress)
-	huma.Get(api, "/games/settings", h.settings)
+	huma.Get(api, "/library", h.library)
+	huma.Get(api, "/library/{id}", h.game)
+	huma.Put(api, "/library/{id}/favourite", h.setFavourite)
+	huma.Put(api, "/library/{id}/co-op", h.setCoOp)
+	huma.Post(api, "/library/{id}/refresh", h.refreshGame)
+	huma.Get(api, "/refresh", h.refreshState)
+	huma.Post(api, "/refresh", h.refresh, accepted)
+	huma.Get(api, "/recent", h.recent)
+	huma.Get(api, "/wishlist", h.wishlist)
+	huma.Get(api, "/series", h.series)
+	huma.Get(api, "/distribution/{bucket}", h.distribution)
+	huma.Get(api, "/progress", h.progress)
+	huma.Get(api, "/settings", h.settings)
 }
 
 type answer[T any] struct{ Body T }

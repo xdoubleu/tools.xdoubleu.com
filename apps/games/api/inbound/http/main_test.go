@@ -47,7 +47,7 @@ func newClient(t *testing.T) client {
 	)
 	t.Cleanup(ts.Close)
 	fixture.SeedSteamData(t)
-	return client{t: t, url: ts.URL + "/games"}
+	return client{t: t, url: ts.URL}
 }
 
 // send returns the status and the raw answer.

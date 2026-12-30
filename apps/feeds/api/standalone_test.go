@@ -37,7 +37,7 @@ func serveAlone(t *testing.T, groups, body string) *httptest.ResponseRecorder {
 		gate.New(mux, app.Logger, service.Visitor{}, access.Of("feeds")))
 
 	req := httptest.NewRequestWithContext(t.Context(),
-		http.MethodPost, "/feeds/subscriptions", strings.NewReader(body))
+		http.MethodPost, "/subscriptions", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-User-Id", feedstest.UserID)
 	req.Header.Set("X-User-Groups", groups)
@@ -76,7 +76,7 @@ func TestStandaloneTakesNewslettersInBySignature(t *testing.T) {
 	app.Routes("feeds",
 		gate.New(mux, app.Logger, service.Visitor{}, access.Of("feeds")))
 	req := httptest.NewRequestWithContext(t.Context(),
-		http.MethodPost, "/feeds/email/inbound", strings.NewReader("{}"))
+		http.MethodPost, "/email/inbound", strings.NewReader("{}"))
 	req.Header.Set("Svix-Id", "msg_1")
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, req)
@@ -93,7 +93,7 @@ func TestStandaloneShowsFailingFeedsToItsAdmins(t *testing.T) {
 		"feeds": http.StatusForbidden, "feeds,feeds_admin": http.StatusOK,
 	} {
 		req := httptest.NewRequestWithContext(t.Context(),
-			http.MethodGet, "/feeds/unhealthy", nil)
+			http.MethodGet, "/unhealthy", nil)
 		req.Header.Set("X-User-Id", feedstest.UserID)
 		req.Header.Set("X-User-Groups", groups)
 		rec := httptest.NewRecorder()

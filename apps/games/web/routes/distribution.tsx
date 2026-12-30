@@ -15,7 +15,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   if (!/^\d{1,2}$/.test(bucket)) throw new Response(null, { status: 404 })
   const mode = readMode(new URL(visit.request.url).searchParams)
   const params = { path: { bucket: Number(bucket) }, query: { mode } }
-  const range = await gamesApi(visit).GET('/games/distribution/{bucket}', { params })
+  const range = await gamesApi(visit).GET('/distribution/{bucket}', { params })
   return { bucket, mode, range: answered(visit, range) }
 }
 

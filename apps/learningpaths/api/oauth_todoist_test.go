@@ -30,7 +30,7 @@ func TestTodoistOAuthCallback_InvalidStateRedirectsWithError(t *testing.T) {
 
 	req, err := http.NewRequestWithContext(
 		t.Context(), http.MethodGet,
-		srv.URL+"/learningpaths/oauth/todoist/callback?state=bogus&code=xyz",
+		srv.URL+"/oauth/todoist/callback?state=bogus&code=xyz",
 		nil,
 	)
 	require.NoError(t, err)
@@ -82,7 +82,7 @@ func TestTodoistOAuthCallback_SuccessRedirectsConnected(t *testing.T) {
 	}
 	req, err := http.NewRequestWithContext(
 		t.Context(), http.MethodGet,
-		srv.URL+"/learningpaths/oauth/todoist/callback?state="+state+"&code=good-code",
+		srv.URL+"/oauth/todoist/callback?state="+state+"&code=good-code",
 		nil,
 	)
 	require.NoError(t, err)

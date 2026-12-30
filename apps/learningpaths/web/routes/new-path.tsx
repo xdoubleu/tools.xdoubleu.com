@@ -14,7 +14,7 @@ import { newDraft } from '../lib/draft'
 import { savePath } from '../lib/editor.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  return { links: answered(visit, await pathsApi(visit).GET('/learningpaths/links')) }
+  return { links: answered(visit, await pathsApi(visit).GET('/links')) }
 }
 
 export const action = (visit: ActionFunctionArgs) => savePath(visit)

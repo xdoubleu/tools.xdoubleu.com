@@ -481,9 +481,9 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /games/distribution/{bucket}:
+  /distribution/{bucket}:
     get:
-      operationId: get-games-distribution-by-bucket
+      operationId: get-distribution-by-bucket
       parameters:
         - explode: false
           in: query
@@ -514,10 +514,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get games distribution by bucket
-  /games/library:
+      summary: Get distribution by bucket
+  /library:
     get:
-      operationId: get-games-library
+      operationId: get-library
       parameters:
         - explode: false
           in: query
@@ -542,10 +542,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get games library
-  /games/library/{id}:
+      summary: Get library
+  /library/{id}:
     get:
-      operationId: get-games-library-by-id
+      operationId: get-library-by-id
       parameters:
         - in: path
           name: id
@@ -566,10 +566,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get games library by ID
-  /games/library/{id}/co-op:
+      summary: Get library by ID
+  /library/{id}/co-op:
     put:
-      operationId: put-games-library-by-id-co-op
+      operationId: put-library-by-id-co-op
       parameters:
         - in: path
           name: id
@@ -596,10 +596,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put games library by ID co op
-  /games/library/{id}/favourite:
+      summary: Put library by ID co op
+  /library/{id}/favourite:
     put:
-      operationId: put-games-library-by-id-favourite
+      operationId: put-library-by-id-favourite
       parameters:
         - in: path
           name: id
@@ -626,10 +626,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put games library by ID favourite
-  /games/library/{id}/refresh:
+      summary: Put library by ID favourite
+  /library/{id}/refresh:
     post:
-      operationId: post-games-library-by-id-refresh
+      operationId: post-library-by-id-refresh
       parameters:
         - in: path
           name: id
@@ -650,148 +650,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post games library by ID refresh
-  /games/progress:
-    get:
-      operationId: list-games-progress
-      parameters:
-        - explode: false
-          in: query
-          name: from
-          required: true
-          schema:
-            format: date
-            type: string
-        - explode: false
-          in: query
-          name: to
-          required: true
-          schema:
-            format: date
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Rate"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List games progress
-  /games/recent:
-    get:
-      operationId: list-games-recent
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/RecentGame"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List games recent
-  /games/refresh:
-    get:
-      operationId: get-games-refresh
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RefreshState"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get games refresh
-    post:
-      operationId: post-games-refresh
-      responses:
-        "202":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RefreshState"
-          description: Accepted
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post games refresh
-  /games/series:
-    get:
-      operationId: list-games-series
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Series"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List games series
-  /games/settings:
-    get:
-      operationId: get-games-settings
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Settings"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get games settings
-  /games/wishlist:
-    get:
-      operationId: list-games-wishlist
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/WishlistGame"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List games wishlist
+      summary: Post library by ID refresh
   /people/{userId}/backlog:
     get:
       operationId: list-people-by-user-id-backlog
@@ -872,3 +731,144 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Get people by user ID games find
+  /progress:
+    get:
+      operationId: list-progress
+      parameters:
+        - explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            format: date
+            type: string
+        - explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            format: date
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Rate"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List progress
+  /recent:
+    get:
+      operationId: list-recent
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/RecentGame"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List recent
+  /refresh:
+    get:
+      operationId: get-refresh
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshState"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get refresh
+    post:
+      operationId: post-refresh
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshState"
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post refresh
+  /series:
+    get:
+      operationId: list-series
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Series"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List series
+  /settings:
+    get:
+      operationId: get-settings
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get settings
+  /wishlist:
+    get:
+      operationId: list-wishlist
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/WishlistGame"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List wishlist

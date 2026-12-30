@@ -440,9 +440,9 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /learningpaths/books:
+  /books:
     get:
-      operationId: list-learningpaths-books
+      operationId: list-books
       parameters:
         - explode: false
           in: query
@@ -465,10 +465,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List learningpaths books
-  /learningpaths/feed-items:
+      summary: List books
+  /feed-items:
     get:
-      operationId: list-learningpaths-feed-items
+      operationId: list-feed-items
       parameters:
         - explode: false
           in: query
@@ -491,10 +491,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List learningpaths feed items
-  /learningpaths/items/{id}/completed:
+      summary: List feed items
+  /items/{id}/completed:
     put:
-      operationId: put-learningpaths-items-by-id-completed
+      operationId: put-items-by-id-completed
       parameters:
         - in: path
           name: id
@@ -516,10 +516,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put learningpaths items by ID completed
-  /learningpaths/links:
+      summary: Put items by ID completed
+  /links:
     get:
-      operationId: get-learningpaths-links
+      operationId: get-links
       responses:
         "200":
           content:
@@ -533,10 +533,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get learningpaths links
-  /learningpaths/paths:
+      summary: Get links
+  /paths:
     get:
-      operationId: get-learningpaths-paths
+      operationId: get-paths
       parameters:
         - explode: false
           in: query
@@ -567,9 +567,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get learningpaths paths
+      summary: Get paths
     post:
-      operationId: post-learningpaths-paths
+      operationId: post-paths
       requestBody:
         content:
           application/json:
@@ -589,10 +589,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post learningpaths paths
-  /learningpaths/paths/{id}:
+      summary: Post paths
+  /paths/{id}:
     delete:
-      operationId: delete-learningpaths-paths-by-id
+      operationId: delete-paths-by-id
       parameters:
         - in: path
           name: id
@@ -608,9 +608,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete learningpaths paths by ID
+      summary: Delete paths by ID
     get:
-      operationId: get-learningpaths-paths-by-id
+      operationId: get-paths-by-id
       parameters:
         - in: path
           name: id
@@ -630,9 +630,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get learningpaths paths by ID
+      summary: Get paths by ID
     put:
-      operationId: put-learningpaths-paths-by-id
+      operationId: put-paths-by-id
       parameters:
         - in: path
           name: id
@@ -654,10 +654,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put learningpaths paths by ID
-  /learningpaths/paths/{id}/modules/{moduleId}/quiz:
+      summary: Put paths by ID
+  /paths/{id}/modules/{moduleId}/quiz:
     post:
-      operationId: post-learningpaths-paths-by-id-modules-by-module-id-quiz
+      operationId: post-paths-by-id-modules-by-module-id-quiz
       parameters:
         - in: path
           name: id
@@ -688,10 +688,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post learningpaths paths by ID modules by module ID quiz
-  /learningpaths/paths/{id}/paused:
+      summary: Post paths by ID modules by module ID quiz
+  /paths/{id}/paused:
     put:
-      operationId: put-learningpaths-paths-by-id-paused
+      operationId: put-paths-by-id-paused
       parameters:
         - in: path
           name: id
@@ -713,10 +713,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put learningpaths paths by ID paused
-  /learningpaths/todoist:
+      summary: Put paths by ID paused
+  /todoist:
     get:
-      operationId: get-learningpaths-todoist
+      operationId: get-todoist
       responses:
         "200":
           content:
@@ -730,10 +730,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get learningpaths todoist
-  /learningpaths/todoist/connection:
+      summary: Get todoist
+  /todoist/connection:
     delete:
-      operationId: delete-learningpaths-todoist-connection
+      operationId: delete-todoist-connection
       responses:
         "204":
           description: No Content
@@ -743,9 +743,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete learningpaths todoist connection
+      summary: Delete todoist connection
     post:
-      operationId: post-learningpaths-todoist-connection
+      operationId: post-todoist-connection
       responses:
         "200":
           content:
@@ -759,4 +759,4 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post learningpaths todoist connection
+      summary: Post todoist connection

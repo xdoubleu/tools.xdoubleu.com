@@ -16,7 +16,7 @@ import { pathsApi } from '../lib/api.server'
 async function quizOf(visit: ActionFunctionArgs) {
   const { id = '', moduleId } = visit.params
   const params = { path: { id } }
-  const path = answered(visit, await pathsApi(visit).GET('/learningpaths/paths/{id}', { params }))
+  const path = answered(visit, await pathsApi(visit).GET('/paths/{id}', { params }))
   const module = path.modules.find((m) => m.id === moduleId)
   if (!module) throw new Response(null, { status: 404 })
   return { path, module }
@@ -36,7 +36,7 @@ export async function action(visit: ActionFunctionArgs) {
   })
   const params = { path: { id: path.id, moduleId: module.id } }
   const api = pathsApi(visit)
-  const graded = await api.POST('/learningpaths/paths/{id}/modules/{moduleId}/quiz', {
+  const graded = await api.POST('/paths/{id}/modules/{moduleId}/quiz', {
     params,
     body: { answers }
   })
