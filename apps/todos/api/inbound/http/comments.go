@@ -7,8 +7,8 @@ import (
 )
 
 func (h *Handler) comments(api huma.API) {
-	huma.Get(api, "/todos/tasks/{id}/comments", h.listComments)
-	huma.Post(api, "/todos/tasks/{id}/comments", h.addComment, created)
+	huma.Get(api, "/tasks/{id}/comments", h.listComments)
+	huma.Post(api, "/tasks/{id}/comments", h.addComment, created)
 }
 
 func (h *Handler) listComments(

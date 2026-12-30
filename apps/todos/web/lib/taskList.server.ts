@@ -9,7 +9,7 @@ import { listAt } from './lists'
 import { fieldsOf } from './taskFields'
 import { todayIn } from './today'
 
-type ListQuery = NonNullable<paths['/todos/tasks']['get']['parameters']['query']>
+type ListQuery = NonNullable<paths['/tasks']['get']['parameters']['query']>
 
 /** What just happened to a task, and how to undo it. */
 export interface Notice {
@@ -29,7 +29,7 @@ async function noticeOf(visit: Visit): Promise<Notice | undefined> {
   const taskId = done ?? search.get('moved')
   if (!taskId) return undefined
   const path = { id: taskId }
-  const { data: task } = await todosApi(visit).GET('/todos/tasks/{id}', { params: { path } })
+  const { data: task } = await todosApi(visit).GET('/tasks/{id}', { params: { path } })
   if (done && task?.done) {
     return { taskId, message: `Completed “${task.title}”`, undo: 'reopen', due: '' }
   }
@@ -46,9 +46,9 @@ export async function loadTaskList(visit: Visit, query: ListQuery) {
   const timeZone = visitorTimeZone(visit.request)
   const today = todayIn(timeZone)
   const [tasks, projects, labels, notice] = await Promise.all([
-    api.GET('/todos/tasks', { params: { query: { ...query, today } } }),
-    api.GET('/todos/projects'),
-    api.GET('/todos/labels'),
+    api.GET('/tasks', { params: { query: { ...query, today } } }),
+    api.GET('/projects'),
+    api.GET('/labels'),
     noticeOf(visit)
   ])
   return {
@@ -70,7 +70,7 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
   const api = todosApi(visit)
   const tags = answered(
     visit,
-    await (kind === 'project' ? api.GET('/todos/projects') : api.GET('/todos/labels'))
+    await (kind === 'project' ? api.GET('/projects') : api.GET('/labels'))
   )
   const tag = tags.find((t) => t.id === id)
   if (!tag) throw new Response(null, { status: 404 })
@@ -78,10 +78,10 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
   const [list, sections, webhooks] = await Promise.all([
     loadTaskList(visit, query),
     kind === 'project'
-      ? api.GET('/todos/sections', { params: { query: { projectId: tag.id } } })
+      ? api.GET('/sections', { params: { query: { projectId: tag.id } } })
       : Promise.resolve(undefined),
     kind === 'project'
-      ? api.GET('/todos/webhooks', { params: { query: { projectId: tag.id } } })
+      ? api.GET('/webhooks', { params: { query: { projectId: tag.id } } })
       : Promise.resolve(undefined)
   ])
   return {
@@ -97,9 +97,9 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
 async function plan(visit: Visit, id: string, dueDate: string): Promise<string> {
   const api = todosApi(visit)
   const path = { id }
-  const task = answered(visit, await api.GET('/todos/tasks/{id}', { params: { path } }))
+  const task = answered(visit, await api.GET('/tasks/{id}', { params: { path } }))
   const body = { ...fieldsOf(task), dueDate: dueDate || undefined }
-  accepted(visit, await api.PUT('/todos/tasks/{id}', { params: { path }, body }))
+  accepted(visit, await api.PUT('/tasks/{id}', { params: { path }, body }))
   return task.dueDate ?? ''
 }
 
@@ -121,7 +121,7 @@ export async function changeTask(visit: Visit, given?: FormData) {
   const setDone = async (done: boolean) => {
     accepted(
       visit,
-      await todosApi(visit).PUT('/todos/tasks/{id}/done', { params: taskPath, body: { done } })
+      await todosApi(visit).PUT('/tasks/{id}/done', { params: taskPath, body: { done } })
     )
   }
 
@@ -139,11 +139,11 @@ export async function changeTask(visit: Visit, given?: FormData) {
       return back()
     case 'section': {
       const api = todosApi(visit)
-      const task = answered(visit, await api.GET('/todos/tasks/{id}', { params: taskPath }))
+      const task = answered(visit, await api.GET('/tasks/{id}', { params: taskPath }))
       const sectionId = text(form, 'section') || undefined
       accepted(
         visit,
-        await api.PUT('/todos/tasks/{id}', {
+        await api.PUT('/tasks/{id}', {
           params: taskPath,
           body: { ...fieldsOf(task), sectionId }
         })

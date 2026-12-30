@@ -22,12 +22,12 @@ export async function changeWebhook(visit: Visit, form: FormData): Promise<Webho
   const params = { path: { id: text(form, 'id') } }
 
   if (intent === 'delete') {
-    accepted(visit, await api.DELETE('/todos/webhooks/{id}', { params }))
+    accepted(visit, await api.DELETE('/webhooks/{id}', { params }))
     return {}
   }
 
   if (intent === 'rotate') {
-    const answer = await api.POST('/todos/webhooks/{id}/rotate', { params })
+    const answer = await api.POST('/webhooks/{id}/rotate', { params })
     if (answer.response.status === 422) return { error: 'Could not rotate the webhook token.' }
     accepted(visit, answer)
     return { secret: answer.data }
@@ -37,14 +37,14 @@ export async function changeWebhook(visit: Visit, form: FormData): Promise<Webho
   if (!name) return { error: 'Give the webhook a name.' }
 
   if (intent === 'rename') {
-    const answer = await api.PUT('/todos/webhooks/{id}', { params, body: { name } })
+    const answer = await api.PUT('/webhooks/{id}', { params, body: { name } })
     if (answer.response.status === 422)
       return { error: 'Could not save the webhook. Try a shorter name.' }
     accepted(visit, answer)
     return {}
   }
 
-  const answer = await api.POST('/todos/webhooks', {
+  const answer = await api.POST('/webhooks', {
     body: { name, projectId: text(form, 'projectId') }
   })
   if (answer.response.status === 422)

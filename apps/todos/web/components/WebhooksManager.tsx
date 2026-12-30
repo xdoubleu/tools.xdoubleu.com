@@ -10,7 +10,7 @@ import type { WebhookSecret } from '../lib/webhooks.server'
 
 type Webhook = Schemas['Webhook']
 
-const hookUrl = (origin: string, id: string) => `${origin}/todos/hooks/${id}`
+const hookUrl = (origin: string, id: string) => `${origin}/hooks/${id}`
 
 interface WebhookRowProps {
   webhook: Webhook

@@ -79,7 +79,7 @@ function BoardTask({ task, sections, labels, boardPath, listPath }: BoardTaskPro
           </Button>
         </form>
         <Link
-          href={`/todos/task/${task.id}?from=${encodeURIComponent(listPath)}`}
+          href={`/task/${task.id}?from=${encodeURIComponent(listPath)}`}
           className="min-w-0 flex-1 py-1 break-words font-medium"
         >
           {task.title}

@@ -50,20 +50,20 @@ const fields = {
   labelIds: ['l1']
 }
 
-const TASK = 'GET /todos/tasks/t1'
-const SAVE = 'PUT /todos/tasks/t1'
-const DONE = 'PUT /todos/tasks/t1/done'
-const PROJECTS = 'GET /todos/projects'
-const LABELS = 'GET /todos/labels'
-const SECTIONS = 'GET /todos/sections?projectId=p1'
-const COMMENTS = 'GET /todos/tasks/t1/comments'
-const ADD_SECTION = 'POST /todos/sections'
-const WEBHOOKS = 'GET /todos/webhooks?projectId=p1'
-const ADD_WEBHOOK = 'POST /todos/webhooks'
-const ADD_COMMENT = 'POST /todos/tasks/t1/comments'
-const ADD = 'POST /todos/quick-add'
-const PREVIEW = 'POST /todos/quick-add/preview'
-const list = (query: string) => `GET /todos/tasks?${query}&today=${today}`
+const TASK = 'GET /tasks/t1'
+const SAVE = 'PUT /tasks/t1'
+const DONE = 'PUT /tasks/t1/done'
+const PROJECTS = 'GET /projects'
+const LABELS = 'GET /labels'
+const SECTIONS = 'GET /sections?projectId=p1'
+const COMMENTS = 'GET /tasks/t1/comments'
+const ADD_SECTION = 'POST /sections'
+const WEBHOOKS = 'GET /webhooks?projectId=p1'
+const ADD_WEBHOOK = 'POST /webhooks'
+const ADD_COMMENT = 'POST /tasks/t1/comments'
+const ADD = 'POST /quick-add'
+const PREVIEW = 'POST /quick-add/preview'
+const list = (query: string) => `GET /tasks?${query}&today=${today}`
 
 const projectSections = [
   { id: 's1', name: 'Shopping', projectId: 'p1', position: 0 },
@@ -279,7 +279,7 @@ describe('a project board', () => {
     expect(column('Later')).toContain('Buy milk')
     expect(column('Later')).not.toContain('Call mum')
     expect(column('No section')).toContain('Call mum')
-    expect(html).toContain('href="/todos/task/t1?from=%2Fproject%2Fp1"')
+    expect(html).toContain('href="/task/t1?from=%2Fproject%2Fp1"')
     expect(html).toContain('aria-label="Complete Buy milk"')
     expect(html).toContain('value="section"')
     expect(html).toContain('@errand')
@@ -354,7 +354,7 @@ describe('a project’s sections', () => {
       anchor: 'section-s1'
     })
     expect(leadsTo(renamed)).toBe('/project/p1#section-s1')
-    expect(sent('PUT /todos/sections/s1')).toEqual([{ name: 'Food' }])
+    expect(sent('PUT /sections/s1')).toEqual([{ name: 'Food' }])
 
     const deleted = await post('/project/p1?view=board', {
       kind: 'section',
@@ -363,7 +363,7 @@ describe('a project’s sections', () => {
       anchor: 'section-s1'
     })
     expect(leadsTo(deleted)).toBe('/project/p1?view=board#section-s1')
-    expect(sent('DELETE /todos/sections/s1')).toHaveLength(1)
+    expect(sent('DELETE /sections/s1')).toHaveLength(1)
   })
 
   it('say what is wrong with a section name', async () => {
@@ -379,7 +379,7 @@ describe('a project’s sections', () => {
     expect(long.status).toBe(400)
     expect(await long.text()).toContain('Try a shorter name.')
 
-    api.failures['PUT /todos/sections/s1'] = 422
+    api.failures['PUT /sections/s1'] = 422
     const rename = await post('/project/p1', {
       kind: 'section',
       intent: 'rename',
@@ -398,7 +398,7 @@ describe('a project’s webhooks', () => {
     api.answers[WEBHOOKS] = [hook]
     const html = await page('/project/p1')
     expect(html).toContain('Chat')
-    expect(html).toContain(`${site}/todos/hooks/h1`)
+    expect(html).toContain(`${site}/hooks/h1`)
     expect(html).toContain('name="projectId" value="p1"')
     expect(html).toContain('Rotate token')
     expect(html).toContain('Delete webhook…')
@@ -409,7 +409,7 @@ describe('a project’s webhooks', () => {
     expect(api.calls.some((call) => call.what === WEBHOOKS)).toBe(true)
     api.calls = []
     await page('/label/l1')
-    expect(api.calls.some((call) => call.what.startsWith('GET /todos/webhooks'))).toBe(false)
+    expect(api.calls.some((call) => call.what.startsWith('GET /webhooks'))).toBe(false)
   })
 
   it('are added, showing the token once in the action response', async () => {
@@ -425,19 +425,19 @@ describe('a project’s webhooks', () => {
     expect(res.status).toBe(200)
     expect(sent(ADD_WEBHOOK)).toEqual([{ name: 'Chat', projectId: 'p1' }])
     const html = await res.text()
-    expect(html).toContain(`${site}/todos/hooks/h1`)
+    expect(html).toContain(`${site}/hooks/h1`)
     expect(html).toContain('secret-token-1')
     expect(html).toContain('Authorization: Bearer secret-token-1')
     expect(html).toContain('shown only once')
 
     api.answers[WEBHOOKS] = [hook]
     const reloaded = await page('/project/p1')
-    expect(reloaded).toContain(`${site}/todos/hooks/h1`)
+    expect(reloaded).toContain(`${site}/hooks/h1`)
     expect(reloaded).not.toContain('secret-token-1')
   })
 
   it('rotate a token and show the new one once', async () => {
-    api.answers['POST /todos/webhooks/h1/rotate'] = { ...hook, token: 'secret-token-2' }
+    api.answers['POST /webhooks/h1/rotate'] = { ...hook, token: 'secret-token-2' }
     const res = await post('/project/p1?view=board', {
       kind: 'webhook',
       intent: 'rotate',
@@ -445,14 +445,14 @@ describe('a project’s webhooks', () => {
       anchor: 'webhook-h1'
     })
     expect(res.status).toBe(200)
-    expect(sent('POST /todos/webhooks/h1/rotate')).toHaveLength(1)
+    expect(sent('POST /webhooks/h1/rotate')).toHaveLength(1)
     const html = await res.text()
     expect(html).toContain('secret-token-2')
     expect(html).toContain('Authorization: Bearer secret-token-2')
   })
 
   it('are renamed and deleted, going back to the same page', async () => {
-    api.answers['PUT /todos/webhooks/h1'] = hook
+    api.answers['PUT /webhooks/h1'] = hook
     const renamed = await post('/project/p1', {
       kind: 'webhook',
       intent: 'rename',
@@ -461,7 +461,7 @@ describe('a project’s webhooks', () => {
       anchor: 'webhook-h1'
     })
     expect(leadsTo(renamed)).toBe('/project/p1#webhook-h1')
-    expect(sent('PUT /todos/webhooks/h1')).toEqual([{ name: 'Team chat' }])
+    expect(sent('PUT /webhooks/h1')).toEqual([{ name: 'Team chat' }])
 
     const deleted = await post('/project/p1?view=board', {
       kind: 'webhook',
@@ -470,7 +470,7 @@ describe('a project’s webhooks', () => {
       anchor: 'webhook-h1'
     })
     expect(leadsTo(deleted)).toBe('/project/p1?view=board#webhook-h1')
-    expect(sent('DELETE /todos/webhooks/h1')).toHaveLength(1)
+    expect(sent('DELETE /webhooks/h1')).toHaveLength(1)
   })
 
   it('say what is wrong with a webhook name', async () => {
@@ -486,7 +486,7 @@ describe('a project’s webhooks', () => {
     expect(long.status).toBe(400)
     expect(await long.text()).toContain('Try a shorter name.')
 
-    api.failures['PUT /todos/webhooks/h1'] = 422
+    api.failures['PUT /webhooks/h1'] = 422
     const rename = await post('/project/p1', {
       kind: 'webhook',
       intent: 'rename',
@@ -515,7 +515,7 @@ describe('adding a task', () => {
     expect(leadsTo(res)).toBe('/today')
   })
 
-  it.each(['', 'https://evil.test/todos/new', 'nonsense'])(
+  it.each(['', 'https://evil.test/new', 'nonsense'])(
     'goes to the Inbox after coming from "%s"',
     async (Referer) => {
       const html = await (await get('/new', { Referer })).text()
@@ -628,7 +628,7 @@ describe('one task', () => {
   it('is deleted in two steps', async () => {
     expect(await page(path)).toMatch(/<details>.*Delete task….*value="delete".*<\/details>/s)
     const res = await post(path, { intent: 'delete' })
-    expect(sent('DELETE /todos/tasks/t1')).toHaveLength(1)
+    expect(sent('DELETE /tasks/t1')).toHaveLength(1)
     expect(leadsTo(res)).toBe('/today')
   })
 
@@ -639,23 +639,23 @@ describe('one task', () => {
       anchor: 'new-subtask'
     })
     expect(leadsTo(added)).toBe(`${path}#new-subtask`)
-    expect(sent('POST /todos/tasks/t1/subtasks')).toEqual([{ title: 'Pay' }])
+    expect(sent('POST /tasks/t1/subtasks')).toEqual([{ title: 'Pay' }])
 
     const step = { subtask: 's1', title: 'Find a bag', anchor: 'subtasks' }
     const changed = await post(path, { ...step, intent: 'complete-subtask' })
     expect(leadsTo(changed)).toBe(`${path}#subtasks`)
     await post(path, { ...step, intent: 'reopen-subtask' })
-    expect(sent('PUT /todos/subtasks/s1')).toEqual([
+    expect(sent('PUT /subtasks/s1')).toEqual([
       { title: 'Find a bag', done: true },
       { title: 'Find a bag', done: false }
     ])
     await post(path, { ...step, intent: 'remove-subtask' })
-    expect(sent('DELETE /todos/subtasks/s1')).toHaveLength(1)
+    expect(sent('DELETE /subtasks/s1')).toHaveLength(1)
   })
 
   it('takes no subtask without a name', async () => {
     await post(path, { intent: 'add-subtask', title: ' ' })
-    expect(sent('POST /todos/tasks/t1/subtasks')).toEqual([])
+    expect(sent('POST /tasks/t1/subtasks')).toEqual([])
   })
 
   it('saves the chosen section and clears it when none is chosen', async () => {
@@ -679,10 +679,10 @@ describe('one task', () => {
 
   it('does not ask for sections of a task in the Inbox', async () => {
     const inbox = { ...milk, id: 't9', projectId: undefined }
-    api.answers['GET /todos/tasks/t9'] = inbox
-    api.answers['GET /todos/tasks/t9/comments'] = []
+    api.answers['GET /tasks/t9'] = inbox
+    api.answers['GET /tasks/t9/comments'] = []
     expect(await page('/task/t9')).toContain('Buy milk')
-    expect(api.calls.some((call) => call.what.startsWith('GET /todos/sections'))).toBe(false)
+    expect(api.calls.some((call) => call.what.startsWith('GET /sections'))).toBe(false)
   })
 })
 
@@ -756,21 +756,21 @@ describe('projects and labels', () => {
   ])('a %s is added, renamed and deleted', async (kind, all) => {
     const added = await post('/lists', { kind, intent: 'add', name: 'Work' })
     expect(leadsTo(added)).toBe('/lists')
-    expect(sent(`POST /todos/${all}`)).toEqual([{ name: 'Work', color: '' }])
+    expect(sent(`POST /${all}`)).toEqual([{ name: 'Work', color: '' }])
     await post('/lists', { kind, intent: 'rename', id: 'x', name: 'Job', color: 'red' })
-    expect(sent(`PUT /todos/${all}/x`)).toEqual([{ name: 'Job', color: 'red' }])
+    expect(sent(`PUT /${all}/x`)).toEqual([{ name: 'Job', color: 'red' }])
     await post('/lists', { kind, intent: 'delete', id: 'x' })
-    expect(sent(`DELETE /todos/${all}/x`)).toHaveLength(1)
+    expect(sent(`DELETE /${all}/x`)).toHaveLength(1)
   })
 
   it('say what is wrong with a name', async () => {
     const add = (name: string) => post('/lists', { kind: 'label', intent: 'add', name })
     expect(await (await add('')).text()).toContain('Give the label a name.')
-    api.failures['POST /todos/labels'] = 409
+    api.failures['POST /labels'] = 409
     const taken = await add('Home')
     expect(taken.status).toBe(400)
     expect(await taken.text()).toContain('There already is a label called “Home”.')
-    api.failures['POST /todos/labels'] = 422
+    api.failures['POST /labels'] = 422
     expect(await (await add('x')).text()).toContain('Try a shorter name.')
   })
 })

@@ -47,16 +47,16 @@ func createdWebhookFrom(w domain.Webhook, token string) CreatedWebhook {
 }
 
 func (h *Handler) webhooks(api huma.API) {
-	huma.Get(api, "/todos/webhooks", h.listWebhooks)
-	huma.Post(api, "/todos/webhooks", h.createWebhook, created)
-	huma.Put(api, "/todos/webhooks/{id}", h.updateWebhook)
-	huma.Post(api, "/todos/webhooks/{id}/rotate", h.rotateWebhook)
-	huma.Delete(api, "/todos/webhooks/{id}", h.deleteWebhook, noContent)
+	huma.Get(api, "/webhooks", h.listWebhooks)
+	huma.Post(api, "/webhooks", h.createWebhook, created)
+	huma.Put(api, "/webhooks/{id}", h.updateWebhook)
+	huma.Post(api, "/webhooks/{id}/rotate", h.rotateWebhook)
+	huma.Delete(api, "/webhooks/{id}", h.deleteWebhook, noContent)
 }
 
 // Hooks adds the public ingest route; its bearer token is the only gate.
 func (h *Handler) Hooks(api huma.API) {
-	huma.Post(api, "/todos/hooks/{id}", h.ingestWebhook)
+	huma.Post(api, "/hooks/{id}", h.ingestWebhook)
 }
 
 type webhookQuery struct {

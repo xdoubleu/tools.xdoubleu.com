@@ -31,7 +31,7 @@ interface Attempt {
 
 /** Asks for the projects only to send someone without access away before they type. */
 export async function loader(visit: LoaderFunctionArgs) {
-  answered(visit, await todosApi(visit).GET('/todos/projects'))
+  answered(visit, await todosApi(visit).GET('/projects'))
   const timeZone = visitorTimeZone(visit.request)
   return { back: listBefore(visit.request).href, today: todayIn(timeZone), timeZone }
 }
@@ -46,10 +46,10 @@ export async function action(visit: ActionFunctionArgs) {
   const api = todosApi(visit)
   const body = { text: line, today: todayIn(visitorTimeZone(visit.request)) }
   if (text(form, 'intent') === 'preview') {
-    const parsed = answered(visit, await api.POST('/todos/quick-add/preview', { body }))
+    const parsed = answered(visit, await api.POST('/quick-add/preview', { body }))
     return data<Attempt>({ line, back, parsed })
   }
-  const answer = await api.POST('/todos/quick-add', { body })
+  const answer = await api.POST('/quick-add', { body })
   if (answer.response.status === 422) {
     return refused('Could not add the task. It needs a title next to its shortcuts.')
   }

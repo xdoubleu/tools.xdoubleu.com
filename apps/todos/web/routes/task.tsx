@@ -34,16 +34,16 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = todosApi(visit)
   const path = { id: visit.params.id ?? '' }
   const [taskAnswer, projects, labels, comments] = await Promise.all([
-    api.GET('/todos/tasks/{id}', { params: { path } }),
-    api.GET('/todos/projects'),
-    api.GET('/todos/labels'),
-    api.GET('/todos/tasks/{id}/comments', { params: { path } })
+    api.GET('/tasks/{id}', { params: { path } }),
+    api.GET('/projects'),
+    api.GET('/labels'),
+    api.GET('/tasks/{id}/comments', { params: { path } })
   ])
   const task = answered(visit, taskAnswer)
   const sections = task.projectId
     ? answered(
         visit,
-        await api.GET('/todos/sections', { params: { query: { projectId: task.projectId } } })
+        await api.GET('/sections', { params: { query: { projectId: task.projectId } } })
       )
     : []
   return {
@@ -67,13 +67,13 @@ export async function action(visit: ActionFunctionArgs) {
   const backToPage = () => redirect(`${pathname}${search}${anchor(form)}`)
 
   if (intent === 'delete') {
-    accepted(visit, await todosApi(visit).DELETE('/todos/tasks/{id}', { params }))
+    accepted(visit, await todosApi(visit).DELETE('/tasks/{id}', { params }))
     return redirect(list)
   }
   if (intent === 'add-comment') {
     const body = text(form, 'body')
     if (!body) return data<Attempt>({ commentBody: body, commentError: 'Write a comment.' }, 400)
-    const answer = await todosApi(visit).POST('/todos/tasks/{id}/comments', {
+    const answer = await todosApi(visit).POST('/tasks/{id}/comments', {
       params,
       body: { body }
     })
@@ -92,7 +92,7 @@ export async function action(visit: ActionFunctionArgs) {
   }
 
   const fields = readTaskFields(form)
-  const answer = await todosApi(visit).PUT('/todos/tasks/{id}', { params, body: fields })
+  const answer = await todosApi(visit).PUT('/tasks/{id}', { params, body: fields })
   if (answer.response.status === 422) {
     const error = fields.title
       ? 'Could not save the task. Check what “Repeats” says.'

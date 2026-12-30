@@ -8,15 +8,15 @@ export async function changeSection(visit: Visit, form: FormData): Promise<strin
   const intent = text(form, 'intent')
   const params = { path: { id: text(form, 'id') } }
   if (intent === 'delete') {
-    accepted(visit, await api.DELETE('/todos/sections/{id}', { params }))
+    accepted(visit, await api.DELETE('/sections/{id}', { params }))
     return ''
   }
 
   const name = text(form, 'name')
   if (!name) return 'Give the section a name.'
   const answer = await (intent === 'rename'
-    ? api.PUT('/todos/sections/{id}', { params, body: { name } })
-    : api.POST('/todos/sections', { body: { name, projectId: text(form, 'projectId') } }))
+    ? api.PUT('/sections/{id}', { params, body: { name } })
+    : api.POST('/sections', { body: { name, projectId: text(form, 'projectId') } }))
   if (answer.response.status === 422) return 'Could not save the section. Try a shorter name.'
   accepted(visit, answer)
   return ''

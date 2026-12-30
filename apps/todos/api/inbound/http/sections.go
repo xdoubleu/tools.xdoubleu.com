@@ -8,10 +8,10 @@ import (
 )
 
 func (h *Handler) sections(api huma.API) {
-	huma.Get(api, "/todos/sections", h.listSections)
-	huma.Post(api, "/todos/sections", h.createSection, created)
-	huma.Put(api, "/todos/sections/{id}", h.updateSection)
-	huma.Delete(api, "/todos/sections/{id}", h.deleteSection, noContent)
+	huma.Get(api, "/sections", h.listSections)
+	huma.Post(api, "/sections", h.createSection, created)
+	huma.Put(api, "/sections/{id}", h.updateSection)
+	huma.Delete(api, "/sections/{id}", h.deleteSection, noContent)
 }
 
 type sectionQuery struct {

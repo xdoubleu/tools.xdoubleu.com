@@ -83,7 +83,7 @@ export function TaskItem(props: TaskItemProps) {
           <Circle aria-hidden className="size-6 text-muted" />
         </Button>
         <Link
-          href={`/todos/task/${task.id}?from=${encodeURIComponent(list)}`}
+          href={`/task/${task.id}?from=${encodeURIComponent(list)}`}
           className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2"
         >
           <span className="break-words font-medium">{task.title}</span>

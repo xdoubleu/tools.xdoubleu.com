@@ -37,11 +37,11 @@ func (h *Handler) Owned(api huma.API) {
 	h.sections(api)
 	h.comments(api)
 	h.webhooks(api)
-	h.tags(api, "/todos/projects", tagRules{
+	h.tags(api, "/projects", tagRules{
 		list: h.todos.ListProjects, create: h.todos.CreateProject,
 		update: h.todos.UpdateProject, remove: h.todos.DeleteProject,
 	})
-	h.tags(api, "/todos/labels", tagRules{
+	h.tags(api, "/labels", tagRules{
 		list: h.todos.ListLabels, create: h.todos.CreateLabel,
 		update: h.todos.UpdateLabel, remove: h.todos.DeleteLabel,
 	})

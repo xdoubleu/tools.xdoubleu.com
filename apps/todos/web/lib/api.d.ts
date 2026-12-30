@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/todos/hooks/{id}": {
+    "/hooks/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -13,33 +13,33 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos hooks by ID */
-        post: operations["post-todos-hooks-by-id"];
+        /** Post hooks by ID */
+        post: operations["post-hooks-by-id"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/labels": {
+    "/labels": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos labels */
-        get: operations["list-todos-labels"];
+        /** List labels */
+        get: operations["list-labels"];
         put?: never;
-        /** Post todos labels */
-        post: operations["post-todos-labels"];
+        /** Post labels */
+        post: operations["post-labels"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/labels/{id}": {
+    "/labels/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -47,35 +47,35 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos labels by ID */
-        put: operations["put-todos-labels-by-id"];
+        /** Put labels by ID */
+        put: operations["put-labels-by-id"];
         post?: never;
-        /** Delete todos labels by ID */
-        delete: operations["delete-todos-labels-by-id"];
+        /** Delete labels by ID */
+        delete: operations["delete-labels-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/projects": {
+    "/projects": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos projects */
-        get: operations["list-todos-projects"];
+        /** List projects */
+        get: operations["list-projects"];
         put?: never;
-        /** Post todos projects */
-        post: operations["post-todos-projects"];
+        /** Post projects */
+        post: operations["post-projects"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/projects/{id}": {
+    "/projects/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -83,17 +83,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos projects by ID */
-        put: operations["put-todos-projects-by-id"];
+        /** Put projects by ID */
+        put: operations["put-projects-by-id"];
         post?: never;
-        /** Delete todos projects by ID */
-        delete: operations["delete-todos-projects-by-id"];
+        /** Delete projects by ID */
+        delete: operations["delete-projects-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/quick-add": {
+    "/quick-add": {
         parameters: {
             query?: never;
             header?: never;
@@ -102,15 +102,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos quick add */
-        post: operations["post-todos-quick-add"];
+        /** Post quick add */
+        post: operations["post-quick-add"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/quick-add/preview": {
+    "/quick-add/preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -119,33 +119,33 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos quick add preview */
-        post: operations["post-todos-quick-add-preview"];
+        /** Post quick add preview */
+        post: operations["post-quick-add-preview"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/sections": {
+    "/sections": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos sections */
-        get: operations["list-todos-sections"];
+        /** List sections */
+        get: operations["list-sections"];
         put?: never;
-        /** Post todos sections */
-        post: operations["post-todos-sections"];
+        /** Post sections */
+        post: operations["post-sections"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/sections/{id}": {
+    "/sections/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -153,17 +153,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos sections by ID */
-        put: operations["put-todos-sections-by-id"];
+        /** Put sections by ID */
+        put: operations["put-sections-by-id"];
         post?: never;
-        /** Delete todos sections by ID */
-        delete: operations["delete-todos-sections-by-id"];
+        /** Delete sections by ID */
+        delete: operations["delete-sections-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/subtasks/{id}": {
+    "/subtasks/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -171,72 +171,72 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos subtasks by ID */
-        put: operations["put-todos-subtasks-by-id"];
+        /** Put subtasks by ID */
+        put: operations["put-subtasks-by-id"];
         post?: never;
-        /** Delete todos subtasks by ID */
-        delete: operations["delete-todos-subtasks-by-id"];
+        /** Delete subtasks by ID */
+        delete: operations["delete-subtasks-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/tasks": {
+    "/tasks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos tasks */
-        get: operations["list-todos-tasks"];
+        /** List tasks */
+        get: operations["list-tasks"];
         put?: never;
-        /** Post todos tasks */
-        post: operations["post-todos-tasks"];
+        /** Post tasks */
+        post: operations["post-tasks"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/tasks/{id}": {
+    "/tasks/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get todos tasks by ID */
-        get: operations["get-todos-tasks-by-id"];
-        /** Put todos tasks by ID */
-        put: operations["put-todos-tasks-by-id"];
+        /** Get tasks by ID */
+        get: operations["get-tasks-by-id"];
+        /** Put tasks by ID */
+        put: operations["put-tasks-by-id"];
         post?: never;
-        /** Delete todos tasks by ID */
-        delete: operations["delete-todos-tasks-by-id"];
+        /** Delete tasks by ID */
+        delete: operations["delete-tasks-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/tasks/{id}/comments": {
+    "/tasks/{id}/comments": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos tasks by ID comments */
-        get: operations["list-todos-tasks-by-id-comments"];
+        /** List tasks by ID comments */
+        get: operations["list-tasks-by-id-comments"];
         put?: never;
-        /** Post todos tasks by ID comments */
-        post: operations["post-todos-tasks-by-id-comments"];
+        /** Post tasks by ID comments */
+        post: operations["post-tasks-by-id-comments"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/tasks/{id}/done": {
+    "/tasks/{id}/done": {
         parameters: {
             query?: never;
             header?: never;
@@ -244,8 +244,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos tasks by ID done */
-        put: operations["put-todos-tasks-by-id-done"];
+        /** Put tasks by ID done */
+        put: operations["put-tasks-by-id-done"];
         post?: never;
         delete?: never;
         options?: never;
@@ -253,7 +253,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/todos/tasks/{id}/subtasks": {
+    "/tasks/{id}/subtasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -262,33 +262,33 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos tasks by ID subtasks */
-        post: operations["post-todos-tasks-by-id-subtasks"];
+        /** Post tasks by ID subtasks */
+        post: operations["post-tasks-by-id-subtasks"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/webhooks": {
+    "/webhooks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos webhooks */
-        get: operations["list-todos-webhooks"];
+        /** List webhooks */
+        get: operations["list-webhooks"];
         put?: never;
-        /** Post todos webhooks */
-        post: operations["post-todos-webhooks"];
+        /** Post webhooks */
+        post: operations["post-webhooks"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/webhooks/{id}": {
+    "/webhooks/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -296,17 +296,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos webhooks by ID */
-        put: operations["put-todos-webhooks-by-id"];
+        /** Put webhooks by ID */
+        put: operations["put-webhooks-by-id"];
         post?: never;
-        /** Delete todos webhooks by ID */
-        delete: operations["delete-todos-webhooks-by-id"];
+        /** Delete webhooks by ID */
+        delete: operations["delete-webhooks-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/webhooks/{id}/rotate": {
+    "/webhooks/{id}/rotate": {
         parameters: {
             query?: never;
             header?: never;
@@ -315,8 +315,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos webhooks by ID rotate */
-        post: operations["post-todos-webhooks-by-id-rotate"];
+        /** Post webhooks by ID rotate */
+        post: operations["post-webhooks-by-id-rotate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -557,7 +557,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "post-todos-hooks-by-id": {
+    "post-hooks-by-id": {
         parameters: {
             query?: never;
             header?: {
@@ -594,7 +594,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-labels": {
+    "list-labels": {
         parameters: {
             query?: never;
             header?: never;
@@ -623,7 +623,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-labels": {
+    "post-labels": {
         parameters: {
             query?: never;
             header?: never;
@@ -656,7 +656,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-labels-by-id": {
+    "put-labels-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -691,7 +691,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-labels-by-id": {
+    "delete-labels-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -720,7 +720,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-projects": {
+    "list-projects": {
         parameters: {
             query?: never;
             header?: never;
@@ -749,7 +749,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-projects": {
+    "post-projects": {
         parameters: {
             query?: never;
             header?: never;
@@ -782,7 +782,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-projects-by-id": {
+    "put-projects-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -817,7 +817,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-projects-by-id": {
+    "delete-projects-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -846,7 +846,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-quick-add": {
+    "post-quick-add": {
         parameters: {
             query?: never;
             header?: never;
@@ -879,7 +879,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-quick-add-preview": {
+    "post-quick-add-preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -912,7 +912,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-sections": {
+    "list-sections": {
         parameters: {
             query?: {
                 projectId?: string;
@@ -943,7 +943,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-sections": {
+    "post-sections": {
         parameters: {
             query?: never;
             header?: never;
@@ -976,7 +976,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-sections-by-id": {
+    "put-sections-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1011,7 +1011,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-sections-by-id": {
+    "delete-sections-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1040,7 +1040,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-subtasks-by-id": {
+    "put-subtasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1075,7 +1075,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-subtasks-by-id": {
+    "delete-subtasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1104,7 +1104,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-tasks": {
+    "list-tasks": {
         parameters: {
             query?: {
                 view?: "open" | "inbox" | "today" | "upcoming" | "done";
@@ -1138,7 +1138,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-tasks": {
+    "post-tasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1171,7 +1171,7 @@ export interface operations {
             };
         };
     };
-    "get-todos-tasks-by-id": {
+    "get-tasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1202,7 +1202,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-tasks-by-id": {
+    "put-tasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1237,7 +1237,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-tasks-by-id": {
+    "delete-tasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1266,7 +1266,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-tasks-by-id-comments": {
+    "list-tasks-by-id-comments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1297,7 +1297,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-tasks-by-id-comments": {
+    "post-tasks-by-id-comments": {
         parameters: {
             query?: never;
             header?: never;
@@ -1332,7 +1332,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-tasks-by-id-done": {
+    "put-tasks-by-id-done": {
         parameters: {
             query?: never;
             header?: never;
@@ -1367,7 +1367,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-tasks-by-id-subtasks": {
+    "post-tasks-by-id-subtasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1402,7 +1402,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-webhooks": {
+    "list-webhooks": {
         parameters: {
             query?: {
                 projectId?: string;
@@ -1433,7 +1433,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-webhooks": {
+    "post-webhooks": {
         parameters: {
             query?: never;
             header?: never;
@@ -1466,7 +1466,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-webhooks-by-id": {
+    "put-webhooks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1501,7 +1501,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-webhooks-by-id": {
+    "delete-webhooks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1530,7 +1530,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-webhooks-by-id-rotate": {
+    "post-webhooks-by-id-rotate": {
         parameters: {
             query?: never;
             header?: never;
