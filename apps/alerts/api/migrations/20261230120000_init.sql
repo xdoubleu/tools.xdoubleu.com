@@ -5,7 +5,6 @@ CREATE TABLE alerts.todos_hooks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     url TEXT NOT NULL,
-    token_sealed BYTEA NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE alerts.rules (

@@ -48,7 +48,7 @@ env:
     <% if app == "connections" %>
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
-    <% if %w[food books].include?(app) %>
+    <% if %w[food books todos alerts].include?(app) %>
     POCKET_ID_URL: https://id.xdoubleu.com
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
@@ -114,11 +114,8 @@ env:
     - R2_BUCKET
     <% end %>
     <% if app == "alerts" %>
-    # Seals the Todos hook tokens and Slack webhook URL.
+    # Seals the Slack webhook URL.
     - ENCRYPTION_KEY:ALERTS_ENCRYPTION_KEY
-    # The bearer tokens senders use for the ingest endpoints.
-    - ALERTMANAGER_WEBHOOK_SECRET:ALERTS_ALERTMANAGER_WEBHOOK_SECRET
-    - ALERTS_SENTRY_WEBHOOK_SECRET
     <% end %>
     <% if app == "family" %>
     # The apps that may ask who someone shares with.

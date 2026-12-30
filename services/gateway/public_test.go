@@ -112,9 +112,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /time-zone.js",
 		},
 		"trains-public":      {"exact /icon.svg", "exact /healthz"},
-		"todos-public": {
-			"pathPrefix /hooks/", "exact /icon.svg", "exact /healthz",
-		},
+		"todos-public":       {"exact /icon.svg", "exact /healthz"},
 		"family-public":      {"exact /icon.svg", "exact /healthz"},
 		"connections-public": {"exact /icon.svg", "exact /healthz"},
 		"games-public":       {"exact /icon.svg", "exact /healthz"},
@@ -129,7 +127,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /icon.svg", "exact /healthz",
 		},
 		"alerts-public": {
-			"pathPrefix /ingest", "exact /icon.svg", "exact /healthz",
+			"exact /icon.svg", "exact /healthz",
 		},
 	}, public)
 }
@@ -146,14 +144,23 @@ func TestDeviceKeysUsePocketID(t *testing.T) {
 	for name, want := range map[string]struct {
 		path  map[string]string
 		group string
+		part  string
 	}{
 		"food-calendar": {
 			path:  map[string]string{"pathPrefix": "/mealplans/ical/"},
-			group: "food",
+			group: "food", part: `request.path.split("/")[3]`,
 		},
 		"books-kobo": {
 			path:  map[string]string{"pathPrefix": "/books/kobo/"},
-			group: "books",
+			group: "books", part: `request.path.split("/")[3]`,
+		},
+		"alerts-ingest": {
+			path:  map[string]string{"pathPrefix": "/ingest/"},
+			group: "alerts", part: `request.path.split("/")[2]`,
+		},
+		"todos-hooks": {
+			path:  map[string]string{"pathPrefix": "/webhooks/"},
+			group: "todos", part: `request.path.split("/")[2]`,
 		},
 	} {
 		found := routes[name]
@@ -168,9 +175,9 @@ func TestDeviceKeysUsePocketID(t *testing.T) {
 		assert.Equal(t, `"/api/oidc/userinfo"`, http["path"], name)
 		headers, ok := http["addRequestHeaders"].(map[string]any)
 		require.True(t, ok, name)
-		assert.Contains(t, headers["authorization"], `request.path.split("/")[3]`, name)
+		assert.Contains(t, headers["authorization"], want.part, name)
 		assert.Equal(t,
-			map[string]any{"key": []any{`request.path.split("/")[3]`}, "ttl": "5s"},
+			map[string]any{"key": []any{want.part}, "ttl": "5s"},
 			ext["cache"], name)
 		assert.Equal(t,
 			map[string]any{"rules": []any{`"` + want.group + `" in extauthz.groups`}},

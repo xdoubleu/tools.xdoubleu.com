@@ -122,7 +122,7 @@ func (a *Alerts) deliverTodos(
 	if err != nil {
 		return "", errors.New("Todos hook is not set") //nolint:staticcheck // contract
 	}
-	hook, token, err := a.store.TodoHookWithToken(ctx, id)
+	hook, err := a.store.GetTodoHook(ctx, id)
 	if err != nil {
 		return "", fmt.Errorf("todos hook: %w", err)
 	}
@@ -138,7 +138,6 @@ func (a *Alerts) deliverTodos(
 	if err != nil {
 		return "", fmt.Errorf("todos hook: %w", err)
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := a.settings.Client.Do(req)
 	if err != nil {

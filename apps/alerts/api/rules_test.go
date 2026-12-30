@@ -15,58 +15,28 @@ import (
 	"tools.xdoubleu.com/apps/alerts/api/internal/alertstest"
 )
 
-func TestTodosHooksCRUDNeverReturnTheToken(t *testing.T) {
+func TestTodosHooksCRUD(t *testing.T) {
 	w := newWorld(t)
-	hook := w.createHook(" Board ", "https://todos.example/hooks/abc ", "secret-token")
+	hook := w.createHook(" Board ", "https://todos.example/hooks/abc ")
 	assert.Equal(t, "Board", hook.Name)
 	assert.Equal(t, "https://todos.example/hooks/abc", hook.URL)
 	assert.NotEmpty(t, hook.ID)
 
 	status, resp := w.send(http.MethodGet, "/todos-hooks", "")
 	require.Equal(t, http.StatusOK, status, resp)
-	assert.NotContains(t, resp, "secret-token")
 	hooks := decode[[]alerts.TodoHook](t, resp)
 	require.Len(t, hooks, 1)
 	assert.Equal(t, hook, hooks[0])
 
-	// The stored token is sealed, not plaintext.
-	var sealed []byte
-	require.NoError(t, testDB.QueryRow(context.Background(),
-		"SELECT token_sealed FROM alerts.todos_hooks WHERE id::text = $1", hook.ID,
-	).Scan(&sealed))
-	assert.NotContains(t, string(sealed), "secret-token")
-	assert.NotEqual(t, []byte("secret-token"), sealed)
-
-	// Updating without a token keeps the stored bytes.
 	body, err := json.Marshal(map[string]string{
 		"name": "Renamed", "url": "https://todos.example/hooks/def",
 	})
 	require.NoError(t, err)
 	status, resp = w.send(http.MethodPut, "/todos-hooks/"+hook.ID, string(body))
 	require.Equal(t, http.StatusOK, status, resp)
-	assert.NotContains(t, resp, "token")
 	updated := decode[alerts.TodoHook](t, resp)
 	assert.Equal(t, "Renamed", updated.Name)
 	assert.Equal(t, "https://todos.example/hooks/def", updated.URL)
-	var kept []byte
-	require.NoError(t, testDB.QueryRow(context.Background(),
-		"SELECT token_sealed FROM alerts.todos_hooks WHERE id::text = $1", hook.ID,
-	).Scan(&kept))
-	assert.Equal(t, sealed, kept)
-
-	// A non-empty token replaces it.
-	body, err = json.Marshal(map[string]string{
-		"name": "Renamed", "url": "https://todos.example/hooks/def",
-		"token": "new-token",
-	})
-	require.NoError(t, err)
-	status, resp = w.send(http.MethodPut, "/todos-hooks/"+hook.ID, string(body))
-	require.Equal(t, http.StatusOK, status, resp)
-	var replaced []byte
-	require.NoError(t, testDB.QueryRow(context.Background(),
-		"SELECT token_sealed FROM alerts.todos_hooks WHERE id::text = $1", hook.ID,
-	).Scan(&replaced))
-	assert.NotEqual(t, sealed, replaced)
 
 	status, _ = w.send(http.MethodDelete, "/todos-hooks/"+hook.ID, "")
 	assert.Equal(t, http.StatusNoContent, status)
@@ -76,30 +46,26 @@ func TestTodosHooksCRUDNeverReturnTheToken(t *testing.T) {
 
 func TestTodosHookValidation(t *testing.T) {
 	w := newWorld(t)
-	hook := w.createHook("ok", "http://todos.example/hooks/ok", "t")
+	hook := w.createHook("ok", "http://todos.example/hooks/ok")
 	for name, body := range map[string]map[string]string{
-		"no name": {"url": "https://todos.example/h", "token": "t"},
+		"no name": {"url": "https://todos.example/h"},
 		"long name": {
-			"name": strings.Repeat("x", 101),
-			"url":  "https://todos.example/h", "token": "t",
+			"name": strings.Repeat("x", 101), "url": "https://todos.example/h",
 		},
-		"no token":    {"name": "h", "url": "https://todos.example/h"},
-		"blank token": {"name": "h", "url": "https://todos.example/h", "token": " "},
-		"bad scheme":  {"name": "h", "url": "ftp://todos.example/h", "token": "t"},
-		"no host":     {"name": "h", "url": "https://", "token": "t"},
-		"bad url":     {"name": "h", "url": "://", "token": "t"},
+		"no url":     {"name": "h"},
+		"bad scheme": {"name": "h", "url": "ftp://todos.example/h"},
+		"no host":    {"name": "h", "url": "https://"},
+		"bad url":    {"name": "h", "url": "://"},
 		"long url": {
 			"name": "h", "url": "https://x/" + strings.Repeat("a", 3000),
-			"token": "t",
 		},
-		"long token": {"name": "h", "url": "https://x/", "token": strings.Repeat("t", 5000)},
 	} {
 		raw, err := json.Marshal(body)
 		require.NoError(t, err)
 		status, resp := w.send(http.MethodPost, "/todos-hooks", string(raw))
 		assert.Equal(t, http.StatusUnprocessableEntity, status, name+" "+resp)
 	}
-	// Update may omit the token, but an existing hook still needs a valid URL and name.
+	// Update still needs a valid URL and name.
 	body := `{"name":"ok","url":"ftp://bad"}`
 	status, _ := w.send(http.MethodPut, "/todos-hooks/"+hook.ID, body)
 	assert.Equal(t, http.StatusUnprocessableEntity, status)
@@ -111,7 +77,7 @@ func TestTodosHookValidation(t *testing.T) {
 
 func TestRulesCRUDAndValidation(t *testing.T) {
 	w := newWorld(t)
-	hook := w.createHook("Board", "https://todos.example/hooks/abc", "token")
+	hook := w.createHook("Board", "https://todos.example/hooks/abc")
 	status, resp := w.send(http.MethodGet, "/rules", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.Equal(t, "[]", strings.TrimSpace(resp))
@@ -177,7 +143,7 @@ func TestRulesCRUDAndValidation(t *testing.T) {
 
 func TestRuleValidation(t *testing.T) {
 	w := newWorld(t)
-	hook := w.createHook("Board", "https://todos.example/hooks/abc", "token")
+	hook := w.createHook("Board", "https://todos.example/hooks/abc")
 	valid := func() map[string]any {
 		return map[string]any{
 			"name": "Rule", "enabled": true, "destination": "board",
@@ -342,8 +308,16 @@ func TestOwnedAPIIsBehindTheGate(t *testing.T) {
 	status, _ = w.serve(r)
 	assert.Equal(t, http.StatusOK, status)
 
-	// Ingest is public to the gate: it answers its own auth, not 401/403.
+	// Ingest needs a signed-in sender, but not the Alerts group: the gateway
+	// checked the Pocket ID ingest key and says who sent it.
 	r = httptestRequest(http.MethodPost, "/ingest/alertmanager", "{}", nil)
 	status, _ = w.serve(r)
 	assert.Equal(t, http.StatusUnauthorized, status)
+
+	r = httptestRequest(http.MethodPost, "/ingest/alertmanager", `{"alerts":[]}`,
+		map[string]string{
+			"X-User-Id": alertstest.UserID, "X-User-Groups": "other",
+		})
+	status, _ = w.serve(r)
+	assert.Equal(t, http.StatusAccepted, status)
 }

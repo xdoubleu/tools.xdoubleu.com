@@ -18,6 +18,8 @@ const SAVE_HOOK = 'PUT /todos-hooks/h1'
 const DELETE_HOOK = 'DELETE /todos-hooks/h1'
 const SETTINGS = 'GET /settings'
 const SAVE_SETTINGS = 'PUT /settings'
+const START_INGEST = 'POST /settings/ingest-key'
+const FINISH_INGEST = 'POST /settings/ingest-key/finish'
 const DELIVERIES = 'GET /deliveries?limit=100'
 
 const hook = {
@@ -93,6 +95,8 @@ beforeEach(() => {
     [DELETE_HOOK]: undefined,
     [SETTINGS]: { slackConfigured: true },
     [SAVE_SETTINGS]: { slackConfigured: true },
+    [START_INGEST]: { url: 'https://id.example/authorize?state=s' },
+    [FINISH_INGEST]: { token: 'key-123' },
     [DELIVERIES]: [
       delivery,
       {
@@ -255,13 +259,13 @@ describe('alert rules', () => {
 })
 
 describe('Todos hooks', () => {
-  it('lists hooks without their token', async () => {
+  it('lists hooks with their URL and no token field', async () => {
     const html = await page('/hooks')
     expect(html).toContain('Ops tasks')
     expect(html).toContain('https://todos.example.com/hooks/abc')
     expect(html).toContain('Created 27 Dec 2029, 11:00')
-    expect(html).toContain('Leave empty to keep the stored token.')
-    expect(html).not.toContain('stored-token')
+    expect(html).not.toContain('New token')
+    expect(html).not.toContain('name="token"')
   })
 
   it('shows an empty state', async () => {
@@ -273,20 +277,16 @@ describe('Todos hooks', () => {
     const added = await post('/hooks', {
       intent: 'add',
       name: 'New hook',
-      url: 'https://todos.example.com/new',
-      token: 'secret-token'
+      url: 'https://todos.example.com/new'
     })
-    expect(sent(ADD_HOOK)).toEqual([
-      { name: 'New hook', url: 'https://todos.example.com/new', token: 'secret-token' }
-    ])
+    expect(sent(ADD_HOOK)).toEqual([{ name: 'New hook', url: 'https://todos.example.com/new' }])
     expect(leadsTo(added)).toBe('/hooks#hook-h2')
 
     const edited = await post('/hooks', {
       intent: 'update',
       id: 'h1',
       name: 'Ops',
-      url: 'https://todos.example.com/hooks/def',
-      token: ''
+      url: 'https://todos.example.com/hooks/def'
     })
     expect(sent(SAVE_HOOK)).toEqual([{ name: 'Ops', url: 'https://todos.example.com/hooks/def' }])
     expect(leadsTo(edited)).toBe('/hooks#hook-h1')
@@ -301,12 +301,11 @@ describe('Todos hooks', () => {
     const res = await post('/hooks', {
       intent: 'add',
       name: 'Bad hook',
-      url: 'not-a-url',
-      token: ''
+      url: 'not-a-url'
     })
     expect(res.status).toBe(400)
     const html = await res.text()
-    expect(html).toContain('Could not save the hook.')
+    expect(html).toContain('Could not save the hook. Check the name and URL.')
     expect(html).toContain('value="Bad hook"')
     expect(html).toContain('value="not-a-url"')
   })
@@ -317,8 +316,7 @@ describe('Todos hooks', () => {
       intent: 'update',
       id: 'h1',
       name: 'Bad edit',
-      url: 'https://todos.example.com/x',
-      token: ''
+      url: 'https://todos.example.com/x'
     })
     expect(res.status).toBe(400)
     const html = await res.text()
@@ -360,14 +358,13 @@ describe('deliveries', () => {
 })
 
 describe('settings', () => {
-  it('shows Slack status and the public ingest endpoints', async () => {
+  it('shows Slack status and how to create an ingest key', async () => {
     const html = await page('/settings')
     expect(html).toContain('Configured')
     expect(html).toContain('Remove webhook')
-    expect(html).toContain(`${site}/ingest/alertmanager`)
-    expect(html).toContain(`${site}/ingest/sentry`)
-    expect(html).toContain(`${site}/ingest/posthog`)
-    expect(html).toContain('Sentry-Hook-Signature')
+    expect(html).toContain('Create ingest key')
+    expect(html).toContain('personal ingest key from Pocket ID')
+    expect(html).not.toContain(`${site}/ingest/alertmanager`)
     expect(api.calls.some((c) => c.what === SETTINGS)).toBe(true)
   })
 
@@ -405,6 +402,68 @@ describe('settings', () => {
     expect(html).toContain('Could not save the Slack webhook. It must be an https:// address.')
     expect(html).toContain('value="http://insecure.example/hook"')
   })
+})
+
+describe('ingest keys', () => {
+  it('sends the visitor to Pocket ID to make one', async () => {
+    expect(leadsTo(await get('/settings/ingest/connect'))).toBe('/settings')
+    const res = await post('/settings/ingest/connect', {})
+    expect(leadsTo(res)).toBe('https://id.example/authorize?state=s')
+    expect(sent(START_INGEST)).toEqual([undefined])
+  })
+
+  it('shows the three addresses once and says Pocket ID owns the key', async () => {
+    const html = await page('/settings/ingest/callback?state=s&code=good')
+    expect(html).toContain(`${site}/ingest/key-123/alertmanager`)
+    expect(html).toContain(`${site}/ingest/key-123/sentry`)
+    expect(html).toContain(`${site}/ingest/key-123/posthog`)
+    expect(html).toContain('shown once and is not stored here')
+    expect(html).toContain('Pocket ID owns it')
+    expect(html).toContain('remove the person from the alerts group')
+    expect(sent(FINISH_INGEST)).toEqual([{ state: 's', code: 'good' }])
+  })
+
+  it('shows why an ingest key could not be made', async () => {
+    api.reset()
+    const missing = await page('/settings/ingest/callback')
+    expect(missing).toContain('That ingest key could not be made.')
+    expect(sent(FINISH_INGEST)).toEqual([])
+
+    api.failures[FINISH_INGEST] = 422
+    const refused = await page('/settings/ingest/callback?state=s&code=bad')
+    expect(refused).toContain('That ingest key could not be made.')
+    expect(refused).toContain('Back to settings')
+  })
+
+  it.each(['alertmanager', 'sentry', 'posthog'])(
+    'passes a %s webhook body on with who Pocket ID says sent it',
+    async (source) => {
+      const body = `{"source":  "${source}"}`
+      const what = `POST /ingest/${source}`
+      api.reset()
+      api.answers[what] = { processed: 1, failed: 0 }
+      const res = await handle(
+        new Request(`${site}/ingest/${source}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-User-Id': 'u1',
+            'X-User-Groups': 'alerts',
+            'X-Other': 'not passed'
+          },
+          body
+        })
+      )
+      expect(res.status).toBe(200)
+      expect(await res.text()).toBe('{"processed":1,"failed":0}')
+      const [{ what: called, body: sentBody, headers }] = api.calls
+      expect(called).toBe(what)
+      expect(sentBody).toEqual(JSON.parse(body))
+      expect(headers['content-length']).toBe(String(body.length))
+      expect(headers).toMatchObject({ 'x-user-id': 'u1', 'x-user-groups': 'alerts' })
+      expect(headers).not.toHaveProperty('x-other')
+    }
+  )
 })
 
 describe('someone else', () => {

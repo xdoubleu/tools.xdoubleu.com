@@ -74,10 +74,7 @@ func (i *Internet) AskedAt(what string) []Request {
 func Env() map[string]string {
 	return map[string]string{
 		// 32 zeros.
-		"ENCRYPTION_KEY":               "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
-		"ALERTMANAGER_WEBHOOK_SECRET":  "alertmanager-secret",
-		"ALERTS_SENTRY_WEBHOOK_SECRET": "sentry-secret",
-		"POSTHOG_WEBHOOK_SECRET":       "posthog-secret",
+		"ENCRYPTION_KEY": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
 	}
 }
 

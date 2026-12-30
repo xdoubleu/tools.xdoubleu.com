@@ -12,7 +12,7 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// TodoHook is a Todos generic webhook endpoint. It never carries its token.
+// TodoHook is a Todos generic webhook endpoint.
 type TodoHook struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
@@ -23,8 +23,6 @@ type TodoHook struct {
 type HookFields struct {
 	Name string `json:"name"`
 	URL  string `json:"url"`
-	// Required to create; empty keeps the stored token on update.
-	Token string `json:"token,omitempty"`
 }
 
 type hooksAnswer struct {
@@ -86,9 +84,7 @@ func (a *Alerts) listHooks(
 func (a *Alerts) createHook(
 	ctx context.Context, in *newHook,
 ) (*hookAnswer, error) {
-	name, rawURL, token, err := domain.NormalizeTodoHook(
-		in.Body.Name, in.Body.URL, in.Body.Token, true,
-	)
+	name, rawURL, err := domain.NormalizeTodoHook(in.Body.Name, in.Body.URL)
 	if err != nil {
 		return nil, a.hookErrors().Answer(ctx, err)
 	}
@@ -96,7 +92,7 @@ func (a *Alerts) createHook(
 	if in.Body.ID != nil {
 		id = uuid.NullUUID{UUID: *in.Body.ID, Valid: true}
 	}
-	hook, err := a.store.CreateTodoHook(ctx, id, name, rawURL, token)
+	hook, err := a.store.CreateTodoHook(ctx, id, name, rawURL)
 	if err != nil {
 		return nil, a.hookErrors().Answer(ctx, err)
 	}
@@ -106,13 +102,11 @@ func (a *Alerts) createHook(
 func (a *Alerts) updateHook(
 	ctx context.Context, in *changedHook,
 ) (*hookAnswer, error) {
-	name, rawURL, token, err := domain.NormalizeTodoHook(
-		in.Body.Name, in.Body.URL, in.Body.Token, false,
-	)
+	name, rawURL, err := domain.NormalizeTodoHook(in.Body.Name, in.Body.URL)
 	if err != nil {
 		return nil, a.hookErrors().Answer(ctx, err)
 	}
-	hook, err := a.store.UpdateTodoHook(ctx, idOf(in.ID), name, rawURL, token)
+	hook, err := a.store.UpdateTodoHook(ctx, idOf(in.ID), name, rawURL)
 	if err != nil {
 		return nil, a.hookErrors().Answer(ctx, err)
 	}

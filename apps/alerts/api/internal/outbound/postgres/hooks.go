@@ -37,7 +37,7 @@ func (r *Repository) ListTodoHooks(ctx context.Context) ([]domain.TodoHook, erro
 	return hooks, rows.Err()
 }
 
-// GetTodoHook returns one hook without its token.
+// GetTodoHook returns one hook.
 func (r *Repository) GetTodoHook(
 	ctx context.Context, id uuid.UUID,
 ) (domain.TodoHook, error) {
@@ -58,21 +58,16 @@ func (r *Repository) TodoHookExists(ctx context.Context, id uuid.UUID) (bool, er
 	return exists, err
 }
 
-// CreateTodoHook inserts a hook with its sealed token; a valid id makes repeats
-// idempotent.
+// CreateTodoHook inserts a hook; a valid id makes repeats idempotent.
 func (r *Repository) CreateTodoHook(
-	ctx context.Context, id uuid.NullUUID, name, rawURL, token string,
+	ctx context.Context, id uuid.NullUUID, name, rawURL string,
 ) (domain.TodoHook, error) {
-	sealed, err := r.sealer.Encrypt([]byte(token))
-	if err != nil {
-		return domain.TodoHook{}, err
-	}
 	hook, err := scanHook(r.db.QueryRow(ctx, `
-		INSERT INTO alerts.todos_hooks AS h (id, name, url, token_sealed)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4)
+		INSERT INTO alerts.todos_hooks AS h (id, name, url)
+		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3)
 		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
 		RETURNING `+hookColumns,
-		id, name, rawURL, sealed,
+		id, name, rawURL,
 	))
 	if err != nil {
 		return domain.TodoHook{}, postgres.PgxErrorToHTTPError(err)
@@ -80,26 +75,16 @@ func (r *Repository) CreateTodoHook(
 	return hook, nil
 }
 
-// UpdateTodoHook replaces a hook's name and URL, and its token when token is
-// not empty.
+// UpdateTodoHook replaces a hook's name and URL.
 func (r *Repository) UpdateTodoHook(
-	ctx context.Context, id uuid.UUID, name, rawURL, token string,
+	ctx context.Context, id uuid.UUID, name, rawURL string,
 ) (domain.TodoHook, error) {
-	var sealed []byte
-	if token != "" {
-		var err error
-		sealed, err = r.sealer.Encrypt([]byte(token))
-		if err != nil {
-			return domain.TodoHook{}, err
-		}
-	}
 	hook, err := scanHook(r.db.QueryRow(ctx, `
 		UPDATE alerts.todos_hooks AS h SET
-			name = $2, url = $3,
-			token_sealed = COALESCE($4::bytea, h.token_sealed)
+			name = $2, url = $3
 		WHERE h.id = $1
 		RETURNING `+hookColumns,
-		id, name, rawURL, sealed,
+		id, name, rawURL,
 	))
 	if err != nil {
 		return domain.TodoHook{}, postgres.PgxErrorToHTTPError(err)
@@ -117,26 +102,4 @@ func (r *Repository) DeleteTodoHook(ctx context.Context, id uuid.UUID) error {
 		return postgres.PgxErrorToHTTPError(pgx.ErrNoRows)
 	}
 	return nil
-}
-
-// TodoHookWithToken returns a hook and its decrypted token for a delivery.
-func (r *Repository) TodoHookWithToken(
-	ctx context.Context, id uuid.UUID,
-) (domain.TodoHook, string, error) {
-	var (
-		hook   domain.TodoHook
-		sealed []byte
-	)
-	err := r.db.QueryRow(ctx, `
-		SELECT id::text, name, url, created_at, token_sealed
-		FROM alerts.todos_hooks WHERE id = $1`, id,
-	).Scan(&hook.ID, &hook.Name, &hook.URL, &hook.CreatedAt, &sealed)
-	if err != nil {
-		return domain.TodoHook{}, "", postgres.PgxErrorToHTTPError(err)
-	}
-	token, err := r.sealer.Decrypt(sealed)
-	if err != nil {
-		return domain.TodoHook{}, "", err
-	}
-	return hook, string(token), nil
 }

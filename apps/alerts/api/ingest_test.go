@@ -1,17 +1,13 @@
 package alerts_test
 
 import (
-	"crypto/hmac"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -46,16 +42,6 @@ func (w world) slackAnswer(status int, body string) {
 	}
 }
 
-func hmacHex(secret, body string) string {
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(body))
-	return hex.EncodeToString(mac.Sum(nil))
-}
-
-func bearer(secret string) map[string]string {
-	return map[string]string{"Authorization": "Bearer " + secret}
-}
-
 func counts(t *testing.T, body string) processedCounts {
 	t.Helper()
 	return decode[processedCounts](t, body)
@@ -63,7 +49,7 @@ func counts(t *testing.T, body string) processedCounts {
 
 func TestAlertmanagerDeliversBoardAlertAsNormalizedEnvelope(t *testing.T) {
 	w := newWorld(t)
-	hook := w.createHook("Board", todosURL, "todos-token")
+	hook := w.createHook("Board", todosURL)
 	w.todosAnswer(`{"created":true,"task":{"number":42}}`)
 	w.createRule(map[string]any{
 		"name": "High CPU", "enabled": true,
@@ -81,14 +67,13 @@ func TestAlertmanagerDeliversBoardAlertAsNormalizedEnvelope(t *testing.T) {
 		"startsAt":"2026-12-30T10:00:00Z",
 		"endsAt":"0001-01-01T00:00:00Z",
 		"generatorURL":"https://grafana/x"}]}`
-	status, resp := w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp := w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 
 	asked := w.internet.AskedAt(todosKey)
 	require.Len(t, asked, 1)
-	assert.Equal(t, "Bearer todos-token", asked[0].Header.Get("Authorization"))
+	assert.Empty(t, asked[0].Header.Get("Authorization"))
 	assert.Equal(t, "application/json", asked[0].Header.Get("Content-Type"))
 	var sent map[string]any
 	require.NoError(t, json.Unmarshal([]byte(asked[0].Sent), &sent))
@@ -127,8 +112,7 @@ func TestAlertmanagerDeliversBoardAlertAsNormalizedEnvelope(t *testing.T) {
 	w.todosAnswer(`{"created":false,"task":{"number":7}}`)
 	body = `{"alerts":[{"labels":{"alertname":"HighCPU","severity":"critical"},
 		"fingerprint":"fp2"}]}`
-	status, resp = w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp = w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	asked = w.internet.AskedAt(todosKey)
 	require.Len(t, asked, 2)
@@ -144,40 +128,23 @@ func TestAlertmanagerDeliversBoardAlertAsNormalizedEnvelope(t *testing.T) {
 	assert.Equal(t, "todos task #7 (updated)", got[0].Result)
 }
 
-func TestAlertmanagerAuthenticationAndParseErrors(t *testing.T) {
-	body := `{"alerts":[]}`
-	noSecret := newWorld(t, "ALERTMANAGER_WEBHOOK_SECRET")
-	status, _ := noSecret.ingest("/ingest/alertmanager", body, nil)
-	assert.Equal(t, http.StatusServiceUnavailable, status)
-
+func TestAlertmanagerParseErrorsAndResolved(t *testing.T) {
 	w := newWorld(t)
-	for name, headers := range map[string]map[string]string{
-		"missing":      nil,
-		"wrong bearer": bearer("guess"),
-		"wrong scheme": {"Authorization": "Basic alertmanager-secret"},
-		"empty bearer": {"Authorization": "Bearer "},
-		"raw secret":   {"Authorization": "alertmanager-secret"},
-	} {
-		status, _ = w.ingest("/ingest/alertmanager", body, headers)
-		assert.Equal(t, http.StatusUnauthorized, status, name)
-	}
-	status, _ = w.ingest("/ingest/alertmanager", "{",
-		bearer("alertmanager-secret"))
+	status, _ := w.ingest("/ingest/alertmanager", "{")
 	assert.Equal(t, http.StatusBadRequest, status)
 
 	// Resolved alerts count as nothing processed.
 	resolved := `{"alerts":[{"status":"resolved","labels":{"alertname":"X"}}]}`
-	status, resp := w.ingest("/ingest/alertmanager", resolved,
-		bearer("alertmanager-secret"))
+	status, resp := w.ingest("/ingest/alertmanager", resolved)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 0, Failed: 0}, counts(t, resp))
 }
 
 func TestAlertmanagerMatchingSpecificityDisabledAndIgnored(t *testing.T) {
 	w := newWorld(t)
-	general := w.createHook("General", "https://todos.example/hooks/general", "g")
-	specific := w.createHook("Specific", "https://todos.example/hooks/specific", "s")
-	disabled := w.createHook("Disabled", "https://todos.example/hooks/disabled", "d")
+	general := w.createHook("General", "https://todos.example/hooks/general")
+	specific := w.createHook("Specific", "https://todos.example/hooks/specific")
+	disabled := w.createHook("Disabled", "https://todos.example/hooks/disabled")
 	for _, url := range []string{
 		"https://todos.example/hooks/general",
 		"https://todos.example/hooks/specific",
@@ -214,8 +181,7 @@ func TestAlertmanagerMatchingSpecificityDisabledAndIgnored(t *testing.T) {
 		{"status":"resolved","labels":{"alertname":"HighCPU"},"fingerprint":"3"},
 		{"status":"firing","labels":{"source":"elsewhere",
 		 "alertname":"Unknown"},"fingerprint":"4"}]}`
-	status, resp := w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp := w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 3, Failed: 0}, counts(t, resp))
 	assert.Len(t, w.internet.AskedAt("POST todos.example/hooks/specific"), 1)
@@ -244,7 +210,7 @@ func TestAlertmanagerMatchingSpecificityDisabledAndIgnored(t *testing.T) {
 
 func TestTodosFailureIsRecordedAndCounted(t *testing.T) {
 	w := newWorld(t)
-	hook := w.createHook("Board", todosURL, "token")
+	hook := w.createHook("Board", todosURL)
 	w.internet.Answers[todosKey] = func(alertstest.Request) (int, string) {
 		return http.StatusInternalServerError, "boom"
 	}
@@ -254,8 +220,7 @@ func TestTodosFailureIsRecordedAndCounted(t *testing.T) {
 	})
 	body := `{"alerts":[{"status":"firing",
 		"labels":{"alertname":"Any"},"fingerprint":"x"}]}`
-	status, resp := w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp := w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 1}, counts(t, resp))
 	got := w.deliveries()
@@ -266,8 +231,7 @@ func TestTodosFailureIsRecordedAndCounted(t *testing.T) {
 
 	// A 2xx with an unparseable body still counts as sent.
 	w.todosAnswer("not json")
-	status, resp = w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp = w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 	assert.Equal(t, "todos", w.deliveries()[0].Result)
@@ -287,8 +251,7 @@ func TestSlackDeliveryPayloadAndMissingWebhook(t *testing.T) {
 		"annotations":{"summary":"disk full"},
 		"fingerprint":"fp",
 		"generatorURL":"https://x"}]}`
-	status, resp := w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp := w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 	asked := w.internet.AskedAt(slackKey)
@@ -315,8 +278,7 @@ func TestSlackWithoutWebhookIsAFailedDelivery(t *testing.T) {
 	})
 	body := `{"alerts":[{"status":"firing",
 		"labels":{"alertname":"Any"},"fingerprint":"x"}]}`
-	status, resp := w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp := w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 1}, counts(t, resp))
 	got := w.deliveries()
@@ -328,7 +290,7 @@ func TestSlackWithoutWebhookIsAFailedDelivery(t *testing.T) {
 
 func TestBothDestinationsCombineSuccessAndErrors(t *testing.T) {
 	w := newWorld(t)
-	hook := w.createHook("Board", todosURL, "token")
+	hook := w.createHook("Board", todosURL)
 	w.setSlack(slackURL)
 	w.createRule(map[string]any{
 		"name": "Both", "enabled": true, "destination": "both",
@@ -339,8 +301,7 @@ func TestBothDestinationsCombineSuccessAndErrors(t *testing.T) {
 	w.todosAnswer(`{"created":true,"task":{"number":5}}`)
 	w.slackAnswer(http.StatusInternalServerError, "bad")
 
-	status, resp := w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp := w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 1}, counts(t, resp))
 	got := w.deliveries()
@@ -353,8 +314,7 @@ func TestBothDestinationsCombineSuccessAndErrors(t *testing.T) {
 	assert.Len(t, w.internet.AskedAt(slackKey), 1)
 
 	w.slackAnswer(http.StatusOK, "ok")
-	status, resp = w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp = w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 	got = w.deliveries()
@@ -366,8 +326,7 @@ func TestBothDestinationsCombineSuccessAndErrors(t *testing.T) {
 		return http.StatusInternalServerError, "bad"
 	}
 	w.slackAnswer(http.StatusInternalServerError, "bad")
-	status, resp = w.ingest("/ingest/alertmanager", body,
-		bearer("alertmanager-secret"))
+	status, resp = w.ingest("/ingest/alertmanager", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 1}, counts(t, resp))
 	got = w.deliveries()
@@ -378,7 +337,7 @@ func TestBothDestinationsCombineSuccessAndErrors(t *testing.T) {
 	assert.Contains(t, got[0].Error, "; ")
 }
 
-func TestSentryIngestSignatureAndEvents(t *testing.T) {
+func TestSentryIngestEvents(t *testing.T) {
 	w := newWorld(t)
 	w.setSlack(slackURL)
 	w.slackAnswer(http.StatusOK, "ok")
@@ -393,9 +352,7 @@ func TestSentryIngestSignatureAndEvents(t *testing.T) {
 				"alert_rule":{"name":"API latency"}}}}`, action, id)
 	}
 	body := sentryBody("triggered", "7")
-	status, resp := w.ingest("/ingest/sentry", body, map[string]string{
-		"Sentry-Hook-Signature": hmacHex("sentry-secret", body),
-	})
+	status, resp := w.ingest("/ingest/sentry", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 	got := w.deliveries()
@@ -410,48 +367,24 @@ func TestSentryIngestSignatureAndEvents(t *testing.T) {
 	assert.Empty(t, d.Labels)
 	assert.Equal(t, "sent", d.Status)
 
-	// An optional sha256= prefix is accepted.
 	body = sentryBody("triggered", "8")
-	status, resp = w.ingest("/ingest/sentry", body, map[string]string{
-		"Sentry-Hook-Signature": "sha256=" + hmacHex("sentry-secret", body),
-	})
+	status, resp = w.ingest("/ingest/sentry", body)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 	assert.Len(t, w.deliveries(), 2)
-
-	for name, sig := range map[string]string{
-		"missing": "", "bad hex": "zz", "wrong secret": hmacHex("other", body),
-	} {
-		headers := map[string]string{}
-		if sig != "" {
-			headers["Sentry-Hook-Signature"] = sig
-		}
-		status, _ = w.ingest("/ingest/sentry", body, headers)
-		assert.Equal(t, http.StatusUnauthorized, status, name)
-	}
 
 	for _, ignored := range []string{
 		sentryBody("resolved", "9"),
 		`{"action":"created","data":{"issue":{"id":"1"}}}`,
 	} {
-		status, resp = w.ingest("/ingest/sentry", ignored, map[string]string{
-			"Sentry-Hook-Signature": hmacHex("sentry-secret", ignored),
-		})
+		status, resp = w.ingest("/ingest/sentry", ignored)
 		require.Equal(t, http.StatusAccepted, status, resp)
 		assert.Equal(t, processedCounts{Processed: 0, Failed: 0}, counts(t, resp))
 	}
 	assert.Len(t, w.deliveries(), 2)
 
-	status, _ = w.ingest("/ingest/sentry", "{", map[string]string{
-		"Sentry-Hook-Signature": hmacHex("sentry-secret", "{"),
-	})
+	status, _ = w.ingest("/ingest/sentry", "{")
 	assert.Equal(t, http.StatusBadRequest, status)
-
-	noSecret := newWorld(t, "ALERTS_SENTRY_WEBHOOK_SECRET")
-	status, _ = noSecret.ingest("/ingest/sentry", body, map[string]string{
-		"Sentry-Hook-Signature": hmacHex("sentry-secret", body),
-	})
-	assert.Equal(t, http.StatusServiceUnavailable, status)
 }
 
 func TestPosthogIngestFlatAndGrafanaArray(t *testing.T) {
@@ -463,18 +396,13 @@ func TestPosthogIngestFlatAndGrafanaArray(t *testing.T) {
 		"destination": "slack", "labels": []string{}, "priority": 0,
 	})
 
-	// Missing and wrong bearer.
-	for _, headers := range []map[string]string{nil, bearer("guess")} {
-		status, _ := w.ingest("/ingest/posthog", `{}`, headers)
-		assert.Equal(t, http.StatusUnauthorized, status)
-	}
-	status, _ := w.ingest("/ingest/posthog", "{", bearer("posthog-secret"))
+	status, _ := w.ingest("/ingest/posthog", "{")
 	assert.Equal(t, http.StatusBadRequest, status)
 
 	flat := `{"rule":"SignupDrop","severity":"warning",
 		"summary":"signups fell","source":"https://eu.posthog.com/insights/7",
 		"labels":{"env":"prod"},"status":"firing"}`
-	status, resp := w.ingest("/ingest/posthog", flat, bearer("posthog-secret"))
+	status, resp := w.ingest("/ingest/posthog", flat)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 	got := w.deliveries()
@@ -490,7 +418,7 @@ func TestPosthogIngestFlatAndGrafanaArray(t *testing.T) {
 
 	// Resolved flat bodies process nothing.
 	resolved := `{"rule":"SignupDrop","status":"resolved"}`
-	status, resp = w.ingest("/ingest/posthog", resolved, bearer("posthog-secret"))
+	status, resp = w.ingest("/ingest/posthog", resolved)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 0, Failed: 0}, counts(t, resp))
 
@@ -502,7 +430,7 @@ func TestPosthogIngestFlatAndGrafanaArray(t *testing.T) {
 		 "annotations":{"summary":"arr sum","description":"arr desc"},
 		 "fingerprint":"afp","panelURL":"https://panel/1"},
 		{"status":"resolved","labels":{"alertname":"GrafanaRule"},"fingerprint":"r"}]}`
-	status, resp = w.ingest("/ingest/posthog", array, bearer("posthog-secret"))
+	status, resp = w.ingest("/ingest/posthog", array)
 	require.Equal(t, http.StatusAccepted, status, resp)
 	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
 	got = w.deliveries()
@@ -517,33 +445,4 @@ func TestPosthogIngestFlatAndGrafanaArray(t *testing.T) {
 	assert.Equal(t, map[string]string{
 		"source": "posthog", "alertname": "GrafanaRule", "severity": "error", "team": "x",
 	}, d.Labels)
-
-	noSecret := newWorld(t, "POSTHOG_WEBHOOK_SECRET")
-	status, _ = noSecret.ingest("/ingest/posthog", flat, bearer("posthog-secret"))
-	assert.Equal(t, http.StatusServiceUnavailable, status)
-}
-
-func TestPosthogStandardWebhookSignature(t *testing.T) {
-	w := newWorld(t)
-	w.setSlack(slackURL)
-	w.slackAnswer(http.StatusOK, "ok")
-	w.createRule(map[string]any{
-		"name": "PostHog", "enabled": true, "matchSource": "posthog",
-		"destination": "slack", "labels": []string{}, "priority": 0,
-	})
-	body := `{"rule":"Drop","severity":"warning","summary":"down"}`
-	id, stamp := "msg_1", strconv.FormatInt(time.Now().Unix(), 10)
-	mac := hmac.New(sha256.New, []byte("posthog-secret"))
-	mac.Write([]byte(id + "." + stamp + "." + body))
-	sig := "v1," + base64.StdEncoding.EncodeToString(mac.Sum(nil))
-	headers := map[string]string{
-		"webhook-id": id, "webhook-timestamp": stamp, "webhook-signature": sig,
-	}
-	status, resp := w.ingest("/ingest/posthog", body, headers)
-	require.Equal(t, http.StatusAccepted, status, resp)
-	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
-
-	headers["webhook-signature"] = "v1,bad"
-	status, _ = w.ingest("/ingest/posthog", body, headers)
-	assert.Equal(t, http.StatusUnauthorized, status)
 }

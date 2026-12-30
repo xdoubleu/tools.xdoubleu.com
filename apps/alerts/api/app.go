@@ -6,16 +6,22 @@ import (
 	"context"
 	"embed"
 	"log/slog"
+	"os"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
+	"tools.xdoubleu.com/apps/alerts/api/internal/outbound/pocketid"
 	alertdb "tools.xdoubleu.com/apps/alerts/api/internal/outbound/postgres"
+	"tools.xdoubleu.com/apps/alerts/api/internal/services/ingestkeys"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/config"
 )
+
+// webURL is where people reach Alerts.
+const webURL = "https://alerts.xdoubleu.com"
 
 //go:embed migrations/*.sql
 var embedMigrations embed.FS
@@ -34,17 +40,15 @@ type store interface {
 	DeleteRule(ctx context.Context, id uuid.UUID) error
 
 	ListTodoHooks(ctx context.Context) ([]domain.TodoHook, error)
+	GetTodoHook(ctx context.Context, id uuid.UUID) (domain.TodoHook, error)
 	TodoHookExists(ctx context.Context, id uuid.UUID) (bool, error)
 	CreateTodoHook(
-		ctx context.Context, id uuid.NullUUID, name, rawURL, token string,
+		ctx context.Context, id uuid.NullUUID, name, rawURL string,
 	) (domain.TodoHook, error)
 	UpdateTodoHook(
-		ctx context.Context, id uuid.UUID, name, rawURL, token string,
+		ctx context.Context, id uuid.UUID, name, rawURL string,
 	) (domain.TodoHook, error)
 	DeleteTodoHook(ctx context.Context, id uuid.UUID) error
-	TodoHookWithToken(
-		ctx context.Context, id uuid.UUID,
-	) (domain.TodoHook, string, error)
 
 	SlackSettings(ctx context.Context) (domain.Settings, error)
 	SetSlackWebhook(ctx context.Context, sealed []byte) error
@@ -60,8 +64,9 @@ type store interface {
 // Alerts is the app.
 type Alerts struct {
 	app.Base
-	settings Settings
-	store    store
+	settings   Settings
+	store      store
+	ingestKeys *ingestkeys.Service
 }
 
 // New returns the app on db.
@@ -70,10 +75,18 @@ func New(
 ) *Alerts {
 	//nolint:exhaustruct // it has settings of its own
 	base := app.NewBase(ctx, nil, logger, config.Config{})
+	var oauth ingestkeys.OAuth
+	publicURL, address := os.Getenv("POCKET_ID_URL"), os.Getenv("POCKET_ID_ADDRESS")
+	if publicURL != "" && address != "" {
+		oauth = pocketid.NewIngestKeys(
+			publicURL, address, webURL+"/settings/ingest/callback",
+		)
+	}
 	return &Alerts{
-		Base:     base,
-		settings: set,
-		store:    alertdb.New(db, set.sealer),
+		Base:       base,
+		settings:   set,
+		store:      alertdb.New(db, set.sealer),
+		ingestKeys: ingestkeys.New(oauth),
 	}
 }
 

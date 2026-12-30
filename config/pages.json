@@ -414,5 +414,25 @@
   {
     "path": "/settings",
     "file": "apps/alerts/web/routes/settings.tsx"
+  },
+  {
+    "path": "/settings/ingest/connect",
+    "file": "apps/alerts/web/routes/ingest-connect.ts"
+  },
+  {
+    "path": "/settings/ingest/callback",
+    "file": "apps/alerts/web/routes/ingest-callback.tsx"
+  },
+  {
+    "path": "/ingest/alertmanager",
+    "file": "apps/alerts/web/routes/ingest-alertmanager.ts"
+  },
+  {
+    "path": "/ingest/sentry",
+    "file": "apps/alerts/web/routes/ingest-sentry.ts"
+  },
+  {
+    "path": "/ingest/posthog",
+    "file": "apps/alerts/web/routes/ingest-posthog.ts"
   }
 ]

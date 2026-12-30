@@ -1,49 +1,24 @@
 package alerts
 
 import (
-	"crypto/hmac"
 	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
-	"strconv"
-	"strings"
-	"time"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
 )
 
 const (
 	webhookMaxBody = 1 << 20
-	sentryHeader   = "Sentry-Hook-Signature"
 	statusFiring   = "firing"
 )
 
 type processedCounts struct {
 	Processed int `json:"processed"`
 	Failed    int `json:"failed"`
-}
-
-func validBearer(secret, header string) bool {
-	token, ok := strings.CutPrefix(header, "Bearer ")
-	if !ok || token == "" {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(token), []byte(secret)) == 1
-}
-
-func validHMAC(secret string, body []byte, header string) bool {
-	got, err := hex.DecodeString(strings.TrimPrefix(header, "sha256="))
-	if err != nil || len(got) == 0 {
-		return false
-	}
-	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write(body)
-	return hmac.Equal(got, mac.Sum(nil))
 }
 
 func readWebhookBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
@@ -123,17 +98,9 @@ func alertmanagerEvents(body alertmanagerBody) []domain.AlertEvent {
 	return events
 }
 
-// ingestAlertmanager accepts Alertmanager's webhook, authenticated by bearer
-// token.
+// ingestAlertmanager accepts Alertmanager's webhook. The gateway has already
+// checked the Pocket ID ingest key in the address and says who sent it.
 func (a *Alerts) ingestAlertmanager(w http.ResponseWriter, r *http.Request) {
-	if a.settings.alertmanagerSecret == "" {
-		http.Error(w, "not configured", http.StatusServiceUnavailable)
-		return
-	}
-	if !validBearer(a.settings.alertmanagerSecret, r.Header.Get("Authorization")) {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
 	body, ok := readWebhookBody(w, r)
 	if !ok {
 		return
@@ -173,19 +140,11 @@ func sentryEvents(body sentryBody) []domain.AlertEvent {
 	}}
 }
 
-// ingestSentry accepts Sentry's metric alert webhook, authenticated by its
-// HMAC signature over the raw body.
+// ingestSentry accepts Sentry's metric alert webhook. The gateway has already
+// checked the Pocket ID ingest key in the address and says who sent it.
 func (a *Alerts) ingestSentry(w http.ResponseWriter, r *http.Request) {
-	if a.settings.sentrySecret == "" {
-		http.Error(w, "not configured", http.StatusServiceUnavailable)
-		return
-	}
 	body, ok := readWebhookBody(w, r)
 	if !ok {
-		return
-	}
-	if !validHMAC(a.settings.sentrySecret, body, r.Header.Get(sentryHeader)) {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	var parsed sentryBody
@@ -299,69 +258,11 @@ func posthogEvents(body posthogBody) []domain.AlertEvent {
 	return events
 }
 
-// validStandardWebhook checks PostHog's Standard Webhooks signature:
-// v1,base64(HMAC-SHA256(webhook-id + "." + webhook-timestamp + "." + body)).
-func validStandardWebhook(secret string, header http.Header, body []byte) bool {
-	id := header.Get("webhook-id")
-	timestamp := header.Get("webhook-timestamp")
-	signature := header.Get("webhook-signature")
-	if id == "" || timestamp == "" || signature == "" {
-		return false
-	}
-	seconds, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil || time.Since(time.Unix(seconds, 0)) > 5*time.Minute ||
-		time.Until(time.Unix(seconds, 0)) > 5*time.Minute {
-		return false
-	}
-	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(secret, "whsec_"))
-	if err != nil {
-		key = []byte(secret)
-	}
-	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte(id + "." + timestamp + "." + string(body)))
-	want := base64.StdEncoding.EncodeToString(mac.Sum(nil))
-	for _, part := range strings.Fields(signature) {
-		got, ok := strings.CutPrefix(part, "v1,")
-		if ok && subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1 {
-			return true
-		}
-	}
-	return false
-}
-
-// validPosthogAuth accepts a bearer token, PostHog's standard-webhook
-// signature, or its X-Hub-Signature-256 HMAC.
-func validPosthogAuth(secret string, header http.Header, body []byte) bool {
-	if validBearer(secret, header.Get("Authorization")) {
-		return true
-	}
-	if validStandardWebhook(secret, header, body) {
-		return true
-	}
-	hexSignature := header.Get("X-Hub-Signature-256")
-	if hexSignature == "" {
-		return false
-	}
-	if validHMAC(secret, body, hexSignature) {
-		return true
-	}
-	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(secret, "whsec_"))
-	return err == nil && validHMAC(string(key), body, hexSignature)
-}
-
-// ingestPosthog accepts PostHog's alert destination webhook, authenticated by
-// bearer token or PostHog's signing secret.
+// ingestPosthog accepts PostHog's alert destination webhook. The gateway has
+// already checked the Pocket ID ingest key in the address and says who sent it.
 func (a *Alerts) ingestPosthog(w http.ResponseWriter, r *http.Request) {
-	if a.settings.posthogSecret == "" {
-		http.Error(w, "not configured", http.StatusServiceUnavailable)
-		return
-	}
 	body, ok := readWebhookBody(w, r)
 	if !ok {
-		return
-	}
-	if !validPosthogAuth(a.settings.posthogSecret, r.Header, body) {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	var parsed posthogBody

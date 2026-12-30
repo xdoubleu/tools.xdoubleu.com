@@ -9,10 +9,10 @@ import (
 	"tools.xdoubleu.com/platform/api/service"
 )
 
-// Routes adds the owned HTTP API and the public ingest endpoints.
+// Routes adds the owned HTTP API and the ingest endpoints.
 func (a *Alerts) Routes(_ string, r *gate.Router) {
 	a.api(r)
-	sender := r.Public("signed by the sender")
+	sender := r.SignedIn("a Pocket ID ingest key")
 	sender.HandleFunc("POST /ingest/alertmanager", a.ingestAlertmanager)
 	sender.HandleFunc("POST /ingest/sentry", a.ingestSentry)
 	sender.HandleFunc("POST /ingest/posthog", a.ingestPosthog)

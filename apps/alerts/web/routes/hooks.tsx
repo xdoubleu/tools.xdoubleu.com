@@ -25,7 +25,7 @@ import { alertsApi, type Schemas } from '../lib/api.server'
 import { text } from '../lib/forms'
 import { NEW_HOOK, readHook, type HookDraft } from '../lib/hooks'
 
-const SAVE_ERROR = 'Could not save the hook. Check the name, URL and token.'
+const SAVE_ERROR = 'Could not save the hook. Check the name and URL.'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const hooks = answered(visit, await alertsApi(visit).GET('/todos-hooks'))
@@ -110,19 +110,6 @@ function HookCard({ hook, timeZone, refused }: HookCardProps) {
                 required
               />
             </Field>
-            <Field
-              label="New token"
-              htmlFor={`hook-${hook.id}-token`}
-              hint="Leave empty to keep the stored token."
-            >
-              <Input
-                id={`hook-${hook.id}-token`}
-                name="token"
-                type="password"
-                autoComplete="new-password"
-                maxLength={4096}
-              />
-            </Field>
             <Button type="submit" name="intent" value="update" variant="secondary">
               Save hook
             </Button>
@@ -165,7 +152,7 @@ export default function HooksPage() {
         </SettingsSection>
         <SettingsSection
           title="Add a hook"
-          description="The token is sent with every task and is never shown again."
+          description="Paste the generic webhook URL from Todos. Its Pocket ID key is part of the URL."
         >
           {addRefused && <Alert tone="danger">{addRefused.error}</Alert>}
           <form method="post" className="space-y-4">
@@ -185,16 +172,6 @@ export default function HooksPage() {
                 type="url"
                 defaultValue={draft.url}
                 maxLength={2048}
-                required
-              />
-            </Field>
-            <Field label="Token" htmlFor="new-hook-token">
-              <Input
-                id="new-hook-token"
-                name="token"
-                type="password"
-                autoComplete="new-password"
-                maxLength={4096}
                 required
               />
             </Field>

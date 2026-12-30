@@ -28,10 +28,9 @@ const NOTICE: Record<string, string> = {
 
 export async function loader(visit: LoaderFunctionArgs) {
   const settings = answered(visit, await alertsApi(visit).GET('/settings'))
-  const { origin, searchParams } = new URL(visit.request.url)
+  const { searchParams } = new URL(visit.request.url)
   return {
     ...settings,
-    origin,
     notice: NOTICE[searchParams.get('saved') ?? ''] ?? ''
   }
 }
@@ -51,7 +50,7 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function SettingsPage() {
-  const { slackConfigured, origin, notice } = useLoaderData<typeof loader>()
+  const { slackConfigured, notice } = useLoaderData<typeof loader>()
   const refused = useActionData<typeof action>()
   return (
     <AppFrame app={alerts} current="/settings">
@@ -104,44 +103,11 @@ export default function SettingsPage() {
         </SettingsSection>
         <SettingsSection
           title="Ingest endpoints"
-          description="Give these addresses and secrets to the senders that report alerts."
+          description="Alertmanager, Sentry and PostHog need a personal ingest key from Pocket ID. Create one to get the three addresses to give them."
         >
-          <Field
-            label="Alertmanager"
-            htmlFor="ingest-alertmanager"
-            hint="Send with the bearer secret in the Authorization header."
-          >
-            <Input
-              id="ingest-alertmanager"
-              readOnly
-              value={`${origin}/ingest/alertmanager`}
-              className="font-mono"
-            />
-          </Field>
-          <Field
-            label="Sentry"
-            htmlFor="ingest-sentry"
-            hint="Signed with Sentry-Hook-Signature over the raw body."
-          >
-            <Input
-              id="ingest-sentry"
-              readOnly
-              value={`${origin}/ingest/sentry`}
-              className="font-mono"
-            />
-          </Field>
-          <Field
-            label="PostHog"
-            htmlFor="ingest-posthog"
-            hint="Send with the bearer secret in the Authorization header."
-          >
-            <Input
-              id="ingest-posthog"
-              readOnly
-              value={`${origin}/ingest/posthog`}
-              className="font-mono"
-            />
-          </Field>
+          <form method="post" action="/settings/ingest/connect">
+            <Button type="submit">Create ingest key</Button>
+          </form>
         </SettingsSection>
       </SettingsSections>
     </AppFrame>

@@ -56,8 +56,6 @@ binds:
     - name: todos-public
       hostnames: ["${TODOS_HOST}"]
       matches:
-      # Generic hooks are public and check their own bearer token.
-      - {path: {pathPrefix: /hooks/}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:
@@ -66,6 +64,34 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
         urlRewrite: &todos-name {authority: {full: "${TODOS_HOST}"}}
+      backends: [{host: "${TODOS_ADDRESS}"}]
+    # A generic webhook can't sign in: its address holds a person's Pocket ID
+    # key, which Pocket ID hands out and checks. The app only hears whose key it is.
+    - name: todos-hooks
+      hostnames: ["${TODOS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /webhooks/}}
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: '"Bearer " + request.path.split("/")[2]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.path.split("/")[2]'], ttl: 5s}
+        authorization: {rules: ['"todos" in extauthz.groups']}
+        transformations:
+          request:
+            remove: [x-user-email, x-session, x-user-session]
+            set:
+              x-user-id: extauthz.user
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-gateway-key: '"${TODOS_GATEWAY_KEY}"'
+              ":path": 'request.path.regexReplace("^/webhooks/[^/]+", "/webhooks")'
+        urlRewrite: *todos-name
       backends: [{host: "${TODOS_ADDRESS}"}]
     - name: family-public
       hostnames: ["${FAMILY_HOST}"]
@@ -209,11 +235,9 @@ binds:
               x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'
         urlRewrite: *books-name
       backends: [{host: "${BOOKS_ADDRESS}"}]
-    # Alert senders post here; the app checks their signatures and tokens.
     - name: alerts-public
       hostnames: ["${ALERTS_HOST}"]
       matches:
-      - {path: {pathPrefix: /ingest}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:
@@ -222,6 +246,34 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'}
         urlRewrite: &alerts-name {authority: {full: "${ALERTS_HOST}"}}
+      backends: [{host: "${ALERTS_ADDRESS}"}]
+    # Alert senders post here with a person's Pocket ID ingest key in the address.
+    # Pocket ID checks the key; the app only hears whose it is and which sender.
+    - name: alerts-ingest
+      hostnames: ["${ALERTS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /ingest/}}
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: '"Bearer " + request.path.split("/")[2]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.path.split("/")[2]'], ttl: 5s}
+        authorization: {rules: ['"alerts" in extauthz.groups']}
+        transformations:
+          request:
+            remove: [x-user-email, x-session, x-user-session]
+            set:
+              x-user-id: extauthz.user
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'
+              ":path": 'request.path.regexReplace("^/ingest/[^/]+", "/ingest")'
+        urlRewrite: *alerts-name
       backends: [{host: "${ALERTS_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]

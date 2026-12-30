@@ -35,21 +35,18 @@ type world struct {
 	internet *alertstest.Internet
 }
 
-func newWorld(t *testing.T, without ...string) world {
+func newWorld(t *testing.T) world {
 	t.Helper()
 	_, err := testDB.Exec(context.Background(),
 		"TRUNCATE alerts.rules, alerts.todos_hooks, alerts.deliveries, alerts.settings")
 	require.NoError(t, err)
-	env := alertstest.Env()
-	for _, name := range without {
-		delete(env, name)
-	}
 	//nolint:exhaustruct // nothing asked yet
 	internet := &alertstest.Internet{
 		Answers: map[string]func(alertstest.Request) (int, string){},
 	}
 	return world{
-		t: t, app: alertstest.New(testDB, env, internet), internet: internet,
+		t: t, app: alertstest.New(testDB, alertstest.Env(), internet),
+		internet: internet,
 	}
 }
 
@@ -70,6 +67,10 @@ func (w world) serve(req *http.Request) (int, string) {
 }
 
 func (w world) send(method, path, body string) (int, string) {
+	return w.sendAs(alertstest.UserID, "alerts", method, path, body)
+}
+
+func (w world) sendAs(userID, groups, method, path, body string) (int, string) {
 	var r *http.Request
 	if body == "" {
 		r = httptest.NewRequest(method, path, nil)
@@ -77,17 +78,13 @@ func (w world) send(method, path, body string) (int, string) {
 		r = httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 	}
-	r.Header.Set("X-User-Id", alertstest.UserID)
-	r.Header.Set("X-User-Groups", "alerts")
+	r.Header.Set("X-User-Id", userID)
+	r.Header.Set("X-User-Groups", groups)
 	return w.serve(r)
 }
 
-func (w world) ingest(path, body string, headers map[string]string) (int, string) {
-	r := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
-	for name, value := range headers {
-		r.Header.Set(name, value)
-	}
-	return w.serve(r)
+func (w world) ingest(path, body string) (int, string) {
+	return w.send(http.MethodPost, path, body)
 }
 
 func decode[T any](t *testing.T, body string) T {
@@ -97,10 +94,10 @@ func decode[T any](t *testing.T, body string) T {
 	return out
 }
 
-func (w world) createHook(name, rawURL, token string) alerts.TodoHook {
+func (w world) createHook(name, rawURL string) alerts.TodoHook {
 	w.t.Helper()
 	body, err := json.Marshal(map[string]string{
-		"name": name, "url": rawURL, "token": token,
+		"name": name, "url": rawURL,
 	})
 	require.NoError(w.t, err)
 	status, resp := w.send(http.MethodPost, "/todos-hooks", string(body))

@@ -3,15 +3,13 @@ import { text } from './forms'
 export interface HookDraft {
   name: string
   url: string
-  token: string
 }
 
-export const NEW_HOOK: HookDraft = { name: '', url: '', token: '' }
+export const NEW_HOOK: HookDraft = { name: '', url: '' }
 
 interface HookBody {
   name: string
   url: string
-  token?: string
 }
 
 export interface HookRead {
@@ -19,17 +17,15 @@ export interface HookRead {
   body: HookBody
 }
 
-/** Reads the hook form; an empty token is left out of the update body. */
+/** Reads the hook form and returns both what was typed and the body for the API. */
 export function readHook(form: FormData): HookRead {
   const draft: HookDraft = {
     name: text(form, 'name'),
-    url: text(form, 'url'),
-    token: text(form, 'token')
+    url: text(form, 'url')
   }
   const body: HookBody = {
     name: draft.name,
-    url: draft.url,
-    ...(draft.token ? { token: draft.token } : {})
+    url: draft.url
   }
   return { draft, body }
 }

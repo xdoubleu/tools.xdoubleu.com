@@ -163,6 +163,24 @@ locals {
       groups                        = local.opens.books
       access_token_duration_minutes = 525600
     }
+    # Not a page in My apps: people get a Todos hook key from Todos itself.
+    todos-hooks = {
+      name                          = "Todos hooks"
+      url                           = null
+      callback                      = "https://todos.xdoubleu.com/hooks/callback"
+      secret                        = false
+      groups                        = local.opens.todos
+      access_token_duration_minutes = 525600
+    }
+    # Not a page in My apps: people get an ingest key from Alerts itself.
+    alerts-ingest = {
+      name                          = "Alerts ingest"
+      url                           = null
+      callback                      = "https://alerts.xdoubleu.com/settings/ingest/callback"
+      secret                        = false
+      groups                        = local.opens.alerts
+      access_token_duration_minutes = 525600
+    }
     # Not a page to open, so no URL. Cloudflare holds its client secret, which
     # is not needed here.
     cloudflare-one = {
@@ -189,6 +207,8 @@ locals {
     cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
     calendar       = "${local.clients.food.url}/icon.svg?v=${filemd5("${path.module}/../apps/food/web/icon.svg")}"
     kobo           = "${local.clients.books.url}/icon.svg?v=${filemd5("${path.module}/../apps/books/web/icon.svg")}"
+    todos-hooks    = "${local.clients.todos.url}/icon.svg?v=${filemd5("${path.module}/../apps/todos/web/icon.svg")}"
+    alerts-ingest  = "${local.clients.alerts.url}/icon.svg?v=${filemd5("${path.module}/../apps/alerts/web/icon.svg")}"
   }
 
   # Every client has one: `tofu validate` fails on a client without.

@@ -103,18 +103,43 @@ components:
           format: uri
           type: string
       type: object
+    FinishIngestKeyBody:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        state:
+          type: string
+      required:
+        - state
+        - code
+      type: object
     HookFields:
       additionalProperties: false
       properties:
         name:
-          type: string
-        token:
           type: string
         url:
           type: string
       required:
         - name
         - url
+      type: object
+    IngestKey:
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+      required:
+        - url
+      type: object
+    IngestKeyToken:
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+      required:
+        - token
       type: object
     NewHookBody:
       additionalProperties: false
@@ -123,8 +148,6 @@ components:
           format: uuid
           type: string
         name:
-          type: string
-        token:
           type: string
         url:
           type: string
@@ -450,6 +473,46 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put settings
+  /settings/ingest-key:
+    post:
+      operationId: post-settings-ingest-key
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestKey"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post settings ingest key
+  /settings/ingest-key/finish:
+    post:
+      operationId: post-settings-ingest-key-finish
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FinishIngestKeyBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestKeyToken"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post settings ingest key finish
   /todos-hooks:
     get:
       operationId: list-todos-hooks

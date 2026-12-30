@@ -29,12 +29,11 @@ const (
 )
 
 const (
-	maxNameRunes   = 100
-	maxMatchRunes  = 200
-	maxURLLength   = 2048
-	maxTokenLength = 4096
-	maxLabels      = 50
-	maxLabelRunes  = 100
+	maxNameRunes  = 100
+	maxMatchRunes = 200
+	maxURLLength  = 2048
+	maxLabels     = 50
+	maxLabelRunes = 100
 )
 
 // ErrInvalid marks input that the caller can fix.
@@ -75,7 +74,7 @@ type RuleInput struct {
 	Priority      int
 }
 
-// TodoHook is a Todos generic webhook endpoint, without its token.
+// TodoHook is a Todos generic webhook endpoint. Its key is in the URL.
 type TodoHook struct {
 	ID        string
 	Name      string
@@ -202,38 +201,28 @@ func normalizeLabels(raw []string) ([]string, error) {
 	return labels, nil
 }
 
-// NormalizeTodoHook validates a Todos hook. On create the token is required; on
-// update an empty token keeps the stored one.
-func NormalizeTodoHook(
-	name, rawURL, token string, creating bool,
-) (string, string, string, error) {
+// NormalizeTodoHook validates the name and URL of a Todos hook.
+func NormalizeTodoHook(name, rawURL string) (string, string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", "", "", invalid("name is required")
+		return "", "", invalid("name is required")
 	}
 	if utf8.RuneCountInString(name) > maxNameRunes {
-		return "", "", "", invalid("name is longer than %d characters", maxNameRunes)
+		return "", "", invalid("name is longer than %d characters", maxNameRunes)
 	}
 	rawURL = strings.TrimSpace(rawURL)
 	if rawURL == "" {
-		return "", "", "", invalid("url is required")
+		return "", "", invalid("url is required")
 	}
 	if len(rawURL) > maxURLLength {
-		return "", "", "", invalid("url is longer than %d characters", maxURLLength)
+		return "", "", invalid("url is longer than %d characters", maxURLLength)
 	}
 	parsed, err := url.Parse(rawURL)
 	if err != nil || parsed.Host == "" ||
 		(parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return "", "", "", invalid("url must be an http or https URL")
+		return "", "", invalid("url must be an http or https URL")
 	}
-	token = strings.TrimSpace(token)
-	if creating && token == "" {
-		return "", "", "", invalid("token is required")
-	}
-	if len(token) > maxTokenLength {
-		return "", "", "", invalid("token is longer than %d characters", maxTokenLength)
-	}
-	return name, rawURL, token, nil
+	return name, rawURL, nil
 }
 
 // NormalizeSlackWebhook validates a Slack webhook URL. Empty clears it.
