@@ -149,17 +149,6 @@ func (m movedMovies) ListSharedSubjects(ctx context.Context) ([]string, error) {
 	return subjects, nil
 }
 
-// ListWatching returns what userID is watching, for the home page.
-func (m movedMovies) ListWatching(
-	ctx context.Context, userID string, limit int32,
-) ([]movies.WatchingTitle, error) {
-	owner, err := m.ownerOf(ctx, userID)
-	if err != nil || owner == "" {
-		return nil, err
-	}
-	return m.movies.ListWatching(ctx, owner, limit)
-}
-
 // FindTitle looks a recommended title up, for Taste.
 func (m movedMovies) FindTitle(
 	ctx context.Context, userID, mediaType, title string, year int,

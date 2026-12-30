@@ -2,10 +2,8 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	food "tools.xdoubleu.com/apps/food/api"
 	"tools.xdoubleu.com/kit/api/database/postgres"
@@ -57,34 +55,4 @@ func (movedFood) Routes(_ string, r *gate.Router) {
 			http.Redirect(w, r, foodURL+r.URL.EscapedPath(), http.StatusFound)
 		},
 	)
-}
-
-// ListTodayMeals returns what userID eats today, for the home page. Someone without a
-// Pocket ID account has nothing in Food.
-func (f movedFood) ListTodayMeals(
-	ctx context.Context, userID string, today time.Time,
-) ([]food.TodayMeal, error) {
-	account, err := f.account(ctx, userID)
-	if errors.Is(err, errNotLinked) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return f.food.ListTodayMeals(ctx, account, today)
-}
-
-// CountCustomListItems returns how many items are on userID's shopping list, for the
-// home page.
-func (f movedFood) CountCustomListItems(
-	ctx context.Context, userID string,
-) (int, error) {
-	account, err := f.account(ctx, userID)
-	if errors.Is(err, errNotLinked) {
-		return 0, nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	return f.food.CountCustomListItems(ctx, account)
 }

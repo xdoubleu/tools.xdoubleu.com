@@ -1,4 +1,4 @@
-import { House, LayoutGrid } from 'lucide-react'
+import { LayoutGrid } from 'lucide-react'
 import { TabBar, type TabBarItem } from '@/components/ui/tab-bar'
 import { usePathname } from '@/hooks/navigation'
 import { useCurrentUser } from '@/hooks/useAuth'
@@ -12,7 +12,7 @@ export function useTabBarVisible(): boolean {
   return data !== undefined && !hidesTabBar(pathname)
 }
 
-/** Today, the pinned apps and Apps, the same on every signed-in page. */
+/** The pinned apps and My apps, the same on every signed-in page. */
 export default function PhoneTabBar() {
   const { data } = useCurrentUser()
   const pathname = usePathname()
@@ -25,7 +25,6 @@ export default function PhoneTabBar() {
 
   // Stryker disable StringLiteral: the slot ids are React keys only.
   const items: TabBarItem[] = [
-    { id: 'today', label: 'Today', href: '/', icon: House, active: pathname === '/' },
     ...pins.map((app) => ({
       id: app.id,
       label: app.label,
@@ -35,10 +34,10 @@ export default function PhoneTabBar() {
     })),
     {
       id: 'apps',
-      label: 'Apps',
-      href: '/apps',
+      label: 'My apps',
+      href: '/',
       icon: LayoutGrid,
-      active: pathname !== '/' && !pinned
+      active: pathname === '/' || !pinned
     }
   ]
   // Stryker restore StringLiteral

@@ -28,10 +28,7 @@ func TestSharedReadsOfTheLibrary(t *testing.T) {
 		))
 	}
 
-	reading, err := testApp.ListCurrentlyReading(ctx, userID, 2)
-	require.NoError(t, err)
-	assert.Len(t, reading, 2)
-	_, err = testApp.ListBacklog(ctx, userID)
+	_, err := testApp.ListBacklog(ctx, userID)
 	require.NoError(t, err)
 
 	now := time.Now()

@@ -103,8 +103,6 @@ POST /family.v1.FamilyService/GetFamily: signed in: everyone's own family
 POST /family.v1.FamilyService/InviteToFamily: signed in: everyone's own family
 POST /family.v1.FamilyService/LeaveFamily: signed in: everyone's own family
 POST /feeds/email/inbound: public: only passes on to Feeds, which checks the signature
-POST /home.v1.HomeService/: signed in: shows only your own apps
-POST /home.v1.HomeService/GetToday: signed in: shows only your own apps
 POST /learningpaths.v1.LearningPathsService/: learningpaths
 POST /learningpaths.v1.LearningPathsService/CreateLearningPath: learningpaths
 POST /learningpaths.v1.LearningPathsService/DeleteLearningPath: learningpaths

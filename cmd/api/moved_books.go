@@ -85,21 +85,6 @@ func (b movedBooks) passOn() http.Handler {
 	}
 }
 
-// ListCurrentlyReading returns what userID reads, for the home page. Someone without
-// a Pocket ID account has nothing in Books.
-func (b movedBooks) ListCurrentlyReading(
-	ctx context.Context, userID string, limit int,
-) ([]books.ReadingBook, error) {
-	account, err := b.account(ctx, userID)
-	if errors.Is(err, errNotLinked) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return b.books.ListCurrentlyReading(ctx, account, limit)
-}
-
 // ListConsumption returns what userID read, for Taste.
 func (b movedBooks) ListConsumption(
 	ctx context.Context, userID string,

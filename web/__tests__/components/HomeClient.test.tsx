@@ -29,7 +29,7 @@ import {
 vi.mock('@/components/auth/PasskeyOffer', () => ({
   PasskeyOffer: () => <p>passkey offer</p>
 }))
-vi.mock('@/components/today/TodayView', () => ({ default: () => <p>today view</p> }))
+vi.mock('@/components/MyApps', () => ({ default: () => <p>my apps view</p> }))
 
 const mockUseSettings = vi.mocked(useCurrentUser)
 const mockUseSignIn = vi.mocked(useSignIn)
@@ -65,7 +65,7 @@ describe('HomeClient', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('renders the Today page when authenticated', async () => {
+  it('renders My apps when authenticated', async () => {
     // @ts-expect-error -- mock returns partial hook response for test purposes
     mockUseSettings.mockReturnValue({
       data: create(GetCurrentUserResponseSchema, { role: 'admin', appAccess: [] }),
@@ -76,9 +76,8 @@ describe('HomeClient', () => {
     render(<HomeClient />)
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
+      expect(screen.getByText('my apps view')).toBeInTheDocument()
     })
-    expect(screen.getByText('today view')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Email/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Password/ })).not.toBeInTheDocument()
   })
@@ -322,7 +321,7 @@ describe('HomeClient', () => {
     window.history.pushState({}, '', '/')
   })
 
-  it('renders Today (not a redirect) when session recovers passively with no next param', async () => {
+  it('renders My apps (not a redirect) when session recovers passively with no next param', async () => {
     window.history.pushState({}, '', '/')
 
     // @ts-expect-error -- mock returns partial hook response for test purposes
@@ -335,7 +334,7 @@ describe('HomeClient', () => {
     render(<HomeClient />)
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
+      expect(screen.getByText('my apps view')).toBeInTheDocument()
     })
   })
 

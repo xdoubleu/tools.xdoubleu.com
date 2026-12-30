@@ -51,10 +51,6 @@ func TestMovedFeedsReadsTheOwnDatabase(t *testing.T) {
 		SELECT '`+item.String()+`', id, 'new', 'New', '', NULL FROM feed`)
 
 	for person, count := range map[string]int{userID: 1, unlinked: 0} {
-		unread, today, err := moved.BuildTodayUnread(t.Context(), person, 5)
-		require.NoError(t, err)
-		assert.Equal(t, count, unread)
-		assert.Len(t, today, count)
 		read, err := moved.ListConsumption(t.Context(), person)
 		require.NoError(t, err)
 		assert.Len(t, read, count)
@@ -74,9 +70,7 @@ func TestMovedFeedsFailsWithoutAnAnswer(t *testing.T) {
 	broken, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, _, err := moved.BuildTodayUnread(broken, testUserID, 5)
-	require.Error(t, err)
-	_, err = moved.ListConsumption(broken, testUserID)
+	_, err := moved.ListConsumption(broken, testUserID)
 	require.Error(t, err)
 	_, err = moved.FindSource(broken, testUserID, "Blog", "https://example.com")
 	require.Error(t, err)

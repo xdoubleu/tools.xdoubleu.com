@@ -16,7 +16,6 @@ import (
 	"tools.xdoubleu.com/platform/api/communication/httptools"
 	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/home"
 	"tools.xdoubleu.com/platform/api/identity/adapters"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 	accountsconnect "tools.xdoubleu.com/platform/api/identity/agentaccounts/connect"
@@ -70,7 +69,6 @@ func (app *Application) ownRoutes(mux *http.ServeMux) []gate.Route {
 
 func (app *Application) platformPages(r *gate.Router) {
 	account.Register(r, app.accountDeps())
-	home.Register(r, app.logger, app.homeSources)
 	var notifier agentaccounts.Notifier
 	if send := app.slackNotify(); send != nil {
 		notifier = adapters.SlackNotifier{Send: send}

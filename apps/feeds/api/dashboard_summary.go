@@ -4,8 +4,6 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-
-	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 )
 
 // SharedItem is a feed item's summary and read state for learningpaths'
@@ -35,58 +33,4 @@ func (a *Feeds) GetItemByID(
 		Read:       item.ReadAt != nil,
 		Bookmarked: item.Bookmarked,
 	}, nil
-}
-
-// TodayItem is an unread item for the Today page.
-type TodayItem struct {
-	ID        string
-	Title     string
-	FeedTitle string
-	URL       string
-}
-
-// BuildTodayUnread returns the user's unread count and their strong unread
-// items (above the score threshold, up to five), falling back to the newest
-// unread ones when none is strong. It is the Today page's only entry point
-// into feeds.
-func (a *Feeds) BuildTodayUnread(
-	ctx context.Context,
-	userID string,
-	limit int32,
-) (int, []TodayItem, error) {
-	count, err := a.Services.Feeds.CountUnread(ctx, userID)
-	if err != nil {
-		return 0, nil, err
-	}
-	items, err := a.Services.Feeds.ListStrongItems(ctx, userID)
-	if err != nil {
-		return 0, nil, err
-	}
-	if len(items) == 0 {
-		items, _, err = a.Services.Feeds.ListItems(
-			ctx, userID, limit, 0, true, nil, false, services.ViewInbox,
-		)
-		if err != nil {
-			return 0, nil, err
-		}
-	}
-	feeds, err := a.Services.Feeds.List(ctx, userID)
-	if err != nil {
-		return 0, nil, err
-	}
-	titles := make(map[uuid.UUID]string, len(feeds))
-	for _, f := range feeds {
-		titles[f.ID] = f.Title
-	}
-
-	today := make([]TodayItem, 0, len(items))
-	for _, it := range items {
-		today = append(today, TodayItem{
-			ID:        it.ID.String(),
-			Title:     it.Title,
-			FeedTitle: titles[it.FeedID],
-			URL:       it.SourceURL,
-		})
-	}
-	return count, today, nil
 }

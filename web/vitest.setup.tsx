@@ -29,7 +29,6 @@ vi.mock('@/hooks/navigation', () => {
   return {
     useRouter: vi.fn(() => router),
     usePathname: vi.fn(() => '/'),
-    useCurrentHref: vi.fn(() => '/'),
     useSearchParams: vi.fn(() => new URLSearchParams()),
     useRouteParams: vi.fn(() => ({}))
   }

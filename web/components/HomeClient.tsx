@@ -12,7 +12,7 @@ import {
 } from '@/hooks/useAuth'
 import { PasskeyOffer } from '@/components/auth/PasskeyOffer'
 import { PocketIdSignIn } from '@/components/auth/PocketIdSignIn'
-import TodayView from '@/components/today/TodayView'
+import MyApps from '@/components/MyApps'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -210,12 +210,7 @@ export default function HomeClient() {
   }
 
   if (authState === 'authenticated' && data) {
-    return (
-      <>
-        <PageHeader title="Today" />
-        <TodayView />
-      </>
-    )
+    return <MyApps />
   }
 
   if (authState === 'passkey-offer') {

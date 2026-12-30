@@ -11,7 +11,6 @@ export const swrKeys = {
   userManagementAgents: '/user-management/agents',
   monitoringOAuthConnections: '/monitoring/oauth-connections',
   family: '/family',
-  today: '/home/today',
   // Not under /api: kamal-proxy routes that to the Go service.
   webRelease: '/release',
 
