@@ -47,7 +47,8 @@ const mcpRecordProgressDescription = "Marks a single item complete or " +
 
 // learningPathsAuthoringGuide is the guidebook served at
 // learningpaths://authoring-guide.
-const learningPathsAuthoringGuide = `# Authoring learning paths on tools.xdoubleu.com
+const learningPathsAuthoringGuide = `# Authoring learning paths on ` +
+	`learningpaths.xdoubleu.com
 
 A learning path is a curriculum a user owns: a title, a goal (what they want
 to be able to do afterward), and a freeform routine (how often they'll work at
@@ -116,7 +117,7 @@ Everything operates only on the calling user's own paths (scoped server-side).
    to delete after it's stored). This is unconditional before any write.
 3. Create with learningpaths_create_path.
 4. Verify with learningpaths_get_path and report the path id and its web URL
-   https://tools.xdoubleu.com/learningpaths/<id>.
+   https://learningpaths.xdoubleu.com/<id>.
 5. Refine with learningpaths_update_path (resend the entire tree) or check
    items off with learningpaths_record_progress(item_id, completed).
 

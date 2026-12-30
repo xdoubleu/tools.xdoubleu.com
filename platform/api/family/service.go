@@ -147,7 +147,7 @@ func (s *familyService) sendInviteEmail(to, senderEmail string) {
 	subject := fmt.Sprintf("%s invited you to join their family", senderEmail)
 	body := fmt.Sprintf(
 		"%s invited you to share one recipe book, meal plan and shopping "+
-			"list together on tools.xdoubleu.com.\n\n"+
+			"list together on family.xdoubleu.com.\n\n"+
 			"Accept or decline it here: %s/family",
 		senderEmail, s.webURL,
 	)

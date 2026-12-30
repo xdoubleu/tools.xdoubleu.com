@@ -121,7 +121,7 @@ func run(args []string, stdout io.Writer) error {
 	)
 	origin := flags.String(
 		"origin",
-		kobogateway.DefaultWebOrigin,
+		kobogateway.BooksWebOrigin,
 		"web origin the update subcommand downloads from",
 	)
 	var extraOrigins stringsFlag

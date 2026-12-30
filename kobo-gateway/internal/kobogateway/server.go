@@ -21,12 +21,11 @@ const (
 	// DefaultVolumesRoot is where macOS mounts USB drives.
 	DefaultVolumesRoot = "/Volumes"
 
-	// DefaultWebOrigin is the production web origin, used both as an
-	// allowed origin and as the one that updates are downloaded from.
+	// DefaultWebOrigin is the old production web origin, still allowed so a
+	// helper updates from a page that has not moved.
 	DefaultWebOrigin = "https://tools.xdoubleu.com"
 
-	// BooksWebOrigin is where Books moves to. Every helper has to know it before
-	// that, or it refuses the page there.
+	// BooksWebOrigin is where Books lives and where helper updates come from.
 	BooksWebOrigin = "https://books.xdoubleu.com"
 
 	// DevWebOrigin is the local Next.js dev server origin.
@@ -254,12 +253,11 @@ func (s *Server) revertHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // updateHandler downloads the latest binary over the current executable, then
-// signals a restart. Always from DefaultWebOrigin: not every origin that may ask
-// for it serves the helper.
+// signals a restart. Always from BooksWebOrigin: that is where the helper is.
 func (s *Server) updateHandler(w http.ResponseWriter, r *http.Request) {
 	s.notify("Kobo Gateway", "Updating to the latest version…")
 
-	err := s.updater.SelfUpdate(r.Context(), DefaultWebOrigin)
+	err := s.updater.SelfUpdate(r.Context(), BooksWebOrigin)
 	if err != nil {
 		s.notify("Kobo Gateway", fmt.Sprintf("Update failed: %v", err))
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -275,7 +273,7 @@ func (s *Server) updateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// CheckForUpdate installs the release DefaultWebOrigin serves when it differs
+// CheckForUpdate installs the release BooksWebOrigin serves when it differs
 // from the running one and signals a restart. It reports whether it updated.
 // A dev build never updates.
 func (s *Server) CheckForUpdate(ctx context.Context) (bool, error) {
@@ -283,7 +281,7 @@ func (s *Server) CheckForUpdate(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 
-	latest, err := s.updater.LatestRelease(ctx, DefaultWebOrigin)
+	latest, err := s.updater.LatestRelease(ctx, BooksWebOrigin)
 	if err != nil {
 		return false, err
 	}
@@ -293,7 +291,7 @@ func (s *Server) CheckForUpdate(ctx context.Context) (bool, error) {
 
 	s.notify("Kobo Gateway", "Updating to the latest version…")
 
-	if err = s.updater.SelfUpdate(ctx, DefaultWebOrigin); err != nil {
+	if err = s.updater.SelfUpdate(ctx, BooksWebOrigin); err != nil {
 		return false, err
 	}
 

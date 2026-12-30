@@ -463,7 +463,7 @@ func TestUpdate(t *testing.T) {
 	res := decodeBody[kobogateway.UpdateResponse](t, rec)
 	assert.True(t, res.Updating)
 	assert.True(t, updater.called)
-	assert.Equal(t, testOrigin, updater.origin)
+	assert.Equal(t, kobogateway.BooksWebOrigin, updater.origin)
 	assert.Equal(t, []string{"Updating to the latest version…"}, notifications)
 
 	select {
@@ -473,7 +473,7 @@ func TestUpdate(t *testing.T) {
 	}
 }
 
-// Books' own address sets up a Kobo too, but doesn't serve the helper.
+// Books' own address allows the helper, which updates from Books.
 func TestBooksAddress(t *testing.T) {
 	updater := &stubUpdater{
 		err: nil, origin: "", called: false, latest: "", latestE: nil,
@@ -487,7 +487,7 @@ func TestBooksAddress(t *testing.T) {
 
 	update := doRequest(handler, http.MethodPost, "/update", books, `{}`)
 	assert.Equal(t, http.StatusOK, update.Code)
-	assert.Equal(t, kobogateway.DefaultWebOrigin, updater.origin)
+	assert.Equal(t, kobogateway.BooksWebOrigin, updater.origin)
 }
 
 func TestUpdateFailure(t *testing.T) {
@@ -557,7 +557,7 @@ func TestCheckForUpdateInstallsANewerRelease(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.True(t, updated)
-	assert.Equal(t, kobogateway.DefaultWebOrigin, updater.origin)
+	assert.Equal(t, kobogateway.BooksWebOrigin, updater.origin)
 	select {
 	case <-gateway.Restart():
 	default:
