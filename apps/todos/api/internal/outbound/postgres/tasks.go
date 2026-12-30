@@ -5,9 +5,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -29,24 +30,41 @@ func viewName(v domain.View) string {
 	return "open"
 }
 
-const taskColumns = `
-	t.id::text, t.number, COALESCE(t.project_id::text, ''),
-	COALESCE(t.section_id::text, ''), t.title, t.description,
-	t.due_date, t.priority, t.completed_at IS NOT NULL, t.deadline, t.recur_rule`
-
-func scanTasks(rows pgx.Rows) ([]domain.Task, error) {
-	var tasks []domain.Task
-	for rows.Next() {
-		var t domain.Task
-		if err := rows.Scan(
-			&t.ID, &t.Number, &t.ProjectID, &t.SectionID, &t.Title, &t.Description,
-			&t.DueDate, &t.Priority, &t.Done, &t.Deadline, &t.RecurRule,
-		); err != nil {
-			return nil, err
-		}
-		tasks = append(tasks, t)
+func optionalID(id uuid.NullUUID) *uuid.UUID {
+	if !id.Valid {
+		return nil
 	}
-	return tasks, rows.Err()
+	return &id.UUID
+}
+
+func taskFromRow(row sqlc.ListTasksRow) domain.Task {
+	return domain.Task{
+		ID: row.TID, Number: row.Number, ProjectID: row.ProjectID,
+		SectionID: row.SectionID, Title: row.Title,
+		Description: row.Description, DueDate: row.DueDate,
+		Priority: int(row.Priority), Done: row.Done, Deadline: row.Deadline,
+		RecurRule: row.RecurRule, LabelIDs: nil, Subtasks: nil,
+	}
+}
+
+func taskFromGetRow(row sqlc.GetTaskRow) domain.Task {
+	return domain.Task{
+		ID: row.TID, Number: row.Number, ProjectID: row.ProjectID,
+		SectionID: row.SectionID, Title: row.Title,
+		Description: row.Description, DueDate: row.DueDate,
+		Priority: int(row.Priority), Done: row.Done, Deadline: row.Deadline,
+		RecurRule: row.RecurRule, LabelIDs: nil, Subtasks: nil,
+	}
+}
+
+func taskFromWebhookRow(row sqlc.FindWebhookTaskRow) domain.Task {
+	return domain.Task{
+		ID: row.TID, Number: row.Number, ProjectID: row.ProjectID,
+		SectionID: row.SectionID, Title: row.Title,
+		Description: row.Description, DueDate: row.DueDate,
+		Priority: int(row.Priority), Done: row.Done, Deadline: row.Deadline,
+		RecurRule: row.RecurRule, LabelIDs: nil, Subtasks: nil,
+	}
 }
 
 func (r *Repository) ListTasks(
@@ -54,35 +72,21 @@ func (r *Repository) ListTasks(
 	userID string,
 	f domain.TaskFilter,
 ) ([]domain.Task, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT `+taskColumns+`
-		FROM todos.tasks t
-		WHERE t.owner_user_id = $1
-			AND ($2::uuid IS NULL OR t.project_id = $2)
-			AND ($3::uuid IS NULL OR EXISTS (
-				SELECT 1 FROM todos.task_labels tl
-				WHERE tl.task_id = t.id AND tl.label_id = $3
-			))
-			AND CASE $4::text
-				WHEN 'inbox' THEN t.completed_at IS NULL AND t.project_id IS NULL
-				WHEN 'today' THEN t.completed_at IS NULL AND t.due_date <= $5::date
-				WHEN 'upcoming' THEN t.completed_at IS NULL AND t.due_date > $5::date
-				WHEN 'done' THEN t.completed_at IS NOT NULL
-				ELSE t.completed_at IS NULL
-			END
-		ORDER BY t.completed_at DESC NULLS LAST, t.priority DESC,
-			t.due_date NULLS LAST, t.created_at, t.id`,
-		userID, f.ProjectID, f.LabelID, viewName(f.View), f.Today,
-	)
+	rows, err := sqlc.New(r.db).ListTasks(ctx, sqlc.ListTasksParams{
+		Owner:     userID,
+		ProjectID: optionalID(f.ProjectID),
+		LabelID:   optionalID(f.LabelID),
+		View:      viewName(f.View),
+		Today:     &f.Today,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	tasks, err := scanTasks(rows)
-	if err != nil {
-		return nil, err
+	var tasks []domain.Task
+	for _, row := range rows {
+		tasks = append(tasks, taskFromRow(row))
 	}
-	return tasks, r.attach(ctx, r.db, tasks)
+	return tasks, r.attach(ctx, sqlc.New(r.db), tasks)
 }
 
 func (r *Repository) GetTask(
@@ -90,29 +94,23 @@ func (r *Repository) GetTask(
 	userID string,
 	id uuid.UUID,
 ) (domain.Task, error) {
-	return getTask(ctx, r, r.db, userID, id)
+	return getTask(ctx, r, sqlc.New(r.db), userID, id)
 }
 
 func getTask(
 	ctx context.Context,
 	r *Repository,
-	q querier,
+	q *sqlc.Queries,
 	userID string,
 	id uuid.UUID,
 ) (domain.Task, error) {
-	rows, err := q.Query(ctx, `
-		SELECT `+taskColumns+`
-		FROM todos.tasks t
-		WHERE t.id = $1 AND t.owner_user_id = $2`,
-		id, userID,
-	)
+	rows, err := q.GetTask(ctx, sqlc.GetTaskParams{ID: id, Owner: userID})
 	if err != nil {
 		return domain.Task{}, err
 	}
-	defer rows.Close()
-	tasks, err := scanTasks(rows)
-	if err != nil {
-		return domain.Task{}, err
+	tasks := make([]domain.Task, 0, len(rows))
+	for _, row := range rows {
+		tasks = append(tasks, taskFromGetRow(row))
 	}
 	if len(tasks) == 0 {
 		return domain.Task{}, database.ErrResourceNotFound
@@ -126,80 +124,54 @@ func getTask(
 // attach fills in the labels and subtasks of tasks.
 func (r *Repository) attach(
 	ctx context.Context,
-	q querier,
+	q *sqlc.Queries,
 	tasks []domain.Task,
 ) error {
 	if len(tasks) == 0 {
 		return nil
 	}
 	byID := make(map[string]*domain.Task, len(tasks))
-	ids := make([]string, len(tasks))
+	ids := make([]uuid.UUID, len(tasks))
 	for i := range tasks {
 		tasks[i].LabelIDs = []string{}
 		tasks[i].Subtasks = []domain.Subtask{}
 		byID[tasks[i].ID] = &tasks[i]
-		ids[i] = tasks[i].ID
+		ids[i], _ = uuid.Parse(tasks[i].ID)
 	}
 
-	labelRows, err := q.Query(ctx, `
-		SELECT task_id::text, label_id::text
-		FROM todos.task_labels
-		WHERE task_id = ANY($1::uuid[])
-		ORDER BY label_id`,
-		ids,
-	)
+	labelRows, err := q.TaskLabels(ctx, ids)
 	if err != nil {
 		return err
 	}
-	defer labelRows.Close()
-	for labelRows.Next() {
-		var taskID, labelID string
-		if err = labelRows.Scan(&taskID, &labelID); err != nil {
-			return err
-		}
-		byID[taskID].LabelIDs = append(byID[taskID].LabelIDs, labelID)
-	}
-	if err = labelRows.Err(); err != nil {
-		return err
+	for _, row := range labelRows {
+		byID[row.TaskID].LabelIDs = append(byID[row.TaskID].LabelIDs, row.LabelID)
 	}
 
-	subRows, err := q.Query(ctx, `
-		SELECT task_id::text, id::text, title, done
-		FROM todos.subtasks
-		WHERE task_id = ANY($1::uuid[])
-		ORDER BY created_at, id`,
-		ids,
-	)
+	subRows, err := q.TaskSubtasks(ctx, ids)
 	if err != nil {
 		return err
 	}
-	defer subRows.Close()
-	for subRows.Next() {
-		var taskID string
-		var s domain.Subtask
-		if err = subRows.Scan(&taskID, &s.ID, &s.Title, &s.Done); err != nil {
-			return err
-		}
-		byID[taskID].Subtasks = append(byID[taskID].Subtasks, s)
+	for _, row := range subRows {
+		byID[row.TaskID].Subtasks = append(byID[row.TaskID].Subtasks, domain.Subtask{
+			ID: row.ID, Title: row.Title, Done: row.Done,
+		})
 	}
-	return subRows.Err()
+	return nil
 }
 
 // checkOwned fails with ErrResourceNotFound unless userID owns the project
 // and every label.
 func checkOwned(
 	ctx context.Context,
-	q querier,
+	q *sqlc.Queries,
 	userID string,
 	in domain.TaskInput,
 ) error {
 	if in.ProjectID.Valid {
-		var ok bool
-		if err := q.QueryRow(ctx, `
-			SELECT EXISTS (
-				SELECT 1 FROM todos.projects WHERE id = $1 AND owner_user_id = $2
-			)`, in.ProjectID.UUID, userID,
-		).Scan(&ok); err != nil {
+		ok, err := q.OwnsProject(ctx, sqlc.OwnsProjectParams{
+			ID: in.ProjectID.UUID, Owner: userID,
+		})
+		if err != nil {
 			return err
 		}
 		if !ok {
@@ -209,15 +181,13 @@ func checkOwned(
 	if len(in.LabelIDs) == 0 {
 		return nil
 	}
-	var n int
-	if err := q.QueryRow(ctx, `
-		SELECT count(*) FROM todos.labels
-		WHERE id = ANY($1::uuid[]) AND owner_user_id = $2`,
-		in.LabelIDs, userID,
-	).Scan(&n); err != nil {
+	n, err := q.CountOwnedLabels(ctx, sqlc.CountOwnedLabelsParams{
+		LabelIds: in.LabelIDs, Owner: userID,
+	})
+	if err != nil {
 		return err
 	}
-	if n != len(in.LabelIDs) {
+	if n != int64(len(in.LabelIDs)) {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -225,27 +195,21 @@ func checkOwned(
 
 func setLabels(
 	ctx context.Context,
-	q querier,
+	q *sqlc.Queries,
 	taskID uuid.UUID,
 	labelIDs []uuid.UUID,
 ) error {
 	if labelIDs == nil {
 		labelIDs = []uuid.UUID{}
 	}
-	if _, err := q.Exec(ctx, `
-		DELETE FROM todos.task_labels
-		WHERE task_id = $1 AND NOT (label_id = ANY($2::uuid[]))`,
-		taskID, labelIDs,
-	); err != nil {
+	if err := q.DeleteRemovedTaskLabels(ctx, sqlc.DeleteRemovedTaskLabelsParams{
+		TaskID: taskID, LabelIds: labelIDs,
+	}); err != nil {
 		return err
 	}
-	_, err := q.Exec(ctx, `
-		INSERT INTO todos.task_labels (task_id, label_id)
-		SELECT $1, unnest($2::uuid[])
-		ON CONFLICT DO NOTHING`,
-		taskID, labelIDs,
-	)
-	return err
+	return q.InsertTaskLabels(ctx, sqlc.InsertTaskLabelsParams{
+		TaskID: taskID, LabelIds: labelIDs,
+	})
 }
 
 // CreateTask inserts a task; a valid id makes repeats idempotent.
@@ -255,26 +219,24 @@ func (r *Repository) CreateTask(
 	id uuid.NullUUID,
 	in domain.TaskInput,
 ) (domain.Task, error) {
-	return r.inTx(ctx, func(q querier) (domain.Task, error) {
+	return r.inTx(ctx, func(q *sqlc.Queries) (domain.Task, error) {
 		if err := checkOwned(ctx, q, userID, in); err != nil {
 			return domain.Task{}, err
 		}
-		var taskID uuid.UUID
-		err := q.QueryRow(ctx, `
-			INSERT INTO todos.tasks AS t (
-				id, owner_user_id, project_id, section_id, title, description, due_date,
-				priority, deadline, recur_rule, webhook_id, external_id
-			)
-			VALUES (
-				COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9,
-				$10, $11, $12
-			)
-			ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-				WHERE t.owner_user_id = EXCLUDED.owner_user_id
-			RETURNING id`,
-			id, userID, in.ProjectID, in.SectionID, in.Title, in.Description, in.DueDate,
-			in.Priority, in.Deadline, in.RecurRule, in.WebhookID, in.ExternalID,
-		).Scan(&taskID)
+		taskID, err := q.CreateTask(ctx, sqlc.CreateTaskParams{
+			NewID:       optionalID(id),
+			Owner:       userID,
+			ProjectID:   optionalID(in.ProjectID),
+			SectionID:   optionalID(in.SectionID),
+			Title:       in.Title,
+			Description: in.Description,
+			DueDate:     in.DueDate,
+			Priority:    int32(in.Priority), //nolint:gosec //priority is 0..4
+			Deadline:    in.Deadline,
+			RecurRule:   in.RecurRule,
+			WebhookID:   optionalID(in.WebhookID),
+			ExternalID:  in.ExternalID,
+		})
 		if err != nil {
 			return domain.Task{}, err
 		}
@@ -291,23 +253,26 @@ func (r *Repository) UpdateTask(
 	id uuid.UUID,
 	in domain.TaskInput,
 ) (domain.Task, error) {
-	return r.inTx(ctx, func(q querier) (domain.Task, error) {
+	return r.inTx(ctx, func(q *sqlc.Queries) (domain.Task, error) {
 		if err := checkOwned(ctx, q, userID, in); err != nil {
 			return domain.Task{}, err
 		}
-		result, err := q.Exec(ctx, `
-			UPDATE todos.tasks
-			SET project_id = $3, section_id = $4, title = $5, description = $6,
-				due_date = $7, priority = $8, deadline = $9, recur_rule = $10,
-				updated_at = now()
-			WHERE id = $1 AND owner_user_id = $2`,
-			id, userID, in.ProjectID, in.SectionID, in.Title, in.Description, in.DueDate,
-			in.Priority, in.Deadline, in.RecurRule,
-		)
+		done, err := q.UpdateTask(ctx, sqlc.UpdateTaskParams{
+			ID:          id,
+			Owner:       userID,
+			ProjectID:   optionalID(in.ProjectID),
+			SectionID:   optionalID(in.SectionID),
+			Title:       in.Title,
+			Description: in.Description,
+			DueDate:     in.DueDate,
+			Priority:    int32(in.Priority), //nolint:gosec //priority is 0..4
+			Deadline:    in.Deadline,
+			RecurRule:   in.RecurRule,
+		})
 		if err != nil {
 			return domain.Task{}, err
 		}
-		if result.RowsAffected() == 0 {
+		if done == 0 {
 			return domain.Task{}, database.ErrResourceNotFound
 		}
 		if err = setLabels(ctx, q, id, in.LabelIDs); err != nil {
@@ -324,20 +289,14 @@ func (r *Repository) SetTaskDone(
 	done bool,
 	now time.Time,
 ) (domain.Task, error) {
-	result, err := r.db.Exec(ctx, `
-		UPDATE todos.tasks
-		SET completed_at = CASE
-				WHEN NOT $3 THEN NULL
-				ELSE COALESCE(completed_at, $4)
-			END,
-			updated_at = now()
-		WHERE id = $1 AND owner_user_id = $2`,
-		id, userID, done, now,
-	)
+	n, err := sqlc.New(r.db).SetTaskDone(ctx, sqlc.SetTaskDoneParams{
+		ID: id, Owner: userID, Done: done,
+		Now: pgtype.Timestamptz{Time: now, Valid: true, InfinityModifier: pgtype.Finite},
+	})
 	if err != nil {
 		return domain.Task{}, err
 	}
-	if result.RowsAffected() == 0 {
+	if n == 0 {
 		return domain.Task{}, database.ErrResourceNotFound
 	}
 	return r.GetTask(ctx, userID, id)
@@ -348,14 +307,13 @@ func (r *Repository) DeleteTask(
 	userID string,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM todos.tasks WHERE id = $1 AND owner_user_id = $2`,
-		id, userID,
-	)
+	n, err := sqlc.New(r.db).DeleteTask(ctx, sqlc.DeleteTaskParams{
+		ID: id, Owner: userID,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if n == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -363,7 +321,7 @@ func (r *Repository) DeleteTask(
 
 func (r *Repository) inTx(
 	ctx context.Context,
-	fn func(q querier) (domain.Task, error),
+	fn func(q *sqlc.Queries) (domain.Task, error),
 ) (domain.Task, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
@@ -372,7 +330,7 @@ func (r *Repository) inTx(
 	//nolint:errcheck //a no-op after Commit
 	defer tx.Rollback(ctx)
 
-	task, err := fn(tx)
+	task, err := fn(sqlc.New(tx))
 	if err != nil {
 		return domain.Task{}, postgres.PgxErrorToHTTPError(err)
 	}
@@ -389,21 +347,13 @@ func (r *Repository) CreateSubtask(
 	id uuid.NullUUID,
 	title string,
 ) (domain.Subtask, error) {
-	var s domain.Subtask
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO todos.subtasks AS s (id, task_id, title)
-		SELECT COALESCE($1::uuid, gen_random_uuid()), t.id, $4
-		FROM todos.tasks t
-		WHERE t.id = $2 AND t.owner_user_id = $3
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE s.task_id = EXCLUDED.task_id
-		RETURNING id::text, title, done`,
-		id, taskID, userID, title,
-	).Scan(&s.ID, &s.Title, &s.Done)
+	row, err := sqlc.New(r.db).CreateSubtask(ctx, sqlc.CreateSubtaskParams{
+		NewID: optionalID(id), Title: title, TaskID: taskID, Owner: userID,
+	})
 	if err != nil {
 		return domain.Subtask{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return domain.Subtask{ID: row.ID, Title: row.Title, Done: row.Done}, nil
 }
 
 func (r *Repository) UpdateSubtask(
@@ -413,19 +363,13 @@ func (r *Repository) UpdateSubtask(
 	title string,
 	done bool,
 ) (domain.Subtask, error) {
-	var s domain.Subtask
-	err := r.db.QueryRow(ctx, `
-		UPDATE todos.subtasks s
-		SET title = $3, done = $4
-		FROM todos.tasks t
-		WHERE s.id = $1 AND t.id = s.task_id AND t.owner_user_id = $2
-		RETURNING s.id::text, s.title, s.done`,
-		id, userID, title, done,
-	).Scan(&s.ID, &s.Title, &s.Done)
+	row, err := sqlc.New(r.db).UpdateSubtask(ctx, sqlc.UpdateSubtaskParams{
+		Title: title, Done: done, ID: id, Owner: userID,
+	})
 	if err != nil {
 		return domain.Subtask{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return domain.Subtask{ID: row.SID, Title: row.Title, Done: row.Done}, nil
 }
 
 func (r *Repository) DeleteSubtask(
@@ -433,16 +377,13 @@ func (r *Repository) DeleteSubtask(
 	userID string,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM todos.subtasks s
-		USING todos.tasks t
-		WHERE s.id = $1 AND t.id = s.task_id AND t.owner_user_id = $2`,
-		id, userID,
-	)
+	n, err := sqlc.New(r.db).DeleteSubtask(ctx, sqlc.DeleteSubtaskParams{
+		ID: id, Owner: userID,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if n == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
