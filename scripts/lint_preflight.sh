@@ -57,9 +57,6 @@ fi
 if [ "$(flag books)" = true ] || [ "$(flag kobo_gateway)" = true ]; then
 	run sh -c 'for d in kobo-gateway selfupdate; do (cd "$d" && golangci-lint run); done'
 fi
-if [ "$(flag wardcase)" = true ]; then
-	run sh -c 'for d in wardcase selfupdate; do (cd "$d" && golangci-lint run); done'
-fi
 if [ "$(flag infra)" = true ] && command -v tofu >/dev/null 2>&1; then
 	run make lint/infra
 fi

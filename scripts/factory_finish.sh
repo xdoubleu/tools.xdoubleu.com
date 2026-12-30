@@ -127,10 +127,10 @@ gate_go() { # gate_go <module> [skip-lint]
 	[ "$1" = . ] && run test . make test/reads
 }
 # CI's macOS build fails on an untidy go.mod that Linux builds tolerate; a change in
-# a replaced module (wardcase, selfupdate) can leave its importers untidy.
+# a replaced module (selfupdate) can leave its importers untidy.
 gate_tidy() {
 	local m
-	for m in . wardcase selfupdate; do
+	for m in . selfupdate; do
 		[ -f "$m/go.mod" ] && run tidy "$m" go mod tidy -diff
 	done
 }
@@ -140,7 +140,6 @@ gate_api() {
 }
 # CI also runs macOS: vet and compile the packages and tests for darwin here.
 gate_kobo() { run lint kobo-gateway golint make lint; run lint kobo-gateway golint make lint/darwin; run test kobo-gateway make test; }
-gate_wardcase() { gate_go wardcase; run build wardcase make check/darwin; }
 gate_selfupdate() { gate_go selfupdate; }
 gate_web() {
 	run lint web npm run lint || return 0
@@ -162,9 +161,8 @@ echo "golangci-lint: $(golangci-lint --version 2>&1 | head -1)" >&2
 	echo "flake.lock changed: Go Lint is only proven by CI (tool versions may differ)" >&2
 touched_api && group gate_api
 touched kobo-gateway && group gate_kobo
-touched wardcase && group gate_wardcase
 touched selfupdate && group gate_selfupdate
-(touched_api || touched wardcase || touched selfupdate) && group gate_tidy
+(touched_api || touched selfupdate) && group gate_tidy
 touched_web && group gate_web
 grep -q '\.proto$' <<<"$files" && group gate_proto
 for i in "${!pids[@]}"; do

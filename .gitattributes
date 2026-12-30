@@ -5,5 +5,4 @@ web/lib/gen/** linguist-generated
 apps/*/api/openapi.yaml linguist-generated
 apps/*/web/lib/api.d.ts linguist-generated
 apps/*/api/internal/outbound/postgres/sqlc/** linguist-generated
-wardcase/internal/openshell/gen/** linguist-generated
 web/components/ui/README.md linguist-generated

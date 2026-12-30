@@ -1,5 +1,0 @@
-bin/
-coverage.out
-
-# Written by `wardcase nix-setup-script` for Containerfile.devshell.
-devshell-setup.sh

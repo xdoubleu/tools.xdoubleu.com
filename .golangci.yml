@@ -360,9 +360,8 @@ linters:
               desc: services reach storage through their own interfaces
             - pkg: net/http
               desc: services know no transport
-        # The board core imports only its own packages and wardcase; the api's
-        # store, auth, GitHub, Slack and transport reach it through ports the
-        # platform adapts.
+        # The board core imports only its own packages; the api's store, auth,
+        # GitHub, Slack and transport reach it through ports the platform adapts.
         factory-core:
           files:
             - "**/apps/factory/api/internal/domain/**"
@@ -400,7 +399,6 @@ linters:
             - tools.xdoubleu.com/apps/factory/api/internal/domain/reviewpolicy
             - tools.xdoubleu.com/apps/factory/api/inbound/webhook
             - tools.xdoubleu.com/apps/factory/api/outbound/githubapp
-            - tools.xdoubleu.com/wardcase
         apps-books-internal:
           files:
             - "!**/apps/books/**"
@@ -531,7 +529,6 @@ linters:
         - ^google.golang.org/protobuf/.+Options$
         - ^gopkg.in/yaml.v3.Node$
         - ^tools\.xdoubleu\.com/gen/.+$
-        - ^tools\.xdoubleu\.com/wardcase/internal/openshell/gen/.+$
         - ^tools\.xdoubleu\.com/kit/api/httpclient\.Config$
         - ^crypto/tls.Config$
         - ^crypto/x509.Certificate$
