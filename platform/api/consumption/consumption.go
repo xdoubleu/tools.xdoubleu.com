@@ -39,15 +39,15 @@ const (
 
 // Event is one consumed item. A zero At means the date is unknown.
 type Event struct {
-	Domain  Domain
-	ItemID  string
-	Title   string
-	Creator string
-	Tags    []string
-	At      time.Time
-	Signal  Signal
+	Domain  Domain    `json:"domain"`
+	ItemID  string    `json:"itemId"`
+	Title   string    `json:"title"`
+	Creator string    `json:"creator"`
+	Tags    []string  `json:"tags"`
+	At      time.Time `json:"at"`
+	Signal  Signal    `json:"signal"`
 	// Reason says why the item got its signal, e.g. "rated 5★".
-	Reason string
+	Reason string `json:"reason"`
 }
 
 // RatingSignal maps 1-5 stars onto the signal scale, 3 being neutral.

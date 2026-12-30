@@ -55,6 +55,13 @@ env:
     <% if %w[food movies taste].include?(app) %>
     FAMILY_ADDRESS: http://family:8002
     <% end %>
+    <% if app == "taste" %>
+    BOOKS_ADDRESS: http://books:8002
+    FEEDS_ADDRESS: http://feeds:8002
+    GAMES_ADDRESS: http://games:8002
+    MOVIES_ADDRESS: http://movies:8002
+    TASTE_GENERATOR_MODEL: mistralai/mistral-medium-3-5
+    <% end %>
     <% if app == "books" %>
     # A soft limit, below the container's: Go then clears up sooner.
     GOMEMLIMIT: 1100MiB
@@ -95,19 +102,27 @@ env:
     <% if app == "games" %>
     - STEAM_API_KEY
     - CONNECTIONS_KEY:GAMES_CONNECTIONS_KEY
+    - KEY_FROM_TASTE:TASTE_GAMES_KEY
     <% end %>
     <% if app == "movies" %>
     - TMDB_API_KEY
     - FAMILY_KEY:MOVIES_FAMILY_KEY
+    - KEY_FROM_TASTE:TASTE_MOVIES_KEY
     <% end %>
     <% if app == "food" %>
     - FAMILY_KEY:FOOD_FAMILY_KEY
     <% end %>
     <% if app == "taste" %>
     - FAMILY_KEY:TASTE_FAMILY_KEY
+    - BOOKS_KEY:TASTE_BOOKS_KEY
+    - FEEDS_KEY:TASTE_FEEDS_KEY
+    - GAMES_KEY:TASTE_GAMES_KEY
+    - MOVIES_KEY:TASTE_MOVIES_KEY
+    - TASTE_OPENROUTER_API_KEY
     <% end %>
     <% if app == "feeds" %>
     - CONNECTIONS_KEY:FEEDS_CONNECTIONS_KEY
+    - KEY_FROM_TASTE:TASTE_FEEDS_KEY
     # Newsletters: their domain, how Resend signs, and the key to fetch the text.
     - EMAIL_INBOUND_DOMAIN
     - EMAIL_INBOUND_SECRET
@@ -118,6 +133,7 @@ env:
     - WEB_PUSH_SUBJECT
     <% end %>
     <% if app == "books" %>
+    - KEY_FROM_TASTE:TASTE_BOOKS_KEY
     - HARDCOVER_API_KEY
     # Where the files of books are.
     - R2_ACCOUNT_ID

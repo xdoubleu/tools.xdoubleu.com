@@ -10,7 +10,7 @@ import (
 func TestOf(t *testing.T) {
 	assert.Equal(t, Groups{
 		Users: "feeds", Admins: "feeds_admin", Needs: nil, Connections: nil,
-		Sends: []string{"mail"}, Through: []string{"learningpaths"},
+		Sends: []string{"mail"}, Through: []string{"learningpaths", "taste"},
 	}, Of("feeds"))
 	assert.Equal(t, Groups{
 		Users: "food", Admins: "", Needs: []string{"family"}, Connections: nil,

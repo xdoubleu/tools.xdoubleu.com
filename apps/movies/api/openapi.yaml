@@ -1,5 +1,95 @@
 components:
   schemas:
+    AppSeenTitleBody:
+      additionalProperties: false
+      properties:
+        rating:
+          format: int64
+          type: integer
+        ref:
+          type: string
+        unknownDate:
+          type: boolean
+      required:
+        - ref
+        - rating
+        - unknownDate
+      type: object
+    AppWantTitleBody:
+      additionalProperties: false
+      properties:
+        ref:
+          type: string
+      required:
+        - ref
+      type: object
+    BacklogItem:
+      additionalProperties: false
+      properties:
+        addedAt:
+          format: date-time
+          type: string
+        app:
+          type: string
+        creator:
+          type: string
+        domain:
+          type: string
+        itemId:
+          type: string
+        reason:
+          type: string
+        source:
+          type: string
+        title:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - domain
+        - app
+        - itemId
+        - title
+        - creator
+        - year
+        - addedAt
+        - source
+        - reason
+      type: object
+    CatalogMatch:
+      additionalProperties: false
+      properties:
+        audience:
+          format: int64
+          type: integer
+        creator:
+          type: string
+        imageUrl:
+          type: string
+        known:
+          type: boolean
+        onMyServices:
+          type: boolean
+        ref:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - ref
+        - title
+        - creator
+        - year
+        - imageUrl
+        - url
+        - known
+        - onMyServices
+      type: object
     Detail:
       additionalProperties: false
       properties:
@@ -130,6 +220,41 @@ components:
             - https://example.com/errors/example
           format: uri
           type: string
+      type: object
+    Event:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        creator:
+          type: string
+        domain:
+          type: string
+        itemId:
+          type: string
+        reason:
+          type: string
+        signal:
+          format: int64
+          type: integer
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        title:
+          type: string
+      required:
+        - domain
+        - itemId
+        - title
+        - creator
+        - tags
+        - at
+        - signal
+        - reason
       type: object
     Found:
       additionalProperties: false
@@ -523,6 +648,25 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put movies services by ID
+  /movies/shared-subjects:
+    get:
+      operationId: list-movies-shared-subjects
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  type: string
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List movies shared subjects
   /movies/stats:
     get:
       operationId: get-movies-stats
@@ -1140,3 +1284,148 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put movies titles by ID watches by index
+  /people/{userId}/backlog:
+    get:
+      operationId: list-people-by-user-id-backlog
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/BacklogItem"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List people by user ID backlog
+  /people/{userId}/consumption:
+    get:
+      operationId: list-people-by-user-id-consumption
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Event"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List people by user ID consumption
+  /people/{userId}/movies/find:
+    get:
+      operationId: get-people-by-user-id-movies-find
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: mediaType
+          required: true
+          schema:
+            enum:
+              - movie
+              - series
+            type: string
+        - explode: false
+          in: query
+          name: title
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+        - explode: false
+          in: query
+          name: year
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogMatch"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get people by user ID movies find
+  /people/{userId}/movies/seen:
+    put:
+      operationId: put-people-by-user-id-movies-seen
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppSeenTitleBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put people by user ID movies seen
+  /people/{userId}/movies/want:
+    put:
+      operationId: put-people-by-user-id-movies-want
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppWantTitleBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put people by user ID movies want

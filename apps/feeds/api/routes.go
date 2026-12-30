@@ -23,12 +23,13 @@ func (a *Feeds) Routes(prefix string, r *gate.Router) {
 	a.Newsletters(prefix, r)
 }
 
-// RoutesForApps adds what the apps that need Feeds may ask on someone's behalf.
+// RoutesForApps adds what the apps that need Feeds may ask on someone's behalf,
+// and what Taste needs to read someone's feeds.
 func (a *Feeds) RoutesForApps(r *gate.Router) {
 	api := rest.New("Feeds")
-	feedshttp.New(a.Services, a.Logger).ForApps(api.On(
-		r.SignedIn("an app that needs Feeds"),
-	))
+	on := api.On(r.SignedIn("an app that needs Feeds"))
+	feedshttp.New(a.Services, a.Logger).ForApps(on)
+	a.apps(on)
 }
 
 // Newsletters adds where newsletters come in.

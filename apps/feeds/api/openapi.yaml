@@ -1,5 +1,34 @@
 components:
   schemas:
+    AppChoice:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+      type: object
+    AppItem:
+      additionalProperties: false
+      properties:
+        bookmarked:
+          type: boolean
+        read:
+          type: boolean
+        sourceUrl:
+          type: string
+        title:
+          type: string
+      required:
+        - title
+        - sourceUrl
+        - read
+        - bookmarked
+      type: object
     Article:
       additionalProperties: false
       properties:
@@ -48,6 +77,39 @@ components:
         - arrivedAt
         - bookmarked
         - categories
+      type: object
+    CatalogMatch:
+      additionalProperties: false
+      properties:
+        audience:
+          format: int64
+          type: integer
+        creator:
+          type: string
+        imageUrl:
+          type: string
+        known:
+          type: boolean
+        onMyServices:
+          type: boolean
+        ref:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - ref
+        - title
+        - creator
+        - year
+        - imageUrl
+        - url
+        - known
+        - onMyServices
       type: object
     ChangedSubscriptionBody:
       additionalProperties: false
@@ -114,6 +176,41 @@ components:
             - https://example.com/errors/example
           format: uri
           type: string
+      type: object
+    Event:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        creator:
+          type: string
+        domain:
+          type: string
+        itemId:
+          type: string
+        reason:
+          type: string
+        signal:
+          format: int64
+          type: integer
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        title:
+          type: string
+      required:
+        - domain
+        - itemId
+        - title
+        - creator
+        - tags
+        - at
+        - signal
+        - reason
       type: object
     Item:
       additionalProperties: false
@@ -697,6 +794,66 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Post feeds items by ID restore
+  /feeds/people/{userId}/items/search:
+    get:
+      operationId: list-feeds-people-by-user-id-items-search
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: query
+          schema:
+            maxLength: 200
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/AppChoice"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List feeds people by user ID items search
+  /feeds/people/{userId}/items/{itemId}:
+    get:
+      operationId: get-feeds-people-by-user-id-items-by-item-id
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: itemId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppItem"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get feeds people by user ID items by item ID
   /feeds/rules:
     get:
       operationId: list-feeds-rules
@@ -1049,3 +1206,64 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List feeds unhealthy
+  /people/{userId}/consumption:
+    get:
+      operationId: list-people-by-user-id-consumption
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Event"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List people by user ID consumption
+  /people/{userId}/feeds/find:
+    get:
+      operationId: get-people-by-user-id-feeds-find
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: title
+          schema:
+            maxLength: 500
+            type: string
+        - explode: false
+          in: query
+          name: url
+          required: true
+          schema:
+            maxLength: 2000
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogMatch"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get people by user ID feeds find
