@@ -5,8 +5,10 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -21,17 +23,20 @@ func (repo *BooksRepository) UpsertKoboStoreBook(
 	if authors == nil {
 		authors = []string{}
 	}
-	_, err := repo.db.Exec(ctx, `
-		INSERT INTO books.kobo_store_books
-		    (user_id, entitlement_id, isbn13, title, authors, owned)
-		VALUES ($1, $2, $3, $4, $5, COALESCE($6, false))
-		ON CONFLICT (user_id, entitlement_id) DO UPDATE
-		    SET isbn13 = EXCLUDED.isbn13,
-		        title = EXCLUDED.title,
-		        authors = EXCLUDED.authors,
-		        owned = COALESCE($6, books.kobo_store_books.owned),
-		        updated_at = now()
-	`, userID, sb.EntitlementID, sb.ISBN13, sb.Title, authors, sb.Owned)
+	var owned pgtype.Bool
+	if sb.Owned != nil {
+		owned = pgtype.Bool{Bool: *sb.Owned, Valid: true}
+	}
+	err := sqlc.New(repo.db).UpsertKoboStoreBook(
+		ctx, sqlc.UpsertKoboStoreBookParams{
+			UserID:        userID,
+			EntitlementID: sb.EntitlementID,
+			Isbn13:        sb.ISBN13,
+			Title:         sb.Title,
+			Authors:       authors,
+			Owned:         owned,
+		},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -41,14 +46,10 @@ func (repo *BooksRepository) GetKoboStoreBook(
 	userID string,
 	entitlementID string,
 ) (*domain.KoboStoreBook, error) {
-	var sb domain.KoboStoreBook
-	var owned bool
-	err := repo.db.QueryRow(ctx, `
-		SELECT entitlement_id, isbn13, title, authors, owned
-		FROM books.kobo_store_books
-		WHERE user_id = $1 AND entitlement_id = $2
-	`, userID, entitlementID).Scan(
-		&sb.EntitlementID, &sb.ISBN13, &sb.Title, &sb.Authors, &owned,
+	row, err := sqlc.New(repo.db).GetKoboStoreBook(
+		ctx, sqlc.GetKoboStoreBookParams{
+			UserID: userID, EntitlementID: entitlementID,
+		},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, database.ErrResourceNotFound
@@ -56,8 +57,14 @@ func (repo *BooksRepository) GetKoboStoreBook(
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	sb.Owned = &owned
-	return &sb, nil
+	owned := row.Owned
+	return &domain.KoboStoreBook{
+		EntitlementID: row.EntitlementID,
+		ISBN13:        row.Isbn13,
+		Title:         row.Title,
+		Authors:       row.Authors,
+		Owned:         &owned,
+	}, nil
 }
 
 // RecordKoboStoreOutcome stores a store book's last mirrored reading and its
@@ -68,12 +75,18 @@ func (repo *BooksRepository) RecordKoboStoreOutcome(
 	reading domain.KoboStoreReading,
 	outcome domain.KoboStoreOutcome,
 ) error {
-	_, err := repo.db.Exec(ctx, `
-		UPDATE books.kobo_store_books
-		SET last_percent = $3, last_read_at = $4, last_outcome = $5,
-		    last_mirrored_at = now()
-		WHERE user_id = $1 AND entitlement_id = $2
-	`, userID, reading.EntitlementID, reading.Percent, reading.ReadAt, string(outcome))
+	err := sqlc.New(repo.db).RecordKoboStoreOutcome(
+		ctx, sqlc.RecordKoboStoreOutcomeParams{
+			UserID:        userID,
+			EntitlementID: reading.EntitlementID,
+			LastPercent: pgtype.Int4{
+				Int32: int32(reading.Percent), //nolint:gosec // percent fits int32
+				Valid: true,
+			},
+			LastReadAt:  reading.ReadAt,
+			LastOutcome: string(outcome),
+		},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -83,34 +96,33 @@ func (repo *BooksRepository) ListKoboStoreBooks(
 	ctx context.Context,
 	userID string,
 ) ([]domain.KoboStoreBookStatus, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT entitlement_id, isbn13, title, authors, owned,
-		       last_percent, last_read_at, last_outcome, last_mirrored_at,
-		       updated_at
-		FROM books.kobo_store_books
-		WHERE user_id = $1
-		ORDER BY GREATEST(last_mirrored_at, updated_at) DESC, entitlement_id
-	`, userID)
+	rows, err := sqlc.New(repo.db).ListKoboStoreBooks(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
 	var out []domain.KoboStoreBookStatus
-	for rows.Next() {
-		var st domain.KoboStoreBookStatus
-		var owned bool
-		var outcome string
-		if err = rows.Scan(
-			&st.EntitlementID, &st.ISBN13, &st.Title, &st.Authors, &owned,
-			&st.LastPercent, &st.LastReadAt, &outcome, &st.LastMirroredAt,
-			&st.UpdatedAt,
-		); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
+	for _, row := range rows {
+		var lastPercent *int
+		if row.LastPercent.Valid {
+			v := int(row.LastPercent.Int32)
+			lastPercent = &v
 		}
-		st.Owned = &owned
-		st.LastOutcome = domain.KoboStoreOutcome(outcome)
-		out = append(out, st)
+		owned := row.Owned
+		out = append(out, domain.KoboStoreBookStatus{
+			KoboStoreBook: domain.KoboStoreBook{
+				EntitlementID: row.EntitlementID,
+				ISBN13:        row.Isbn13,
+				Title:         row.Title,
+				Authors:       row.Authors,
+				Owned:         &owned,
+			},
+			LastPercent:    lastPercent,
+			LastReadAt:     row.LastReadAt,
+			LastOutcome:    domain.KoboStoreOutcome(row.LastOutcome),
+			LastMirroredAt: row.LastMirroredAt,
+			UpdatedAt:      row.UpdatedAt,
+			Match:          nil,
+		})
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return out, nil
 }

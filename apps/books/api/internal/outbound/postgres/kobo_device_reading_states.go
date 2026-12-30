@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -15,26 +16,19 @@ func (r *BookReadingStateRepository) ListKoboDeviceHeld(
 	ctx context.Context,
 	deviceID string,
 ) (map[uuid.UUID]time.Time, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT book_id, state_updated_at
-		FROM books.kobo_device_reading_states
-		WHERE device_id = $1
-	`, deviceID)
+	id, err := uuid.Parse(deviceID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	held := map[uuid.UUID]time.Time{}
-	for rows.Next() {
-		var bookID uuid.UUID
-		var at time.Time
-		if err = rows.Scan(&bookID, &at); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		held[bookID] = at
+	rows, err := sqlc.New(r.db).ListKoboDeviceHeld(ctx, id)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return held, postgres.PgxErrorToHTTPError(rows.Err())
+	held := map[uuid.UUID]time.Time{}
+	for _, row := range rows {
+		held[row.BookID] = row.StateUpdatedAt
+	}
+	return held, nil
 }
 
 // MarkKoboDeviceHeld records that deviceID holds each book's state as of the
@@ -45,16 +39,14 @@ func (r *BookReadingStateRepository) MarkKoboDeviceHeld(
 	bookIDs []uuid.UUID,
 	updatedAts []time.Time,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO books.kobo_device_reading_states
-		    (device_id, book_id, state_updated_at)
-		SELECT $1::uuid, b.book_id, b.state_updated_at
-		FROM unnest($2::uuid[], $3::timestamptz[]) AS b (book_id, state_updated_at)
-		ON CONFLICT (device_id, book_id) DO UPDATE
-		    SET state_updated_at = GREATEST(
-		        books.kobo_device_reading_states.state_updated_at,
-		        EXCLUDED.state_updated_at
-		    )
-	`, deviceID, bookIDs, updatedAts)
+	id, err := uuid.Parse(deviceID)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	err = sqlc.New(r.db).MarkKoboDeviceHeld(ctx, sqlc.MarkKoboDeviceHeldParams{
+		Column1: id,
+		Column2: bookIDs,
+		Column3: updatedAts,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
