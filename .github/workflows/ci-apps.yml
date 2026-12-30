@@ -1,8 +1,7 @@
 name: CI Apps Workflow
 
-# All affected apps in one job: shared setup (Nix, Go/npm caches, one Postgres
-# service) and no per-app matrix fan-out. Image builds stay per app in the same
-# job so they reuse the same checkout and caches.
+# One job per check, each looping the affected apps: separate CI sections
+# without a per-app matrix fan-out. The image job loops the apps that need one.
 on:
   workflow_call:
     inputs:
@@ -26,14 +25,34 @@ permissions:
   contents: read
 
 jobs:
-  apps:
-    if: inputs.check_apps != '[]' || inputs.apps != '[]'
-    name: Apps
+  api-lint:
+    if: inputs.lint && inputs.api_apps != '[]'
+    name: API Lint
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+      - env:
+          CI_ONLY: app-api-lint
+          CI_APPS: ${{ join(fromJSON(inputs.api_apps), ',') }}
+        run: ./scripts/ci.sh
+
+  api-test:
+    if: inputs.api_apps != '[]'
+    name: API Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
@@ -57,43 +76,79 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/.cache/go-build
-            ~/.npm
-          key: go-npm-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('go.sum', 'package-lock.json') }}
-          restore-keys: go-npm-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-      - name: API lint and test
-        if: inputs.lint && inputs.api_apps != '[]'
-        env:
-          CI_ONLY: app-api-lint,app-api-test
-          CI_APPS: ${{ join(fromJSON(inputs.api_apps), ',') }}
-        run: ./scripts/ci.sh
-      - name: API test
-        if: ${{ !inputs.lint && inputs.api_apps != '[]' }}
-        env:
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+      - name: Stable Go build temp dir
+        run: |
+          mkdir -p "$RUNNER_TEMP/gotmp"
+          echo "GOTMPDIR=$RUNNER_TEMP/gotmp" >> "$GITHUB_ENV"
+      - env:
           CI_ONLY: app-api-test
           CI_APPS: ${{ join(fromJSON(inputs.api_apps), ',') }}
         run: ./scripts/ci.sh
-      - name: Web lint and test
-        if: inputs.lint && inputs.web_apps != '[]'
-        env:
-          CI_ONLY: app-web-lint,app-web-test
+
+  web-lint:
+    if: inputs.lint && inputs.web_apps != '[]'
+    name: Web Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - env:
+          CI_ONLY: app-web-lint
           CI_APPS: ${{ join(fromJSON(inputs.web_apps), ',') }}
         run: ./scripts/ci.sh
-      - name: Web test
-        if: ${{ !inputs.lint && inputs.web_apps != '[]' }}
-        env:
+
+  web-test:
+    if: inputs.web_apps != '[]'
+    name: Web Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - env:
           CI_ONLY: app-web-test
           CI_APPS: ${{ join(fromJSON(inputs.web_apps), ',') }}
         run: ./scripts/ci.sh
+
+  image:
+    if: inputs.apps != '[]'
+    name: Images
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-        if: inputs.apps != '[]'
-      - if: ${{ inputs.apps != '[]' && github.event_name != 'pull_request' }}
+      - if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build, check and push app images
-        if: inputs.apps != '[]'
         env:
           APPS: ${{ inputs.apps }}
           PUSH: ${{ github.event_name != 'pull_request' }}
