@@ -1,0 +1,5 @@
+:root:has([data-app='alerts']) {
+  --brand-rgb: 230 81 0;
+  --brand-ink-rgb: 28 23 16;
+  --brand-deep-rgb: 180 58 0;
+}

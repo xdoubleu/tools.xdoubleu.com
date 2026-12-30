@@ -73,7 +73,8 @@ describe('serverPageRoutes', () => {
       '/mealplans/*',
       '/recipes/*',
       '/shoppinglist/*',
-      '/books/*'
+      '/books/*',
+      '/alerts/*'
     ])
   })
 })

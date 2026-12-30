@@ -31,7 +31,7 @@ builder:
   dockerfile: services/gateway/Dockerfile
 
 proxy:
-  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, food.xdoubleu.com, feeds.xdoubleu.com, books.xdoubleu.com, mcp.xdoubleu.com]
+  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, food.xdoubleu.com, feeds.xdoubleu.com, books.xdoubleu.com, alerts.xdoubleu.com, mcp.xdoubleu.com]
   ssl:
     certificate_pem: ORIGIN_CERT_PEM
     private_key_pem: ORIGIN_KEY_PEM
@@ -82,6 +82,9 @@ env:
     BOOKS_URL: https://books.xdoubleu.com
     BOOKS_HOST: books.xdoubleu.com
     BOOKS_ADDRESS: books:8000
+    ALERTS_URL: https://alerts.xdoubleu.com
+    ALERTS_HOST: alerts.xdoubleu.com
+    ALERTS_ADDRESS: alerts:8000
     MCP_URL: https://mcp.xdoubleu.com
     MCP_HOST: mcp.xdoubleu.com
     # The old server, which still has the tools of every app.
@@ -109,6 +112,8 @@ env:
     - FOOD_CLIENT_SECRET
     - FEEDS_CLIENT_SECRET
     - BOOKS_CLIENT_SECRET
+    - ALERTS_CLIENT_SECRET
+    - ALERTS_GATEWAY_KEY
     - GAMES_GATEWAY_KEY
     - MOVIES_GATEWAY_KEY
     - FOOD_GATEWAY_KEY

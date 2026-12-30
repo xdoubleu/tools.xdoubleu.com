@@ -48,3 +48,7 @@ apis:
     root: apps/learningpaths/api/openapi.yaml
     x-openapi-ts:
       output: apps/learningpaths/web/lib/api.d.ts
+  alerts:
+    root: apps/alerts/api/openapi.yaml
+    x-openapi-ts:
+      output: apps/alerts/web/lib/api.d.ts

@@ -65,6 +65,34 @@ binds:
             set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
         urlRewrite: &todos-name {authority: {full: "${TODOS_HOST}"}}
       backends: [{host: "${TODOS_ADDRESS}"}]
+    # A generic webhook can't sign in: its address holds a person's Pocket ID
+    # key, which Pocket ID hands out and checks. The app only hears whose key it is.
+    - name: todos-hooks
+      hostnames: ["${TODOS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /webhooks/}}
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: '"Bearer " + request.path.split("/")[2]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.path.split("/")[2]'], ttl: 5s}
+        authorization: {rules: ['"todos" in extauthz.groups']}
+        transformations:
+          request:
+            remove: [x-user-email, x-session, x-user-session]
+            set:
+              x-user-id: extauthz.user
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-gateway-key: '"${TODOS_GATEWAY_KEY}"'
+              ":path": 'request.path.regexReplace("^/webhooks/[^/]+", "/webhooks")'
+        urlRewrite: *todos-name
+      backends: [{host: "${TODOS_ADDRESS}"}]
     - name: family-public
       hostnames: ["${FAMILY_HOST}"]
       matches:
@@ -207,6 +235,46 @@ binds:
               x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'
         urlRewrite: *books-name
       backends: [{host: "${BOOKS_ADDRESS}"}]
+    - name: alerts-public
+      hostnames: ["${ALERTS_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'}
+        urlRewrite: &alerts-name {authority: {full: "${ALERTS_HOST}"}}
+      backends: [{host: "${ALERTS_ADDRESS}"}]
+    # Alert senders post here with a person's Pocket ID ingest key in the address.
+    # Pocket ID checks the key; the app only hears whose it is and which sender.
+    - name: alerts-ingest
+      hostnames: ["${ALERTS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /ingest/}}
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: '"Bearer " + request.path.split("/")[2]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.path.split("/")[2]'], ttl: 5s}
+        authorization: {rules: ['"alerts" in extauthz.groups']}
+        transformations:
+          request:
+            remove: [x-user-email, x-session, x-user-session]
+            set:
+              x-user-id: extauthz.user
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'
+              ":path": 'request.path.regexReplace("^/ingest/[^/]+", "/ingest")'
+        urlRewrite: *alerts-name
+      backends: [{host: "${ALERTS_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -407,6 +475,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: alerts
+      hostnames: ["${ALERTS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: alerts
+          clientSecret: "${ALERTS_CLIENT_SECRET}"
+          redirectURI: "${ALERTS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -747,3 +835,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_eba41561aaee2c0d=; Path=/; Max-Age=0; HttpOnly"'
+  - name: alerts
+    hostname: "${ALERTS_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${ALERTS_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: alerts
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"alerts" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *alerts-name
+      backends: [{host: "${ALERTS_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_c508ffe34b5e7a87=; Path=/; Max-Age=0; HttpOnly"'

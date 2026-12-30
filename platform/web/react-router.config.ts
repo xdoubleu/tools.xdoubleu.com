@@ -16,7 +16,8 @@ const config: Config = {
     'food.xdoubleu.com',
     'books.xdoubleu.com',
     'taste.xdoubleu.com',
-    'learningpaths.xdoubleu.com'
+    'learningpaths.xdoubleu.com',
+    'alerts.xdoubleu.com'
   ]
 }
 
