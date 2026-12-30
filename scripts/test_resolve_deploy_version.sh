@@ -98,7 +98,7 @@ fx() {
             conclusion: (if $c == "pending" then null else $c end)} end;
     {jobs: [
       {name: "changes", status: "completed", conclusion: "success"},
-      job("Migration Versions on Main"; $mig),
+      job("Migration Versions"; $mig),
       job("Apply Infra via OpenTofu"; $infra),
       job(if $bapi == "skipped" then "Build API Workflow" else "Build API Workflow / Build API" end; $bapi),
       {name: "Deploy to Hetzner via Kamal", status: "queued", conclusion: null}
@@ -364,7 +364,7 @@ expect "dispatch redeploys when the live config differs" api 6
 # 14. The job names the script reads must exist in the workflows.
 names_ok=1
 for pair in \
-  "main.yml|name: Migration Versions on Main" \
+  "main.yml|name: Migration Versions" \
   "main.yml|name: Apply Infra via OpenTofu" \
   "main.yml|name: Build API Workflow" \
   "main.yml|name: Deploy to Hetzner via Kamal" \
@@ -374,7 +374,7 @@ for pair in \
     failn "job name drifted from the script: ${pair#*|} in ${pair%%|*}"
   fi
 done
-for n in 'Migration Versions on Main' 'Apply Infra via OpenTofu' 'Build API Workflow'; do
+for n in 'Migration Versions' 'Apply Infra via OpenTofu' 'Build API Workflow'; do
   grep -qF "'$n'" "$SCRIPT" || { names_ok=0; failn "script doesn't read job name: $n"; }
 done
 [ "$names_ok" = 1 ] && pass "job names match the workflows"

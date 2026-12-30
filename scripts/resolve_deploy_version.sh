@@ -61,7 +61,7 @@ candidates() {
       continue
     fi
     jobs=$(gh_api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100")
-    mig=$(conclusion 'Migration Versions on Main' "$jobs")
+    mig=$(conclusion 'Migration Versions' "$jobs")
     infra=$(conclusion 'Apply Infra via OpenTofu' "$jobs")
     bapi=$(conclusion 'Build API Workflow' "$jobs")
     gates=no
