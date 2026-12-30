@@ -274,8 +274,8 @@ resource "null_resource" "prometheus" {
     password_hash = sha256(random_password.postgres.result)
     # Restarts Prometheus when the /metrics bearer token rotates.
     ingest_secret_hash = sha256(var.observability_ingest_secret)
-    # Restarts Alertmanager when the factory webhook token rotates.
-    alert_secret_hash = sha256(var.factory_alert_webhook_secret)
+    # Restarts Alertmanager when the Alerts bridge webhook token rotates.
+    alert_secret_hash = sha256(var.alerts_webhook_secret)
     slack_hash        = sha256(var.slack_webhook_url)
     # Setup commands live in a file so edits change a trigger; an inline
     # remote-exec edit changes no trigger and never runs.
@@ -318,9 +318,9 @@ resource "null_resource" "prometheus" {
     destination = "/home/deploy/prometheus/alertmanager.yml"
   }
 
-  # Bearer token Alertmanager sends to the factory; mounted read-only.
+  # Bearer token Alertmanager sends to the Alerts bridge; mounted read-only.
   provisioner "file" {
-    content     = var.factory_alert_webhook_secret
+    content     = var.alerts_webhook_secret
     destination = "/home/deploy/prometheus/alertmanager_secret"
   }
 

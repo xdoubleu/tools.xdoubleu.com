@@ -152,7 +152,7 @@ tests:
       exp_annotations:
         summary: Alerts do not arrive through webhook
         description: Alertmanager has failed to deliver through webhook for over 10 minutes. Its log says why; a 401
-          or 503 from the factory is a missing or wrong FACTORY_ALERT_WEBHOOK_SECRET.
+          or 503 from the Alerts bridge is a missing or wrong ALERTS_ALERTMANAGER_WEBHOOK_SECRET.
 - interval: 1m
   input_series:
   - series: process_start_time_seconds{job="api", instance="a"}
@@ -234,81 +234,6 @@ tests:
       exp_annotations:
         summary: One or more open pull requests have failing CI
         description: 2 open pull request(s) with failing checks.
-- interval: 1m
-  input_series:
-  - series: factory_pull_requests_red
-    values: 1x60
-  alert_rule_test:
-  - eval_time: 40m
-    alertname: FactoryPRRed
-    exp_alerts:
-    - exp_labels:
-        severity: warning
-        routine: red-pr-repair
-      exp_annotations:
-        summary: A factory pull request has had failing CI for over 30 minutes
-        description: 1 open task pull request(s) with failing CI.
-- interval: 1m
-  input_series:
-  - series: factory_pull_requests_unmergeable
-    values: 1x60
-  alert_rule_test:
-  - eval_time: 5m
-    alertname: FactoryPRUnmergeable
-    exp_alerts:
-    - exp_labels:
-        severity: warning
-        routine: red-pr-repair
-      exp_annotations:
-        summary: An armed pull request has not been able to merge for over an hour
-        description: 1 open task pull request(s) with auto-merge armed conflict with or are behind main. red-pr-repair rebases
-          them or moves the task to Needs you.
-- interval: 1m
-  input_series:
-  - series: factory_merged_tasks_undeployed
-    values: 1x60
-  alert_rule_test:
-  - eval_time: 5m
-    alertname: FactoryMergedUndeployed
-    exp_alerts:
-    - exp_labels:
-        severity: warning
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: A merged task is still not deployed an hour later
-        description: 1 task(s) merged over an hour ago are not live.
-- interval: 1m
-  input_series:
-  - series: factory_jobs_finished_without_pr_info{task="T-1",job="j-1"}
-    values: 1x60
-  alert_rule_test:
-  - eval_time: 5m
-    alertname: FactoryJobNoPR
-    exp_alerts:
-    - exp_labels:
-        task: T-1
-        job: j-1
-        severity: warning
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: A factory job finished without opening a pull request
-        description: 'Task T-1 (job j-1) has a non-routine job that succeeded in the last 6 hours with no PR and no Already-fixed:/Sandbox-fix:/Blocked:
-          outcome (jobs superseded by a later job that opened the PR are ignored). Find it on that task''s job list.'
-- interval: 1m
-  input_series:
-  - series: factory_jobs_unverified_outcome
-    values: 1x60
-  alert_rule_test:
-  - eval_time: 5m
-    alertname: FactoryJobUnverified
-    exp_alerts:
-    - exp_labels:
-        severity: warning
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: A factory job says its work was not verified or could not run
-        description: 1 non-routine job outcome(s) in the last 6 hours admit that (superseded jobs are ignored). Find them
-          on the factory board job list (outcome says not verified / could not run).
 - interval: 1m
   input_series:
   - series: sentry_unresolved_issues

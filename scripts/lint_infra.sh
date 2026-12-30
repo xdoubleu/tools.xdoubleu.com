@@ -39,9 +39,9 @@ run_amtool() {
 			"$alert_image" "$@" --config.file=/a.yml
 	fi
 }
-echo "==> urgent alerts go to Slack and the factory, the rest only to the factory"
-run_amtool config routes test --verify.receivers=slack,factory severity=critical
-run_amtool config routes test --verify.receivers=factory severity=warning
+echo "==> urgent alerts go to Slack and the bridge, the rest only to the bridge"
+run_amtool config routes test --verify.receivers=slack,alerts severity=critical
+run_amtool config routes test --verify.receivers=alerts severity=warning
 
 echo "==> tofu fmt -check (infra/)"
 tofu -chdir="$infra_dir" fmt -check -diff
