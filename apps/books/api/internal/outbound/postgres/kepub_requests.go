@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -21,11 +22,10 @@ func (r *KEPUBRequestsRepository) Enqueue(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO books.kepub_conversion_requests (user_id, book_id)
-		VALUES ($1, $2)
-		ON CONFLICT DO NOTHING
-	`, userID, bookID)
+	err := sqlc.New(r.db).EnqueueKEPUBConversion(
+		ctx,
+		sqlc.EnqueueKEPUBConversionParams{UserID: userID, BookID: bookID},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -34,26 +34,18 @@ func (r *KEPUBRequestsRepository) ListOldest(
 	ctx context.Context,
 	limit int,
 ) ([]domain.KEPUBRequest, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT user_id, book_id
-		FROM books.kepub_conversion_requests
-		ORDER BY requested_at
-		LIMIT $1
-	`, limit)
+	rows, err := sqlc.New(r.db).ListOldestKEPUBConversions(ctx, int32(limit))
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
 	var out []domain.KEPUBRequest
-	for rows.Next() {
-		var req domain.KEPUBRequest
-		if err = rows.Scan(&req.UserID, &req.BookID); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		out = append(out, req)
+	for _, row := range rows {
+		out = append(out, domain.KEPUBRequest{
+			UserID: row.UserID,
+			BookID: row.BookID,
+		})
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return out, nil
 }
 
 // Delete removes a conversion request once it has been attempted.
@@ -62,9 +54,9 @@ func (r *KEPUBRequestsRepository) Delete(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		DELETE FROM books.kepub_conversion_requests
-		WHERE user_id = $1 AND book_id = $2
-	`, userID, bookID)
+	err := sqlc.New(r.db).DeleteKEPUBConversion(
+		ctx,
+		sqlc.DeleteKEPUBConversionParams{UserID: userID, BookID: bookID},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }

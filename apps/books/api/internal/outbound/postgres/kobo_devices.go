@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -21,35 +22,45 @@ type KoboDevicesRepository struct {
 func (r *KoboDevicesRepository) CreateKoboDevice(
 	ctx context.Context, userID, name, serial string,
 ) (domain.KoboDevice, error) {
-	var d domain.KoboDevice
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO books.kobo_devices (user_id, name, serial)
-		VALUES ($1, $2, NULLIF($3, ''))
-		RETURNING id, user_id, name, COALESCE(serial, ''), created_at, last_seen_at
-	`, userID, name, serial).Scan(
-		&d.ID, &d.UserID, &d.Name, &d.Serial, &d.CreatedAt, &d.LastSeenAt,
-	)
-	return d, err
+	row, err := sqlc.New(r.db).CreateKoboDevice(ctx, sqlc.CreateKoboDeviceParams{
+		UserID:  userID,
+		Name:    name,
+		Column3: serial,
+	})
+	if err != nil {
+		return domain.KoboDevice{}, err
+	}
+	return domain.KoboDevice{
+		ID:         row.ID.String(),
+		UserID:     row.UserID,
+		Name:       row.Name,
+		Serial:     row.Serial,
+		CreatedAt:  row.CreatedAt,
+		LastSeenAt: row.LastSeenAt,
+	}, nil
 }
 
 // GetKoboDeviceBySerial finds one of the user's devices by its serial.
 func (r *KoboDevicesRepository) GetKoboDeviceBySerial(
 	ctx context.Context, userID, serial string,
 ) (domain.KoboDevice, error) {
-	var d domain.KoboDevice
-	err := r.db.QueryRow(ctx, `
-		SELECT id, user_id, name, COALESCE(serial, ''), created_at, last_seen_at
-		FROM books.kobo_devices
-		WHERE user_id = $1 AND serial = $2
-		ORDER BY created_at DESC
-		LIMIT 1
-	`, userID, serial).Scan(
-		&d.ID, &d.UserID, &d.Name, &d.Serial, &d.CreatedAt, &d.LastSeenAt,
+	row, err := sqlc.New(r.db).GetKoboDeviceBySerial(
+		ctx, sqlc.GetKoboDeviceBySerialParams{UserID: userID, Serial: &serial},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.KoboDevice{}, database.ErrResourceNotFound
 	}
-	return d, err
+	if err != nil {
+		return domain.KoboDevice{}, err
+	}
+	return domain.KoboDevice{
+		ID:         row.ID.String(),
+		UserID:     row.UserID,
+		Name:       row.Name,
+		Serial:     row.Serial,
+		CreatedAt:  row.CreatedAt,
+		LastSeenAt: row.LastSeenAt,
+	}, nil
 }
 
 // ListKoboDevices returns all devices for a user, oldest first.
@@ -57,28 +68,22 @@ func (r *KoboDevicesRepository) ListKoboDevices(
 	ctx context.Context,
 	userID string,
 ) ([]domain.KoboDevice, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, name, COALESCE(serial, ''), created_at, last_seen_at
-		FROM books.kobo_devices
-		WHERE user_id = $1
-		ORDER BY created_at ASC
-	`, userID)
+	rows, err := sqlc.New(r.db).ListKoboDevices(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	var devices []domain.KoboDevice
-	for rows.Next() {
-		var d domain.KoboDevice
-		if err = rows.Scan(
-			&d.ID, &d.UserID, &d.Name, &d.Serial, &d.CreatedAt, &d.LastSeenAt,
-		); err != nil {
-			return nil, err
-		}
-		devices = append(devices, d)
+	for _, row := range rows {
+		devices = append(devices, domain.KoboDevice{
+			ID:         row.ID.String(),
+			UserID:     row.UserID,
+			Name:       row.Name,
+			Serial:     row.Serial,
+			CreatedAt:  row.CreatedAt,
+			LastSeenAt: row.LastSeenAt,
+		})
 	}
-	return devices, rows.Err()
+	return devices, nil
 }
 
 // GetKoboDevice returns a single device by ID, scoped to the owning user.
@@ -88,18 +93,23 @@ func (r *KoboDevicesRepository) GetKoboDevice(
 	userID string,
 	deviceID uuid.UUID,
 ) (domain.KoboDevice, error) {
-	var d domain.KoboDevice
-	err := r.db.QueryRow(ctx, `
-		SELECT id, user_id, name, COALESCE(serial, ''), created_at, last_seen_at
-		FROM books.kobo_devices
-		WHERE id = $1 AND user_id = $2
-	`, deviceID, userID).Scan(
-		&d.ID, &d.UserID, &d.Name, &d.Serial, &d.CreatedAt, &d.LastSeenAt,
-	)
+	row, err := sqlc.New(r.db).GetKoboDevice(ctx, sqlc.GetKoboDeviceParams{
+		ID: deviceID, UserID: userID,
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.KoboDevice{}, database.ErrResourceNotFound
 	}
-	return d, err
+	if err != nil {
+		return domain.KoboDevice{}, err
+	}
+	return domain.KoboDevice{
+		ID:         row.ID.String(),
+		UserID:     row.UserID,
+		Name:       row.Name,
+		Serial:     row.Serial,
+		CreatedAt:  row.CreatedAt,
+		LastSeenAt: row.LastSeenAt,
+	}, nil
 }
 
 // DeleteKoboDevice removes a device by ID, scoped to the owning user.
@@ -108,13 +118,13 @@ func (r *KoboDevicesRepository) DeleteKoboDevice(
 	userID string,
 	deviceID uuid.UUID,
 ) error {
-	tag, err := r.db.Exec(ctx, `
-		DELETE FROM books.kobo_devices WHERE id = $1 AND user_id = $2
-	`, deviceID, userID)
+	done, err := sqlc.New(r.db).DeleteKoboDevice(
+		ctx, sqlc.DeleteKoboDeviceParams{ID: deviceID, UserID: userID},
+	)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -126,25 +136,16 @@ func (r *KoboDevicesRepository) DeleteKoboDevice(
 func (r *KoboDevicesRepository) AuthenticateKoboDevice(
 	ctx context.Context, userID, deviceID string,
 ) (string, error) {
-	var id uuid.UUID
-	err := r.db.QueryRow(ctx, `
-		UPDATE books.kobo_devices
-		SET device_id = COALESCE(device_id, $2), last_seen_at = now()
-		WHERE user_id = $1 AND (device_id = $2 OR serial = $2)
-		RETURNING id
-	`, userID, deviceID).Scan(&id)
+	q := sqlc.New(r.db)
+	id, err := q.AuthenticateKoboDevice(ctx, sqlc.AuthenticateKoboDeviceParams{
+		UserID: userID, DeviceID: &deviceID,
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = r.db.QueryRow(ctx, `
-			UPDATE books.kobo_devices
-			SET device_id = $2, last_seen_at = now()
-			WHERE id = (
-				SELECT id FROM books.kobo_devices
-				WHERE user_id = $1 AND device_id IS NULL
-				ORDER BY created_at DESC
-				LIMIT 1
-			)
-			RETURNING id
-		`, userID, deviceID).Scan(&id)
+		id, err = q.AuthenticateKoboDeviceUnclaimed(
+			ctx, sqlc.AuthenticateKoboDeviceUnclaimedParams{
+				UserID: userID, DeviceID: &deviceID,
+			},
+		)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", database.ErrResourceNotFound
@@ -161,10 +162,10 @@ func (r *KoboDevicesRepository) GetLastSeenAt(
 	ctx context.Context,
 	userID string,
 ) (*time.Time, error) {
-	var lastSeen *time.Time
-	err := r.db.QueryRow(ctx, `
-		SELECT max(last_seen_at) FROM books.kobo_devices WHERE user_id = $1
-	`, userID).Scan(&lastSeen)
+	lastSeen, err := sqlc.New(r.db).GetKoboLastSeenAt(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
