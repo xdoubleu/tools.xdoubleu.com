@@ -135,7 +135,7 @@ rm -r .github; mkdir -p .github/actions/a && echo x >.github/actions/a/action.ym
 flag cloudflare=false; flag workflows=true; flag shared_api=true
 
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
-flag kobo_gateway=true; flag factory_runner=true; flag deployable=true
+flag kobo_gateway=true; flag wardcase=true; flag deployable=true
 flag pocket_id=false
 
 out=$(CI_DRY=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)

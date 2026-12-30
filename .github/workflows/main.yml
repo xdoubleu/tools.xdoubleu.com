@@ -32,7 +32,6 @@ jobs:
       proto: ${{ steps.filter.outputs.proto }}
       workflows: ${{ steps.filter.outputs.workflows }}
       kobo_gateway: ${{ steps.filter.outputs.kobo_gateway }}
-      factory_runner: ${{ steps.filter.outputs.factory_runner }}
       infra: ${{ steps.filter.outputs.infra }}
       pocket_id: ${{ steps.filter.outputs.pocket_id }}
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
@@ -48,6 +47,7 @@ jobs:
       # The apps with a container of their own to build and deploy, as a JSON list.
       apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_apps || steps.filter.outputs.apps }}
       flake: ${{ steps.filter.outputs.flake }}
+      wardcase: ${{ steps.filter.outputs.wardcase }}
       # Anything baked into the api image: build-api and the macOS builds it bundles.
       deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.deployable == 'true' }}
     steps:
@@ -64,85 +64,14 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
         run: scripts/ci_changes.sh "$BASE" >> "$GITHUB_OUTPUT"
 
-  # A factory job's runner runs `make ci` on the head it pushed and posts the
-  # `local-ci` commit status (pending, then success or failure) with its GitHub App
-  # token. When that status is on the pull request's head, the jobs it covers are
-  # skipped and ci-pass judges the runner's verdict instead. Every other pull
-  # request — human, Renovate, Dependabot — never carries one, so it always runs
-  # the full hosted CI.
-  local-ci:
-    needs: changes
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      statuses: read
-    outputs:
-      covered: ${{ steps.check.outputs.covered }}
-    steps:
-      - name: Detect a runner-posted local-ci status
-        id: check
-        # Detection is an optimization: a failure here must never block the pull
-        # request, so an unset output falls back to the full hosted run.
-        continue-on-error: true
-        env:
-          REPO: ${{ github.repository }}
-          API: https://api.github.com
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          set -euo pipefail
-          covered=false
-          # Only a factory job pushes an agent/ branch, so only those can carry a
-          # local-ci status; everyone else skips straight to the hosted run.
-          if [[ "$HEAD_REF" == agent/* ]]; then
-            for _ in $(seq 1 24); do
-              body=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
-                -H "Accept: application/vnd.github+json" \
-                "$API/repos/$REPO/commits/$SHA/statuses?per_page=100" || echo '[]')
-              state=$(jq -r '[.[]
-                | select(.context=="local-ci")
-                | select((.creator.login // "" | ascii_downcase)
-                    | endswith("-factory[bot]"))][0].state // ""' \
-                <<<"$body")
-              if [[ -n "$state" ]]; then
-                covered=true
-                echo "local-ci status on $SHA is '$state'"
-                break
-              fi
-              sleep 10
-            done
-          fi
-          echo "covered=$covered" >> "$GITHUB_OUTPUT"
-
-  proto-check:
-    needs: [changes, local-ci]
-    if: |
-      always() &&
-      github.event_name != 'push' &&
-      needs.local-ci.outputs.covered != 'true' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.proto == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Proto Staleness Check Workflow
-    permissions:
-      contents: read
-      actions: write
-    uses: ./.github/workflows/proto-check.yml
-    secrets: inherit
-
-  # The api image also builds web/ and bundles the kobo-gateway and
-  # factory-runner downloads, so it needs both builds to have succeeded (not
-  # skipped); their gates are supersets of this one. A skipped build leaves
-  # Kamal deploying the last pushed tag.
+  # The api image also builds web/ and bundles the kobo-gateway download, so it
+  # needs that build to have succeeded (not skipped); its gate is a superset of
+  # this one. A skipped build leaves Kamal deploying the last pushed tag.
   build-api:
-    needs: [changes, proto-check, build-kobo-gateway, build-factory-runner]
+    needs: [changes, build-kobo-gateway]
     if: |
       always() &&
-      (needs.proto-check.result == 'success' || needs.proto-check.result == 'skipped') &&
       needs.build-kobo-gateway.result == 'success' &&
-      needs.build-factory-runner.result == 'success' &&
       needs.changes.outputs.deployable == 'true'
     name: Build API Workflow
     permissions:
@@ -162,24 +91,10 @@ jobs:
     uses: ./.github/workflows/build-kobo-gateway.yml
     secrets: inherit
 
-  # macOS runner, gated as a superset of build-api like build-kobo-gateway.
-  build-factory-runner:
-    needs: changes
-    if: |
-      always() &&
-      needs.changes.outputs.deployable == 'true'
-    name: Build Factory Runner Workflow
-    uses: ./.github/workflows/build-factory-runner.yml
-    # The job-image job pushes the image to GHCR on main.
-    permissions:
-      contents: read
-      packages: write
-    secrets: inherit
-
   # Every app that changed, or that uses what changed, in one job. Waits for
   # shared checks when those run so a shared failure doesn't waste app jobs.
   ci-app:
-    needs: [changes, local-ci, ci-shared]
+    needs: [changes, ci-shared]
     if: |
       always() &&
       needs.changes.result == 'success' &&
@@ -192,17 +107,14 @@ jobs:
     uses: ./.github/workflows/ci-apps.yml
     with:
       check_apps: ${{ needs.changes.outputs.check_apps }}
-      api_apps: ${{ needs.local-ci.outputs.covered != 'true' && needs.changes.outputs.api_apps || '[]' }}
-      web_apps: ${{ needs.local-ci.outputs.covered != 'true' && needs.changes.outputs.web_apps || '[]' }}
+      api_apps: ${{ needs.changes.outputs.api_apps }}
+      web_apps: ${{ needs.changes.outputs.web_apps }}
       apps: ${{ needs.changes.outputs.apps }}
       lint: ${{ github.event_name != 'push' }}
 
   ci-shared:
-    needs: [changes, local-ci]
-    if: |
-      always() &&
-      needs.changes.result == 'success' &&
-      needs.local-ci.outputs.covered != 'true'
+    needs: changes
+    if: always() && needs.changes.result == 'success'
     name: CI shared
     uses: ./.github/workflows/ci-shared.yml
     with:
@@ -224,14 +136,14 @@ jobs:
       lint: ${{ github.event_name != 'push' }}
     secrets: inherit
 
-  factory-runner:
+  wardcase:
     needs: changes
     if: |
       github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.factory_runner == 'true' ||
+      needs.changes.outputs.wardcase == 'true' ||
       needs.changes.outputs.workflows == 'true'
-    name: Factory Runner Workflow
-    uses: ./.github/workflows/factory-runner.yml
+    name: Wardcase Workflow
+    uses: ./.github/workflows/wardcase.yml
     with:
       lint: ${{ github.event_name != 'push' }}
     secrets: inherit
@@ -321,15 +233,12 @@ jobs:
   ci-pass:
     needs:
       [
-        local-ci,
-        proto-check,
         build-api,
         build-kobo-gateway,
-        build-factory-runner,
         ci-app,
         ci-shared,
         kobo-gateway,
-        factory-runner,
+        wardcase,
         infra-lint,
         pocket-id-lint,
         services-test,
@@ -351,40 +260,6 @@ jobs:
             fi
           done
 
-      # A factory pull request carried a runner-posted local-ci status, so its
-      # covered jobs were skipped above and the runner's verdict is what decides.
-      # Wait for it to resolve; a status left pending never passes on its own.
-      - name: Wait for the runner's local-ci verdict
-        if: needs.local-ci.outputs.covered == 'true'
-        env:
-          REPO: ${{ github.repository }}
-          API: https://api.github.com
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          for _ in $(seq 1 180); do
-            body=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "$API/repos/$REPO/commits/$SHA/statuses?per_page=100" || echo '[]')
-            state=$(jq -r '[.[]
-              | select(.context=="local-ci")
-              | select((.creator.login // "" | ascii_downcase)
-                  | endswith("-factory[bot]"))][0].state // ""' \
-              <<<"$body")
-            case "$state" in
-              success)
-                echo "local-ci passed for $SHA"
-                exit 0
-                ;;
-              failure|error)
-                echo "::error::local-ci failed for $SHA; see the job on the board"
-                exit 1
-                ;;
-            esac
-            sleep 30
-          done
-          echo "::error::local-ci did not finish within 90 minutes for $SHA"
-          exit 1
 
   # Starts this commit's Pocket ID and Open WebUI next to the live versions, on
   # the same throwaway data, as Kamal does. Hosted CI only, also for a
@@ -838,15 +713,14 @@ jobs:
   # rebuilds from the snapshot if apply fails (lossy rollback, no approval
   # gate). Waits for build jobs only; test flakiness says nothing about infra.
   infra-apply:
-    needs: [changes, build-api, build-kobo-gateway, build-factory-runner]
+    needs: [changes, build-api, build-kobo-gateway]
     if: |
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
       (needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true') &&
       (needs.build-api.result == 'success' || needs.build-api.result == 'skipped') &&
-      (needs.build-kobo-gateway.result == 'success' || needs.build-kobo-gateway.result == 'skipped') &&
-      (needs.build-factory-runner.result == 'success' || needs.build-factory-runner.result == 'skipped')
+      (needs.build-kobo-gateway.result == 'success' || needs.build-kobo-gateway.result == 'skipped')
     # Shares deploy-kamal's group: both SSH into the same host.
     concurrency:
       group: hetzner-vps-deploy

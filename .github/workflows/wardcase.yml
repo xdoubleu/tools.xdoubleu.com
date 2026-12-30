@@ -1,4 +1,4 @@
-name: Factory Runner Workflow
+name: Wardcase Workflow
 
 permissions:
   contents: read
@@ -11,11 +11,10 @@ on:
         type: boolean
         default: true
 
-# macOS runners (cgo + AppKit). Also lints and tests the in-repo modules this one compiles in.
 jobs:
   lint:
     if: inputs.lint || github.event_name == 'workflow_dispatch'
-    name: Factory Runner Go Lint
+    name: Wardcase Go Lint
     runs-on: macos-26
     defaults:
       run:
@@ -28,14 +27,14 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/Library/Caches/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('factory-runner/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('wardcase/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - run: scripts/ci.sh
         env:
-          CI_ONLY: factory-runner-lint
+          CI_ONLY: wardcase-lint
 
   test:
-    name: Factory Runner Test
+    name: Wardcase Test
     runs-on: macos-26
     defaults:
       run:
@@ -45,13 +44,13 @@ jobs:
         with:
           fetch-depth: 0
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - uses: actions/cache@55cc5863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/go/pkg/mod
             ~/Library/Caches/go-build
-          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('factory-runner/go.sum') }}
+          key: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ hashFiles('wardcase/go.sum') }}
           restore-keys: go-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - run: scripts/ci.sh
         env:
-          CI_ONLY: factory-runner-test
+          CI_ONLY: wardcase-test

@@ -33,7 +33,6 @@ web_paths="^web/|$app_web|^redocly\.yaml$|^apps/[a-z]+/api/openapi\.yaml$|^confi
 # This list of components is generated from web/, and web-lint compares it.
 web=0; any "$web_paths" "$md" || any '^web/components/ui/README\.md$' '' || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
-runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
 migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
@@ -97,13 +96,13 @@ direct() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; return 1; 
 yn() { if "$@"; then echo true; else echo false; fi; }
 
 kobo_t() { on "$kobo" "$selfupdate"; }
-runner_t() { on "$runner" "$selfupdate" "$wardcase"; }
+wardcase_t() { on "$wardcase" "$selfupdate"; }
 
 echo "proto=$(yn on "$proto")"
 echo "api=$(yn on "$api" "$proto" "$config_api")"
 echo "web=$(yn on "$web" "$proto")"
 echo "kobo_gateway=$(yn kobo_t)"
-echo "factory_runner=$(yn runner_t)"
+echo "wardcase=$(yn wardcase_t)"
 echo "infra=$(yn on "$infra")"
 # Never on a workflow edit: it applies to the live Pocket ID.
 echo "pocket_id=$(yn direct "$pocket_id")"
@@ -115,7 +114,7 @@ echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
 # A workflow edit rebuilds the image; a flake.lock bump alone does not.
 edited=0; any '^\.github/(workflows|actions)/' '' || edited=1
-echo "deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$runner" "$wardcase" "$config_api" "$edited")"
+echo "deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$wardcase" "$config_api" "$edited")"
 list() { local IFS=,; echo "[$*]"; }
 # A workflow edit runs every app's checks.
 if [ "$workflows" = 0 ]; then
