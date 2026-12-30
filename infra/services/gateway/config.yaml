@@ -760,7 +760,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"games" in extauthz.groups']}
+        authorization: {rules: ['"games" in extauthz.groups || "taste" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *games-name
       backends: [{host: "${GAMES_ADDRESS}"}]
@@ -784,7 +784,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"movies" in extauthz.groups']}
+        authorization: {rules: ['"movies" in extauthz.groups || "taste" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *movies-name
       backends: [{host: "${MOVIES_ADDRESS}"}]
@@ -832,7 +832,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"feeds" in extauthz.groups || "learningpaths" in extauthz.groups || "feeds_admin" in extauthz.groups']}
+        authorization: {rules: ['"feeds" in extauthz.groups || "learningpaths" in extauthz.groups || "taste" in extauthz.groups || "feeds_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *feeds-name
       backends: [{host: "${FEEDS_ADDRESS}"}]
@@ -856,7 +856,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"books" in extauthz.groups || "learningpaths" in extauthz.groups || "books_admin" in extauthz.groups']}
+        authorization: {rules: ['"books" in extauthz.groups || "learningpaths" in extauthz.groups || "taste" in extauthz.groups || "books_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *books-name
       backends: [{host: "${BOOKS_ADDRESS}"}]

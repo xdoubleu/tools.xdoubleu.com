@@ -20,7 +20,11 @@
   },
   "movies": { "users": "movies", "needs": ["family"] },
   "polls": { "users": "polls" },
-  "taste": { "users": "taste", "needs": ["family"], "sends": ["mail"] },
+  "taste": {
+    "users": "taste",
+    "needs": ["books", "family", "feeds", "games", "movies"],
+    "sends": ["mail"]
+  },
   "todos": { "users": "todos" },
   "tools": { "admins": "tools_admin" },
   "trains": { "users": "trains" }

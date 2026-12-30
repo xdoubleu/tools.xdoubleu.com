@@ -36,12 +36,13 @@ func (a *Books) Routes(prefix string, r *gate.Router) {
 	booksserver.New(a.services, a.kobo, a.Logger).Register(prefix, r)
 }
 
-// RoutesForApps adds what the apps that need Books may ask on someone's behalf.
+// RoutesForApps adds what the apps that need Books may ask on someone's behalf,
+// and what Taste needs to read and write someone's reading.
 func (a *Books) RoutesForApps(r *gate.Router) {
 	api := rest.New("Books")
-	bookshttp.New(a.services, nil, a.Logger).ForApps(api.On(
-		r.SignedIn("an app that needs Books"),
-	))
+	on := api.On(r.SignedIn("an app that needs Books"))
+	bookshttp.New(a.services, nil, a.Logger).ForApps(on)
+	a.apps(on)
 }
 
 // Covers adds only the covers of books, for pages of other apps that show them.

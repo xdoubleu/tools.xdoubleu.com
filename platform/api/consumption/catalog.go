@@ -8,29 +8,29 @@ import (
 // CatalogMatch is a recommendation candidate found in its domain's catalog.
 type CatalogMatch struct {
 	// Ref is the owning app's catalog id, e.g. "movie:603" or a Steam app id.
-	Ref      string
-	Title    string
-	Creator  string
-	Year     int
-	ImageURL string
-	URL      string
+	Ref      string `json:"ref"`
+	Title    string `json:"title"`
+	Creator  string `json:"creator"`
+	Year     int    `json:"year"`
+	ImageURL string `json:"imageUrl"`
+	URL      string `json:"url"`
 	// Known is set when the item is already in the user's library, backlog,
 	// favourites or feeds.
-	Known bool
+	Known bool `json:"known"`
 	// OnMyServices is set when a movie or series streams on one of the
 	// user's services.
-	OnMyServices bool
+	OnMyServices bool `json:"onMyServices"`
 	// Audience is how many people the catalog counts for the item (TMDB
 	// votes, Hardcover readers, Steam reviews); nil when it counts none.
-	Audience *int
+	Audience *int `json:"audience,omitempty"`
 }
 
 // Seen is how a user logs an item as done in its owning app.
 type Seen struct {
 	// Rating is 1-5 stars; 0 leaves it unrated.
-	Rating int
+	Rating int `json:"rating"`
 	// UnknownDate dates a series' watches unknown instead of today.
-	UnknownDate bool
+	UnknownDate bool `json:"unknownDate"`
 }
 
 // SameTitle reports whether two titles name the same work, ignoring case,

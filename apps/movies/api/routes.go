@@ -45,9 +45,13 @@ func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
 
 // Describe returns the OpenAPI description of the routes.
 func (s Standalone) Describe() ([]byte, error) {
-	return s.api(gate.New(
+	api := rest.New("Movies")
+	r := gate.New(
 		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
-	)).Describe()
+	)
+	movieshttp.New(s.services.Movies, s.Logger).Owned(api.On(r.Users()))
+	s.apps(api.On(r.SignedIn("an app that needs Movies")))
+	return api.Describe()
 }
 
 // api adds the routes to r and returns their description.

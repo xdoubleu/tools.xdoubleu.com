@@ -18,6 +18,116 @@ components:
         - page
         - href
       type: object
+    AppBook:
+      additionalProperties: false
+      properties:
+        coverUrl:
+          type: string
+        progressPercent:
+          format: int64
+          type: integer
+        status:
+          type: string
+        title:
+          type: string
+      required:
+        - title
+        - status
+        - progressPercent
+        - coverUrl
+      type: object
+    AppChoice:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        title:
+          type: string
+      required:
+        - id
+        - title
+      type: object
+    AppCreated:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+      required:
+        - id
+      type: object
+    AppEnsureBody:
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+        providerId:
+          type: string
+        shelf:
+          type: string
+      required:
+        - provider
+        - providerId
+        - shelf
+      type: object
+    AppSeenBookBody:
+      additionalProperties: false
+      properties:
+        rating:
+          format: int64
+          type: integer
+        ref:
+          type: string
+        unknownDate:
+          type: boolean
+      required:
+        - ref
+        - rating
+        - unknownDate
+      type: object
+    AppWantBookBody:
+      additionalProperties: false
+      properties:
+        ref:
+          type: string
+      required:
+        - ref
+      type: object
+    BacklogItem:
+      additionalProperties: false
+      properties:
+        addedAt:
+          format: date-time
+          type: string
+        app:
+          type: string
+        creator:
+          type: string
+        domain:
+          type: string
+        itemId:
+          type: string
+        reason:
+          type: string
+        source:
+          type: string
+        title:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - domain
+        - app
+        - itemId
+        - title
+        - creator
+        - year
+        - addedAt
+        - source
+        - reason
+      type: object
     Book:
       additionalProperties: false
       properties:
@@ -106,6 +216,39 @@ components:
         - title
         - authors
         - hasContent
+      type: object
+    CatalogMatch:
+      additionalProperties: false
+      properties:
+        audience:
+          format: int64
+          type: integer
+        creator:
+          type: string
+        imageUrl:
+          type: string
+        known:
+          type: boolean
+        onMyServices:
+          type: boolean
+        ref:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+        year:
+          format: int64
+          type: integer
+      required:
+        - ref
+        - title
+        - creator
+        - year
+        - imageUrl
+        - url
+        - known
+        - onMyServices
       type: object
     Changed:
       additionalProperties: false
@@ -320,6 +463,41 @@ components:
             - https://example.com/errors/example
           format: uri
           type: string
+      type: object
+    Event:
+      additionalProperties: false
+      properties:
+        at:
+          format: date-time
+          type: string
+        creator:
+          type: string
+        domain:
+          type: string
+        itemId:
+          type: string
+        reason:
+          type: string
+        signal:
+          format: int64
+          type: integer
+        tags:
+          items:
+            type: string
+          type:
+            - array
+            - "null"
+        title:
+          type: string
+      required:
+        - domain
+        - itemId
+        - title
+        - creator
+        - tags
+        - at
+        - signal
+        - reason
       type: object
     ExternalBook:
       additionalProperties: false
@@ -2044,6 +2222,95 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put books library by ID tags by name
+  /books/people/{userId}/library:
+    post:
+      operationId: post-books-people-by-user-id-library
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppEnsureBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppCreated"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books people by user ID library
+  /books/people/{userId}/library/search:
+    get:
+      operationId: list-books-people-by-user-id-library-search
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: query
+          schema:
+            maxLength: 200
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/AppChoice"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List books people by user ID library search
+  /books/people/{userId}/library/{bookId}:
+    get:
+      operationId: get-books-people-by-user-id-library-by-book-id
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: bookId
+          required: true
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppBook"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get books people by user ID library by book ID
   /books/progress:
     get:
       operationId: get-books-progress
@@ -2425,3 +2692,139 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Post books uploads finished
+  /people/{userId}/backlog:
+    get:
+      operationId: list-people-by-user-id-backlog
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/BacklogItem"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List people by user ID backlog
+  /people/{userId}/books/find:
+    get:
+      operationId: get-people-by-user-id-books-find
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: title
+          required: true
+          schema:
+            maxLength: 500
+            type: string
+        - explode: false
+          in: query
+          name: author
+          schema:
+            maxLength: 500
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogMatch"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get people by user ID books find
+  /people/{userId}/books/seen:
+    put:
+      operationId: put-people-by-user-id-books-seen
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppSeenBookBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put people by user ID books seen
+  /people/{userId}/books/want:
+    put:
+      operationId: put-people-by-user-id-books-want
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppWantBookBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put people by user ID books want
+  /people/{userId}/consumption:
+    get:
+      operationId: list-people-by-user-id-consumption
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Event"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List people by user ID consumption

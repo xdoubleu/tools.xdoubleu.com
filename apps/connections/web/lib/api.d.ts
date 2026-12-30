@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post mail */
+        post: operations["post-mail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/messages/{topic}": {
         parameters: {
             query?: never;
@@ -291,6 +308,12 @@ export interface components {
              */
             type: string;
         };
+        InviteMail: {
+            /** Format: email */
+            email: string;
+            subject: string;
+            text: string;
+        };
         Mail: {
             subject: string;
             text: string;
@@ -326,6 +349,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "post-mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteMail"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "post-messages-by-topic": {
         parameters: {
             query?: never;
