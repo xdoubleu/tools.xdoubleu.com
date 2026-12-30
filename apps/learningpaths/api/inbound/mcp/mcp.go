@@ -95,9 +95,13 @@ type mcpRecordProgressArgs struct {
 	Completed bool   `json:"completed" jsonschema:"mark complete/incomplete"`
 }
 
+// Account returns who a user of the server with the tools is in Learning paths.
+type Account func(ctx context.Context, userID string) (string, error)
+
 type tools struct {
 	paths   *services.LearningPathService
 	todoist *services.TodoistService
+	account Account
 }
 
 // Register exposes four read and three write tools on the combined apps MCP
@@ -106,8 +110,9 @@ func Register(
 	add *mcptools.Tools,
 	paths *services.LearningPathService,
 	todoist *services.TodoistService,
+	account Account,
 ) {
-	h := &tools{paths: paths, todoist: todoist}
+	h := &tools{paths: paths, todoist: todoist, account: account}
 
 	mcptools.AddReadTool(add, "learningpaths_get_todoist_status",
 		"A path's Todoist reminder state as stored (no Todoist call): connection, "+
@@ -169,6 +174,17 @@ func userID(ctx context.Context) (string, error) {
 		)
 	}
 	return user.ID, nil
+}
+
+func (h *tools) caller(ctx context.Context) (string, error) {
+	uid, err := userID(ctx)
+	if err != nil {
+		return "", err
+	}
+	if h.account == nil {
+		return uid, nil
+	}
+	return h.account(ctx, uid)
 }
 
 func parseID(raw, what string) (uuid.UUID, error) {
@@ -252,7 +268,7 @@ func parseOptionalUUID(s *string) *uuid.UUID {
 func (h *tools) mcpListPaths(
 	ctx context.Context, args mcpListPathsArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -269,7 +285,7 @@ func (h *tools) mcpListPaths(
 func (h *tools) mcpGetPath(
 	ctx context.Context, args mcpPathIDArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -289,7 +305,7 @@ func (h *tools) mcpGetPath(
 func (h *tools) mcpGetTodoistStatus(
 	ctx context.Context, args mcpPathIDArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +323,7 @@ func (h *tools) mcpGetTodoistStatus(
 func (h *tools) mcpGetProgress(
 	ctx context.Context, args mcpPathIDArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +341,7 @@ func (h *tools) mcpGetProgress(
 func (h *tools) mcpCreatePath(
 	ctx context.Context, args mcpCreatePathArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -350,7 +366,7 @@ func (h *tools) mcpCreatePath(
 func (h *tools) mcpUpdatePath(
 	ctx context.Context, args mcpUpdatePathArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -383,7 +399,7 @@ func (h *tools) mcpUpdatePath(
 func (h *tools) mcpRecordProgress(
 	ctx context.Context, args mcpRecordProgressArgs,
 ) (proto.Message, error) {
-	uid, err := userID(ctx)
+	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -3,7 +3,6 @@
 GET /admin/oauth/{provider}/callback: factory_admin
 GET /admin/oauth/{provider}/start: factory_admin
 GET /books/api/cover/{bookId}: public: covers are cached by the CDN
-GET /learningpaths/oauth/todoist/callback: learningpaths
 GET /mealplans/ical/: public: only leads to the new address
 POST /access.v1.AccessService/: tools_admin
 POST /access.v1.AccessService/DeactivateUser: tools_admin
@@ -103,20 +102,6 @@ POST /family.v1.FamilyService/GetFamily: signed in: everyone's own family
 POST /family.v1.FamilyService/InviteToFamily: signed in: everyone's own family
 POST /family.v1.FamilyService/LeaveFamily: signed in: everyone's own family
 POST /feeds/email/inbound: public: only passes on to Feeds, which checks the signature
-POST /learningpaths.v1.LearningPathsService/: learningpaths
-POST /learningpaths.v1.LearningPathsService/CreateLearningPath: learningpaths
-POST /learningpaths.v1.LearningPathsService/DeleteLearningPath: learningpaths
-POST /learningpaths.v1.LearningPathsService/GetLearningPath: learningpaths
-POST /learningpaths.v1.LearningPathsService/GetLearningPathProgress: learningpaths
-POST /learningpaths.v1.LearningPathsService/ListLearningPaths: learningpaths
-POST /learningpaths.v1.LearningPathsService/RecordItemProgress: learningpaths
-POST /learningpaths.v1.LearningPathsService/SetLearningPathPaused: learningpaths
-POST /learningpaths.v1.LearningPathsService/UpdateLearningPath: learningpaths
-POST /learningpaths.v1.TodoistService/: learningpaths
-POST /learningpaths.v1.TodoistService/ConnectTodoist: learningpaths
-POST /learningpaths.v1.TodoistService/DisconnectTodoist: learningpaths
-POST /learningpaths.v1.TodoistService/GetTodoistConnectionStatus: learningpaths
-POST /learningpaths.v1.TodoistService/GetTodoistSyncState: learningpaths
 POST /observability.v1.ConnectionsService/: factory_admin
 POST /observability.v1.ConnectionsService/DisconnectOAuthConnection: factory_admin
 POST /observability.v1.ConnectionsService/GetProviderOptions: factory_admin

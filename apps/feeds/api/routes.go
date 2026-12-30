@@ -5,12 +5,14 @@ import (
 
 	connectv2 "connectrpc.com/connect/v2"
 
+	feedshttp "tools.xdoubleu.com/apps/feeds/api/inbound/http"
 	feedsmcp "tools.xdoubleu.com/apps/feeds/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/feeds/api/inbound/rpc"
 	"tools.xdoubleu.com/apps/feeds/api/inbound/web"
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/platform/api/rest"
 )
 
 func (a *Feeds) Routes(prefix string, r *gate.Router) {
@@ -19,6 +21,14 @@ func (a *Feeds) Routes(prefix string, r *gate.Router) {
 	})
 
 	a.Newsletters(prefix, r)
+}
+
+// RoutesForApps adds what the apps that need Feeds may ask on someone's behalf.
+func (a *Feeds) RoutesForApps(r *gate.Router) {
+	api := rest.New("Feeds")
+	feedshttp.New(a.Services, a.Logger).ForApps(api.On(
+		r.SignedIn("an app that needs Feeds"),
+	))
 }
 
 // Newsletters adds where newsletters come in.

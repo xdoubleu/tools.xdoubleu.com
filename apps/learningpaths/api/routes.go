@@ -1,6 +1,7 @@
 package learningpaths
 
 import (
+	"context"
 	"fmt"
 
 	connectv2 "connectrpc.com/connect/v2"
@@ -31,8 +32,27 @@ func (a *LearningPaths) Routes(prefix string, r *gate.Router) {
 	)
 }
 
-// RegisterMCPTools exposes four read and three write tools on the combined
-// apps MCP server.
+// RegisterMCPTools adds the tools for a server that has the same users as this app.
 func (a *LearningPaths) RegisterMCPTools(t *mcptools.Tools) {
-	lpmcp.Register(t.Users(), a.services.LearningPaths, a.services.Todoist)
+	a.ToolsFor(func(_ context.Context, userID string) (string, error) {
+		return userID, nil
+	}).RegisterMCPTools(t)
+}
+
+// Tools are Learning paths' tools for Claude and other programs.
+type Tools struct {
+	app     *LearningPaths
+	account lpmcp.Account
+}
+
+// ToolsFor returns the tools; account says who a user of the server is in
+// Learning paths.
+func (a *LearningPaths) ToolsFor(account lpmcp.Account) Tools {
+	return Tools{app: a, account: account}
+}
+
+// RegisterMCPTools adds the tools.
+func (t Tools) RegisterMCPTools(add *mcptools.Tools) {
+	lpmcp.Register(add.Users(), t.app.services.LearningPaths,
+		t.app.services.Todoist, t.account)
 }

@@ -13,10 +13,8 @@ import (
 	factory "tools.xdoubleu.com/apps/factory/api"
 	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
-	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
-	"tools.xdoubleu.com/cmd/wiring"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/access"
@@ -93,13 +91,10 @@ func NewApps(
 	apps.addApp(movedApp{
 		App: trainsApp, MCPToolProvider: trainsApp, migrate: false,
 	})
-	// learningpaths has no schema dependencies. It takes booksApp/feedsApp to
-	// resolve linked resources, and authSealer for its own per-user Todoist
-	// OAuth connections.
-	learningpathsApp := learningpaths.New(
-		ctx,
-		authService, logger, cfg, db, authSealer,
-		wiring.LearningBooks(booksApp), wiring.LearningFeeds(feedsApp),
+	// learningpaths has no schema dependencies, and now has its own address; the
+	// tools here read its own database.
+	learningpathsApp := newMovedLearningPaths(
+		ctx, authService, logger, cfg, db, authSealer, booksApp, feedsApp,
 	)
 	apps.addApp(learningpathsApp)
 	// movies has no schema dependencies.

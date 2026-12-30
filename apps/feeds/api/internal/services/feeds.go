@@ -153,6 +153,13 @@ func (s *FeedService) ListEngaged(
 	return s.items.ListEngaged(ctx, userID)
 }
 
+// SearchItems returns the user's items whose title contains query.
+func (s *FeedService) SearchItems(
+	ctx context.Context, userID, query string, limit int32,
+) ([]domain.Item, error) {
+	return s.items.SearchByUser(ctx, userID, query, limit)
+}
+
 // GetItem returns one of the user's items with its article body, which
 // ListItems omits.
 func (s *FeedService) GetItem(

@@ -5,12 +5,14 @@ import (
 
 	connectv2 "connectrpc.com/connect/v2"
 
+	bookshttp "tools.xdoubleu.com/apps/books/api/inbound/http"
 	booksmcp "tools.xdoubleu.com/apps/books/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/books/api/inbound/rpc"
 	booksserver "tools.xdoubleu.com/apps/books/api/inbound/web"
 	booksv1connect "tools.xdoubleu.com/gen/books/v1/booksv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/platform/api/rest"
 )
 
 func (a *Books) booksRoutes(prefix string, r *gate.Router) {
@@ -32,6 +34,14 @@ func (a *Books) booksRoutes(prefix string, r *gate.Router) {
 func (a *Books) Routes(prefix string, r *gate.Router) {
 	a.booksRoutes(prefix, r)
 	booksserver.New(a.services, a.kobo, a.Logger).Register(prefix, r)
+}
+
+// RoutesForApps adds what the apps that need Books may ask on someone's behalf.
+func (a *Books) RoutesForApps(r *gate.Router) {
+	api := rest.New("Books")
+	bookshttp.New(a.services, nil, a.Logger).ForApps(api.On(
+		r.SignedIn("an app that needs Books"),
+	))
 }
 
 // Covers adds only the covers of books, for pages of other apps that show them.

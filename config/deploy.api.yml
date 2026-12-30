@@ -128,6 +128,8 @@ env:
     - FEEDS_DB_DSN
     # And that of Books (moved_books.go).
     - BOOKS_DB_DSN
+    # And that of Learning paths (moved_learningpaths.go).
+    - LEARNINGPATHS_DB_DSN
     # Learning paths' key for Todos.
     - LEARNINGPATHS_TODOS_KEY
     # Signs session JWTs; rotating it signs everyone out.

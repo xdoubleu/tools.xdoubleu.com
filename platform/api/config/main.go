@@ -60,6 +60,8 @@ type Config struct {
 	FeedsDBDsn string
 	// BooksDBDsn is the same for Books.
 	BooksDBDsn string
+	// LearningPathsDBDsn is the same for Learning paths.
+	LearningPathsDBDsn string
 	// FamilyAddress is where the tools of Movies, Food and Taste ask Family who
 	// someone shares with, each with the key that its app has there.
 	FamilyAddress, MoviesFamilyKey, FoodFamilyKey, TasteFamilyKey string
@@ -68,7 +70,10 @@ type Config struct {
 	ConnectionsAddress, GamesConnectionsKey string
 	// TodosAddress is where Learning paths asks Todos for reminders, with its key.
 	TodosAddress, LearningPathsTodosKey string
-	Release                             string
+	// BooksAddress and FeedsAddress are where Learning paths asks them.
+	BooksAddress, FeedsAddress                   string
+	LearningPathsBooksKey, LearningPathsFeedsKey string
+	Release                                      string
 	// JWTSecret signs local session access-token JWTs.
 	JWTSecret string
 	// OAuthHMACSecret keys the embedded OAuth 2.1 server's HMAC token strategy.
@@ -330,7 +335,11 @@ func (c *parser) loadMovedApps(cfg *Config) {
 	cfg.MoviesDBDsn = c.envSecret("MOVIES_DB_DSN", "")
 	cfg.FamilyAddress = c.envStr("FAMILY_ADDRESS", "http://family:8002")
 	cfg.TodosAddress = c.envStr("TODOS_ADDRESS", "http://todos:8002")
+	cfg.BooksAddress = c.envStr("BOOKS_ADDRESS", "http://books:8002")
+	cfg.FeedsAddress = c.envStr("FEEDS_ADDRESS", "http://feeds:8002")
 	cfg.LearningPathsTodosKey = c.envSecret("LEARNINGPATHS_TODOS_KEY", "")
+	cfg.LearningPathsBooksKey = c.envSecret("LEARNINGPATHS_BOOKS_KEY", "")
+	cfg.LearningPathsFeedsKey = c.envSecret("LEARNINGPATHS_FEEDS_KEY", "")
 	cfg.MoviesFamilyKey = c.envSecret("MOVIES_FAMILY_KEY", "")
 	cfg.FoodDBDsn = c.envSecret("FOOD_DB_DSN", "")
 	cfg.FoodFamilyKey = c.envSecret("FOOD_FAMILY_KEY", "")
@@ -339,6 +348,7 @@ func (c *parser) loadMovedApps(cfg *Config) {
 	cfg.BooksDBDsn = c.envSecret("BOOKS_DB_DSN", "")
 	cfg.ConnectionsAddress = c.envStr("CONNECTIONS_ADDRESS", "http://connections:8002")
 	cfg.GamesConnectionsKey = c.envSecret("GAMES_CONNECTIONS_KEY", "")
+	cfg.LearningPathsDBDsn = c.envSecret("LEARNINGPATHS_DB_DSN", "")
 }
 
 func New(logger *slog.Logger) Config {

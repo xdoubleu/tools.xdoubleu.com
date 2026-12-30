@@ -413,3 +413,23 @@ func (repo *ItemsRepository) ItemsPerDay(
 	}
 	return out, nil
 }
+
+// SearchByUser returns the user's items whose title contains query, newest first.
+func (repo *ItemsRepository) SearchByUser(
+	ctx context.Context, userID, query string, limit int32,
+) ([]domain.Item, error) {
+	rows, err := sqlc.New(repo.db).SearchItemsByUser(ctx, sqlc.SearchItemsByUserParams{
+		UserID: userID,
+		Query:  query,
+		Limit:  limit,
+	})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	out := make([]domain.Item, 0, len(rows))
+	for _, row := range rows {
+		//nolint:exhaustruct // only the fields a link choice needs
+		out = append(out, domain.Item{ID: row.ID, Title: row.Title})
+	}
+	return out, nil
+}

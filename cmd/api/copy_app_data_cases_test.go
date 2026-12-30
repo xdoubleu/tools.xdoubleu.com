@@ -135,6 +135,9 @@ func TestCopyAppData_StopsForAnAccountThatIsNotLinked(t *testing.T) {
 			VALUES ('nobody', 'secret shelf')`},
 		"food": {"recipes.recipes", `INSERT INTO recipes.recipes (user_id, name)
 			VALUES ('nobody', 'secret dish')`},
+		"learningpaths": {"learningpaths.learning_paths",
+			`INSERT INTO learningpaths.learning_paths
+			(user_id, title) VALUES ('nobody', 'secret path')`},
 	} {
 		t.Run(app, func(t *testing.T) {
 			m := seeded(t, app)

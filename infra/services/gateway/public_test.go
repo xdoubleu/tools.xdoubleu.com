@@ -129,6 +129,9 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		"alerts-public": {
 			"exact /icon.svg", "exact /healthz",
 		},
+		"learningpaths-public": {
+			"exact /icon.svg", "exact /healthz",
+		},
 	}, public)
 }
 

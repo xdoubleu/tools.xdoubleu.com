@@ -248,6 +248,18 @@ binds:
             set: {x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'}
         urlRewrite: &alerts-name {authority: {full: "${ALERTS_HOST}"}}
       backends: [{host: "${ALERTS_ADDRESS}"}]
+    - name: learningpaths-public
+      hostnames: ["${LEARNINGPATHS_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${LEARNINGPATHS_GATEWAY_KEY}"'}
+        urlRewrite: &learningpaths-name {authority: {full: "${LEARNINGPATHS_HOST}"}}
+      backends: [{host: "${LEARNINGPATHS_ADDRESS}"}]
     # Alert senders post here with a person's Pocket ID ingest key in the address.
     # Pocket ID checks the key; the app only hears whose it is and which sender.
     - name: alerts-ingest
@@ -496,6 +508,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: learningpaths
+      hostnames: ["${LEARNINGPATHS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: learningpaths
+          clientSecret: "${LEARNINGPATHS_CLIENT_SECRET}"
+          redirectURI: "${LEARNINGPATHS_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${LEARNINGPATHS_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -800,7 +832,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"feeds" in extauthz.groups || "feeds_admin" in extauthz.groups']}
+        authorization: {rules: ['"feeds" in extauthz.groups || "learningpaths" in extauthz.groups || "feeds_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *feeds-name
       backends: [{host: "${FEEDS_ADDRESS}"}]
@@ -824,7 +856,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"books" in extauthz.groups || "books_admin" in extauthz.groups']}
+        authorization: {rules: ['"books" in extauthz.groups || "learningpaths" in extauthz.groups || "books_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *books-name
       backends: [{host: "${BOOKS_ADDRESS}"}]
@@ -860,3 +892,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_c508ffe34b5e7a87=; Path=/; Max-Age=0; HttpOnly"'
+  - name: learningpaths
+    hostname: "${LEARNINGPATHS_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${LEARNINGPATHS_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: learningpaths
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"learningpaths" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *learningpaths-name
+      backends: [{host: "${LEARNINGPATHS_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_b95a83f3f88ac087=; Path=/; Max-Age=0; HttpOnly"'

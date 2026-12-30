@@ -31,7 +31,7 @@ builder:
   dockerfile: infra/services/gateway/Dockerfile
 
 proxy:
-  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, food.xdoubleu.com, feeds.xdoubleu.com, books.xdoubleu.com, alerts.xdoubleu.com, mcp.xdoubleu.com]
+  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, food.xdoubleu.com, feeds.xdoubleu.com, books.xdoubleu.com, alerts.xdoubleu.com, learningpaths.xdoubleu.com, mcp.xdoubleu.com]
   ssl:
     certificate_pem: ORIGIN_CERT_PEM
     private_key_pem: ORIGIN_KEY_PEM
@@ -85,6 +85,9 @@ env:
     ALERTS_URL: https://alerts.xdoubleu.com
     ALERTS_HOST: alerts.xdoubleu.com
     ALERTS_ADDRESS: alerts:8000
+    LEARNINGPATHS_URL: https://learningpaths.xdoubleu.com
+    LEARNINGPATHS_HOST: learningpaths.xdoubleu.com
+    LEARNINGPATHS_ADDRESS: learningpaths:8000
     MCP_URL: https://mcp.xdoubleu.com
     MCP_HOST: mcp.xdoubleu.com
     # The old server, which still has the tools of every app.
@@ -114,6 +117,8 @@ env:
     - BOOKS_CLIENT_SECRET
     - ALERTS_CLIENT_SECRET
     - ALERTS_GATEWAY_KEY
+    - LEARNINGPATHS_CLIENT_SECRET
+    - LEARNINGPATHS_GATEWAY_KEY
     - GAMES_GATEWAY_KEY
     - MOVIES_GATEWAY_KEY
     - FOOD_GATEWAY_KEY
