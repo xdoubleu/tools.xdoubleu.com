@@ -88,7 +88,7 @@ type appFindTitle struct {
 	UserID string `path:"userId"`
 
 	MediaType string `query:"mediaType" required:"true" enum:"movie,series"`
-	Title     string `query:"title"     required:"true"                     maxLength:"500"`
+	Title     string `query:"title"     required:"true"                     maxLength:"500"` //nolint:lll
 	Year      int    `query:"year"`
 }
 
