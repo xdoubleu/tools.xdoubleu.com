@@ -3,13 +3,13 @@ import type { components, paths } from './api'
 
 export type Schemas = components['schemas']
 
-export const BOARD_HEADER = 'X-Todos-Board'
-export const BOARD = 'factory'
+const BOARD_HEADER = 'X-Todos-Board'
+const BOARD = 'factory'
 
 const local = 'http://todos.local'
 
 /** Whether an address is the board or points back at it. */
-export function isBoardPath(path: string | null | undefined): boolean {
+function isBoardPath(path: string | null | undefined): boolean {
   if (!path) return false
   return new URL(path, local).pathname === '/board'
 }
