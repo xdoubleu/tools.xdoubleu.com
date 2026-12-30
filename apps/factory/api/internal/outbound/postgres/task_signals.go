@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -25,15 +26,12 @@ func (r *TasksRepository) observeSignals(
 				continue
 			}
 			seen[key] = true
-			_, err := r.db.Exec(ctx, `
-				INSERT INTO factory.task_signals (task_id, source, external_id, url)
-				VALUES ($1, $2, $3, $4)
-				ON CONFLICT (task_id, source, external_id) DO UPDATE SET
-					url = excluded.url,
-					updated_at = now()
-				WHERE excluded.url <> ''
-					AND factory.task_signals.url IS DISTINCT FROM excluded.url`,
-				taskID, ref.Source, ref.ExternalID, ref.URL)
+			err := sqlc.New(r.db).ObserveSignal(ctx, sqlc.ObserveSignalParams{
+				TaskID:     taskID,
+				Source:     ref.Source,
+				ExternalID: ref.ExternalID,
+				Url:        ref.URL,
+			})
 			if err != nil {
 				return postgres.PgxErrorToHTTPError(err)
 			}

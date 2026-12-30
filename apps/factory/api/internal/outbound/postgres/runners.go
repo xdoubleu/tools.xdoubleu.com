@@ -6,8 +6,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -15,19 +17,74 @@ type RunnersRepository struct {
 	db postgres.DB
 }
 
-const runnerColumns = `id, name, created_by, created_at, pairing_expires_at,
-	paired_at, last_seen, version, revoked_at, jobs_off`
+func runnerFromRow(
+	id uuid.UUID, name, createdBy string, createdAt time.Time,
+	pairingExpiresAt, pairedAt, lastSeen *time.Time, version string,
+	revokedAt *time.Time, jobsOff string,
+) *domain.Runner {
+	return &domain.Runner{
+		ID:               id,
+		Name:             name,
+		CreatedBy:        createdBy,
+		CreatedAt:        createdAt,
+		PairingExpiresAt: pairingExpiresAt,
+		PairedAt:         pairedAt,
+		LastSeen:         lastSeen,
+		Version:          version,
+		RevokedAt:        revokedAt,
+		JobsOff:          jobsOff,
+	}
+}
 
-func scanRunner(row rowScanner) (*domain.Runner, error) {
-	var r domain.Runner
-	err := row.Scan(
-		&r.ID, &r.Name, &r.CreatedBy, &r.CreatedAt, &r.PairingExpiresAt,
-		&r.PairedAt, &r.LastSeen, &r.Version, &r.RevokedAt, &r.JobsOff,
-	)
+func runnerFromCreate(row sqlc.CreateRunnerRow, err error) (*domain.Runner, error) {
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return &r, nil
+	return runnerFromRow(row.ID, row.Name, row.CreatedBy, row.CreatedAt.Time,
+		timePtr(row.PairingExpiresAt), timePtr(row.PairedAt),
+		timePtr(row.LastSeen), row.Version, timePtr(row.RevokedAt),
+		row.JobsOff), nil
+}
+
+func runnerFromPair(row sqlc.PairRunnerRow, err error) (*domain.Runner, error) {
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return runnerFromRow(row.ID, row.Name, row.CreatedBy, row.CreatedAt.Time,
+		timePtr(row.PairingExpiresAt), timePtr(row.PairedAt),
+		timePtr(row.LastSeen), row.Version, timePtr(row.RevokedAt),
+		row.JobsOff), nil
+}
+
+func runnerFromByToken(row sqlc.RunnerByTokenRow, err error) (*domain.Runner, error) {
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return runnerFromRow(row.ID, row.Name, row.CreatedBy, row.CreatedAt.Time,
+		timePtr(row.PairingExpiresAt), timePtr(row.PairedAt),
+		timePtr(row.LastSeen), row.Version, timePtr(row.RevokedAt),
+		row.JobsOff), nil
+}
+
+func runnerFromRevoke(row sqlc.RevokeRunnerRow, err error) (*domain.Runner, error) {
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return runnerFromRow(row.ID, row.Name, row.CreatedBy, row.CreatedAt.Time,
+		timePtr(row.PairingExpiresAt), timePtr(row.PairedAt),
+		timePtr(row.LastSeen), row.Version, timePtr(row.RevokedAt),
+		row.JobsOff), nil
+}
+
+func runnerFromList(row sqlc.ListRunnersRow) *domain.Runner {
+	return runnerFromRow(row.ID, row.Name, row.CreatedBy, row.CreatedAt.Time,
+		timePtr(row.PairingExpiresAt), timePtr(row.PairedAt),
+		timePtr(row.LastSeen), row.Version, timePtr(row.RevokedAt),
+		row.JobsOff)
+}
+
+func nullableText(s string) pgtype.Text {
+	return pgtype.Text{String: s, Valid: true}
 }
 
 // Create adds a runner waiting to pair with the code whose hash it is given.
@@ -38,19 +95,17 @@ func (r *RunnersRepository) Create(
 	name, createdBy, pairingHash string,
 	expiresAt time.Time,
 ) (*domain.Runner, error) {
-	if _, err := r.db.Exec(ctx, `
-		UPDATE factory.runners SET revoked_at = now()
-		WHERE revoked_at IS NULL AND token_hash IS NULL
-		  AND pairing_expires_at < now()`); err != nil {
+	q := sqlc.New(r.db)
+	if err := q.ExpireStaleRunners(ctx); err != nil {
 		return nil, err
 	}
-	return scanRunner(r.db.QueryRow(ctx, `
-		INSERT INTO factory.runners
-			(name, created_by, pairing_hash, pairing_expires_at)
-		VALUES ($1, $2, $3, $4)
-		RETURNING `+runnerColumns,
-		name, createdBy, pairingHash, expiresAt,
-	))
+	row, err := q.CreateRunner(ctx, sqlc.CreateRunnerParams{
+		Name:             name,
+		CreatedBy:        createdBy,
+		PairingHash:      nullableText(pairingHash),
+		PairingExpiresAt: pgtype.Timestamptz{Time: expiresAt, Valid: true},
+	})
+	return runnerFromCreate(row, err)
 }
 
 // Pair trades a valid, unused pairing code for the device token hash in one
@@ -60,15 +115,12 @@ func (r *RunnersRepository) Pair(
 	ctx context.Context,
 	pairingHash, tokenHash, version string,
 ) (*domain.Runner, error) {
-	return scanRunner(r.db.QueryRow(ctx, `
-		UPDATE factory.runners SET
-			token_hash = $2, version = $3, paired_at = now(), last_seen = now(),
-			pairing_hash = NULL, pairing_expires_at = NULL
-		WHERE pairing_hash = $1 AND pairing_expires_at > now()
-		  AND token_hash IS NULL AND revoked_at IS NULL
-		RETURNING `+runnerColumns,
-		pairingHash, tokenHash, version,
-	))
+	row, err := sqlc.New(r.db).PairRunner(ctx, sqlc.PairRunnerParams{
+		PairingHash: nullableText(pairingHash),
+		TokenHash:   nullableText(tokenHash),
+		Version:     version,
+	})
+	return runnerFromPair(row, err)
 }
 
 // ByToken returns the active runner a device token hash belongs to.
@@ -76,9 +128,8 @@ func (r *RunnersRepository) ByToken(
 	ctx context.Context,
 	tokenHash string,
 ) (*domain.Runner, error) {
-	return scanRunner(r.db.QueryRow(ctx, `
-		SELECT `+runnerColumns+` FROM factory.runners
-		WHERE token_hash = $1 AND revoked_at IS NULL`, tokenHash))
+	row, err := sqlc.New(r.db).RunnerByToken(ctx, nullableText(tokenHash))
+	return runnerFromByToken(row, err)
 }
 
 // Touch records that the runner was heard from; a runner revoked meanwhile is
@@ -88,14 +139,14 @@ func (r *RunnersRepository) Touch(
 	id uuid.UUID,
 	version string,
 ) error {
-	tag, err := r.db.Exec(ctx, `
-		UPDATE factory.runners
-		SET last_seen = now(), version = COALESCE(NULLIF($2, ''), version)
-		WHERE id = $1 AND revoked_at IS NULL`, id, version)
+	done, err := sqlc.New(r.db).TouchRunner(ctx, sqlc.TouchRunnerParams{
+		ID:      id,
+		Column2: version,
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return postgres.PgxErrorToHTTPError(pgx.ErrNoRows)
 	}
 	return nil
@@ -107,10 +158,10 @@ func (r *RunnersRepository) SetJobsOff(
 	id uuid.UUID,
 	reason string,
 ) error {
-	_, err := r.db.Exec(ctx,
-		`UPDATE factory.runners SET jobs_off = $2 WHERE id = $1 AND jobs_off <> $2`,
-		id, reason)
-	return err
+	return sqlc.New(r.db).SetRunnerJobsOff(ctx, sqlc.SetRunnerJobsOffParams{
+		ID:      id,
+		JobsOff: reason,
+	})
 }
 
 // SetMaxJobs records how many jobs the runner runs at once.
@@ -119,30 +170,23 @@ func (r *RunnersRepository) SetMaxJobs(
 	id uuid.UUID,
 	maxJobs int,
 ) error {
-	_, err := r.db.Exec(ctx,
-		`UPDATE factory.runners SET max_jobs = $2 WHERE id = $1`, id, maxJobs)
-	return err
+	return sqlc.New(r.db).SetRunnerMaxJobs(ctx, sqlc.SetRunnerMaxJobsParams{
+		ID:      id,
+		MaxJobs: int32(maxJobs),
+	})
 }
 
 // List returns every runner, newest first, revoked ones included.
 func (r *RunnersRepository) List(ctx context.Context) ([]domain.Runner, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT `+runnerColumns+` FROM factory.runners
-		ORDER BY created_at DESC, id`)
+	rows, err := sqlc.New(r.db).ListRunners(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	out := []domain.Runner{}
-	for rows.Next() {
-		runner, scanErr := scanRunner(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		out = append(out, *runner)
+	for _, row := range rows {
+		out = append(out, *runnerFromList(row))
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // Revoke ends a runner; its token stops authenticating at once. Revoking a
@@ -151,8 +195,6 @@ func (r *RunnersRepository) Revoke(
 	ctx context.Context,
 	id uuid.UUID,
 ) (*domain.Runner, error) {
-	return scanRunner(r.db.QueryRow(ctx, `
-		UPDATE factory.runners SET revoked_at = COALESCE(revoked_at, now())
-		WHERE id = $1
-		RETURNING `+runnerColumns, id))
+	row, err := sqlc.New(r.db).RevokeRunner(ctx, id)
+	return runnerFromRevoke(row, err)
 }

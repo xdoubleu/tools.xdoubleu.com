@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -13,44 +14,36 @@ type RoutinesRepository struct {
 	db postgres.DB
 }
 
-const routineColumns = `name, repo_id, enabled, interval_minutes, created_at,
-	updated_by`
+func routineFromRow(row sqlc.FactoryRoutine) domain.Routine {
+	return domain.Routine{
+		Name:            row.Name,
+		RepoID:          row.RepoID,
+		Enabled:         row.Enabled,
+		IntervalMinutes: int(row.IntervalMinutes),
+		CreatedAt:       row.CreatedAt.Time,
+		UpdatedBy:       row.UpdatedBy,
+	}
+}
 
-func scanRoutine(row rowScanner) (*domain.Routine, error) {
-	var r domain.Routine
-	err := row.Scan(&r.Name, &r.RepoID, &r.Enabled, &r.IntervalMinutes, &r.CreatedAt,
-		&r.UpdatedBy)
+func routineFromRowPtr(row sqlc.FactoryRoutine, err error) (*domain.Routine, error) {
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return &r, nil
-}
-
-func (r *RoutinesRepository) rows(
-	ctx context.Context,
-	query string,
-) ([]domain.Routine, error) {
-	rows, err := r.db.Query(ctx, query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	out := []domain.Routine{}
-	for rows.Next() {
-		routine, scanErr := scanRoutine(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		out = append(out, *routine)
-	}
-	return out, rows.Err()
+	routine := routineFromRow(row)
+	return &routine, nil
 }
 
 // List returns every routine by repo and name.
 func (r *RoutinesRepository) List(ctx context.Context) ([]domain.Routine, error) {
-	return r.rows(ctx,
-		`SELECT `+routineColumns+` FROM factory.routines ORDER BY repo_id, name`)
+	rows, err := sqlc.New(r.db).ListRoutines(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.Routine, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, routineFromRow(row))
+	}
+	return out, nil
 }
 
 // Get returns one routine of a repo; an unknown one is not found.
@@ -59,9 +52,11 @@ func (r *RoutinesRepository) Get(
 	repoID uuid.UUID,
 	name string,
 ) (*domain.Routine, error) {
-	return scanRoutine(r.db.QueryRow(ctx,
-		`SELECT `+routineColumns+` FROM factory.routines
-		WHERE repo_id = $1 AND name = $2`, repoID, name))
+	row, err := sqlc.New(r.db).GetRoutine(ctx, sqlc.GetRoutineParams{
+		RepoID: repoID,
+		Name:   name,
+	})
+	return routineFromRowPtr(row, err)
 }
 
 // Save creates a routine of a repo or changes its flag and interval.
@@ -69,16 +64,14 @@ func (r *RoutinesRepository) Save(
 	ctx context.Context,
 	routine domain.Routine,
 ) (*domain.Routine, error) {
-	return scanRoutine(r.db.QueryRow(ctx, `
-		INSERT INTO factory.routines (name, repo_id, enabled, interval_minutes, updated_by)
-		VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (repo_id, name) DO UPDATE SET
-			enabled = EXCLUDED.enabled,
-			interval_minutes = EXCLUDED.interval_minutes,
-			updated_by = EXCLUDED.updated_by
-		RETURNING `+routineColumns,
-		routine.Name, routine.RepoID, routine.Enabled, routine.IntervalMinutes,
-		routine.UpdatedBy))
+	row, err := sqlc.New(r.db).SaveRoutine(ctx, sqlc.SaveRoutineParams{
+		Name:            routine.Name,
+		RepoID:          routine.RepoID,
+		Enabled:         routine.Enabled,
+		IntervalMinutes: int32(routine.IntervalMinutes),
+		UpdatedBy:       routine.UpdatedBy,
+	})
+	return routineFromRowPtr(row, err)
 }
 
 // Delete removes a repo's routine and returns it; its jobs stay. An unknown one is
@@ -88,21 +81,23 @@ func (r *RoutinesRepository) Delete(
 	repoID uuid.UUID,
 	name string,
 ) (*domain.Routine, error) {
-	return scanRoutine(r.db.QueryRow(ctx,
-		`DELETE FROM factory.routines WHERE repo_id = $1 AND name = $2
-		RETURNING `+routineColumns, repoID, name))
+	row, err := sqlc.New(r.db).DeleteRoutine(ctx, sqlc.DeleteRoutineParams{
+		RepoID: repoID,
+		Name:   name,
+	})
+	return routineFromRowPtr(row, err)
 }
 
 // Due returns the enabled scheduled routines with no job queued or running and
 // none created within their interval.
 func (r *RoutinesRepository) Due(ctx context.Context) ([]domain.Routine, error) {
-	return r.rows(ctx, `
-		SELECT `+routineColumns+` FROM factory.routines r
-		WHERE enabled AND interval_minutes > 0 AND NOT EXISTS (
-			SELECT 1 FROM factory.jobs j WHERE j.routine = r.name AND j.repo_id = r.repo_id AND (
-				j.status IN ('queued', 'running')
-				OR j.created_at > now() - make_interval(mins => r.interval_minutes)
-			)
-		)
-		ORDER BY repo_id, name`)
+	rows, err := sqlc.New(r.db).DueRoutines(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.Routine, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, routineFromRow(row))
+	}
+	return out, nil
 }
