@@ -176,10 +176,15 @@ jobs:
       packages: write
     secrets: inherit
 
-  # Every app that changed, or that uses what changed, in one job.
+  # Every app that changed, or that uses what changed, in one job. Waits for
+  # shared checks when those run so a shared failure doesn't waste app jobs.
   ci-app:
-    needs: [changes, local-ci]
-    if: always() && needs.changes.result == 'success' && needs.changes.outputs.check_apps != '[]'
+    needs: [changes, local-ci, ci-shared]
+    if: |
+      always() &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.check_apps != '[]' &&
+      (needs.ci-shared.result == 'success' || needs.ci-shared.result == 'skipped')
     name: CI apps
     permissions:
       contents: read
