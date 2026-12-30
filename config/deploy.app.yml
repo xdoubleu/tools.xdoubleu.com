@@ -112,6 +112,10 @@ env:
     - EMAIL_INBOUND_DOMAIN
     - EMAIL_INBOUND_SECRET
     - RESEND_API_KEY
+    # Web Push: the owner's VAPID key pair and contact. All empty turns it off.
+    - WEB_PUSH_VAPID_PUBLIC_KEY
+    - WEB_PUSH_VAPID_PRIVATE_KEY
+    - WEB_PUSH_SUBJECT
     <% end %>
     <% if app == "books" %>
     - HARDCOVER_API_KEY

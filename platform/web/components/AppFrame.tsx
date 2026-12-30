@@ -3,6 +3,7 @@ import { type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { Analytics } from './Analytics'
+import { PushControl } from './PushControl'
 import './app-frame.css'
 
 const itemClass =
@@ -22,6 +23,8 @@ export interface FramedApp {
   pages: [PageLink, ...PageLink[]]
   /** The one thing people come to do. A button that stays in sight on a phone too. */
   action?: PageLink
+  /** Shows the notifications opt-in; enabled per app. */
+  push?: boolean
 }
 
 type BarProps = { app: FramedApp; current?: string }
@@ -142,6 +145,7 @@ export function AppFrame({ app, current, guest = false, children }: AppFrameProp
           )}
         </div>
       </header>
+      {app.push && !guest && <PushControl />}
       <main className="mx-auto max-w-3xl py-8 pl-[var(--inset-left)] pr-[var(--inset-right)]">
         {children}
       </main>

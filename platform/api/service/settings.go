@@ -3,6 +3,8 @@ package service
 import (
 	"errors"
 	"fmt"
+
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 const minKeyLength = 32
@@ -24,6 +26,8 @@ type settings struct {
 	gatewayKey string
 	// askerKeys are the keys of the apps that may ask this one for data.
 	askerKeys map[string]string
+	// push is the VAPID configuration; disabled when empty.
+	push push.Config
 }
 
 // readSettings refuses to go on without a key: anyone who can reach the
@@ -36,6 +40,7 @@ func readSettings(name string, env func(string) string) (settings, error) {
 		sentryDSN:  env("SENTRY_DSN"),
 		gatewayKey: env("GATEWAY_KEY"),
 		askerKeys:  nil,
+		push:       push.Config{PublicKey: "", PrivateKey: "", Subject: ""},
 	}
 	if set.dsn == "" {
 		return set, errNoDatabase
@@ -45,5 +50,9 @@ func readSettings(name string, env func(string) string) (settings, error) {
 	}
 	var err error
 	set.askerKeys, err = readAskerKeys(name, env)
+	if err != nil {
+		return set, err
+	}
+	set.push, err = push.ReadConfig(env)
 	return set, err
 }

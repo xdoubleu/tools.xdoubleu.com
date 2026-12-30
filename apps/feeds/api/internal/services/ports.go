@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 // feedsStore is the feed storage surface FeedService needs.
@@ -146,6 +147,11 @@ type filterRulesStore interface {
 // with connections.ErrNoMail.
 type Mail interface {
 	Mail(ctx context.Context, userID, subject, text string) error
+}
+
+// PushNotifier sends a Web Push notification to someone's subscribed devices.
+type PushNotifier interface {
+	Notify(ctx context.Context, userID string, n push.Notification) (int, error)
 }
 
 // ReceivedMail fetches the body of an email Resend received for an alias.

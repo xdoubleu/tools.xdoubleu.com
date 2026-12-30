@@ -206,7 +206,7 @@ describe('shared poll page', () => {
     expect(api.calls).toHaveLength(0)
   })
 
-  it('has the old offline script of this address remove itself', async () => {
+  it('clears old offline caches but stays for push, without intercepting fetches', async () => {
     const response = await get('http://localhost/sw.js')
     expect(response.headers.get('content-type')).toBe('text/javascript')
     const script = await response.text()
@@ -217,7 +217,8 @@ describe('shared poll page', () => {
       addEventListener: (name: string, handler: (event: WorkerEvent) => void) =>
         (handlers[name] = handler),
       skipWaiting: () => removed.push('waiting'),
-      registration: { unregister: () => Promise.resolve(removed.push('script')) }
+      registration: { unregister: () => Promise.resolve(removed.push('script')) },
+      clients: { claim: () => Promise.resolve(removed.push('claimed')) }
     }
     const caches = {
       keys: () => Promise.resolve(['a', 'b']),
@@ -229,7 +230,9 @@ describe('shared poll page', () => {
     handlers.install(event)
     handlers.activate(event)
     await done
-    expect(removed).toEqual(['waiting', 'a', 'b', 'script'])
+    expect(removed).toEqual(['waiting', 'a', 'b', 'claimed'])
+    expect(handlers.push).toBeTypeOf('function')
+    expect(handlers.notificationclick).toBeTypeOf('function')
     expect(handlers.fetch).toBeUndefined()
   })
 })

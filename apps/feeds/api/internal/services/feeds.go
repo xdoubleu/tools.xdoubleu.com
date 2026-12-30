@@ -23,6 +23,7 @@ import (
 	"tools.xdoubleu.com/kit/api/webfetch"
 	"tools.xdoubleu.com/platform/api/connections"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 // ErrInvalidFeed is returned when a subscribed URL does not parse as RSS/Atom.
@@ -70,6 +71,7 @@ type FeedService struct {
 	webURL        string
 	received      ReceivedMail
 	emailPrefs    emailPreferencesStore
+	push          PushNotifier
 }
 
 // NewFeedService constructs a FeedService. An empty inboundDomain disables
@@ -98,6 +100,7 @@ func NewFeedService(
 		webURL:        webURL,
 		received:      received,
 		emailPrefs:    nil,
+		push:          nil,
 	}
 }
 
@@ -956,6 +959,18 @@ func (s *FeedService) notifyProblem(
 		s.logger.WarnContext(ctx, "feed notify: send failed",
 			"feedID", feed.ID, "error", err)
 		return
+	}
+	if s.push != nil {
+		_, pushErr := s.push.Notify(ctx, feed.UserID, push.Notification{
+			Title: fmt.Sprintf("Feed %q needs attention", title),
+			Body:  fmt.Sprintf("Your feed %q is %s.", title, reason),
+			URL:   s.webURL + "/manage",
+			Tag:   "feed-problem-" + feed.ID.String(),
+		})
+		if pushErr != nil {
+			s.logger.WarnContext(ctx, "feed notify: push failed",
+				"feedID", feed.ID, "error", pushErr)
+		}
 	}
 	if err = s.feeds.MarkNotified(ctx, feed.ID); err != nil {
 		s.logger.WarnContext(ctx, "feed notify: mark-notified failed",

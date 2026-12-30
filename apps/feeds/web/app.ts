@@ -12,5 +12,6 @@ export const feeds: FramedApp = {
     { href: '/manage', label: 'Manage' },
     { href: '/settings', label: 'Settings' }
   ],
-  action: { href: '/add', label: 'Add' }
+  action: { href: '/add', label: 'Add' },
+  push: true
 }

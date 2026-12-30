@@ -21,7 +21,9 @@ const { APP } = process.env
 
 const routes: RouteConfig = [
   route('healthz', 'healthz.ts'),
+  route('manifest.webmanifest', 'manifest.ts'),
   route('sw.js', 'sw.ts'),
+  route('push/*', 'push.ts'),
   ...(APP ? [APP] : [...every]).flatMap(appRoutes)
 ]
 
