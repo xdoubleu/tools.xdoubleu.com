@@ -38,7 +38,7 @@ func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
 // RoutesForApps adds what the apps that need Todos may ask on someone's behalf.
 func (a *Todos) RoutesForApps(r *gate.Router) {
 	api := rest.New("Todos")
-	todoshttp.New(a.services.Todos, a.Logger).ForApps(api.On(
+	todoshttp.New(a.services.Todos, a.Logger, a.boardHookKey).ForApps(api.On(
 		r.SignedIn("an app that needs Todos"),
 	))
 }
@@ -48,10 +48,11 @@ func (s Standalone) Describe() ([]byte, error) {
 	api := rest.New("Todos")
 	on := api.On(gate.New(
 		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
-	))
-	h := todoshttp.New(s.services.Todos, s.Logger)
+	).With(todoshttp.BoardOwner))
+	h := todoshttp.New(s.services.Todos, s.Logger, s.boardHookKey)
 	h.Owned(on)
 	h.Hooks(on)
+	h.BoardHooks(on)
 	h.ForApps(on)
 	return api.Describe()
 }

@@ -74,6 +74,10 @@ func (c boardClient) admin(method, path string, board bool, in any) (int, string
 	return c.send(method, path, todostest.UserID, "tools_admin", board, in)
 }
 
+func TestStandaloneDirectPath(t *testing.T) {
+	assert.Equal(t, "/board-hooks/", todos.Standalone{Todos: testApp}.DirectPath())
+}
+
 func TestFactoryBoardIsOnlyForAdmins(t *testing.T) {
 	c := newBoardClient(t)
 
