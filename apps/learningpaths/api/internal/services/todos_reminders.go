@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/google/uuid"
@@ -16,7 +18,11 @@ import (
 // ReminderProjectName is the user's Todos project holding learning-path reminders.
 const ReminderProjectName = "Learning paths"
 
-const maxTodoTitleRunes = 500
+const (
+	maxTodoTitleRunes = 500
+	weekdayRuleParts  = 2
+	daysPerWeek       = 7
+)
 
 // TodoReminderClient is what the reminders service needs from the Todos app.
 type TodoReminderClient interface {
@@ -133,18 +139,18 @@ func (r *TodosReminders) SyncUser(ctx context.Context, userID string) error {
 		}
 	}
 
-	openByID := map[uuid.UUID]bool{}
+	openByID := map[uuid.UUID]todoclient.Task{}
 	for _, task := range openTasks {
 		id, parseErr := uuid.Parse(task.ID)
 		if parseErr != nil {
 			continue
 		}
 		if itemsByID[id] != nil {
-			openByID[id] = true
+			openByID[id] = task
 		}
 	}
 	for id, it := range itemsByID {
-		if openByID[id] {
+		if _, open := openByID[id]; open {
 			taskID := id.String()
 			it.TodosTaskID = &taskID
 		} else {
@@ -153,6 +159,42 @@ func (r *TodosReminders) SyncUser(ctx context.Context, userID string) error {
 	}
 
 	selected := selectNextTodosItems(plans)
+	if err = r.replaceStaleTasks(ctx, userID, plans, selected, openByID); err != nil {
+		return err
+	}
+	if err = r.deleteUnselectedTasks(ctx, userID, selected, openByID); err != nil {
+		return err
+	}
+	for _, p := range plans {
+		it := pathNextItem(p)
+		if it == nil || !selected[it.ID] {
+			continue
+		}
+		if _, open := openByID[it.ID]; open {
+			continue
+		}
+		title := shortenRunes(it.Description, maxTodoTitleRunes)
+		due := p.lp.ItemDue(*it)
+		description := p.lp.Title
+		if due != "" {
+			description += "\nReminder: " + due
+		}
+		if _, createErr := r.client.CreateTask(ctx, userID, todoclient.NewTask{
+			ID: it.ID.String(), Title: title, Description: description,
+			ProjectID: projectID, DueDate: "", Recur: todosRecurrence(due),
+		}); createErr != nil {
+			return createErr
+		}
+	}
+	return nil
+}
+
+func (r *TodosReminders) deleteUnselectedTasks(
+	ctx context.Context,
+	userID string,
+	selected map[uuid.UUID]bool,
+	openByID map[uuid.UUID]todoclient.Task,
+) error {
 	for id := range openByID {
 		if selected[id] {
 			continue
@@ -161,24 +203,118 @@ func (r *TodosReminders) SyncUser(ctx context.Context, userID string) error {
 			return delErr
 		}
 	}
+	return nil
+}
+
+// replaceStaleTasks replaces selected reminder tasks whose recurrence no longer
+// matches the path's schedule, so tasks created before recurrence syncing are
+// repaired on the next pass.
+func (r *TodosReminders) replaceStaleTasks(
+	ctx context.Context,
+	userID string,
+	plans []pathPlan,
+	selected map[uuid.UUID]bool,
+	openByID map[uuid.UUID]todoclient.Task,
+) error {
 	for _, p := range plans {
 		it := pathNextItem(p)
-		if it == nil || !selected[it.ID] || openByID[it.ID] {
+		if it == nil || !selected[it.ID] {
 			continue
 		}
-		title := shortenRunes(it.Description, maxTodoTitleRunes)
-		description := p.lp.Title
-		if due := p.lp.ItemDue(*it); due != "" {
-			description += "\nReminder: " + due
+		task, open := openByID[it.ID]
+		if !open || task.Recur == todosRecurrence(p.lp.ItemDue(*it)) {
+			continue
 		}
-		if _, createErr := r.client.CreateTask(ctx, userID, todoclient.NewTask{
-			ID: it.ID.String(), Title: title, Description: description,
-			ProjectID: projectID, DueDate: "", Recur: "",
-		}); createErr != nil {
-			return createErr
+		if delErr := r.client.DeleteTask(ctx, userID, task.ID); delErr != nil {
+			return delErr
 		}
+		delete(openByID, it.ID)
 	}
 	return nil
+}
+
+func todoistWeekday(name string) (string, bool) {
+	switch name {
+	case "mon", "monday":
+		return "monday", true
+	case "tue", "tues", "tuesday":
+		return "tuesday", true
+	case "wed", "weds", "wednesday":
+		return "wednesday", true
+	case "thu", "thur", "thurs", "thursday":
+		return "thursday", true
+	case "fri", "friday":
+		return "friday", true
+	case "sat", "saturday":
+		return "saturday", true
+	case "sun", "sunday":
+		return "sunday", true
+	default:
+		return "", false
+	}
+}
+
+func todoistOrdinal(name string) bool {
+	switch name {
+	case "first", "second", "third", "fourth", "fifth", "last":
+		return true
+	default:
+		return false
+	}
+}
+
+// todosRecurrence converts a learning path's Todoist-style due string into a
+// recurrence rule Todos understands, dropping any time of day.
+func todosRecurrence(due string) string {
+	s := strings.ToLower(strings.TrimSpace(due))
+	if s == "" {
+		return ""
+	}
+	if at := strings.Index(s, " at "); at >= 0 {
+		s = strings.TrimSpace(s[:at])
+	}
+	s = strings.Join(strings.Fields(s), " ")
+	switch s {
+	case "daily":
+		return "every day"
+	case "weekly":
+		return "every 7 days"
+	}
+	if !strings.HasPrefix(s, "every ") {
+		return ""
+	}
+	rest := strings.TrimSpace(strings.TrimPrefix(s, "every "))
+	if rest == "day" || rest == "weekday" {
+		return "every day"
+	}
+	if rest == "week" {
+		return "every 7 days"
+	}
+	parts := strings.Fields(rest)
+	if len(parts) == 1 {
+		if wd, ok := todoistWeekday(parts[0]); ok {
+			return "every " + wd
+		}
+		return ""
+	}
+	if len(parts) != weekdayRuleParts {
+		return ""
+	}
+	if wd, ok := todoistWeekday(parts[1]); ok && todoistOrdinal(parts[0]) {
+		return "every " + parts[0] + " " + wd
+	}
+	n, err := strconv.Atoi(parts[0])
+	if err != nil || n <= 0 {
+		return ""
+	}
+	switch {
+	case strings.HasPrefix(parts[1], "day"):
+		return fmt.Sprintf("every %d days", n)
+	case strings.HasPrefix(parts[1], "week"):
+		return fmt.Sprintf("every %d days", n*daysPerWeek)
+	default:
+		return ""
+	}
 }
 
 func (r *TodosReminders) loadPlans(

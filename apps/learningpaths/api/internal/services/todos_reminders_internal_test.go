@@ -180,3 +180,97 @@ func TestResolveItemLinksEmpty(t *testing.T) {
 	svc := newTestService(&fakeLearningPathsStore{})
 	require.NoError(t, svc.ResolveItemLinks(t.Context(), "owner", nil))
 }
+
+func TestTodosRemindersTaskRecurrenceFollowsSchedule(t *testing.T) {
+	item := domain.Item{ID: uuid.New(), Type: "read", Description: "First"}
+	path := &domain.LearningPath{
+		ID: uuid.New(), UserID: "owner", Title: "Go",
+		ReminderSchedules: map[string]string{"read": "every day at 20:00"},
+	}
+	store := &fakeLearningPathsStore{
+		paths: []*domain.LearningPath{path},
+		modulesByPath: map[uuid.UUID][]domain.Module{
+			path.ID: {{Items: []domain.Item{item}}},
+		},
+	}
+	client := &fakeTodoClient{
+		key:      true,
+		projects: []todoclient.Project{{ID: "p1", Name: ReminderProjectName}},
+	}
+	reminders := NewTodosReminders(store, client, logging.NewNopLogger())
+	require.NoError(t, reminders.SyncUser(t.Context(), "owner"))
+	require.Len(t, client.created, 1)
+	assert.Equal(t, "every day", client.created[0].Recur)
+}
+
+func TestTodosRemindersReplacesOpenTaskWithoutRecurrence(t *testing.T) {
+	item := domain.Item{ID: uuid.New(), Type: "read", Description: "First"}
+	path := &domain.LearningPath{
+		ID: uuid.New(), UserID: "owner", Title: "Go",
+		ReminderSchedules: map[string]string{"read": "every sat at 10:00"},
+	}
+	store := &fakeLearningPathsStore{
+		paths: []*domain.LearningPath{path},
+		modulesByPath: map[uuid.UUID][]domain.Module{
+			path.ID: {{Items: []domain.Item{item}}},
+		},
+	}
+	client := &fakeTodoClient{
+		key:      true,
+		projects: []todoclient.Project{{ID: "p1", Name: ReminderProjectName}},
+		tasks: map[string][]todoclient.Task{
+			"open": {{ID: item.ID.String(), Title: "First"}},
+		},
+	}
+	reminders := NewTodosReminders(store, client, logging.NewNopLogger())
+	require.NoError(t, reminders.SyncUser(t.Context(), "owner"))
+	assert.Equal(t, []string{item.ID.String()}, client.deleted)
+	require.Len(t, client.created, 1)
+	assert.Equal(t, "every saturday", client.created[0].Recur)
+}
+
+func TestTodosRemindersKeepsOpenTaskWithCurrentRecurrence(t *testing.T) {
+	item := domain.Item{ID: uuid.New(), Type: "read", Description: "First"}
+	path := &domain.LearningPath{
+		ID: uuid.New(), UserID: "owner", Title: "Go",
+		ReminderSchedules: map[string]string{"read": "every day at 20:00"},
+	}
+	store := &fakeLearningPathsStore{
+		paths: []*domain.LearningPath{path},
+		modulesByPath: map[uuid.UUID][]domain.Module{
+			path.ID: {{Items: []domain.Item{item}}},
+		},
+	}
+	client := &fakeTodoClient{
+		key:      true,
+		projects: []todoclient.Project{{ID: "p1", Name: ReminderProjectName}},
+		tasks: map[string][]todoclient.Task{
+			"open": {{ID: item.ID.String(), Title: "First", Recur: "every day"}},
+		},
+	}
+	reminders := NewTodosReminders(store, client, logging.NewNopLogger())
+	require.NoError(t, reminders.SyncUser(t.Context(), "owner"))
+	assert.Empty(t, client.deleted)
+	assert.Empty(t, client.created)
+}
+
+func TestTodosRecurrence(t *testing.T) {
+	cases := map[string]string{
+		"":                       "",
+		"every day":              "every day",
+		"every day at 20:00":     "every day",
+		"daily":                  "every day",
+		"every weekday at 08:00": "every day",
+		"every sat at 10:00":     "every saturday",
+		"every sunday":           "every sunday",
+		"every 3 days":           "every 3 days",
+		"every 2 weeks":          "every 14 days",
+		"every second tuesday":   "every second tuesday",
+		"tomorrow":               "",
+		"next monday":            "",
+		"2026-06-01":             "",
+	}
+	for in, want := range cases {
+		assert.Equal(t, want, todosRecurrence(in), in)
+	}
+}
