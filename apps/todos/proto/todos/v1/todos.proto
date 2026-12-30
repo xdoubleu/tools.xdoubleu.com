@@ -26,6 +26,26 @@ message Task {
   repeated Subtask subtasks   = 9;
   string   deadline           = 10;
   string   recur              = 11;
+  // Stable human-readable task number.
+  int64    number             = 12;
+  // Empty when the task is not in a section.
+  string   section_id         = 13;
+}
+
+message Section {
+  string id         = 1;
+  string project_id = 2;
+  string name       = 3;
+  int32  position   = 4;
+}
+
+message Comment {
+  string id         = 1;
+  string task_id    = 2;
+  string author     = 3;
+  string body       = 4;
+  // RFC3339.
+  string created_at = 5;
 }
 
 message Project {
@@ -75,6 +95,7 @@ message CreateTaskRequest {
   repeated string label_ids = 7;
   string   deadline         = 8;
   string   recur            = 9;
+  string   section_id       = 10;
 }
 message CreateTaskResponse { Task task = 1; }
 
@@ -89,6 +110,7 @@ message UpdateTaskRequest {
   repeated string label_ids = 7;
   string   deadline         = 8;
   string   recur            = 9;
+  string   section_id       = 10;
 }
 message UpdateTaskResponse { Task task = 1; }
 
@@ -191,6 +213,44 @@ message UpdateLabelResponse { Label label = 1; }
 message DeleteLabelRequest  { string id = 1; }
 message DeleteLabelResponse {}
 
+// --- Sections ---
+
+message ListSectionsRequest {
+  // Only sections of this project; empty lists every section.
+  string project_id = 1;
+}
+message ListSectionsResponse { repeated Section sections = 1; }
+
+message CreateSectionRequest {
+  string id         = 1;
+  string project_id = 2;
+  string name       = 3;
+  int32  position   = 4;
+}
+message CreateSectionResponse { Section section = 1; }
+
+message UpdateSectionRequest {
+  string id       = 1;
+  string name     = 2;
+  int32  position = 3;
+}
+message UpdateSectionResponse { Section section = 1; }
+
+// DeleteSection removes the section; its tasks stay in their project.
+message DeleteSectionRequest  { string id = 1; }
+message DeleteSectionResponse {}
+
+// --- Comments ---
+
+message ListCommentsRequest  { string task_id = 1; }
+message ListCommentsResponse { repeated Comment comments = 1; }
+
+message AddCommentRequest {
+  string task_id = 1;
+  string body    = 2;
+}
+message AddCommentResponse { Comment comment = 1; }
+
 service TodosService {
   rpc ListTasks   (ListTasksRequest)   returns (ListTasksResponse);
   rpc GetTask     (GetTaskRequest)     returns (GetTaskResponse);
@@ -214,4 +274,12 @@ service TodosService {
   rpc CreateLabel (CreateLabelRequest) returns (CreateLabelResponse);
   rpc UpdateLabel (UpdateLabelRequest) returns (UpdateLabelResponse);
   rpc DeleteLabel (DeleteLabelRequest) returns (DeleteLabelResponse);
+
+  rpc ListSections  (ListSectionsRequest)  returns (ListSectionsResponse);
+  rpc CreateSection (CreateSectionRequest) returns (CreateSectionResponse);
+  rpc UpdateSection (UpdateSectionRequest) returns (UpdateSectionResponse);
+  rpc DeleteSection (DeleteSectionRequest) returns (DeleteSectionResponse);
+
+  rpc ListComments (ListCommentsRequest) returns (ListCommentsResponse);
+  rpc AddComment   (AddCommentRequest)   returns (AddCommentResponse);
 }

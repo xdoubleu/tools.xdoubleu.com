@@ -8,9 +8,9 @@ import (
 )
 
 func (h *Handler) subtasks(api huma.API) {
-	huma.Post(api, "/todos/tasks/{id}/subtasks", h.createSubtask, created)
-	huma.Put(api, "/todos/subtasks/{id}", h.updateSubtask)
-	huma.Delete(api, "/todos/subtasks/{id}", h.deleteSubtask, noContent)
+	huma.Post(api, "/tasks/{id}/subtasks", h.createSubtask, created)
+	huma.Put(api, "/subtasks/{id}", h.updateSubtask)
+	huma.Delete(api, "/subtasks/{id}", h.deleteSubtask, noContent)
 }
 
 type newSubtask struct {

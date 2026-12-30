@@ -6,8 +6,8 @@ export type TagKind = 'project' | 'label'
 
 /** The addresses of projects and of labels, which work the same. */
 const ADDRESS = {
-  project: { all: '/todos/projects', one: '/todos/projects/{id}' },
-  label: { all: '/todos/labels', one: '/todos/labels/{id}' }
+  project: { all: '/projects', one: '/projects/{id}' },
+  label: { all: '/labels', one: '/labels/{id}' }
 } as const
 
 /** Handles the forms for projects and labels. Tells what is wrong with the name, if anything. */

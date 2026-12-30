@@ -25,6 +25,25 @@ func (r *Repository) ListProjects(
 	return r.listTags(ctx, projectsTable, userID)
 }
 
+// GetProject reads one of the caller's projects.
+func (r *Repository) GetProject(
+	ctx context.Context,
+	userID string,
+	id uuid.UUID,
+) (domain.Project, error) {
+	var t domain.Tag
+	err := r.db.QueryRow(ctx, `
+		SELECT id::text, name, color
+		FROM todos.projects
+		WHERE id = $1 AND owner_user_id = $2`,
+		id, userID,
+	).Scan(&t.ID, &t.Name, &t.Color)
+	if err != nil {
+		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return t, nil
+}
+
 func (r *Repository) CreateProject(
 	ctx context.Context,
 	userID string,

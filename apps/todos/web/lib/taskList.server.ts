@@ -9,7 +9,7 @@ import { listAt } from './lists'
 import { fieldsOf } from './taskFields'
 import { todayIn } from './today'
 
-type ListQuery = NonNullable<paths['/todos/tasks']['get']['parameters']['query']>
+type ListQuery = NonNullable<paths['/tasks']['get']['parameters']['query']>
 
 /** What just happened to a task, and how to undo it. */
 export interface Notice {
@@ -29,7 +29,7 @@ async function noticeOf(visit: Visit): Promise<Notice | undefined> {
   const taskId = done ?? search.get('moved')
   if (!taskId) return undefined
   const path = { id: taskId }
-  const { data: task } = await todosApi(visit).GET('/todos/tasks/{id}', { params: { path } })
+  const { data: task } = await todosApi(visit).GET('/tasks/{id}', { params: { path } })
   if (done && task?.done) {
     return { taskId, message: `Completed “${task.title}”`, undo: 'reopen', due: '' }
   }
@@ -46,9 +46,9 @@ export async function loadTaskList(visit: Visit, query: ListQuery) {
   const timeZone = visitorTimeZone(visit.request)
   const today = todayIn(timeZone)
   const [tasks, projects, labels, notice] = await Promise.all([
-    api.GET('/todos/tasks', { params: { query: { ...query, today } } }),
-    api.GET('/todos/projects'),
-    api.GET('/todos/labels'),
+    api.GET('/tasks', { params: { query: { ...query, today } } }),
+    api.GET('/projects'),
+    api.GET('/labels'),
     noticeOf(visit)
   ])
   return {
@@ -70,36 +70,58 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
   const api = todosApi(visit)
   const tags = answered(
     visit,
-    await (kind === 'project' ? api.GET('/todos/projects') : api.GET('/todos/labels'))
+    await (kind === 'project' ? api.GET('/projects') : api.GET('/labels'))
   )
   const tag = tags.find((t) => t.id === id)
   if (!tag) throw new Response(null, { status: 404 })
   const query = kind === 'project' ? { projectId: tag.id } : { labelId: tag.id }
-  return { name: tag.name, list: await loadTaskList(visit, query) }
+  const [list, sections, webhooks] = await Promise.all([
+    loadTaskList(visit, query),
+    kind === 'project'
+      ? api.GET('/sections', { params: { query: { projectId: tag.id } } })
+      : Promise.resolve(undefined),
+    kind === 'project'
+      ? api.GET('/webhooks', { params: { query: { projectId: tag.id } } })
+      : Promise.resolve(undefined)
+  ])
+  return {
+    name: tag.name,
+    list,
+    sections: sections ? answered(visit, sections) : [],
+    webhooks: webhooks ? answered(visit, webhooks) : []
+  }
 }
 
 /** Plans a task for another day, or none; tells which day it was before. */
 async function plan(visit: Visit, id: string, dueDate: string): Promise<string> {
   const api = todosApi(visit)
   const path = { id }
-  const task = answered(visit, await api.GET('/todos/tasks/{id}', { params: { path } }))
+  const task = answered(visit, await api.GET('/tasks/{id}', { params: { path } }))
   const body = { ...fieldsOf(task), dueDate: dueDate || undefined }
-  accepted(visit, await api.PUT('/todos/tasks/{id}', { params: { path }, body }))
+  accepted(visit, await api.PUT('/tasks/{id}', { params: { path }, body }))
   return task.dueDate ?? ''
 }
 
 /** Handles the buttons in a list of tasks, and goes back to the same place in it. */
-export async function changeTask(visit: Visit) {
-  const form = await visit.request.formData()
-  const list = listAt(new URL(visit.request.url).pathname).href
+export async function changeTask(visit: Visit, given?: FormData) {
+  const form = given ?? (await visit.request.formData())
+  const url = new URL(visit.request.url)
+  const list = listAt(url.pathname).href
+  const view = url.searchParams.get('view') === 'board' ? 'board' : ''
   const back = (change: Record<string, string> = {}) => {
-    const search = new URLSearchParams(change).toString()
+    const params = new URLSearchParams()
+    if (view) params.set('view', view)
+    for (const [name, value] of Object.entries(change)) params.set(name, value)
+    const search = params.toString()
     return redirect(`${list}${search && `?${search}`}${anchor(form)}`)
   }
   const id = text(form, 'id')
+  const taskPath = { path: { id } }
   const setDone = async (done: boolean) => {
-    const params = { path: { id } }
-    accepted(visit, await todosApi(visit).PUT('/todos/tasks/{id}/done', { params, body: { done } }))
+    accepted(
+      visit,
+      await todosApi(visit).PUT('/tasks/{id}/done', { params: taskPath, body: { done } })
+    )
   }
 
   switch (text(form, 'intent')) {
@@ -114,6 +136,19 @@ export async function changeTask(visit: Visit) {
     case 'plan':
       await plan(visit, id, text(form, 'due'))
       return back()
+    case 'section': {
+      const api = todosApi(visit)
+      const task = answered(visit, await api.GET('/tasks/{id}', { params: taskPath }))
+      const sectionId = text(form, 'section') || undefined
+      accepted(
+        visit,
+        await api.PUT('/tasks/{id}', {
+          params: taskPath,
+          body: { ...fieldsOf(task), sectionId }
+        })
+      )
+      return back()
+    }
     default:
       throw new Response(null, { status: 400 })
   }

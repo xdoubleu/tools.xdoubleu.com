@@ -8,13 +8,17 @@ import (
 
 	todos "tools.xdoubleu.com/apps/todos/api"
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
+	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 //nolint:gochecknoglobals //needed for tests
 var testApp *todos.Todos
 
+//nolint:gochecknoglobals //needed for tests
+var testDB postgres.DB
+
 func TestMain(m *testing.M) {
-	testApp, _ = todostest.New()
+	testApp, testDB = todostest.New()
 	os.Exit(m.Run())
 }
 

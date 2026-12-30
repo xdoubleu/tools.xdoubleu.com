@@ -11,15 +11,15 @@ import (
 )
 
 func (h *Handler) tasks(api huma.API) {
-	huma.Get(api, "/todos/tasks", h.listTasks)
-	huma.Post(api, "/todos/tasks", h.createTask, created)
-	huma.Get(api, "/todos/tasks/{id}", h.getTask)
-	huma.Put(api, "/todos/tasks/{id}", h.updateTask)
-	huma.Delete(api, "/todos/tasks/{id}", h.deleteTask, noContent)
-	huma.Put(api, "/todos/tasks/{id}/done", h.setDone)
-	huma.Post(api, "/todos/quick-add", h.quickAdd, created)
+	huma.Get(api, "/tasks", h.listTasks)
+	huma.Post(api, "/tasks", h.createTask, created)
+	huma.Get(api, "/tasks/{id}", h.getTask)
+	huma.Put(api, "/tasks/{id}", h.updateTask)
+	huma.Delete(api, "/tasks/{id}", h.deleteTask, noContent)
+	huma.Put(api, "/tasks/{id}/done", h.setDone)
+	huma.Post(api, "/quick-add", h.quickAdd, created)
 	// A post, though it stores nothing: addresses end up in logs.
-	huma.Post(api, "/todos/quick-add/preview", h.preview)
+	huma.Post(api, "/quick-add/preview", h.preview)
 }
 
 type taskQuery struct {

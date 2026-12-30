@@ -39,7 +39,7 @@ func newClient(t *testing.T) client {
 	ts := httptest.NewServer(getRoutes())
 	t.Cleanup(ts.Close)
 	todostest.Clean(t, testDB)
-	return client{t: t, url: ts.URL + "/todos"}
+	return client{t: t, url: ts.URL}
 }
 
 // send returns the status and the raw answer.

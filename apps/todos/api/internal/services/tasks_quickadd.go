@@ -37,11 +37,14 @@ func (s *TodosService) QuickAdd(
 		Title:       p.Title,
 		Description: "",
 		ProjectID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		SectionID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
 		DueDate:     p.Due,
 		Deadline:    p.Deadline,
 		RecurRule:   domain.FormatRecur(p.RecurRule),
 		Priority:    p.Priority,
 		LabelIDs:    nil,
+		WebhookID:   uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		ExternalID:  "",
 	}
 	// Validate before creating projects and labels the task would not use.
 	if _, err := normalizeTask(in); err != nil {

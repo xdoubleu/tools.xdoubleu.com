@@ -64,6 +64,18 @@
     "file": "apps/todos/web/routes/help.tsx"
   },
   {
+    "path": "/hooks/connect",
+    "file": "apps/todos/web/routes/hooks-connect.ts"
+  },
+  {
+    "path": "/hooks/callback",
+    "file": "apps/todos/web/routes/hooks-callback.tsx"
+  },
+  {
+    "path": "/webhooks/:id",
+    "file": "apps/todos/web/routes/webhooks.ts"
+  },
+  {
     "path": "/",
     "file": "apps/family/web/routes/family.tsx"
   },

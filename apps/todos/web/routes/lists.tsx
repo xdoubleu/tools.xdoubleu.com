@@ -18,10 +18,7 @@ import { changeTag, type TagKind } from '../lib/tags.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const api = todosApi(visit)
-  const [projects, labels] = await Promise.all([
-    api.GET('/todos/projects'),
-    api.GET('/todos/labels')
-  ])
+  const [projects, labels] = await Promise.all([api.GET('/projects'), api.GET('/labels')])
   return { projects: answered(visit, projects), labels: answered(visit, labels) }
 }
 

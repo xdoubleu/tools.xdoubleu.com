@@ -62,6 +62,18 @@ const (
 	TodosServiceUpdateLabelProcedure = "/todos.v1.TodosService/UpdateLabel"
 	// TodosServiceDeleteLabelProcedure is the procedure name of the TodosService's DeleteLabel RPC.
 	TodosServiceDeleteLabelProcedure = "/todos.v1.TodosService/DeleteLabel"
+	// TodosServiceListSectionsProcedure is the procedure name of the TodosService's ListSections RPC.
+	TodosServiceListSectionsProcedure = "/todos.v1.TodosService/ListSections"
+	// TodosServiceCreateSectionProcedure is the procedure name of the TodosService's CreateSection RPC.
+	TodosServiceCreateSectionProcedure = "/todos.v1.TodosService/CreateSection"
+	// TodosServiceUpdateSectionProcedure is the procedure name of the TodosService's UpdateSection RPC.
+	TodosServiceUpdateSectionProcedure = "/todos.v1.TodosService/UpdateSection"
+	// TodosServiceDeleteSectionProcedure is the procedure name of the TodosService's DeleteSection RPC.
+	TodosServiceDeleteSectionProcedure = "/todos.v1.TodosService/DeleteSection"
+	// TodosServiceListCommentsProcedure is the procedure name of the TodosService's ListComments RPC.
+	TodosServiceListCommentsProcedure = "/todos.v1.TodosService/ListComments"
+	// TodosServiceAddCommentProcedure is the procedure name of the TodosService's AddComment RPC.
+	TodosServiceAddCommentProcedure = "/todos.v1.TodosService/AddComment"
 )
 
 var (
@@ -198,6 +210,48 @@ var (
 			Procedure:  TodosServiceDeleteLabelProcedure,
 		}
 	})
+	todosServiceListSectionsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("ListSections"),
+			Procedure:  TodosServiceListSectionsProcedure,
+		}
+	})
+	todosServiceCreateSectionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("CreateSection"),
+			Procedure:  TodosServiceCreateSectionProcedure,
+		}
+	})
+	todosServiceUpdateSectionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("UpdateSection"),
+			Procedure:  TodosServiceUpdateSectionProcedure,
+		}
+	})
+	todosServiceDeleteSectionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("DeleteSection"),
+			Procedure:  TodosServiceDeleteSectionProcedure,
+		}
+	})
+	todosServiceListCommentsSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("ListComments"),
+			Procedure:  TodosServiceListCommentsProcedure,
+		}
+	})
+	todosServiceAddCommentSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_todos_v1_todos_proto.Services().ByName("TodosService").Methods().ByName("AddComment"),
+			Procedure:  TodosServiceAddCommentProcedure,
+		}
+	})
 )
 
 // TodosServiceClient is a client for the todos.v1.TodosService service.
@@ -221,6 +275,12 @@ type TodosServiceClient interface {
 	CreateLabel(context.Context, *v1.CreateLabelRequest) (*v1.CreateLabelResponse, error)
 	UpdateLabel(context.Context, *v1.UpdateLabelRequest) (*v1.UpdateLabelResponse, error)
 	DeleteLabel(context.Context, *v1.DeleteLabelRequest) (*v1.DeleteLabelResponse, error)
+	ListSections(context.Context, *v1.ListSectionsRequest) (*v1.ListSectionsResponse, error)
+	CreateSection(context.Context, *v1.CreateSectionRequest) (*v1.CreateSectionResponse, error)
+	UpdateSection(context.Context, *v1.UpdateSectionRequest) (*v1.UpdateSectionResponse, error)
+	DeleteSection(context.Context, *v1.DeleteSectionRequest) (*v1.DeleteSectionResponse, error)
+	ListComments(context.Context, *v1.ListCommentsRequest) (*v1.ListCommentsResponse, error)
+	AddComment(context.Context, *v1.AddCommentRequest) (*v1.AddCommentResponse, error)
 }
 
 // NewTodosServiceClient constructs a client for the todos.v1.TodosService service. Multiple service
@@ -250,6 +310,12 @@ type TodosServiceHandler interface {
 	CreateLabel(context.Context, *v1.CreateLabelRequest) (*v1.CreateLabelResponse, error)
 	UpdateLabel(context.Context, *v1.UpdateLabelRequest) (*v1.UpdateLabelResponse, error)
 	DeleteLabel(context.Context, *v1.DeleteLabelRequest) (*v1.DeleteLabelResponse, error)
+	ListSections(context.Context, *v1.ListSectionsRequest) (*v1.ListSectionsResponse, error)
+	CreateSection(context.Context, *v1.CreateSectionRequest) (*v1.CreateSectionResponse, error)
+	UpdateSection(context.Context, *v1.UpdateSectionRequest) (*v1.UpdateSectionResponse, error)
+	DeleteSection(context.Context, *v1.DeleteSectionRequest) (*v1.DeleteSectionResponse, error)
+	ListComments(context.Context, *v1.ListCommentsRequest) (*v1.ListCommentsResponse, error)
+	AddComment(context.Context, *v1.AddCommentRequest) (*v1.AddCommentResponse, error)
 }
 
 // RegisterTodosServiceHandler registers svc as the todos.v1.TodosService implementation on server.
@@ -275,6 +341,12 @@ func RegisterTodosServiceHandler(server *connect.Server, svc TodosServiceHandler
 		connect.Method{Spec: todosServiceCreateLabelSpec(), Handler: adapter.createLabel},
 		connect.Method{Spec: todosServiceUpdateLabelSpec(), Handler: adapter.updateLabel},
 		connect.Method{Spec: todosServiceDeleteLabelSpec(), Handler: adapter.deleteLabel},
+		connect.Method{Spec: todosServiceListSectionsSpec(), Handler: adapter.listSections},
+		connect.Method{Spec: todosServiceCreateSectionSpec(), Handler: adapter.createSection},
+		connect.Method{Spec: todosServiceUpdateSectionSpec(), Handler: adapter.updateSection},
+		connect.Method{Spec: todosServiceDeleteSectionSpec(), Handler: adapter.deleteSection},
+		connect.Method{Spec: todosServiceListCommentsSpec(), Handler: adapter.listComments},
+		connect.Method{Spec: todosServiceAddCommentSpec(), Handler: adapter.addComment},
 	)
 }
 
@@ -355,6 +427,30 @@ func (UnimplementedTodosServiceHandler) UpdateLabel(context.Context, *v1.UpdateL
 
 func (UnimplementedTodosServiceHandler) DeleteLabel(context.Context, *v1.DeleteLabelRequest) (*v1.DeleteLabelResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.DeleteLabel is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) ListSections(context.Context, *v1.ListSectionsRequest) (*v1.ListSectionsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.ListSections is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) CreateSection(context.Context, *v1.CreateSectionRequest) (*v1.CreateSectionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.CreateSection is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) UpdateSection(context.Context, *v1.UpdateSectionRequest) (*v1.UpdateSectionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.UpdateSection is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) DeleteSection(context.Context, *v1.DeleteSectionRequest) (*v1.DeleteSectionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.DeleteSection is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) ListComments(context.Context, *v1.ListCommentsRequest) (*v1.ListCommentsResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.ListComments is not implemented")
+}
+
+func (UnimplementedTodosServiceHandler) AddComment(context.Context, *v1.AddCommentRequest) (*v1.AddCommentResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "todos.v1.TodosService.AddComment is not implemented")
 }
 
 type todosServiceClient struct {
@@ -508,6 +604,54 @@ func (c *todosServiceClient) UpdateLabel(ctx context.Context, req *v1.UpdateLabe
 func (c *todosServiceClient) DeleteLabel(ctx context.Context, req *v1.DeleteLabelRequest) (*v1.DeleteLabelResponse, error) {
 	var res v1.DeleteLabelResponse
 	if err := c.client.CallUnary(ctx, todosServiceDeleteLabelSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) ListSections(ctx context.Context, req *v1.ListSectionsRequest) (*v1.ListSectionsResponse, error) {
+	var res v1.ListSectionsResponse
+	if err := c.client.CallUnary(ctx, todosServiceListSectionsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) CreateSection(ctx context.Context, req *v1.CreateSectionRequest) (*v1.CreateSectionResponse, error) {
+	var res v1.CreateSectionResponse
+	if err := c.client.CallUnary(ctx, todosServiceCreateSectionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) UpdateSection(ctx context.Context, req *v1.UpdateSectionRequest) (*v1.UpdateSectionResponse, error) {
+	var res v1.UpdateSectionResponse
+	if err := c.client.CallUnary(ctx, todosServiceUpdateSectionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) DeleteSection(ctx context.Context, req *v1.DeleteSectionRequest) (*v1.DeleteSectionResponse, error) {
+	var res v1.DeleteSectionResponse
+	if err := c.client.CallUnary(ctx, todosServiceDeleteSectionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) ListComments(ctx context.Context, req *v1.ListCommentsRequest) (*v1.ListCommentsResponse, error) {
+	var res v1.ListCommentsResponse
+	if err := c.client.CallUnary(ctx, todosServiceListCommentsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *todosServiceClient) AddComment(ctx context.Context, req *v1.AddCommentRequest) (*v1.AddCommentResponse, error) {
+	var res v1.AddCommentResponse
+	if err := c.client.CallUnary(ctx, todosServiceAddCommentSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -737,6 +881,78 @@ func (h todosServiceHandler) deleteLabel(ctx context.Context, _ connect.Spec, st
 		return err
 	}
 	res, err := h.svc.DeleteLabel(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) listSections(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListSectionsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListSections(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) createSection(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.CreateSectionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.CreateSection(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) updateSection(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.UpdateSectionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateSection(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) deleteSection(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.DeleteSectionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.DeleteSection(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) listComments(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ListCommentsRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ListComments(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h todosServiceHandler) addComment(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AddCommentRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AddComment(ctx, &req)
 	if err != nil {
 		return err
 	}

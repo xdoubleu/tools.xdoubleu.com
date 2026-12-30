@@ -48,6 +48,7 @@ type addTaskArgs struct {
 	Title       string   `json:"title"                 jsonschema:"task title"`
 	Description string   `json:"description,omitempty" jsonschema:"longer notes"`
 	ProjectID   string   `json:"project_id,omitempty"  jsonschema:"project id; empty puts the task in the Inbox"`
+	SectionID   string   `json:"section_id,omitempty"  jsonschema:"section id in the project; empty for none"`
 	DueDate     string   `json:"due_date,omitempty"    jsonschema:"YYYY-MM-DD; empty for none"`
 	Priority    int32    `json:"priority,omitempty"    jsonschema:"0 (none) to 4 (urgent)"`
 	LabelIDs    []string `json:"label_ids,omitempty"   jsonschema:"label ids from todos_list_labels"`
@@ -68,6 +69,7 @@ type updateTaskArgs struct {
 	Title       *string   `json:"title,omitempty"       jsonschema:"new title"`
 	Description *string   `json:"description,omitempty" jsonschema:"new notes; empty clears them"`
 	ProjectID   *string   `json:"project_id,omitempty"  jsonschema:"new project id; empty moves the task to the Inbox"`
+	SectionID   *string   `json:"section_id,omitempty"  jsonschema:"new section id; empty clears it"`
 	DueDate     *string   `json:"due_date,omitempty"    jsonschema:"new YYYY-MM-DD due date; empty clears it"`
 	Priority    *int32    `json:"priority,omitempty"    jsonschema:"0 (none) to 4 (urgent)"`
 	LabelIDs    *[]string `json:"label_ids,omitempty"   jsonschema:"replaces the task's labels; empty removes them all"`
@@ -95,6 +97,10 @@ func Register(add *mcptools.Tools, svc *services.TodosService, account Account) 
 		"The user's task projects.", t.listProjects)
 	mcptools.AddReadTool(add, "todos_list_labels",
 		"The user's task labels.", t.listLabels)
+	mcptools.AddReadTool(add, "todos_list_sections",
+		"The user's task sections, optionally of one project.", t.listSections)
+	mcptools.AddReadTool(add, "todos_list_comments",
+		"A task's comments, oldest first.", t.listComments)
 
 	// Writes, behind the agent write grant.
 	mcptools.AddWriteTool(add, "todos_add_task",
@@ -106,8 +112,17 @@ func Register(add *mcptools.Tools, svc *services.TodosService, account Account) 
 			"already completed task keeps its first completion time.",
 		t.completeTask)
 	mcptools.AddWriteTool(add, "todos_update_task",
-		"Change a task's title, notes, project, due date, priority or labels. "+
-			"Only the fields passed change.", t.updateTask)
+		"Change a task's title, notes, project, section, due date, priority or "+
+			"labels. Only the fields passed change.", t.updateTask)
+	mcptools.AddWriteTool(add, "todos_create_section",
+		"Create a board column in a project.", t.createSection)
+	mcptools.AddWriteTool(add, "todos_update_section",
+		"Change a section's name or position. Only the fields passed change.",
+		t.updateSection)
+	mcptools.AddWriteTool(add, "todos_delete_section",
+		"Delete a section; its tasks stay in their project.", t.deleteSection)
+	mcptools.AddWriteTool(add, "todos_add_comment",
+		"Add a comment to a task.", t.addComment)
 }
 
 func (t *tools) userID(ctx context.Context) (string, error) {
@@ -227,7 +242,7 @@ func (t *tools) addTask(ctx context.Context, args addTaskArgs) (proto.Message, e
 		return nil, err
 	}
 	in, err := protomap.TaskInput(
-		args.Title, args.Description, args.ProjectID, args.DueDate,
+		args.Title, args.Description, args.ProjectID, args.SectionID, args.DueDate,
 		"", "", args.Priority, args.LabelIDs,
 	)
 	if err != nil {
@@ -269,7 +284,7 @@ func (t *tools) updateTask(
 	}
 	p := protomap.Task(cur)
 	title, description := p.Title, p.Description
-	projectID, dueDate := p.ProjectId, p.DueDate
+	projectID, sectionID, dueDate := p.ProjectId, p.SectionId, p.DueDate
 	priority, labelIDs := p.Priority, p.LabelIds
 	if args.Title != nil {
 		title = *args.Title
@@ -279,6 +294,9 @@ func (t *tools) updateTask(
 	}
 	if args.ProjectID != nil {
 		projectID = *args.ProjectID
+	}
+	if args.SectionID != nil {
+		sectionID = *args.SectionID
 	}
 	if args.DueDate != nil {
 		dueDate = *args.DueDate
@@ -290,7 +308,7 @@ func (t *tools) updateTask(
 		labelIDs = *args.LabelIDs
 	}
 	in, err := protomap.TaskInput(
-		title, description, projectID, dueDate, p.Deadline, p.Recur,
+		title, description, projectID, sectionID, dueDate, p.Deadline, p.Recur,
 		priority, labelIDs,
 	)
 	if err != nil {

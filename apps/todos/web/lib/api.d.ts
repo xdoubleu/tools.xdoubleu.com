@@ -4,25 +4,25 @@
  */
 
 export interface paths {
-    "/todos/labels": {
+    "/labels": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos labels */
-        get: operations["list-todos-labels"];
+        /** List labels */
+        get: operations["list-labels"];
         put?: never;
-        /** Post todos labels */
-        post: operations["post-todos-labels"];
+        /** Post labels */
+        post: operations["post-labels"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/labels/{id}": {
+    "/labels/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -30,35 +30,35 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos labels by ID */
-        put: operations["put-todos-labels-by-id"];
+        /** Put labels by ID */
+        put: operations["put-labels-by-id"];
         post?: never;
-        /** Delete todos labels by ID */
-        delete: operations["delete-todos-labels-by-id"];
+        /** Delete labels by ID */
+        delete: operations["delete-labels-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/projects": {
+    "/projects": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List todos projects */
-        get: operations["list-todos-projects"];
+        /** List projects */
+        get: operations["list-projects"];
         put?: never;
-        /** Post todos projects */
-        post: operations["post-todos-projects"];
+        /** Post projects */
+        post: operations["post-projects"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/projects/{id}": {
+    "/projects/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -66,17 +66,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos projects by ID */
-        put: operations["put-todos-projects-by-id"];
+        /** Put projects by ID */
+        put: operations["put-projects-by-id"];
         post?: never;
-        /** Delete todos projects by ID */
-        delete: operations["delete-todos-projects-by-id"];
+        /** Delete projects by ID */
+        delete: operations["delete-projects-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/quick-add": {
+    "/quick-add": {
         parameters: {
             query?: never;
             header?: never;
@@ -85,15 +85,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos quick add */
-        post: operations["post-todos-quick-add"];
+        /** Post quick add */
+        post: operations["post-quick-add"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/quick-add/preview": {
+    "/quick-add/preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -102,15 +102,33 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos quick add preview */
-        post: operations["post-todos-quick-add-preview"];
+        /** Post quick add preview */
+        post: operations["post-quick-add-preview"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/subtasks/{id}": {
+    "/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List sections */
+        get: operations["list-sections"];
+        put?: never;
+        /** Post sections */
+        post: operations["post-sections"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sections/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -118,54 +136,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos subtasks by ID */
-        put: operations["put-todos-subtasks-by-id"];
+        /** Put sections by ID */
+        put: operations["put-sections-by-id"];
         post?: never;
-        /** Delete todos subtasks by ID */
-        delete: operations["delete-todos-subtasks-by-id"];
+        /** Delete sections by ID */
+        delete: operations["delete-sections-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/todos/tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List todos tasks */
-        get: operations["list-todos-tasks"];
-        put?: never;
-        /** Post todos tasks */
-        post: operations["post-todos-tasks"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/todos/tasks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get todos tasks by ID */
-        get: operations["get-todos-tasks-by-id"];
-        /** Put todos tasks by ID */
-        put: operations["put-todos-tasks-by-id"];
-        post?: never;
-        /** Delete todos tasks by ID */
-        delete: operations["delete-todos-tasks-by-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/todos/tasks/{id}/done": {
+    "/subtasks/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -173,8 +154,81 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put todos tasks by ID done */
-        put: operations["put-todos-tasks-by-id-done"];
+        /** Put subtasks by ID */
+        put: operations["put-subtasks-by-id"];
+        post?: never;
+        /** Delete subtasks by ID */
+        delete: operations["delete-subtasks-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tasks */
+        get: operations["list-tasks"];
+        put?: never;
+        /** Post tasks */
+        post: operations["post-tasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get tasks by ID */
+        get: operations["get-tasks-by-id"];
+        /** Put tasks by ID */
+        put: operations["put-tasks-by-id"];
+        post?: never;
+        /** Delete tasks by ID */
+        delete: operations["delete-tasks-by-id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tasks by ID comments */
+        get: operations["list-tasks-by-id-comments"];
+        put?: never;
+        /** Post tasks by ID comments */
+        post: operations["post-tasks-by-id-comments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put tasks by ID done */
+        put: operations["put-tasks-by-id-done"];
         post?: never;
         delete?: never;
         options?: never;
@@ -182,7 +236,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/todos/tasks/{id}/subtasks": {
+    "/tasks/{id}/subtasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -191,9 +245,79 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post todos tasks by ID subtasks */
-        post: operations["post-todos-tasks-by-id-subtasks"];
+        /** Post tasks by ID subtasks */
+        post: operations["post-tasks-by-id-subtasks"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List webhooks */
+        get: operations["list-webhooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post webhooks finish */
+        post: operations["post-webhooks-finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post webhooks start */
+        post: operations["post-webhooks-start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put webhooks by ID */
+        put: operations["put-webhooks-by-id"];
+        /** Post webhooks by ID */
+        post: operations["post-webhooks-by-id"];
+        /** Delete webhooks by ID */
+        delete: operations["delete-webhooks-by-id"];
         options?: never;
         head?: never;
         patch?: never;
@@ -203,9 +327,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChangedSectionBody: {
+            name: string;
+            /** Format: int64 */
+            position?: number;
+        };
         ChangedSubtaskBody: {
             done: boolean;
             title: string;
+        };
+        ChangedWebhookBody: {
+            name: string;
+        };
+        Comment: {
+            author: string;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
         };
         DoneTaskBody: {
             done: boolean;
@@ -251,12 +390,38 @@ export interface components {
              */
             type: string;
         };
+        FinishWebhookBody: {
+            code: string;
+            state: string;
+        };
+        FinishedWebhook: {
+            id: string;
+            path: string;
+            projectId: string;
+        };
+        Ingested: {
+            comment?: components["schemas"]["Comment"];
+            created: boolean;
+            task: components["schemas"]["Task"];
+        };
+        NewCommentBody: {
+            body: string;
+        };
         NewQuickTaskBody: {
             /** Format: uuid */
             id?: string;
             text: string;
             /** Format: date */
             today?: string;
+        };
+        NewSectionBody: {
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            /** Format: int64 */
+            position?: number;
+            /** Format: uuid */
+            projectId: string;
         };
         NewSubtaskBody: {
             /** Format: uuid */
@@ -283,7 +448,14 @@ export interface components {
             /** Format: uuid */
             projectId?: string;
             recur?: string;
+            /** Format: uuid */
+            sectionId?: string;
             title: string;
+        };
+        NewWebhookBody: {
+            name: string;
+            /** Format: uuid */
+            projectId: string;
         };
         Parsed: {
             /** Format: date */
@@ -301,6 +473,16 @@ export interface components {
             text: string;
             /** Format: date */
             today?: string;
+        };
+        Section: {
+            id: string;
+            name: string;
+            /** Format: int64 */
+            position: number;
+            projectId: string;
+        };
+        StartedWebhook: {
+            url: string;
         };
         Subtask: {
             done: boolean;
@@ -326,9 +508,12 @@ export interface components {
             id: string;
             labelIds: string[];
             /** Format: int64 */
+            number: number;
+            /** Format: int64 */
             priority: number;
             projectId?: string;
             recur?: string;
+            sectionId?: string;
             subtasks: components["schemas"]["Subtask"][];
             title: string;
         };
@@ -344,7 +529,26 @@ export interface components {
             /** Format: uuid */
             projectId?: string;
             recur?: string;
+            /** Format: uuid */
+            sectionId?: string;
             title: string;
+        };
+        Webhook: {
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            name: string;
+            projectId: string;
+        };
+        WebhookEnvelope: {
+            comment?: string;
+            description?: string;
+            externalId?: string;
+            labels?: string[];
+            /** Format: int64 */
+            priority?: number;
+            section?: string;
+            title?: string;
         };
     };
     responses: never;
@@ -355,7 +559,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "list-todos-labels": {
+    "list-labels": {
         parameters: {
             query?: never;
             header?: never;
@@ -384,7 +588,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-labels": {
+    "post-labels": {
         parameters: {
             query?: never;
             header?: never;
@@ -417,7 +621,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-labels-by-id": {
+    "put-labels-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -452,7 +656,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-labels-by-id": {
+    "delete-labels-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -481,7 +685,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-projects": {
+    "list-projects": {
         parameters: {
             query?: never;
             header?: never;
@@ -510,7 +714,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-projects": {
+    "post-projects": {
         parameters: {
             query?: never;
             header?: never;
@@ -543,7 +747,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-projects-by-id": {
+    "put-projects-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -578,7 +782,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-projects-by-id": {
+    "delete-projects-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -607,7 +811,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-quick-add": {
+    "post-quick-add": {
         parameters: {
             query?: never;
             header?: never;
@@ -640,7 +844,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-quick-add-preview": {
+    "post-quick-add-preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -673,7 +877,135 @@ export interface operations {
             };
         };
     };
-    "put-todos-subtasks-by-id": {
+    "list-sections": {
+        parameters: {
+            query?: {
+                projectId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Section"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSectionBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Section"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-sections-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedSectionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Section"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-sections-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-subtasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -708,7 +1040,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-subtasks-by-id": {
+    "delete-subtasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -737,7 +1069,7 @@ export interface operations {
             };
         };
     };
-    "list-todos-tasks": {
+    "list-tasks": {
         parameters: {
             query?: {
                 view?: "open" | "inbox" | "today" | "upcoming" | "done";
@@ -771,7 +1103,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-tasks": {
+    "post-tasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -804,7 +1136,7 @@ export interface operations {
             };
         };
     };
-    "get-todos-tasks-by-id": {
+    "get-tasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -835,7 +1167,7 @@ export interface operations {
             };
         };
     };
-    "put-todos-tasks-by-id": {
+    "put-tasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -870,7 +1202,7 @@ export interface operations {
             };
         };
     };
-    "delete-todos-tasks-by-id": {
+    "delete-tasks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -899,7 +1231,73 @@ export interface operations {
             };
         };
     };
-    "put-todos-tasks-by-id-done": {
+    "list-tasks-by-id-comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-tasks-by-id-comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCommentBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-tasks-by-id-done": {
         parameters: {
             query?: never;
             header?: never;
@@ -934,7 +1332,7 @@ export interface operations {
             };
         };
     };
-    "post-todos-tasks-by-id-subtasks": {
+    "post-tasks-by-id-subtasks": {
         parameters: {
             query?: never;
             header?: never;
@@ -957,6 +1355,202 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Subtask"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-webhooks": {
+        parameters: {
+            query?: {
+                projectId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-webhooks-finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishWebhookBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinishedWebhook"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-webhooks-start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWebhookBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartedWebhook"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "put-webhooks-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangedWebhookBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-webhooks-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookEnvelope"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingested"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-webhooks-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
