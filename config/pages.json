@@ -401,7 +401,7 @@
   },
   {
     "path": "/settings",
-    "file": "apps/learningpaths/web/routes/settings.tsx"
+    "file": "apps/learningpaths/web/routes/old-address.ts"
   },
   {
     "path": "/:id",

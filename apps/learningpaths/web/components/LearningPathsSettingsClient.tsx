@@ -14,7 +14,7 @@ import { Alert } from '@/components/ui/alert'
 import { ConnectionRow } from '@/components/ui/connection-row'
 import { SettingsSection, SettingsSections } from '@/components/ui/settings-section'
 import { LoadingState } from '@/components/ui/states'
-import { formatDateTime } from '@/lib/dates'
+import { formatDateTime } from '../lib/dates'
 
 export default function LearningPathsSettingsClient() {
   const { data, isLoading, mutate } = useTodoistConnection()
