@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
--- The factory board belongs to the service, not to the owner's personal account.
+-- The factory board belongs to the service, not a person's account.
 INSERT INTO todos.projects (id, owner_user_id, name, color)
 VALUES (
     'f0000000-0000-4000-8000-000000000001', 'system:factory', 'Factory', ''
@@ -35,9 +35,14 @@ ON CONFLICT (id) DO NOTHING;
 
 -- +goose Down
 -- +goose StatementBegin
-DELETE FROM todos.webhooks WHERE owner_user_id = 'system:factory';
-DELETE FROM todos.tasks WHERE owner_user_id = 'system:factory';
-DELETE FROM todos.sections WHERE owner_user_id = 'system:factory';
-DELETE FROM todos.projects WHERE owner_user_id = 'system:factory';
-DELETE FROM todos.labels WHERE owner_user_id = 'system:factory';
+DELETE FROM todos.webhooks
+WHERE owner_user_id = 'system:factory';
+DELETE FROM todos.tasks
+WHERE owner_user_id = 'system:factory';
+DELETE FROM todos.sections
+WHERE owner_user_id = 'system:factory';
+DELETE FROM todos.projects
+WHERE owner_user_id = 'system:factory';
+DELETE FROM todos.labels
+WHERE owner_user_id = 'system:factory';
 -- +goose StatementEnd

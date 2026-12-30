@@ -10,7 +10,8 @@ const local = 'http://todos.local'
 
 /** Whether an address is the board or points back at it. */
 export function isBoardPath(path: string | null | undefined): boolean {
-  return Boolean(path) && new URL(path, local).pathname === '/board'
+  if (!path) return false
+  return new URL(path, local).pathname === '/board'
 }
 
 /** Whether this visit acts on the admin Factory board. */
