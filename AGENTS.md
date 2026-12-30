@@ -11,7 +11,6 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state), `infra/cloudflare/` (tunnel), and `infra/services/` (Pocket ID, Open WebUI, gateway, setup scripts).
 - `proto/` — every app's protos.
 - `factory-runner/` — the Mac helper that pairs with the board and runs jobs.
-- `wardcase/` — the sandbox and harness runner factory-runner imports, and its CLI.
 - `kobo-gateway/` — the macOS menu-bar helper for Kobo devices.
 - `infra/cloudflare/` — the VPN and who may use it: a README, as its settings are set by hand, and the scripts that run the tunnel.
 
@@ -19,7 +18,7 @@ Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit
 
 ## Red zones
 
-Changes here need extra care and the owner's eye: auth and the OAuth server (`platform/api/auth`, `identity`), agent grants (`mcptools`), the job sandbox and egress (`wardcase/vm`), factory tokens and the GitHub App, migrations, and deploy secrets.
+Changes here need extra care and the owner's eye: auth and the OAuth server (`platform/api/auth`, `identity`), agent grants (`mcptools`), factory tokens and the GitHub App, migrations, and deploy secrets.
 
 - **Never push to `main`**: it deploys without re-testing. Never merge on red CI; only Renovate auto-merges.
 - Every fetch of a **user-supplied URL** goes through `kit/api/safedial`, never a bare `http.Client`.
@@ -51,7 +50,7 @@ npx vitest run path/to/file.test.ts -t "test name"
 # kobo-gateway/ (macOS only)
 make build | dist | test | lint/fix
 
-# factory-runner/, wardcase/
+# factory-runner/
 make build | test | test/mutation/diff | lint/fix
 
 # the whole repo
@@ -66,7 +65,7 @@ cd web && npm run generate       # check: npm run generate:check
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
-**Dependencies:** manifests are `go.mod`, `{wardcase,factory-runner,kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and `web/package.json` (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
+**Dependencies:** manifests are `go.mod`, `{factory-runner,kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and `web/package.json` (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
 
 Generated stubs are committed, not linted. Add a target for any uncovered check.
 

@@ -97,6 +97,6 @@ Run the app, open `http://127.0.0.1:7878/settings`, paste your provider keys and
 
 ## Agent Infrastructure
 
-Agents run through [wardcase](wardcase/), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional `wardcase.toml`.
+Agents run through [wardcase](https://github.com/xdoubleu/wardcase), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional `wardcase.toml`.
 
 Both follow [task lifecycle](AGENTS.md#task-lifecycle).
