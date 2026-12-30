@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { vi } from 'vitest'
 import path from 'node:path'
 import { FakeApi } from './fakeApi'
@@ -32,13 +32,20 @@ const post = (path: string, body: unknown) =>
 
 describe('PWA manifest and push endpoints', () => {
   it('serves an installable manifest for Feeds', async () => {
-    const res = await get('/manifest.webmanifest')
+    const res = await get('/app.webmanifest')
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/manifest+json')
     const text = await res.text()
     expect(text).toContain('"name":"Feeds"')
+    expect(text).toContain('"short_name":"Feeds"')
     expect(text).toContain('"display":"standalone"')
     expect(text).toContain('/icons/feeds-192.png')
+    expect(text).toContain('/icons/feeds-apple.png')
+  })
+
+  it('does not let a static public manifest shadow the per-app manifest', () => {
+    const publicDir = path.resolve(import.meta.dirname, '../../../web/public')
+    expect(existsSync(path.join(publicDir, 'app.webmanifest'))).toBe(false)
   })
 
   it('puts the home screen and manifest tags on every page', async () => {
@@ -47,8 +54,10 @@ describe('PWA manifest and push endpoints', () => {
     api.answers['GET /feeds/suggestions/rules'] = []
     api.answers['GET /feeds/subscriptions'] = []
     const html = await (await get('/settings')).text()
-    expect(html).toContain('rel="manifest" href="/manifest.webmanifest"')
-    expect(html).toContain('rel="apple-touch-icon" href="/icons/feeds-apple.png"')
+    expect(html).toContain('rel="manifest" href="/app.webmanifest"')
+    expect(html).toContain('rel="apple-touch-icon" sizes="180x180" href="/icons/feeds-apple.png"')
+    expect(html).toContain('name="apple-mobile-web-app-title" content="Feeds"')
+    expect(html).toContain('name="application-name" content="Feeds"')
     expect(html).toContain('name="apple-mobile-web-app-capable"')
   })
 

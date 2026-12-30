@@ -85,6 +85,7 @@ export function manifestFor(meta: AppMeta) {
     theme_color: meta.themeColor,
     icons: [
       { src: meta.icon192, sizes: '192x192', type: 'image/png' },
+      { src: meta.iconApple, sizes: '180x180', type: 'image/png' },
       { src: meta.icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
       { src: meta.icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       { src: meta.iconSvg, sizes: 'any', type: 'image/svg+xml' }
