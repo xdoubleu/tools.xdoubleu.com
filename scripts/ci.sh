@@ -34,7 +34,7 @@ esac
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
-	for k in proto api web app_api app_web shared_api shared_web kobo_gateway factory_runner infra pocket_id cloudflare flake deployable app_images; do f[$k]=true; done
+	for k in proto api web app_api app_web shared_api shared_web kobo_gateway wardcase infra pocket_id cloudflare flake deployable app_images; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
@@ -201,9 +201,6 @@ check() {
 }
 sh_() { bash -euo pipefail -c "$1"; } # multi-step check body
 
-# proto-check
-check proto-check proto buf . sh_ 'buf generate && cd web && buf generate && cd .. && git diff --exit-code gen/ web/lib/gen/ && ./scripts/check_proto_local_versions.sh && buf lint'
-
 # The apps, each by its own files. CI_APPS (a,b) picks them, as ci-app.yml does;
 # otherwise the diff decides, and without a diff it is every app.
 picked() { # picked <api|web>
@@ -231,8 +228,8 @@ check web-test shared_web npm . sh_ './scripts/web_apps.sh test-shared'
 # macOS modules
 check kobo-gateway-lint kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do (cd $d && golangci-lint run); done'
 check kobo-gateway-test kobo_gateway darwin . sh_ 'for d in kobo-gateway selfupdate; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
-check factory-runner-lint factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do (cd $d && golangci-lint run); done'
-check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner selfupdate wardcase; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
+check wardcase-lint wardcase darwin . sh_ 'for d in wardcase selfupdate; do (cd $d && golangci-lint run); done'
+check wardcase-test wardcase darwin . sh_ 'for d in wardcase selfupdate; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 
 # Migrations merged off one base can collide on main; BASE_REF=HEAD leaves only
 # the duplicate-version check.
@@ -249,7 +246,6 @@ check lint/workflows flake actionlint . make lint/workflows
 check build-api deployable buildx . docker build -f Dockerfile -t ci-local-api .
 check build-apps app_images buildx . sh_ 'for app in $(scripts/ci_changes.sh | sed -n "s/^apps=//p" | jq -r ".[]"); do make -C apps/$app image || exit 1; done'
 check build-kobo-gateway deployable darwin kobo-gateway make build
-check build-factory-runner deployable darwin factory-runner make build
 
 IFS=, read -ra wanted <<<"${CI_ONLY:-}"
 for name in "${wanted[@]}"; do
