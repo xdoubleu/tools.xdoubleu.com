@@ -14,7 +14,9 @@ CREATE TABLE alerts.rules (
     match_source TEXT NOT NULL DEFAULT '',
     match_rule TEXT NOT NULL DEFAULT '',
     match_severity TEXT NOT NULL DEFAULT '',
-    destination TEXT NOT NULL DEFAULT 'board' CHECK (destination IN ('board', 'slack', 'both')),
+    destination TEXT NOT NULL DEFAULT 'board' CHECK (
+        destination IN ('board', 'slack', 'both')
+    ),
     todos_hook_id UUID REFERENCES alerts.todos_hooks (id) ON DELETE SET NULL,
     section TEXT NOT NULL DEFAULT '',
     labels TEXT[] NOT NULL DEFAULT '{}',
@@ -37,7 +39,9 @@ CREATE TABLE alerts.deliveries (
     error TEXT NOT NULL DEFAULT '',
     result TEXT NOT NULL DEFAULT ''
 );
-CREATE INDEX idx_deliveries_received ON alerts.deliveries (received_at DESC, id DESC);
+CREATE INDEX idx_deliveries_received ON alerts.deliveries (
+    received_at DESC, id DESC
+);
 CREATE TABLE alerts.settings (
     id BOOLEAN PRIMARY KEY DEFAULT true CHECK (id),
     slack_webhook_sealed BYTEA,

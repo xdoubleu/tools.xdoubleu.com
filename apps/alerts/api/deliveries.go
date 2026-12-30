@@ -23,7 +23,7 @@ type Delivery struct {
 	SourceURL   string            `json:"sourceUrl"`
 	Labels      map[string]string `json:"labels"`
 	Destination string            `json:"destination"`
-	Status      string            `json:"status"      enum:"sent,failed,ignored"`
+	Status      string            `json:"status"                         enum:"sent,failed,ignored"`
 	Error       string            `json:"error"`
 	Result      string            `json:"result"`
 }
