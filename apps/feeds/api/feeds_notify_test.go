@@ -229,3 +229,36 @@ func TestFeedNotify_NobodyToMail(t *testing.T) {
 	assert.True(t, notified)
 	assert.NotContains(t, logBuf.String(), "feed notify: send failed")
 }
+
+// TestFeedNotify_TurnedOff: a user who turned problem emails off gets none,
+// and the feed is marked notified so turning them back on doesn't send a stale one.
+func TestFeedNotify_TurnedOff(t *testing.T) {
+	client, webFetch, mails, _, _ := newNotifyTestApp(t)
+	ctx := context.Background()
+	_, err := client.SetEmailPreferences(ctx,
+		&feedsv1.SetEmailPreferencesRequest{DailyEmail: true, ProblemEmail: false})
+	require.NoError(t, err)
+
+	base := feedstest.UniqueBlogBase()
+	feedURL := base + "/feed.xml"
+	webFetch.SetBody(feedURL, "application/rss+xml", []byte(feedstest.RssXML(
+		"Flaky Blog Quiet",
+		feedstest.RssItem{
+			Title: "Post One", Link: base + "/one", GUID: "guid-1",
+			Content: feedstest.ItemContent,
+		},
+	)))
+	created, err := client.CreateFeed(ctx, &feedsv1.CreateFeedRequest{Url: feedURL})
+	require.NoError(t, err)
+	feedstest.WaitForFeedImport(t, client, created.Feed.Id)
+
+	webFetch.Errs[feedURL] = errors.New("simulated fetch failure")
+	for range 3 {
+		_, err = client.RefreshFeed(ctx,
+			&feedsv1.RefreshFeedRequest{FeedId: created.Feed.Id})
+		require.Error(t, err)
+	}
+	assert.Equal(t, 0, mails(), "no problem email when turned off")
+	_, notified := feedConsecutiveFailuresAndNotified(t, created.Feed.Id)
+	assert.True(t, notified)
+}

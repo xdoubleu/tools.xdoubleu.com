@@ -293,8 +293,11 @@ components:
       properties:
         dailyEmail:
           type: boolean
+        problemEmail:
+          type: boolean
       required:
         - dailyEmail
+        - problemEmail
       type: object
     Stats:
       additionalProperties: false

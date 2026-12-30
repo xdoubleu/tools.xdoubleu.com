@@ -69,6 +69,7 @@ type FeedService struct {
 	mail          Mail
 	webURL        string
 	received      ReceivedMail
+	emailPrefs    emailPreferencesStore
 }
 
 // NewFeedService constructs a FeedService. An empty inboundDomain disables
@@ -96,6 +97,7 @@ func NewFeedService(
 		mail:          mail,
 		webURL:        webURL,
 		received:      received,
+		emailPrefs:    nil,
 	}
 }
 
@@ -921,6 +923,21 @@ func (s *FeedService) notifyProblem(
 	feed domain.Feed,
 	reason string,
 ) {
+	if s.emailPrefs != nil {
+		enabled, err := s.emailPrefs.ProblemEmailEnabled(ctx, feed.UserID)
+		if err != nil {
+			s.logger.WarnContext(ctx, "feed notify: preference lookup failed",
+				"feedID", feed.ID, "error", err)
+			return
+		}
+		if !enabled {
+			if markErr := s.feeds.MarkNotified(ctx, feed.ID); markErr != nil {
+				s.logger.WarnContext(ctx, "feed notify: mark-notified failed",
+					"feedID", feed.ID, "error", markErr)
+			}
+			return
+		}
+	}
 	title := titleOrDefault(feed.Title, feed.URL)
 	err := s.mail.Mail(ctx, feed.UserID,
 		fmt.Sprintf("Feed %q needs attention", title),

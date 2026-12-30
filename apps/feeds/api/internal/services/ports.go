@@ -151,10 +151,12 @@ type ReceivedMail interface {
 	HTML(ctx context.Context, emailID string) (string, error)
 }
 
-// emailPreferencesStore is the email opt-out storage DailyEmailService needs.
+// emailPreferencesStore is the email opt-out storage the services need.
 type emailPreferencesStore interface {
 	DailyEmailEnabled(ctx context.Context, userID string) (bool, error)
 	SetDailyEmail(ctx context.Context, userID string, enabled bool) error
+	ProblemEmailEnabled(ctx context.Context, userID string) (bool, error)
+	SetProblemEmail(ctx context.Context, userID string, enabled bool) error
 	// ListDailyDue returns the ids of the users due the email on day.
 	ListDailyDue(ctx context.Context, day time.Time) ([]string, error)
 	MarkDailySent(ctx context.Context, userID string, day time.Time) error

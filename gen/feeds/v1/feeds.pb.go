@@ -2700,7 +2700,9 @@ func (*GetEmailPreferencesRequest) Descriptor() ([]byte, []int) {
 type GetEmailPreferencesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether the caller gets the morning email of their top unread items.
-	DailyEmail    bool `protobuf:"varint,1,opt,name=daily_email,json=dailyEmail,proto3" json:"daily_email,omitempty"`
+	DailyEmail bool `protobuf:"varint,1,opt,name=daily_email,json=dailyEmail,proto3" json:"daily_email,omitempty"`
+	// Whether the caller gets an email when a feed breaks or goes quiet.
+	ProblemEmail  bool `protobuf:"varint,2,opt,name=problem_email,json=problemEmail,proto3" json:"problem_email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2742,10 +2744,18 @@ func (x *GetEmailPreferencesResponse) GetDailyEmail() bool {
 	return false
 }
 
-// SetEmailPreferences opts the caller in or out of the daily email.
+func (x *GetEmailPreferencesResponse) GetProblemEmail() bool {
+	if x != nil {
+		return x.ProblemEmail
+	}
+	return false
+}
+
+// SetEmailPreferences opts the caller in or out of their emails.
 type SetEmailPreferencesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DailyEmail    bool                   `protobuf:"varint,1,opt,name=daily_email,json=dailyEmail,proto3" json:"daily_email,omitempty"`
+	ProblemEmail  bool                   `protobuf:"varint,2,opt,name=problem_email,json=problemEmail,proto3" json:"problem_email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2783,6 +2793,13 @@ func (*SetEmailPreferencesRequest) Descriptor() ([]byte, []int) {
 func (x *SetEmailPreferencesRequest) GetDailyEmail() bool {
 	if x != nil {
 		return x.DailyEmail
+	}
+	return false
+}
+
+func (x *SetEmailPreferencesRequest) GetProblemEmail() bool {
+	if x != nil {
+		return x.ProblemEmail
 	}
 	return false
 }
@@ -3283,13 +3300,15 @@ const file_feeds_v1_feeds_proto_rawDesc = "" +
 	"\x1cDismissDropSuggestionRequest\x12\x17\n" +
 	"\afeed_id\x18\x01 \x01(\tR\x06feedId\"\x1f\n" +
 	"\x1dDismissDropSuggestionResponse\"\x1c\n" +
-	"\x1aGetEmailPreferencesRequest\">\n" +
+	"\x1aGetEmailPreferencesRequest\"c\n" +
 	"\x1bGetEmailPreferencesResponse\x12\x1f\n" +
 	"\vdaily_email\x18\x01 \x01(\bR\n" +
-	"dailyEmail\"=\n" +
+	"dailyEmail\x12#\n" +
+	"\rproblem_email\x18\x02 \x01(\bR\fproblemEmail\"b\n" +
 	"\x1aSetEmailPreferencesRequest\x12\x1f\n" +
 	"\vdaily_email\x18\x01 \x01(\bR\n" +
-	"dailyEmail\"\x1d\n" +
+	"dailyEmail\x12#\n" +
+	"\rproblem_email\x18\x02 \x01(\bR\fproblemEmail\"\x1d\n" +
 	"\x1bSetEmailPreferencesResponse\"u\n" +
 	"\vCuratedItem\x12\"\n" +
 	"\x04item\x18\x01 \x01(\v2\x0e.feeds.v1.ItemR\x04item\x12\x16\n" +

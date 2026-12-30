@@ -282,10 +282,15 @@ message GetEmailPreferencesRequest {}
 message GetEmailPreferencesResponse {
   // Whether the caller gets the morning email of their top unread items.
   bool daily_email = 1;
+  // Whether the caller gets an email when a feed breaks or goes quiet.
+  bool problem_email = 2;
 }
 
-// SetEmailPreferences opts the caller in or out of the daily email.
-message SetEmailPreferencesRequest { bool daily_email = 1; }
+// SetEmailPreferences opts the caller in or out of their emails.
+message SetEmailPreferencesRequest {
+  bool daily_email = 1;
+  bool problem_email = 2;
+}
 message SetEmailPreferencesResponse {}
 
 // CuratedItem is an unread item ranked from the caller's history.

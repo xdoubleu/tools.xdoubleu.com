@@ -70,7 +70,14 @@ func (h *Handler) settings(
 	if err != nil {
 		return nil, h.errors.Answer(ctx, err)
 	}
-	return &answer[Settings]{Body: Settings{DailyEmail: daily}}, nil
+	problem, err := h.email.ProblemEmailEnabled(ctx, visitor(ctx))
+	if err != nil {
+		return nil, h.errors.Answer(ctx, err)
+	}
+	return &answer[Settings]{Body: Settings{
+		DailyEmail:   daily,
+		ProblemEmail: problem,
+	}}, nil
 }
 
 type changedSettings struct{ Body Settings }
@@ -78,6 +85,11 @@ type changedSettings struct{ Body Settings }
 func (h *Handler) saveSettings(
 	ctx context.Context, in *changedSettings,
 ) (*struct{}, error) {
+	if err := h.email.SetDailyEmail(
+		ctx, visitor(ctx), in.Body.DailyEmail,
+	); err != nil {
+		return nil, h.errors.Answer(ctx, err)
+	}
 	return h.done(ctx,
-		h.email.SetDailyEmail(ctx, visitor(ctx), in.Body.DailyEmail))
+		h.email.SetProblemEmail(ctx, visitor(ctx), in.Body.ProblemEmail))
 }

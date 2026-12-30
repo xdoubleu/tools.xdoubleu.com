@@ -45,6 +45,7 @@ func New(
 		webURL,
 		received,
 	)
+	feedService.emailPrefs = stores.Email
 	return &Services{
 		Auth:  authService,
 		Feeds: feedService,

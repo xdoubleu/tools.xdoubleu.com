@@ -444,14 +444,21 @@ func (h *Handler) GetEmailPreferences(
 	if cerr != nil {
 		return nil, cerr
 	}
-	enabled, err := h.email.DailyEmailEnabled(ctx, user.ID)
+	daily, err := h.email.DailyEmailEnabled(ctx, user.ID)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &feedsv1.GetEmailPreferencesResponse{DailyEmail: enabled}, nil
+	problem, err := h.email.ProblemEmailEnabled(ctx, user.ID)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &feedsv1.GetEmailPreferencesResponse{
+		DailyEmail:   daily,
+		ProblemEmail: problem,
+	}, nil
 }
 
-// SetEmailPreferences opts the caller in or out of the daily email.
+// SetEmailPreferences opts the caller in or out of their emails.
 func (h *Handler) SetEmailPreferences(
 	ctx context.Context,
 	req *feedsv1.SetEmailPreferencesRequest,
@@ -461,6 +468,11 @@ func (h *Handler) SetEmailPreferences(
 		return nil, cerr
 	}
 	if err := h.email.SetDailyEmail(ctx, user.ID, req.GetDailyEmail()); err != nil {
+		return nil, mapError(err)
+	}
+	if err := h.email.SetProblemEmail(
+		ctx, user.ID, req.GetProblemEmail(),
+	); err != nil {
 		return nil, mapError(err)
 	}
 	return &feedsv1.SetEmailPreferencesResponse{}, nil

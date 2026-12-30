@@ -248,9 +248,13 @@ func TestSuggestions(t *testing.T) {
 func TestSettings(t *testing.T) {
 	c := newClient(t)
 	for _, daily := range []bool{true, false} {
-		assert.Equal(t, gone, c.status(put, "/settings", body{"dailyEmail": daily}))
-		assert.Equal(t, daily,
-			read[feedshttp.Settings](c, "/settings").DailyEmail)
+		for _, problem := range []bool{true, false} {
+			assert.Equal(t, gone, c.status(put, "/settings",
+				body{"dailyEmail": daily, "problemEmail": problem}))
+			got := read[feedshttp.Settings](c, "/settings")
+			assert.Equal(t, daily, got.DailyEmail)
+			assert.Equal(t, problem, got.ProblemEmail)
+		}
 	}
 }
 

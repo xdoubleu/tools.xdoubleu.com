@@ -26,6 +26,12 @@ func (failingPrefs) DailyEmailEnabled(context.Context, string) (bool, error) {
 func (failingPrefs) SetDailyEmail(context.Context, string, bool) error {
 	return errStore
 }
+func (failingPrefs) ProblemEmailEnabled(context.Context, string) (bool, error) {
+	return false, errStore
+}
+func (failingPrefs) SetProblemEmail(context.Context, string, bool) error {
+	return errStore
+}
 func (failingPrefs) ListDailyDue(
 	context.Context, time.Time,
 ) ([]string, error) {

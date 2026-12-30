@@ -91,7 +91,7 @@ beforeEach(() => {
     [RULES]: [rule],
     [SUGGESTED]: [],
     [DROPS]: [],
-    [SETTINGS]: { dailyEmail: true }
+    [SETTINGS]: { dailyEmail: true, problemEmail: true }
   }
   api.failures = { [FAILING]: 403 }
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -486,20 +486,22 @@ describe('the settings', () => {
     expect(html).not.toContain('Suggested filters')
 
     api.answers[RULES] = []
-    api.answers[SETTINGS] = { dailyEmail: false }
+    api.answers[SETTINGS] = { dailyEmail: false, problemEmail: false }
     const other = await page('/settings?saved')
     expect(other).toContain('No filter rules yet.')
     expect(other).toContain('Saved.')
     expect(other).not.toContain('checked=""')
   })
 
-  it('saves the daily email', async () => {
-    const saved = await post('/settings', { intent: 'save', dailyEmail: 'on' })
+  it('saves the email settings', async () => {
+    const saved = await post('/settings', { intent: 'save', dailyEmail: 'on', problemEmail: 'on' })
     expect(leadsTo(saved)).toBe('/settings?saved')
     await post('/settings', { intent: 'save' })
+    await post('/settings', { intent: 'save', problemEmail: 'on' })
     expect(changes()).toEqual([
-      ['PUT /feeds/settings', { dailyEmail: true }],
-      ['PUT /feeds/settings', { dailyEmail: false }]
+      ['PUT /feeds/settings', { dailyEmail: true, problemEmail: true }],
+      ['PUT /feeds/settings', { dailyEmail: false, problemEmail: false }],
+      ['PUT /feeds/settings', { dailyEmail: false, problemEmail: true }]
     ])
   })
 

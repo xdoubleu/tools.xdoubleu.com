@@ -141,6 +141,8 @@ type SuggestedDrop struct {
 type Settings struct {
 	// A morning email with the best unread items.
 	DailyEmail bool `json:"dailyEmail"`
+	// An email when a feed breaks or goes quiet.
+	ProblemEmail bool `json:"problemEmail"`
 }
 
 // webLink keeps only addresses a browser may open: they come from other sites.

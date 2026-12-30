@@ -27,6 +27,12 @@ func (fakePrefs) DailyEmailEnabled(context.Context, string) (bool, error) {
 func (fakePrefs) SetDailyEmail(context.Context, string, bool) error {
 	return nil
 }
+func (fakePrefs) ProblemEmailEnabled(context.Context, string) (bool, error) {
+	return true, nil
+}
+func (fakePrefs) SetProblemEmail(context.Context, string, bool) error {
+	return nil
+}
 func (f fakePrefs) ListDailyDue(
 	context.Context, time.Time,
 ) ([]string, error) {

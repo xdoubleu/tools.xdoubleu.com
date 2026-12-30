@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"testing"
 	"time"
@@ -106,6 +107,87 @@ func TestIsFeedQuiet(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			assert.Equal(t, c.want, isFeedQuiet(c.times, now, quietMinGap))
+		})
+	}
+}
+
+type fakeProblemPrefs struct {
+	emailPreferencesStore
+	enabled bool
+	err     error
+}
+
+func (f fakeProblemPrefs) ProblemEmailEnabled(context.Context, string) (bool, error) {
+	return f.enabled, f.err
+}
+
+type fakeMarkFeeds struct {
+	feedsStore
+	marked  bool
+	markErr error
+}
+
+func (f *fakeMarkFeeds) MarkNotified(context.Context, uuid.UUID) error {
+	f.marked = true
+	return f.markErr
+}
+
+type fakeProblemMail struct{ sent int }
+
+func (f *fakeProblemMail) Mail(context.Context, string, string, string) error {
+	f.sent++
+	return nil
+}
+
+func newFakeProblemPrefs(enabled bool, err error) *fakeProblemPrefs {
+	return &fakeProblemPrefs{enabled: enabled, err: err} //nolint:exhaustruct // fixture
+}
+
+func TestNotifyProblem_RespectsPreference(t *testing.T) {
+	//nolint:exhaustruct // fixture
+	feed := domain.Feed{ID: uuid.New(), UserID: "u1", URL: "https://x.test"}
+	cases := []struct {
+		name       string
+		prefs      *fakeProblemPrefs
+		markErr    error
+		wantMail   int
+		wantMarked bool
+	}{
+		{
+			name:       "disabled sends nothing but marks notified",
+			prefs:      newFakeProblemPrefs(false, nil),
+			markErr:    nil,
+			wantMail:   0,
+			wantMarked: true,
+		},
+		{
+			name:       "disabled still logs mark failure",
+			prefs:      newFakeProblemPrefs(false, nil),
+			markErr:    errors.New("db"),
+			wantMail:   0,
+			wantMarked: true,
+		},
+		{
+			name:       "preference lookup error sends nothing",
+			prefs:      newFakeProblemPrefs(false, errors.New("db")),
+			markErr:    nil,
+			wantMail:   0,
+			wantMarked: false,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			//nolint:exhaustruct // fixture
+			feeds := &fakeMarkFeeds{markErr: c.markErr}
+			//nolint:exhaustruct // fixture
+			mail := &fakeProblemMail{}
+			s := NewFeedService(
+				slog.Default(), nil, feeds, nil, nil, nil, "", mail, "", nil,
+			)
+			s.emailPrefs = c.prefs
+			s.notifyProblem(context.Background(), feed, "failing")
+			assert.Equal(t, c.wantMail, mail.sent)
+			assert.Equal(t, c.wantMarked, feeds.marked)
 		})
 	}
 }
