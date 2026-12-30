@@ -34,7 +34,7 @@ esac
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
-	for k in proto api web app_api app_web shared_api shared_web kobo_gateway wardcase books kobo_build infra pocket_id cloudflare flake deployable app_images; do f[$k]=true; done
+	for k in proto api web app_api app_web shared_api shared_web kobo_gateway books kobo_build infra pocket_id cloudflare flake deployable app_images; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
@@ -228,8 +228,6 @@ check web-test shared_web npm . sh_ './scripts/web_apps.sh test-shared'
 # macOS modules: Books ships kobo-gateway, so its checks run with the app.
 check kobo-gateway-lint books darwin . sh_ 'for d in kobo-gateway selfupdate; do (cd $d && golangci-lint run); done'
 check kobo-gateway-test books darwin . sh_ 'for d in kobo-gateway selfupdate; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
-check wardcase-lint wardcase darwin . sh_ 'for d in wardcase selfupdate; do (cd $d && golangci-lint run); done'
-check wardcase-test wardcase darwin . sh_ 'for d in wardcase selfupdate; do make -C $d test/cov/report; (cd $d && ../scripts/diff_coverage.sh go coverage.out); done'
 
 
 # infra-lint, pocket-id-lint, flake

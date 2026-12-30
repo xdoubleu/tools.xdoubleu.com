@@ -93,7 +93,6 @@ web_rest=0; any "$web_paths|^config/pages\.json$" "$md$own_paths" || web_rest=1
 # flake.lock moves nixpkgs (Go and every tool), so it runs every job like a workflow edit.
 workflows=0; any '^(\.github/(workflows|actions)/|flake\.lock$)' '' || workflows=1
 flake=0; any '^(flake\.nix|flake\.lock)$' '' || flake=1
-wardcase=0; any '^wardcase/' '' || wardcase=1
 
 # Which checks run (workflow edits run every module job).
 w() { [ "$workflows" = 0 ]; }
@@ -102,13 +101,11 @@ direct() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; return 1; 
 yn() { if "$@"; then echo true; else echo false; fi; }
 
 kobo_t() { on "$kobo" "$selfupdate"; }
-wardcase_t() { on "$wardcase" "$selfupdate"; }
 
 echo "proto=$(yn on "$proto")"
 echo "api=$(yn on "$api" "$proto" "$config_api")"
 echo "web=$(yn on "$web" "$proto")"
 echo "kobo_gateway=$(yn kobo_t)"
-echo "wardcase=$(yn wardcase_t)"
 echo "infra=$(yn on "$infra")"
 # Never on a workflow edit: it applies to the live Pocket ID.
 echo "pocket_id=$(yn direct "$pocket_id")"
@@ -120,7 +117,7 @@ echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
 # A workflow edit rebuilds the image; a flake.lock bump alone does not.
 edited=0; any '^\.github/(workflows|actions)/' '' || edited=1
-deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$wardcase" "$config_api" "$edited")
+deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$config_api" "$edited")
 echo "deployable=$deployable"
 list() { local IFS=,; echo "[$*]"; }
 # A workflow edit runs every app's checks.
