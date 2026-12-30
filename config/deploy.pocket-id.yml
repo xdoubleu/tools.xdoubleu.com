@@ -29,8 +29,8 @@ registry:
 # Only re-tags the upstream image: Kamal needs its own label on it.
 builder:
   arch: amd64
-  context: services/pocket-id
-  dockerfile: services/pocket-id/Dockerfile
+  context: infra/services/pocket-id
+  dockerfile: infra/services/pocket-id/Dockerfile
 
 proxy:
   host: id.xdoubleu.com

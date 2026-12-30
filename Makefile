@@ -13,9 +13,9 @@ openapi:
 	npm run generate:api -w platform/web
 
 lint/pocket-id:
-	tofu -chdir=pocket-id fmt -check -diff
-	tofu -chdir=pocket-id init -backend=false -input=false >/dev/null
-	tofu -chdir=pocket-id validate
+	tofu -chdir=infra/pocket-id fmt -check -diff
+	tofu -chdir=infra/pocket-id init -backend=false -input=false >/dev/null
+	tofu -chdir=infra/pocket-id validate
 	./scripts/plan_pocket_id.sh
 
 # Fail on leftover merge-conflict markers in any tracked file.
@@ -262,7 +262,7 @@ lint/apps: tools/lint
 
 # The code the apps share, and what only shows over the whole repo.
 lint/shared: tools/lint
-	golangci-lint run ./cmd/... ./kit/... ./platform/... ./services/... ./tools/...
+	golangci-lint run ./cmd/... ./kit/... ./platform/... ./infra/services/gateway/... ./tools/...
 	$(MAKE) lint/golines GO_DIRS="cmd kit platform"
 	$(MAKE) lint/sql GO_DIRS="cmd kit platform"
 	$(MAKE) lint/repo

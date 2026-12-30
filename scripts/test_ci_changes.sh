@@ -56,14 +56,14 @@ rm -r config
 mkdir -p platform/api/access && echo '{}' >platform/api/access/apps.json
 flag pocket_id=true; flag infra=false; flag api=true
 rm -r platform
-mkdir pocket-id && echo x >pocket-id/main.tf
+mkdir -p infra/pocket-id && echo x >infra/pocket-id/main.tf
 flag pocket_id=true; flag infra=false; flag deployable=false
-rm -r pocket-id
+rm -r infra/pocket-id
 
 # A Cloudflare change must not run infra-apply, which can rebuild the server.
-mkdir cloudflare && echo x >cloudflare/tunnel-setup.sh
+mkdir -p infra/cloudflare && echo x >infra/cloudflare/tunnel-setup.sh
 flag cloudflare=true; flag infra=false; flag workflows=false
-rm -r cloudflare
+rm -r infra/cloudflare
 
 # Migration files are their own change-enabled scope.
 mkdir -p apps/books/api/migrations && echo x >apps/books/api/migrations/20261230000000_x.sql
@@ -76,8 +76,8 @@ rm apps/polls/web/icon.svg
 
 # An app with a program and deploy config of its own leaves the old server alone,
 # and the other way round; what they share ships both.
-mkdir -p cmd/{api,polls,trains,todos,wiring} apps/{polls,trains,todos,books} config services/gateway
-printf -- '- name: polls\n- name: trains\n' >services/gateway/config.yaml
+mkdir -p cmd/{api,polls,trains,todos,wiring} apps/{polls,trains,todos,books} config infra/services/gateway
+printf -- '- name: polls\n- name: trains\n' >infra/services/gateway/config.yaml
 printf 'import "tools.xdoubleu.com/apps/todos/api"\n' >cmd/api/apps.go
 echo x | tee cmd/{api,polls,trains,todos,wiring}/main.go apps/{polls,trains,todos,books}/README.md config/deploy.{api,app}.yml >/dev/null
 git add . && git commit -qm apps
@@ -221,10 +221,10 @@ mkdir "$tmp/books"
 	cd "$tmp/books"
 	git init -q -b main .
 	git config user.email t@t && git config user.name t
-	mkdir -p scripts cmd/books apps/books/{api,web} services/gateway
+	mkdir -p scripts cmd/books apps/books/{api,web} infra/services/gateway
 	cp "$src/ci_changes.sh" scripts/
 	echo x >cmd/books/main.go && echo x >apps/books/api/a.go && echo x >apps/books/web/a.ts
-	printf -- '- name: books\n' >services/gateway/config.yaml
+	printf -- '- name: books\n' >infra/services/gateway/config.yaml
 	git add . && git commit -qm base
 	git switch -qc topic
 	for f in kobo-gateway/a.go selfupdate/a.go; do

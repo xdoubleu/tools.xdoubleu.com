@@ -4,7 +4,7 @@
 # starts next to it. Sign-in must work before, and on the new version after.
 # Settings come from config/deploy.*.yml.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 base=${1:-HEAD}
 
 id=http://pocket-id.test:1411
@@ -26,7 +26,7 @@ fail() {
 }
 
 # Built as the deploy does. A service that is new has no version at $2 yet.
-image() { { git show "$2:services/$1/Dockerfile" 2>/dev/null || cat "services/$1/Dockerfile"; } | docker build -q -; }
+image() { { git show "$2:infra/services/$1/Dockerfile" 2>/dev/null || cat "infra/services/$1/Dockerfile"; } | docker build -q -; }
 
 # start <service> <container> <image>
 start() {

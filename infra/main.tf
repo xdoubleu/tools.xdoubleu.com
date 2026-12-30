@@ -15,7 +15,7 @@ resource "hcloud_firewall" "vps" {
   name = "tools-xdoubleu-com-vps"
 
   # No open ports: the web and SSH come in through Cloudflare's tunnel, which connects
-  # outwards (cloudflare/README.md). If it breaks, add a rule for 22, 80 or 443 in
+  # outwards (infra/cloudflare/README.md). If it breaks, add a rule for 22, 80 or 443 in
   # Hetzner's console; the next apply takes it away again.
   # This rule lets nobody in: 192.0.2.1 is reserved for documentation. Without any rule,
   # the provider leaves the old ones in place.

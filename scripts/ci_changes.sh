@@ -34,11 +34,11 @@ web_paths="^web/|$app_web|^redocly\.yaml$|^apps/[a-z]+/api/openapi\.yaml$|^confi
 web=0; any "$web_paths" "$md" || any '^web/components/ui/README\.md$' '' || web=1
 kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 selfupdate=0; any '^selfupdate/' '' || selfupdate=1
-infra=0; any '^infra/' "$md" || infra=1
-cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
+infra=0; any '^infra/' "$md|^infra/(cloudflare|pocket-id|services)/" || infra=1
+cloudflare=0; any '^infra/cloudflare/' "$md" || cloudflare=1
 migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
-pocket_id=0; any '^(pocket-id/|config/app-keys\.json$|platform/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
-services=0; any '^(services/|config/app-keys\.json$|scripts/app_keys\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
+pocket_id=0; any '^(infra/pocket-id/|config/app-keys\.json$|platform/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
+services=0; any '^(infra/services/|config/app-keys\.json$|scripts/app_keys\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 # The old server signs in to Todos' database too, until Todos' tools leave it.
 config_api=0; any '^config/(deploy\.api\.yml|app-keys\.json)$' '' || config_api=1
 # Apps with a program of their own (cmd/<app>) that the gateway sends visitors to.
@@ -51,7 +51,7 @@ for main in cmd/*/main.go; do
 	[ -d "apps/$app" ] || continue
 	# The old server can still serve it too, until its code is taken out there.
 	grep -rqs --include='*.go' "\"tools\.xdoubleu\.com/apps/$app/" cmd/api || own_paths+="|^(apps|cmd)/$app/"
-	grep -qs -- "- name: $app\$" services/gateway/config.yaml || continue
+	grep -qs -- "- name: $app\$" infra/services/gateway/config.yaml || continue
 	own_apps+=("\"$app\"")
 	if any "$shared|^(apps|cmd)/$app/" "$md|_test\.go$|\.test\.tsx?$"; then
 		changed_apps+=("\"$app\"")

@@ -60,7 +60,7 @@ func (g gatewaySays) RoundTrip(r *http.Request) (*http.Response, error) {
 // gatewayAddress is where the gateway brings programs, after the server's name.
 func gatewayAddress(t *testing.T) string {
 	t.Helper()
-	settings, err := os.ReadFile("../../services/gateway/config.yaml")
+	settings, err := os.ReadFile("../../infra/services/gateway/config.yaml")
 	require.NoError(t, err)
 	found := regexp.MustCompile(`http://\$\{MCP_ADDRESS\}([^"]+)`).
 		FindSubmatch(settings)

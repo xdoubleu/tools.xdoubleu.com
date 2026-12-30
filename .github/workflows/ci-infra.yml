@@ -75,11 +75,11 @@ jobs:
       - name: Test the update and sign-in
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: services/test.sh "$BASE"
+        run: infra/services/test.sh "$BASE"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
       - name: Test who the gateway lets in
         env:
           GATEWAY_TEST: 1
-        run: go test -count=1 -v ./services/gateway/
+        run: go test -count=1 -v ./infra/services/gateway/

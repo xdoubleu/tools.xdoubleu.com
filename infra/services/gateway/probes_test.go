@@ -29,7 +29,7 @@ func expected(t *testing.T, module string) *regexp.Regexp {
 			}
 		}
 	}
-	readYAML(t, "../../infra/blackbox.yml", &blackbox)
+	readYAML(t, "../../blackbox.yml", &blackbox)
 	body := blackbox.Modules[module].HTTP.Body
 	require.Len(t, body, 1, module)
 	return regexp.MustCompile(body[0])
@@ -45,7 +45,7 @@ func TestEveryAddressIsWatched(t *testing.T) {
 			Targets []struct{ Targets []string } `yaml:"static_configs"`
 		} `yaml:"scrape_configs"`
 	}
-	readYAML(t, "../../infra/prometheus.yml", &prometheus)
+	readYAML(t, "../../prometheus.yml", &prometheus)
 	watched := []string{}
 	for _, job := range prometheus.Jobs {
 		if job.Name != "blackbox-apps" && job.Name != "blackbox-mcp" {
@@ -61,7 +61,7 @@ func TestEveryAddressIsWatched(t *testing.T) {
 	}
 	assert.True(t, expected(t, "app").MatchString("ok"))
 
-	deploy, err := os.ReadFile("../../config/deploy.gateway.yml")
+	deploy, err := os.ReadFile("../../../config/deploy.gateway.yml")
 	require.NoError(t, err)
 	hosts := regexp.MustCompile(`(?m)^  hosts: \[(.+)\]$`).FindSubmatch(deploy)
 	require.Len(t, hosts, 2)

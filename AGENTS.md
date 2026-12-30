@@ -7,14 +7,13 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - The repo root is the server's Go module: Go 1.27, one binary serving every app over ConnectRPC plus the web build ([notes](apps/AGENTS.md)). Apps in `apps/<name>/`, registered in `cmd/api/apps.go` (**migrations run in registration order**); shared code in `kit/api` and `platform/api` (the factory in `apps/factory/api`).
 - `web/` — Vite / React SPA served by the api.
 - `platform/web/` — the page server (React Router), for the apps already reworked.
-- `config/`, `services/` — Kamal deploys, Pocket ID and Open WebUI included.
-- `pocket-id/` — Pocket ID's groups and clients (OpenTofu).
+- `config/` — Kamal deploys, Pocket ID and Open WebUI included.
+- `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state), `infra/cloudflare/` (tunnel), and `infra/services/` (Pocket ID, Open WebUI, gateway, setup scripts).
 - `proto/` — every app's protos.
 - `factory-runner/` — the Mac helper that pairs with the board and runs jobs.
 - `wardcase/` — the sandbox and harness runner factory-runner imports, and its CLI.
 - `kobo-gateway/` — the macOS menu-bar helper for Kobo devices.
-- `infra/` — the VPS, Prometheus and Alertmanager (OpenTofu).
-- `cloudflare/` — the VPN and who may use it: a README, as its settings are set by hand, and the scripts that run the tunnel.
+- `infra/cloudflare/` — the VPN and who may use it: a README, as its settings are set by hand, and the scripts that run the tunnel.
 
 Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit>/` before planning.
 
