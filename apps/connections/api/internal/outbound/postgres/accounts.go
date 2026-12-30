@@ -10,6 +10,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
+	"tools.xdoubleu.com/apps/connections/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/oauthconn"
@@ -48,21 +49,18 @@ func (a *Accounts) seal(token *oauth2.Token) (sealed, error) {
 func (a *Accounts) Get(
 	ctx context.Context, key domain.Key,
 ) (domain.Account, error) {
-	var (
-		row     sealed
-		account domain.Account
-	)
-	err := a.db.QueryRow(ctx, `
-		SELECT access_token, refresh_token, expires_at, scopes
-		FROM connections.accounts
-		WHERE site = $1 AND person_id IS NOT DISTINCT FROM $2
-	`, key.Site, person(key.Person)).Scan(
-		&row.access, &row.refresh, &row.expiresAt, &account.Scopes,
-	)
+	var account domain.Account
+	row, err := sqlc.New(a.db).GetAccount(ctx, sqlc.GetAccountParams{
+		Site: string(key.Site), PersonID: person(key.Person),
+	})
 	if err != nil {
 		return account, notConnected(err)
 	}
-	account.Token, err = a.open(row)
+	account.Scopes = row.Scopes
+	account.Token, err = a.open(sealed{
+		access: row.AccessToken, refresh: row.RefreshToken,
+		expiresAt: row.ExpiresAt,
+	})
 	return account, err
 }
 
@@ -74,22 +72,15 @@ func (a *Accounts) Save(
 	if err != nil {
 		return err
 	}
-	_, err = a.db.Exec(ctx, `
-		INSERT INTO connections.accounts (
-			site, person_id, access_token, refresh_token, expires_at, scopes,
-			connected_by
-		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		ON CONFLICT (site, person_id) DO UPDATE SET
-			access_token = EXCLUDED.access_token,
-			refresh_token = EXCLUDED.refresh_token,
-			expires_at = EXCLUDED.expires_at,
-			scopes = EXCLUDED.scopes,
-			connected_by = EXCLUDED.connected_by,
-			connected_at = now()
-	`, key.Site, person(key.Person), row.access, row.refresh, row.expiresAt,
-		account.Scopes, by)
-	return err
+	return sqlc.New(a.db).SaveAccount(ctx, sqlc.SaveAccountParams{
+		Site:         string(key.Site),
+		PersonID:     person(key.Person),
+		AccessToken:  row.access,
+		RefreshToken: row.refresh,
+		ExpiresAt:    row.expiresAt,
+		Scopes:       account.Scopes,
+		ConnectedBy:  by,
+	})
 }
 
 // Renew replaces the token by what renew makes of it. The row stays locked: a
@@ -105,15 +96,16 @@ func (a *Accounts) Renew(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var row sealed
-	err = tx.QueryRow(ctx, `
-		SELECT access_token, refresh_token, expires_at
-		FROM connections.accounts
-		WHERE site = $1 AND person_id IS NOT DISTINCT FROM $2
-		FOR UPDATE
-	`, key.Site, person(key.Person)).Scan(&row.access, &row.refresh, &row.expiresAt)
+	q := sqlc.New(tx)
+	locked, err := q.LockAccount(ctx, sqlc.LockAccountParams{
+		Site: string(key.Site), PersonID: person(key.Person),
+	})
 	if err != nil {
 		return nil, notConnected(err)
+	}
+	row := sealed{
+		access: locked.AccessToken, refresh: locked.RefreshToken,
+		expiresAt: locked.ExpiresAt,
 	}
 	old, err := a.open(row)
 	if err != nil {
@@ -121,10 +113,9 @@ func (a *Accounts) Renew(
 	}
 	token, err := renew(ctx, old)
 	if errors.Is(err, domain.ErrWithdrawn) {
-		_, gone := tx.Exec(ctx, `
-			DELETE FROM connections.accounts
-			WHERE site = $1 AND person_id IS NOT DISTINCT FROM $2
-		`, key.Site, person(key.Person))
+		_, gone := q.DeleteAccount(ctx, sqlc.DeleteAccountParams{
+			Site: string(key.Site), PersonID: person(key.Person),
+		})
 		return nil, errors.Join(err, gone, tx.Commit(ctx))
 	}
 	if err != nil {
@@ -133,12 +124,13 @@ func (a *Accounts) Renew(
 	if row, err = a.seal(token); err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx, `
-		UPDATE connections.accounts
-		SET access_token = $3, refresh_token = $4, expires_at = $5
-		WHERE site = $1 AND person_id IS NOT DISTINCT FROM $2
-	`, key.Site, person(key.Person), row.access, row.refresh, row.expiresAt,
-	); err != nil {
+	if err = q.UpdateAccountToken(ctx, sqlc.UpdateAccountTokenParams{
+		Site:         string(key.Site),
+		PersonID:     person(key.Person),
+		AccessToken:  row.access,
+		RefreshToken: row.refresh,
+		ExpiresAt:    row.expiresAt,
+	}); err != nil {
 		return nil, err
 	}
 	return token, tx.Commit(ctx)
@@ -149,16 +141,16 @@ func (a *Accounts) Renew(
 func (a *Accounts) Remove(
 	ctx context.Context, key domain.Key,
 ) (*oauth2.Token, error) {
-	var row sealed
-	err := a.db.QueryRow(ctx, `
-		DELETE FROM connections.accounts
-		WHERE site = $1 AND person_id IS NOT DISTINCT FROM $2
-		RETURNING access_token, refresh_token, expires_at
-	`, key.Site, person(key.Person)).Scan(&row.access, &row.refresh, &row.expiresAt)
+	row, err := sqlc.New(a.db).RemoveAccount(ctx, sqlc.RemoveAccountParams{
+		Site: string(key.Site), PersonID: person(key.Person),
+	})
 	if err != nil {
 		return nil, notConnected(err)
 	}
-	token, err := a.open(row)
+	token, err := a.open(sealed{
+		access: row.AccessToken, refresh: row.RefreshToken,
+		expiresAt: row.ExpiresAt,
+	})
 	if err != nil {
 		return nil, nil //nolint:nilerr,nilnil // it is gone, which was the point
 	}
@@ -169,29 +161,38 @@ func (a *Accounts) Remove(
 func (a *Accounts) List(
 	ctx context.Context, who string,
 ) ([]domain.Status, error) {
-	rows, err := a.db.Query(ctx, `
-		SELECT site, scopes, connected_at
-		FROM connections.accounts
-		WHERE person_id IS NOT DISTINCT FROM $1
-	`, person(who))
+	rows, err := sqlc.New(a.db).ListAccounts(ctx, person(who))
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Status])
+	statuses := make([]domain.Status, 0, len(rows))
+	for _, row := range rows {
+		statuses = append(statuses, domain.Status{
+			Site:        domain.Site(row.Site),
+			Scopes:      row.Scopes,
+			ConnectedAt: row.ConnectedAt.Time,
+		})
+	}
+	return statuses, nil
 }
 
 // Personal returns whose accounts there are, without the platform's.
 func (a *Accounts) Personal(ctx context.Context) ([]domain.Key, error) {
-	rows, err := a.db.Query(ctx, `
-		SELECT site, person_id
-		FROM connections.accounts
-		WHERE person_id IS NOT NULL
-		ORDER BY person_id, site
-	`)
+	rows, err := sqlc.New(a.db).PersonalAccounts(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Key])
+	keys := make([]domain.Key, 0, len(rows))
+	for _, row := range rows {
+		var id string
+		if row.PersonID != nil {
+			id = *row.PersonID
+		}
+		keys = append(keys, domain.Key{
+			Site: domain.Site(row.Site), Person: id,
+		})
+	}
+	return keys, nil
 }
 
 // person is NULL for the platform.
