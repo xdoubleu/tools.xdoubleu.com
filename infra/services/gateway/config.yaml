@@ -642,7 +642,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"todos" in extauthz.groups']}
+        authorization: {rules: ['"todos" in extauthz.groups || "learningpaths" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *todos-name
       backends: [{host: "${TODOS_ADDRESS}"}]

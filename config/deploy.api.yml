@@ -103,6 +103,8 @@ env:
     POCKET_ID_CLIENT_ID: tools
     # PostHog Cloud EU ingestion host.
     POSTHOG_HOST: https://eu.i.posthog.com
+    # Where Learning paths asks Todos for its reminders.
+    TODOS_ADDRESS: http://todos:8002
     GOMEMLIMIT: 380MiB
   secret:
     # Deploy-time SHA (Kamal doesn't inject one); CI passes github.sha.
@@ -126,6 +128,8 @@ env:
     - FEEDS_DB_DSN
     # And that of Books (moved_books.go).
     - BOOKS_DB_DSN
+    # Learning paths' key for Todos.
+    - LEARNINGPATHS_TODOS_KEY
     # Signs session JWTs; rotating it signs everyone out.
     - JWT_SECRET
     # fosite HMAC key, separate from JWT_SECRET; rotating it invalidates every

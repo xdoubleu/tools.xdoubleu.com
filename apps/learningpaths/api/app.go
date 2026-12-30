@@ -23,6 +23,7 @@ import (
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/observability"
+	todoclient "tools.xdoubleu.com/platform/api/todos"
 )
 
 const name = "learningpaths"
@@ -64,6 +65,11 @@ func New(
 		cfg.TodoistOAuthClientID, cfg.TodoistOAuthClientSecret, cfg.APIURL,
 	)
 	repos := lpdb.New(db, sealer)
+	reminders := services.NewTodosReminders(
+		repos.LearningPaths,
+		todoclient.NewClient(cfg.TodosAddress, cfg.LearningPathsTodosKey),
+		a.Logger,
+	)
 	a.services = services.New(
 		a.Logger,
 		repos.LearningPaths,
@@ -73,12 +79,17 @@ func New(
 		todoist.Vendor(),
 		books,
 		feeds,
+		reminders,
 	)
 
 	const amountOfWorkers = 1
 	const jobQueueSize = 2
 	a.jobQueue = jobqueue.NewJobQueue(a.Ctx, logger, amountOfWorkers, jobQueueSize, db)
-	a.resyncJob = jobs.NewTodoistResyncJob(a.services.Todoist)
+	if resyncer, ok := a.services.Reminders.(interface {
+		ResyncAll(context.Context) error
+	}); ok {
+		a.resyncJob = jobs.NewTodoistResyncJob(resyncer)
+	}
 
 	return a
 }

@@ -593,6 +593,30 @@ func (r *LearningPathsRepository) SetUserTodoistProjectID(
 	return postgres.PgxErrorToHTTPError(err)
 }
 
+// ListSyncUserIDs returns every user with at least one learning path.
+func (r *LearningPathsRepository) ListSyncUserIDs(
+	ctx context.Context,
+) ([]string, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT DISTINCT user_id
+		FROM learningpaths.learning_paths
+		ORDER BY user_id`,
+	)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, postgres.PgxErrorToHTTPError(rows.Err())
+}
+
 // SetPaused stores whether userID's path is paused.
 func (r *LearningPathsRepository) SetPaused(
 	ctx context.Context, id uuid.UUID, userID string, paused bool,

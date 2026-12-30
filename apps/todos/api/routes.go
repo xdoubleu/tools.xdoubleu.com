@@ -31,11 +31,25 @@ type Standalone struct{ *Todos }
 // Routes adds the plain HTTP API, for the users of todos.
 func (s Standalone) Routes(_ string, r *gate.Router) { s.api(r) }
 
+// RoutesForApps adds what the apps that need Todos may ask on someone's behalf.
+func (a *Todos) RoutesForApps(r *gate.Router) {
+	api := rest.New("Todos")
+	todoshttp.New(a.services.Todos, a.Logger).ForApps(api.On(
+		r.SignedIn("an app that needs Todos"),
+	))
+}
+
 // Describe returns the OpenAPI description of the routes.
 func (s Standalone) Describe() ([]byte, error) {
-	return s.api(gate.New(
+	api := rest.New("Todos")
+	on := api.On(gate.New(
 		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
-	)).Describe()
+	))
+	h := todoshttp.New(s.services.Todos, s.Logger)
+	h.Owned(on)
+	h.Hooks(on)
+	h.ForApps(on)
+	return api.Describe()
 }
 
 // api adds the routes to r and returns their description.

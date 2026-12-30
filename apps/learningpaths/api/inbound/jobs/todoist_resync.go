@@ -24,7 +24,7 @@ func NewTodoistResyncJob(todoist todoistResyncer) *TodoistResyncJob {
 }
 
 func (j *TodoistResyncJob) ID() string {
-	return "learningpaths-todoist-resync"
+	return "learningpaths-todos-resync"
 }
 
 func (j *TodoistResyncJob) RunEvery() time.Duration {

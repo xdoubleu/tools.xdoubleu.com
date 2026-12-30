@@ -15,9 +15,13 @@ import (
 func main() {
 	err := service.Run("learningpaths",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
-			// Books, Feeds and Todoist can't be reached from here yet.
-			//nolint:exhaustruct // nothing from elsewhere
-			elsewhere := learningpaths.Elsewhere{}
+			// Books and Feeds can't be reached from here yet.
+			//nolint:exhaustruct // only Todos is wired
+			elsewhere := learningpaths.Elsewhere{
+				Reminders: learningpaths.NewTodosReminders(
+					db, os.Getenv("TODOS_ADDRESS"), os.Getenv("LEARNINGPATHS_TODOS_KEY"), l,
+				),
+			}
 			return learningpaths.NewStandalone(ctx, nil, l, db, elsewhere)
 		},
 		os.Args[1:]...,

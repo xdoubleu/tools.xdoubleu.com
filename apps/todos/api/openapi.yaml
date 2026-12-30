@@ -1,5 +1,49 @@
 components:
   schemas:
+    AppNewProjectBody:
+      additionalProperties: false
+      properties:
+        color:
+          type: string
+        name:
+          type: string
+      required:
+        - name
+      type: object
+    AppNewTaskBody:
+      additionalProperties: false
+      properties:
+        deadline:
+          format: date
+          type: string
+        description:
+          type: string
+        dueDate:
+          format: date
+          type: string
+        id:
+          format: uuid
+          type: string
+        labelIds:
+          items:
+            type: string
+          type: array
+        priority:
+          format: int64
+          type: integer
+        projectId:
+          format: uuid
+          type: string
+        recur:
+          type: string
+        sectionId:
+          format: uuid
+          type: string
+        title:
+          type: string
+      required:
+        - title
+      type: object
     ChangedSectionBody:
       additionalProperties: false
       properties:
@@ -1096,6 +1140,151 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Post tasks by ID subtasks
+  /todos/people/{userId}/projects:
+    get:
+      operationId: list-todos-people-by-user-id-projects
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Tag"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos people by user ID projects
+    post:
+      operationId: post-todos-people-by-user-id-projects
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppNewProjectBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos people by user ID projects
+  /todos/people/{userId}/tasks:
+    get:
+      operationId: list-todos-people-by-user-id-tasks
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: projectId
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: view
+          schema:
+            default: open
+            enum:
+              - open
+              - done
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Task"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List todos people by user ID tasks
+    post:
+      operationId: post-todos-people-by-user-id-tasks
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppNewTaskBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post todos people by user ID tasks
+  /todos/people/{userId}/tasks/{id}:
+    delete:
+      operationId: delete-todos-people-by-user-id-tasks-by-id
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete todos people by user ID tasks by ID
   /webhooks:
     get:
       operationId: list-webhooks

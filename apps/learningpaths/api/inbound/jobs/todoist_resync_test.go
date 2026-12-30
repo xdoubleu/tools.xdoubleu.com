@@ -27,7 +27,7 @@ func TestTodoistResyncJob(t *testing.T) {
 	fake := &fakeResyncer{calls: 0, err: want}
 	job := jobs.NewTodoistResyncJob(fake)
 
-	assert.Equal(t, "learningpaths-todoist-resync", job.ID())
+	assert.Equal(t, "learningpaths-todos-resync", job.ID())
 	assert.Equal(t, time.Hour, job.RunEvery())
 	assert.ErrorIs(t, job.Run(t.Context(), logging.NewNopLogger()), want)
 	assert.Equal(t, 1, fake.calls)
