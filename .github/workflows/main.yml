@@ -741,6 +741,9 @@ jobs:
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
       (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
     name: Deploy apps
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/deploy-apps.yml
     with:
       apps: ${{ needs.changes.outputs.apps }}
