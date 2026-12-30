@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/pagination"
@@ -36,37 +37,31 @@ func (r *RecipesRepository) ListOf(
 ) ([]domain.Recipe, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
-	rows, err := r.db.Query(ctx, `
-		SELECT r.id, r.user_id, r.name,
-		       r.base_servings, r.is_draft, r.meal_type, r.effort,
-		       r.created_at, r.updated_at
-		FROM recipes.recipes r
-		WHERE r.user_id = ANY($1)
-		  AND ($2 = '' OR r.meal_type = $2)
-		  AND ($3 = '' OR r.effort = $3)
-		ORDER BY r.name, r.id
-		LIMIT $4 OFFSET $5`,
-		people, mealType, effort, sqlLimit, offset,
-	)
+	rows, err := sqlc.New(r.db).ListRecipes(ctx, sqlc.ListRecipesParams{
+		People:   people,
+		MealType: mealType,
+		Effort:   effort,
+		SqlLimit: int32(sqlLimit), //nolint:gosec // limit clamped by pagination
+		Offset:   offset,
+	})
 	if err != nil {
 		return nil, false, err
 	}
-	defer rows.Close()
 
-	var result []domain.Recipe
-	for rows.Next() {
-		var recipe domain.Recipe
-		if err = rows.Scan(
-			&recipe.ID, &recipe.UserID, &recipe.Name,
-			&recipe.BaseServings, &recipe.IsDraft, &recipe.MealType, &recipe.Effort,
-			&recipe.CreatedAt, &recipe.UpdatedAt,
-		); err != nil {
-			return nil, false, err
-		}
-		result = append(result, recipe)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, false, err
+	result := make([]domain.Recipe, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.Recipe{
+			ID:           row.ID,
+			UserID:       row.UserID,
+			Name:         row.Name,
+			BaseServings: int(row.BaseServings),
+			IsDraft:      row.IsDraft,
+			MealType:     row.MealType,
+			Effort:       row.Effort,
+			CreatedAt:    row.CreatedAt,
+			UpdatedAt:    row.UpdatedAt,
+			Instructions: "", BatchServings: nil, Ingredients: nil,
+		})
 	}
 
 	page, hasMore := pagination.Split(result, safeLimit)
@@ -77,22 +72,26 @@ func (r *RecipesRepository) GetByID(
 	ctx context.Context,
 	id uuid.UUID,
 ) (*domain.Recipe, error) {
-	var recipe domain.Recipe
-	err := r.db.QueryRow(ctx, `
-		SELECT id, user_id, name,
-		instructions, base_servings, batch_servings, is_draft, meal_type, effort,
-		created_at, updated_at
-		FROM recipes.recipes
-		WHERE id = $1`,
-		id,
-	).Scan(
-		&recipe.ID, &recipe.UserID, &recipe.Name,
-		&recipe.Instructions, &recipe.BaseServings, &recipe.BatchServings,
-		&recipe.IsDraft, &recipe.MealType, &recipe.Effort,
-		&recipe.CreatedAt, &recipe.UpdatedAt,
-	)
+	row, err := sqlc.New(r.db).GetRecipeByID(ctx, id)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	recipe := domain.Recipe{
+		ID:            row.ID,
+		UserID:        row.UserID,
+		Name:          row.Name,
+		Instructions:  row.Instructions,
+		BaseServings:  int(row.BaseServings),
+		IsDraft:       row.IsDraft,
+		MealType:      row.MealType,
+		Effort:        row.Effort,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
+		BatchServings: nil, Ingredients: nil,
+	}
+	if row.BatchServings.Valid {
+		batch := int(row.BatchServings.Int32)
+		recipe.BatchServings = &batch
 	}
 	return &recipe, nil
 }
@@ -104,29 +103,28 @@ func (r *RecipesRepository) Create(
 	ctx context.Context,
 	recipe domain.Recipe,
 ) (*domain.Recipe, error) {
-	clientID := uuid.NullUUID{UUID: recipe.ID, Valid: recipe.ID != uuid.Nil}
-	err := r.db.QueryRow(
-		ctx,
-		`INSERT INTO recipes.recipes
-		(id, user_id, name, instructions, base_servings, batch_servings,
-		is_draft, meal_type, effort)
-		VALUES (COALESCE($7::uuid, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $8, $9)
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE recipes.user_id = EXCLUDED.user_id
-		RETURNING id, created_at, updated_at`,
-		recipe.UserID,
-		recipe.Name,
-		recipe.Instructions,
-		recipe.BaseServings,
-		recipe.BatchServings,
-		recipe.IsDraft,
-		clientID,
-		recipe.MealType,
-		recipe.Effort,
-	).Scan(&recipe.ID, &recipe.CreatedAt, &recipe.UpdatedAt)
+	var clientID *uuid.UUID
+	if recipe.ID != uuid.Nil {
+		id := recipe.ID
+		clientID = &id
+	}
+	row, err := sqlc.New(r.db).CreateRecipe(ctx, sqlc.CreateRecipeParams{
+		ID:            clientID,
+		UserID:        recipe.UserID,
+		Name:          recipe.Name,
+		Instructions:  recipe.Instructions,
+		BaseServings:  int32(recipe.BaseServings), //nolint:gosec // base servings are small
+		BatchServings: pgInt4(recipe.BatchServings),
+		IsDraft:       recipe.IsDraft,
+		MealType:      recipe.MealType,
+		Effort:        recipe.Effort,
+	})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
+	recipe.ID = row.ID
+	recipe.CreatedAt = row.CreatedAt
+	recipe.UpdatedAt = row.UpdatedAt
 	return &recipe, nil
 }
 
@@ -134,23 +132,16 @@ func (r *RecipesRepository) Update(
 	ctx context.Context,
 	recipe domain.Recipe,
 ) error {
-	_, err := r.db.Exec(
-		ctx,
-		`UPDATE recipes.recipes
-		SET name = $2, instructions = $3,
-		base_servings = $4, batch_servings = $5, is_draft = $6,
-		meal_type = $7, effort = $8, updated_at = now()
-		WHERE id = $1`,
-		recipe.ID,
-		recipe.Name,
-		recipe.Instructions,
-		recipe.BaseServings,
-		recipe.BatchServings,
-		recipe.IsDraft,
-		recipe.MealType,
-		recipe.Effort,
-	)
-	return err
+	return sqlc.New(r.db).UpdateRecipe(ctx, sqlc.UpdateRecipeParams{
+		ID:            recipe.ID,
+		Name:          recipe.Name,
+		Instructions:  recipe.Instructions,
+		BaseServings:  int32(recipe.BaseServings), //nolint:gosec // base servings are small
+		BatchServings: pgInt4(recipe.BatchServings),
+		IsDraft:       recipe.IsDraft,
+		MealType:      recipe.MealType,
+		Effort:        recipe.Effort,
+	})
 }
 
 // Delete refuses a recipe that is on a plan of people. A plan of someone who was in
@@ -161,22 +152,17 @@ func (r *RecipesRepository) Delete(
 	people []string,
 ) error {
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `
-			UPDATE mealplans.plan_meals pm
-			SET recipe_id = NULL, custom_name = r.name,
-			    exclude_from_shopping_list = TRUE
-			FROM mealplans.plans p, recipes.recipes r
-			WHERE p.id = pm.plan_id AND r.id = pm.recipe_id AND r.id = $1
-			  AND r.user_id = ANY($2) AND p.owner_user_id <> ALL($2)`,
-			id, people,
+		q := sqlc.New(tx)
+		if err := q.DetachRecipeFromOtherPlans(
+			ctx, sqlc.DetachRecipeFromOtherPlansParams{
+				ID: id, People: people,
+			},
 		); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx,
-			`DELETE FROM recipes.recipes WHERE id = $1 AND user_id = ANY($2)`,
-			id, people,
-		)
-		return err
+		return q.DeleteRecipe(ctx, sqlc.DeleteRecipeParams{
+			ID: id, People: people,
+		})
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) &&
@@ -192,67 +178,48 @@ func (r *RecipesRepository) ReplaceIngredients(
 	recipeID uuid.UUID,
 	ingredients []domain.Ingredient,
 ) error {
-	_, err := r.db.Exec(ctx,
-		`DELETE FROM recipes.ingredients WHERE recipe_id = $1`,
-		recipeID,
-	)
-	if err != nil {
+	q := sqlc.New(r.db)
+	if err := q.DeleteIngredients(ctx, recipeID); err != nil {
 		return err
 	}
 
-	if len(ingredients) == 0 {
-		return nil
-	}
-
-	//nolint:exhaustruct //other fields optional
-	batch := &pgx.Batch{}
 	for i, ing := range ingredients {
-		batch.Queue(`
-			INSERT INTO recipes.ingredients
-			(recipe_id, name, amount, unit, sort_order, group_name, alternative_group)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-			recipeID, ing.Name, ing.Amount, ing.Unit, i, ing.GroupName,
-			ing.AlternativeGroup,
-		)
-	}
-
-	br := r.db.SendBatch(ctx, batch)
-	for range ingredients {
-		if _, err = br.Exec(); err != nil {
-			_ = br.Close()
+		err := q.InsertIngredient(ctx, sqlc.InsertIngredientParams{
+			RecipeID:         recipeID,
+			Name:             ing.Name,
+			Amount:           ing.Amount,
+			Unit:             ing.Unit,
+			SortOrder:        int32(i),
+			GroupName:        ing.GroupName,
+			AlternativeGroup: ing.AlternativeGroup,
+		})
+		if err != nil {
 			return err
 		}
 	}
-	return br.Close()
+	return nil
 }
 
 func (r *RecipesRepository) GetIngredients(
 	ctx context.Context,
 	recipeID uuid.UUID,
 ) ([]domain.Ingredient, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id, recipe_id, name, amount, unit, sort_order, group_name,
-		       alternative_group
-		FROM recipes.ingredients
-		WHERE recipe_id = $1
-		ORDER BY sort_order`,
-		recipeID,
-	)
+	rows, err := sqlc.New(r.db).GetIngredients(ctx, recipeID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.Ingredient
-	for rows.Next() {
-		var ing domain.Ingredient
-		if err = rows.Scan(
-			&ing.ID, &ing.RecipeID, &ing.Name, &ing.Amount,
-			&ing.Unit, &ing.SortOrder, &ing.GroupName, &ing.AlternativeGroup,
-		); err != nil {
-			return nil, err
-		}
-		result = append(result, ing)
+	result := make([]domain.Ingredient, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.Ingredient{
+			ID:               row.ID,
+			RecipeID:         row.RecipeID,
+			Name:             row.Name,
+			Amount:           row.Amount,
+			Unit:             row.Unit,
+			SortOrder:        int(row.SortOrder),
+			GroupName:        row.GroupName,
+			AlternativeGroup: row.AlternativeGroup,
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }

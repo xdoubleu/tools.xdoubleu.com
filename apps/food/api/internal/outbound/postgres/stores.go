@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -15,27 +15,15 @@ func (r *ShoppingRepository) ListStores(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Store, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id::text, name
-		FROM shoppinglist.stores
-		WHERE user_id = $1
-		ORDER BY name`,
-		userID,
-	)
+	rows, err := sqlc.New(r.db).ListStores(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.Store
-	for rows.Next() {
-		var s domain.Store
-		if err = rows.Scan(&s.ID, &s.Name); err != nil {
-			return nil, err
-		}
-		result = append(result, s)
+	result := make([]domain.Store, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.Store{ID: row.ID, Name: row.Name})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // CreateStore inserts a store; a valid id makes repeats idempotent like
@@ -46,19 +34,13 @@ func (r *ShoppingRepository) CreateStore(
 	id uuid.NullUUID,
 	name string,
 ) (domain.Store, error) {
-	var s domain.Store
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO shoppinglist.stores (id, user_id, name)
-		VALUES (COALESCE($3::uuid, gen_random_uuid()), $1, $2)
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE stores.user_id = EXCLUDED.user_id
-		RETURNING id::text, name`,
-		userID, name, id,
-	).Scan(&s.ID, &s.Name)
+	row, err := sqlc.New(r.db).CreateStore(ctx, sqlc.CreateStoreParams{
+		ID: nullableUUID(id), UserID: userID, Name: name,
+	})
 	if err != nil {
 		return domain.Store{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return domain.Store{ID: row.ID, Name: row.Name}, nil
 }
 
 func (r *ShoppingRepository) RenameStore(
@@ -67,18 +49,13 @@ func (r *ShoppingRepository) RenameStore(
 	id uuid.UUID,
 	name string,
 ) (domain.Store, error) {
-	var s domain.Store
-	err := r.db.QueryRow(ctx, `
-		UPDATE shoppinglist.stores
-		SET name = $3
-		WHERE id = $1 AND user_id = $2
-		RETURNING id::text, name`,
-		id, userID, name,
-	).Scan(&s.ID, &s.Name)
+	row, err := sqlc.New(r.db).RenameStore(ctx, sqlc.RenameStoreParams{
+		ID: id, UserID: userID, Name: name,
+	})
 	if err != nil {
 		return domain.Store{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return domain.Store{ID: row.ID, Name: row.Name}, nil
 }
 
 func (r *ShoppingRepository) DeleteStore(
@@ -86,15 +63,13 @@ func (r *ShoppingRepository) DeleteStore(
 	userID string,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM shoppinglist.stores
-		WHERE id = $1 AND user_id = $2`,
-		id, userID,
-	)
+	done, err := sqlc.New(r.db).DeleteStore(ctx, sqlc.DeleteStoreParams{
+		ID: id, UserID: userID,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -111,28 +86,15 @@ func (r *ShoppingRepository) GetStoreCategories(
 		return nil, err
 	}
 
-	rows, err := r.db.Query(ctx, `
-		SELECT c.id::text, c.name
-		FROM shoppinglist.store_categories sc
-		JOIN shoppinglist.categories c ON c.id = sc.category_id
-		WHERE sc.store_id = $1
-		ORDER BY sc.sort_order`,
-		storeID,
-	)
+	rows, err := sqlc.New(r.db).GetStoreCategories(ctx, storeID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.Category
-	for rows.Next() {
-		var c domain.Category
-		if err = rows.Scan(&c.ID, &c.Name); err != nil {
-			return nil, err
-		}
-		result = append(result, c)
+	result := make([]domain.Category, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.Category{ID: row.CID, Name: row.Name})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // SetStoreCategories replaces the store's category order (array index =
@@ -148,34 +110,19 @@ func (r *ShoppingRepository) SetStoreCategories(
 		return err
 	}
 
-	_, err := r.db.Exec(ctx,
-		`DELETE FROM shoppinglist.store_categories WHERE store_id = $1`,
-		storeID,
-	)
-	if err != nil {
+	q := sqlc.New(r.db)
+	if err := q.DeleteStoreCategories(ctx, storeID); err != nil {
 		return err
 	}
 
-	if len(categoryIDs) == 0 {
-		return nil
-	}
-
-	//nolint:exhaustruct //other fields optional
-	batch := &pgx.Batch{}
 	for i, categoryID := range categoryIDs {
-		batch.Queue(`
-			INSERT INTO shoppinglist.store_categories (store_id, category_id, sort_order)
-			SELECT $1, c.id, $3
-			FROM shoppinglist.categories c
-			WHERE c.id = $2 AND c.family_id = $4`,
-			storeID, categoryID, i, familyID,
-		)
-	}
-
-	br := r.db.SendBatch(ctx, batch)
-	defer br.Close()
-	for range categoryIDs {
-		if _, err = br.Exec(); err != nil {
+		err := q.InsertStoreCategory(ctx, sqlc.InsertStoreCategoryParams{
+			StoreID:    storeID,
+			CategoryID: categoryID,
+			SortOrder:  int32(i),
+			FamilyID:   familyID,
+		})
+		if err != nil {
 			return err
 		}
 	}
@@ -187,14 +134,9 @@ func (r *ShoppingRepository) checkStoreOwnership(
 	userID string,
 	storeID uuid.UUID,
 ) error {
-	var exists bool
-	err := r.db.QueryRow(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM shoppinglist.stores
-			WHERE id = $1 AND user_id = $2
-		)`,
-		storeID, userID,
-	).Scan(&exists)
+	exists, err := sqlc.New(r.db).CheckStoreOwnership(
+		ctx, sqlc.CheckStoreOwnershipParams{ID: storeID, UserID: userID},
+	)
 	if err != nil {
 		return err
 	}

@@ -5,9 +5,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/pagination"
 )
@@ -26,38 +27,28 @@ func (r *PlansRepository) ListOf(
 ) ([]domain.Plan, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 
-	rows, err := r.db.Query(ctx, `
-		SELECT p.id, p.owner_user_id, p.name,
-		       p.created_at, p.updated_at,
-		       p.ical_hide_slots, p.ical_hide_past
-		FROM mealplans.plans p
-		WHERE p.owner_user_id = ANY($1)
-		ORDER BY (
-			SELECT max(m.meal_date) FROM mealplans.plan_meals m WHERE m.plan_id = p.id
-		) DESC NULLS LAST, p.name, p.id
-		LIMIT $2 OFFSET $3`,
-		people, sqlLimit, offset,
-	)
+	rows, err := sqlc.New(r.db).ListPlans(ctx, sqlc.ListPlansParams{
+		People:   people,
+		SqlLimit: int32(sqlLimit), //nolint:gosec // limit clamped by pagination
+		Offset:   offset,
+	})
 	if err != nil {
 		return nil, false, err
 	}
-	defer rows.Close()
 
-	var result []domain.Plan
-	for rows.Next() {
-		var plan domain.Plan
-		if err = rows.Scan(
-			&plan.ID, &plan.OwnerUserID, &plan.Name,
-			&plan.CreatedAt, &plan.UpdatedAt,
-			&plan.ICalHideSlots, &plan.ICalHidePast,
-		); err != nil {
-			return nil, false, err
-		}
-		plan.CanEdit = true
-		result = append(result, plan)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, false, err
+	result := make([]domain.Plan, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.Plan{
+			ID:            row.ID,
+			OwnerUserID:   row.OwnerUserID,
+			Name:          row.Name,
+			CreatedAt:     row.CreatedAt,
+			UpdatedAt:     row.UpdatedAt,
+			CanEdit:       true,
+			ICalHideSlots: row.IcalHideSlots,
+			ICalHidePast:  row.IcalHidePast,
+			Meals:         nil,
+		})
 	}
 
 	page, hasMore := pagination.Split(result, safeLimit)
@@ -69,39 +60,38 @@ func (r *PlansRepository) GetByID(
 	id uuid.UUID,
 	people []string,
 ) (*domain.Plan, error) {
-	var plan domain.Plan
-	err := r.db.QueryRow(ctx, `
-		SELECT p.id, p.owner_user_id, p.name,
-		       p.created_at, p.updated_at,
-		       p.ical_hide_slots, p.ical_hide_past
-		FROM mealplans.plans p
-		WHERE p.id = $1 AND p.owner_user_id = ANY($2)`,
-		id, people,
-	).Scan(
-		&plan.ID, &plan.OwnerUserID, &plan.Name,
-		&plan.CreatedAt, &plan.UpdatedAt,
-		&plan.ICalHideSlots, &plan.ICalHidePast,
-	)
+	row, err := sqlc.New(r.db).GetPlanByID(ctx, sqlc.GetPlanByIDParams{
+		ID: id, People: people,
+	})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	plan.CanEdit = true
-	return &plan, nil
+	return &domain.Plan{
+		ID:            row.ID,
+		OwnerUserID:   row.OwnerUserID,
+		Name:          row.Name,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
+		CanEdit:       true,
+		ICalHideSlots: row.IcalHideSlots,
+		ICalHidePast:  row.IcalHidePast,
+		Meals:         nil,
+	}, nil
 }
 
 func (r *PlansRepository) Create(
 	ctx context.Context,
 	plan domain.Plan,
 ) (*domain.Plan, error) {
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO mealplans.plans (owner_user_id, name)
-		VALUES ($1, $2)
-		RETURNING id, created_at, updated_at`,
-		plan.OwnerUserID, plan.Name,
-	).Scan(&plan.ID, &plan.CreatedAt, &plan.UpdatedAt)
+	row, err := sqlc.New(r.db).CreatePlan(ctx, sqlc.CreatePlanParams{
+		OwnerUserID: plan.OwnerUserID, Name: plan.Name,
+	})
 	if err != nil {
 		return nil, err
 	}
+	plan.ID = row.ID
+	plan.CreatedAt = row.CreatedAt
+	plan.UpdatedAt = row.UpdatedAt
 	plan.CanEdit = true
 	return &plan, nil
 }
@@ -115,15 +105,13 @@ func (r *PlansRepository) Update(
 	if plan.ICalHideSlots == nil {
 		plan.ICalHideSlots = []string{}
 	}
-	_, err := r.db.Exec(ctx, `
-		UPDATE mealplans.plans
-		SET name = $3, ical_hide_slots = $4, ical_hide_past = $5,
-		    updated_at = now()
-		WHERE id = $1 AND owner_user_id = ANY($2)`,
-		plan.ID, people, plan.Name,
-		plan.ICalHideSlots, plan.ICalHidePast,
-	)
-	return err
+	return sqlc.New(r.db).UpdatePlan(ctx, sqlc.UpdatePlanParams{
+		ID:            plan.ID,
+		People:        people,
+		Name:          plan.Name,
+		IcalHideSlots: plan.ICalHideSlots,
+		IcalHidePast:  plan.ICalHidePast,
+	})
 }
 
 func (r *PlansRepository) Delete(
@@ -131,11 +119,9 @@ func (r *PlansRepository) Delete(
 	id uuid.UUID,
 	people []string,
 ) error {
-	_, err := r.db.Exec(ctx,
-		`DELETE FROM mealplans.plans WHERE id = $1 AND owner_user_id = ANY($2)`,
-		id, people,
-	)
-	return err
+	return sqlc.New(r.db).DeletePlan(ctx, sqlc.DeletePlanParams{
+		ID: id, People: people,
+	})
 }
 
 // CreateMeal inserts a meal. A non-nil meal.ID is used as the row ID and a
@@ -145,22 +131,25 @@ func (r *PlansRepository) CreateMeal(
 	ctx context.Context,
 	meal domain.PlanMeal,
 ) (*domain.PlanMeal, error) {
-	clientID := uuid.NullUUID{UUID: meal.ID, Valid: meal.ID != uuid.Nil}
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO mealplans.plan_meals
-		       (id, plan_id, meal_date, meal_slot, recipe_id, custom_name,
-		        servings, exclude_from_shopping_list)
-		VALUES (COALESCE($8::uuid, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7)
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE plan_meals.plan_id = EXCLUDED.plan_id
-		RETURNING id`,
-		meal.PlanID, meal.MealDate, meal.MealSlot,
-		meal.RecipeID, meal.CustomName, meal.Servings,
-		meal.ExcludeFromShoppingList, clientID,
-	).Scan(&meal.ID)
+	var clientID *uuid.UUID
+	if meal.ID != uuid.Nil {
+		id := meal.ID
+		clientID = &id
+	}
+	id, err := sqlc.New(r.db).CreateMeal(ctx, sqlc.CreateMealParams{
+		ID:                      clientID,
+		PlanID:                  meal.PlanID,
+		MealDate:                meal.MealDate,
+		MealSlot:                meal.MealSlot,
+		RecipeID:                meal.RecipeID,
+		CustomName:              meal.CustomName,
+		Servings:                int32(meal.Servings), //nolint:gosec // servings are small
+		ExcludeFromShoppingList: meal.ExcludeFromShoppingList,
+	})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
+	meal.ID = id
 	return &meal, nil
 }
 
@@ -169,11 +158,9 @@ func (r *PlansRepository) DeleteMeal(
 	mealID uuid.UUID,
 	planID uuid.UUID,
 ) error {
-	_, err := r.db.Exec(ctx,
-		`DELETE FROM mealplans.plan_meals WHERE id = $1 AND plan_id = $2`,
-		mealID, planID,
-	)
-	return err
+	return sqlc.New(r.db).DeleteMeal(ctx, sqlc.DeleteMealParams{
+		ID: mealID, PlanID: planID,
+	})
 }
 
 // UpdateMeal replaces a meal's recipe/custom-name/servings/exclude fields;
@@ -182,14 +169,14 @@ func (r *PlansRepository) UpdateMeal(
 	ctx context.Context,
 	meal domain.PlanMeal,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		UPDATE mealplans.plan_meals
-		SET recipe_id = $3, custom_name = $4, servings = $5,
-		    exclude_from_shopping_list = $6
-		WHERE id = $1 AND plan_id = $2`,
-		meal.ID, meal.PlanID, meal.RecipeID, meal.CustomName,
-		meal.Servings, meal.ExcludeFromShoppingList,
-	)
+	err := sqlc.New(r.db).UpdateMeal(ctx, sqlc.UpdateMealParams{
+		ID:                      meal.ID,
+		PlanID:                  meal.PlanID,
+		RecipeID:                meal.RecipeID,
+		CustomName:              meal.CustomName,
+		Servings:                int32(meal.Servings), //nolint:gosec // servings are small
+		ExcludeFromShoppingList: meal.ExcludeFromShoppingList,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -199,12 +186,9 @@ func (r *PlansRepository) RecipeOf(
 	recipeID uuid.UUID,
 	people []string,
 ) (bool, error) {
-	var ok bool
-	err := r.db.QueryRow(ctx, `
-		SELECT EXISTS (
-		    SELECT 1 FROM recipes.recipes WHERE id = $1 AND user_id = ANY($2)
-		)`, recipeID, people,
-	).Scan(&ok)
+	ok, err := sqlc.New(r.db).RecipeOf(ctx, sqlc.RecipeOfParams{
+		RecipeID: recipeID, People: people,
+	})
 	return ok, postgres.PgxErrorToHTTPError(err)
 }
 
@@ -217,65 +201,62 @@ func (r *PlansRepository) GetMealsInWindow(
 	people []string,
 	start, end time.Time,
 ) ([]domain.PlanMeal, error) {
-	var rows pgx.Rows
-	var err error
-
-	const baseCols = `
-		SELECT pm.id, pm.plan_id, pm.meal_date, pm.meal_slot,
-		       r.id, COALESCE(gone.name, pm.custom_name), pm.servings,
-		       pm.exclude_from_shopping_list OR gone.id IS NOT NULL,
-		       r.name, pm.created_at
-		FROM mealplans.plan_meals pm
-		LEFT JOIN recipes.recipes r
-		    ON r.id = pm.recipe_id AND r.user_id = ANY($2)
-		LEFT JOIN recipes.recipes gone
-		    ON gone.id = pm.recipe_id AND gone.user_id <> ALL($2)`
+	q := sqlc.New(r.db)
+	var result []domain.PlanMeal
 
 	if start.IsZero() {
-		rows, err = r.db.Query(ctx,
-			baseCols+`
-			WHERE pm.plan_id = $1
-			ORDER BY pm.meal_date, pm.meal_slot, pm.created_at, pm.id`,
-			planID, people,
-		)
-	} else {
-		rows, err = r.db.Query(ctx,
-			baseCols+`
-			WHERE pm.plan_id = $1
-			  AND pm.meal_date BETWEEN $3 AND $4
-			ORDER BY pm.meal_date, pm.meal_slot, pm.created_at, pm.id`,
-			planID, people, start, end,
-		)
+		rows, err := q.GetMealsInWindowAll(ctx, sqlc.GetMealsInWindowAllParams{
+			PlanID: planID, People: people,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			meal := domain.PlanMeal{
+				ID:                      row.ID,
+				PlanID:                  row.PlanID,
+				MealDate:                row.MealDate,
+				MealSlot:                row.MealSlot,
+				RecipeID:                row.RecipeID,
+				CustomName:              row.CustomName,
+				Servings:                int(row.Servings),
+				ExcludeFromShoppingList: row.ExcludeFromShoppingList.Bool,
+				CreatedAt:               row.CreatedAt,
+				RecipeName:              "",
+			}
+			if row.RecipeName != nil {
+				meal.RecipeName = *row.RecipeName
+			}
+			result = append(result, meal)
+		}
+		return result, nil
 	}
+
+	rows, err := q.GetMealsInWindow(ctx, sqlc.GetMealsInWindowParams{
+		PlanID: planID, People: people, Start: start, End: end,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.PlanMeal
-	for rows.Next() {
-		var meal domain.PlanMeal
-		var recipeName *string
-		if err = rows.Scan(
-			&meal.ID,
-			&meal.PlanID,
-			&meal.MealDate,
-			&meal.MealSlot,
-			&meal.RecipeID,
-			&meal.CustomName,
-			&meal.Servings,
-			&meal.ExcludeFromShoppingList,
-			&recipeName,
-			&meal.CreatedAt,
-		); err != nil {
-			return nil, err
+	for _, row := range rows {
+		meal := domain.PlanMeal{
+			ID:                      row.ID,
+			PlanID:                  row.PlanID,
+			MealDate:                row.MealDate,
+			MealSlot:                row.MealSlot,
+			RecipeID:                row.RecipeID,
+			CustomName:              row.CustomName,
+			Servings:                int(row.Servings),
+			ExcludeFromShoppingList: row.ExcludeFromShoppingList.Bool,
+			CreatedAt:               row.CreatedAt,
+			RecipeName:              "",
 		}
-		if recipeName != nil {
-			meal.RecipeName = *recipeName
+		if row.RecipeName != nil {
+			meal.RecipeName = *row.RecipeName
 		}
 		result = append(result, meal)
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // freshSuggestions is how many of a cell's suggestions are reserved for
@@ -321,36 +302,26 @@ func (r *PlansRepository) familiarSuggestions(
 	slot string,
 	limit int,
 ) ([]domain.RecipeSuggestion, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT recipe_id, mode() WITHIN GROUP (ORDER BY servings) AS servings
-		FROM mealplans.plan_meals
-		WHERE plan_id = $1
-		  AND recipe_id IS NOT NULL
-		  AND meal_slot = $2
-		  AND EXTRACT(DOW FROM meal_date) = EXTRACT(DOW FROM $3::date)
-		  AND recipe_id IN (
-		      SELECT id FROM recipes.recipes
-		      WHERE user_id = ANY($5) AND NOT is_draft
-		  )
-		GROUP BY recipe_id
-		ORDER BY COUNT(*) DESC, MAX(meal_date) DESC
-		LIMIT $4`,
-		planID, slot, mealDate, limit, people,
-	)
+	rows, err := sqlc.New(r.db).FamiliarSuggestions(ctx, sqlc.FamiliarSuggestionsParams{
+		PlanID:   planID,
+		People:   people,
+		MealDate: mealDate,
+		Slot:     slot,
+		Limit:    int32(limit), //nolint:gosec // suggestion limit is small
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.RecipeSuggestion
-	for rows.Next() {
-		var s domain.RecipeSuggestion
-		if err = rows.Scan(&s.RecipeID, &s.Servings); err != nil {
-			return nil, err
+	result := make([]domain.RecipeSuggestion, 0, len(rows))
+	for _, row := range rows {
+		if row.RecipeID == nil {
+			continue
 		}
-		result = append(result, s)
+		result = append(result, domain.RecipeSuggestion{
+			RecipeID: *row.RecipeID, Servings: int(row.Servings), Fresh: false,
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // freshSuggestions orders the recipes of people by how often this plan used
@@ -369,41 +340,24 @@ func (r *PlansRepository) freshSuggestions(
 	if limit <= 0 {
 		return nil, nil
 	}
-	rows, err := r.db.Query(ctx, `
-		SELECT r.id, r.base_servings
-		FROM mealplans.plans p
-		JOIN recipes.recipes r ON r.user_id = ANY($6) AND NOT r.is_draft
-		LEFT JOIN mealplans.plan_meals m
-		  ON m.plan_id = p.id AND m.recipe_id = r.id
-		WHERE p.id = $1
-		  AND r.id <> ALL($3::uuid[])
-		  AND NOT EXISTS (
-		    SELECT 1 FROM mealplans.plan_meals w
-		    WHERE w.plan_id = p.id AND w.recipe_id = r.id
-		      AND date_trunc('week', w.meal_date) = date_trunc('week', $2::date)
-		  )
-		GROUP BY r.id, r.base_servings
-		ORDER BY COUNT(m.id), MAX(m.meal_date) NULLS FIRST,
-		         md5(r.id::text || $5::text), r.id
-		LIMIT $4`,
-		planID, mealDate, exclude, limit,
-		planID.String()+mealDate.Format(time.DateOnly)+slot, people,
-	)
+	rows, err := sqlc.New(r.db).FreshSuggestions(ctx, sqlc.FreshSuggestionsParams{
+		PlanID:   planID,
+		People:   people,
+		MealDate: mealDate,
+		Exclude:  exclude,
+		Limit:    int32(limit), //nolint:gosec // suggestion limit is small
+		Seed:     planID.String() + mealDate.Format(time.DateOnly) + slot,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.RecipeSuggestion
-	for rows.Next() {
-		var s domain.RecipeSuggestion
-		if err = rows.Scan(&s.RecipeID, &s.Servings); err != nil {
-			return nil, err
-		}
-		s.Fresh = true
-		result = append(result, s)
+	result := make([]domain.RecipeSuggestion, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.RecipeSuggestion{
+			RecipeID: row.ID, Servings: int(row.BaseServings), Fresh: true,
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 func (r *PlansRepository) MoveMeal(
@@ -413,11 +367,17 @@ func (r *PlansRepository) MoveMeal(
 	newDate time.Time,
 	newSlot string,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		UPDATE mealplans.plan_meals
-		SET meal_date = $3, meal_slot = $4
-		WHERE id = $1 AND plan_id = $2`,
-		mealID, planID, newDate, newSlot,
-	)
+	err := sqlc.New(r.db).MoveMeal(ctx, sqlc.MoveMealParams{
+		ID: mealID, PlanID: planID, MealDate: newDate, MealSlot: newSlot,
+	})
 	return postgres.PgxErrorToHTTPError(err)
+}
+
+// pgInt4 is the sqlc nullable int param for batch_servings.
+func pgInt4(v *int) pgtype.Int4 {
+	if v == nil {
+		return pgtype.Int4{Int32: 0, Valid: false}
+	}
+	value := int32(*v) //nolint:gosec // batch servings are small
+	return pgtype.Int4{Int32: value, Valid: true}
 }

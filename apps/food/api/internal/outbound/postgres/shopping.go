@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -27,14 +28,9 @@ func (r *ShoppingRepository) CheckPlanAccess(
 	planID uuid.UUID,
 	people []string,
 ) error {
-	var exists bool
-	err := r.db.QueryRow(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM mealplans.plans p
-			WHERE p.id = $1 AND p.owner_user_id = ANY($2)
-		)`,
-		planID, people,
-	).Scan(&exists)
+	exists, err := sqlc.New(r.db).CheckPlanAccess(
+		ctx, sqlc.CheckPlanAccessParams{PlanID: planID, People: people},
+	)
 	if err != nil {
 		return err
 	}
@@ -48,27 +44,18 @@ func (r *ShoppingRepository) GetCustomItems(
 	ctx context.Context,
 	people []string,
 ) ([]domain.ShoppingItem, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT ci.id::text, ci.name, ci.unit, ci.amount::float8
-		FROM shoppinglist.custom_items ci
-		WHERE ci.owner_user_id = ANY($1)
-		ORDER BY ci.name`,
-		people,
-	)
+	rows, err := sqlc.New(r.db).GetCustomItems(ctx, people)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.ShoppingItem
-	for rows.Next() {
-		var item domain.ShoppingItem
-		if err = rows.Scan(&item.ID, &item.Name, &item.Unit, &item.Amount); err != nil {
-			return nil, err
-		}
-		result = append(result, item)
+	result := make([]domain.ShoppingItem, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.ShoppingItem{
+			ID: row.CiID, Name: row.Name, Unit: row.Unit, Amount: row.CiAmount,
+			RecipeName: "", GroupName: "",
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // AddCustomItem inserts an item for the first of people. With a valid id, a repeat
@@ -81,19 +68,21 @@ func (r *ShoppingRepository) AddCustomItem(
 	name, unit string,
 	amount float64,
 ) (domain.ShoppingItem, error) {
-	var item domain.ShoppingItem
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO shoppinglist.custom_items (id, owner_user_id, name, amount, unit)
-		VALUES (COALESCE($5::uuid, gen_random_uuid()), $1, $2, $3, $4)
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE custom_items.owner_user_id = ANY($6)
-		RETURNING id::text, name, unit, amount::float8`,
-		people[0], name, amount, unit, id, people,
-	).Scan(&item.ID, &item.Name, &item.Unit, &item.Amount)
+	row, err := sqlc.New(r.db).AddCustomItem(ctx, sqlc.AddCustomItemParams{
+		ID:          nullableUUID(id),
+		OwnerUserID: people[0],
+		Name:        name,
+		Amount:      amount,
+		Unit:        unit,
+		People:      people,
+	})
 	if err != nil {
 		return domain.ShoppingItem{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return item, nil
+	return domain.ShoppingItem{
+		ID: row.ID, Name: row.Name, Unit: row.Unit, Amount: row.Amount,
+		RecipeName: "", GroupName: "",
+	}, nil
 }
 
 func (r *ShoppingRepository) UpdateCustomItem(
@@ -103,21 +92,19 @@ func (r *ShoppingRepository) UpdateCustomItem(
 	name, unit string,
 	amount float64,
 ) (domain.ShoppingItem, error) {
-	var item domain.ShoppingItem
-	err := r.db.QueryRow(ctx, `
-		UPDATE shoppinglist.custom_items
-		SET name = $3, amount = $4, unit = $5
-		WHERE id = $1 AND owner_user_id = ANY($2)
-		RETURNING id::text, name, unit, amount::float8`,
-		itemID, people, name, amount, unit,
-	).Scan(&item.ID, &item.Name, &item.Unit, &item.Amount)
+	row, err := sqlc.New(r.db).UpdateCustomItem(ctx, sqlc.UpdateCustomItemParams{
+		ID: itemID, People: people, Name: name, Amount: amount, Unit: unit,
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.ShoppingItem{}, database.ErrResourceNotFound
 	}
 	if err != nil {
 		return domain.ShoppingItem{}, err
 	}
-	return item, nil
+	return domain.ShoppingItem{
+		ID: row.ID, Name: row.Name, Unit: row.Unit, Amount: row.Amount,
+		RecipeName: "", GroupName: "",
+	}, nil
 }
 
 func (r *ShoppingRepository) DeleteCustomItem(
@@ -125,101 +112,17 @@ func (r *ShoppingRepository) DeleteCustomItem(
 	people []string,
 	itemID uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM shoppinglist.custom_items
-		WHERE id = $1 AND owner_user_id = ANY($2)`,
-		itemID, people,
+	done, err := sqlc.New(r.db).DeleteCustomItem(
+		ctx, sqlc.DeleteCustomItemParams{ID: itemID, People: people},
 	)
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
 }
-
-// mealPlanExportItemsQuery resolves names through the aliases of people, $6, so
-// merged items share one.
-//
-//nolint:gochecknoglobals // a constant put together
-var mealPlanExportItemsQuery = `
-		WITH aliases AS (
-		    ` + aliasesOf("$6") + `
-		),
-		recipe_effective_servings AS (
-		    SELECT
-		        r.id AS recipe_id,
-		        r.name AS recipe_name,
-		        COALESCE(r.batch_servings, SUM(pm.servings))::NUMERIC
-		            AS effective_servings,
-		        r.base_servings::NUMERIC
-		    FROM mealplans.plan_meals pm
-		    JOIN recipes.recipes r
-		        ON r.id = pm.recipe_id AND r.user_id = ANY($6)
-		    WHERE pm.plan_id = $1
-		      AND pm.meal_date BETWEEN $2 AND $3
-		      AND NOT (pm.meal_date = $2 AND pm.meal_slot = ANY($4::text[]))
-		    GROUP BY r.id, r.name, r.batch_servings, r.base_servings
-		)
-		SELECT
-		    res.recipe_name,
-		    COALESCE(i.group_name, '') AS group_name,
-		    COALESCE(a.canonical, LOWER(TRIM(i.name))) AS name,
-		    i.unit,
-		    SUM(i.amount * res.effective_servings / res.base_servings)
-		        AS total_amount
-		FROM recipe_effective_servings res
-		JOIN recipes.ingredients i ON i.recipe_id = res.recipe_id
-		LEFT JOIN aliases a ON a.alias = LOWER(TRIM(i.name))
-		WHERE (i.group_name IS NULL OR NOT (i.group_name = ANY($5::text[])))
-		  -- Only the default (first) option of an alternative group is bought.
-		  AND (i.alternative_group IS NULL OR NOT EXISTS (
-		      SELECT 1 FROM recipes.ingredients p
-		      WHERE p.recipe_id = i.recipe_id
-		        AND p.alternative_group = i.alternative_group
-		        AND p.sort_order < i.sort_order))
-		GROUP BY
-		    res.recipe_name,
-		    i.group_name,
-		    COALESCE(a.canonical, LOWER(TRIM(i.name))),
-		    i.unit
-
-		UNION ALL
-
-		-- Custom (recipe-less) meal entries store hand-typed items as a
-		-- newline-separated list in custom_name, where each line is either a
-		-- bare "name" or "name\tamount". Expand each line into its own item so
-		-- it reaches the shopping list, parsing the optional amount after the
-		-- tab. Dedupe by name within the plan so the same item added on several
-		-- days is one line, summing the amounts. Custom entries flagged
-		-- exclude_from_shopping_list never reach the shopping list.
-		SELECT
-		    '' AS recipe_name,
-		    '' AS group_name,
-		    COALESCE(
-		        a.canonical, LOWER(TRIM(split_part(item, E'\t', 1)))
-		    ) AS name,
-		    '' AS unit,
-		    COALESCE(
-		        SUM(NULLIF(TRIM(split_part(item, E'\t', 2)), '')::numeric),
-		        0
-		    ) AS total_amount
-		FROM mealplans.plan_meals pm
-		CROSS JOIN LATERAL
-		    unnest(string_to_array(pm.custom_name, E'\n')) AS item
-		LEFT JOIN aliases a
-		    ON a.alias = LOWER(TRIM(split_part(item, E'\t', 1)))
-		WHERE pm.plan_id = $1
-		  AND pm.recipe_id IS NULL
-		  AND pm.exclude_from_shopping_list = FALSE
-		  AND pm.meal_date BETWEEN $2 AND $3
-		  AND NOT (pm.meal_date = $2 AND pm.meal_slot = ANY($4::text[]))
-		  AND TRIM(split_part(item, E'\t', 1)) <> ''
-		GROUP BY
-		    COALESCE(a.canonical, LOWER(TRIM(split_part(item, E'\t', 1))))
-
-		ORDER BY 1, 2, 3`
 
 func (r *ShoppingRepository) GetMealPlanExportItems(
 	ctx context.Context,
@@ -236,25 +139,31 @@ func (r *ShoppingRepository) GetMealPlanExportItems(
 	if excludedGroups == nil {
 		excludedGroups = []string{}
 	}
-	rows, err := r.db.Query(ctx, mealPlanExportItemsQuery,
-		planID, start, end, pastSlots, excludedGroups, people,
+	rows, err := sqlc.New(r.db).GetMealPlanExportItems(
+		ctx, sqlc.GetMealPlanExportItemsParams{
+			PlanID:         planID,
+			People:         people,
+			Start:          start,
+			End:            end,
+			PastSlots:      pastSlots,
+			ExcludedGroups: excludedGroups,
+		},
 	)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.ShoppingItem
-	for rows.Next() {
-		var item domain.ShoppingItem
-		if err = rows.Scan(
-			&item.RecipeName, &item.GroupName, &item.Name, &item.Unit, &item.Amount,
-		); err != nil {
-			return nil, err
-		}
-		result = append(result, item)
+	result := make([]domain.ShoppingItem, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.ShoppingItem{
+			RecipeName: row.RecipeName,
+			GroupName:  row.GroupName,
+			Name:       row.Name,
+			Unit:       row.Unit,
+			Amount:     row.TotalAmount,
+			ID:         "",
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 func (r *ShoppingRepository) GetPlanIngredientGroups(
@@ -267,31 +176,23 @@ func (r *ShoppingRepository) GetPlanIngredientGroups(
 	if pastSlots == nil {
 		pastSlots = []string{}
 	}
-	rows, err := r.db.Query(ctx, `
-		SELECT DISTINCT r.name AS recipe_name, i.group_name
-		FROM mealplans.plan_meals pm
-		JOIN recipes.recipes r
-		    ON r.id = pm.recipe_id AND r.user_id = ANY($5)
-		JOIN recipes.ingredients i ON i.recipe_id = r.id
-		WHERE pm.plan_id = $1
-		  AND pm.meal_date BETWEEN $2 AND $3
-		  AND NOT (pm.meal_date = $2 AND pm.meal_slot = ANY($4::text[]))
-		  AND i.group_name IS NOT NULL
-		ORDER BY r.name, i.group_name`,
-		planID, start, end, pastSlots, people,
+	rows, err := sqlc.New(r.db).GetPlanIngredientGroups(
+		ctx, sqlc.GetPlanIngredientGroupsParams{
+			PlanID:    planID,
+			People:    people,
+			Start:     start,
+			End:       end,
+			PastSlots: pastSlots,
+		},
 	)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.PlanIngredientGroup
-	for rows.Next() {
-		var g domain.PlanIngredientGroup
-		if err = rows.Scan(&g.RecipeName, &g.GroupName); err != nil {
-			return nil, err
-		}
-		result = append(result, g)
+	result := make([]domain.PlanIngredientGroup, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.PlanIngredientGroup{
+			RecipeName: row.RecipeName, GroupName: row.GroupName,
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }

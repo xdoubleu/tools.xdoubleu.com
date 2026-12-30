@@ -6,17 +6,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
 )
-
-// aliasesOf selects what each name is bought as, by the merges of the people in
-// parameter people. Where two of them merged the same name, the first one's counts.
-func aliasesOf(people string) string {
-	return `
-		SELECT DISTINCT ON (alias) alias, canonical
-		FROM shoppinglist.item_aliases
-		WHERE owner_user_id = ANY(` + people + `)
-		ORDER BY alias, array_position(` + people + `, owner_user_id)`
-}
 
 // SetItemAlias exports alias as canonical, both already normalized. A
 // canonical that is itself an alias resolves to its own canonical, and
@@ -28,13 +19,13 @@ func (r *ShoppingRepository) SetItemAlias(
 	alias, canonical string,
 ) error {
 	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `
-			WITH aliases AS (`+aliasesOf("$1")+`)
-			SELECT COALESCE(
-			    (SELECT canonical FROM aliases WHERE alias = $2), $2
-			)`,
-			people, canonical,
-		).Scan(&canonical)
+		q := sqlc.New(tx)
+		var err error
+		canonical, err = q.ResolveAliasCanonical(
+			ctx, sqlc.ResolveAliasCanonicalParams{
+				People: people, Canonical: canonical,
+			},
+		)
 		if err != nil {
 			return err
 		}
@@ -42,29 +33,24 @@ func (r *ShoppingRepository) SetItemAlias(
 			return domain.ErrSelfAlias
 		}
 
-		if _, err = tx.Exec(ctx, `
-			UPDATE shoppinglist.item_aliases
-			SET canonical = $3
-			WHERE owner_user_id = ANY($1) AND canonical = $2`,
-			people, alias, canonical,
+		if err = q.UpdateAliasesCanonical(
+			ctx, sqlc.UpdateAliasesCanonicalParams{
+				People: people, Alias: alias, Canonical: canonical,
+			},
 		); err != nil {
 			return err
 		}
 
-		if _, err = tx.Exec(ctx, `
-			DELETE FROM shoppinglist.item_aliases
-			WHERE owner_user_id = ANY($1) AND alias = $2`,
-			people, alias,
-		); err != nil {
+		if err = q.DeleteAliases(ctx, sqlc.DeleteAliasesParams{
+			People: people, Alias: alias,
+		}); err != nil {
 			return err
 		}
 
-		_, err = tx.Exec(ctx, `
-			INSERT INTO shoppinglist.item_aliases (owner_user_id, alias, canonical)
-			VALUES ($1, $2, $3)`,
-			people[0], alias, canonical,
-		)
-		return err
+		owner := people[0]
+		return q.InsertAlias(ctx, sqlc.InsertAliasParams{
+			OwnerUserID: &owner, Alias: alias, Canonical: canonical,
+		})
 	})
 }
 
@@ -74,12 +60,9 @@ func (r *ShoppingRepository) DeleteItemAlias(
 	people []string,
 	alias string,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		DELETE FROM shoppinglist.item_aliases
-		WHERE owner_user_id = ANY($1) AND alias = $2`,
-		people, alias,
-	)
-	return err
+	return sqlc.New(r.db).DeleteAliases(ctx, sqlc.DeleteAliasesParams{
+		People: people, Alias: alias,
+	})
 }
 
 // ListIngredientUnits returns, per alias-resolved ingredient name and unit,
@@ -88,32 +71,15 @@ func (r *ShoppingRepository) ListIngredientUnits(
 	ctx context.Context,
 	people []string,
 ) ([]domain.IngredientUnit, error) {
-	rows, err := r.db.Query(ctx, `
-		WITH aliases AS (`+aliasesOf("$1")+`)
-		SELECT
-		    COALESCE(a.canonical, LOWER(TRIM(i.name))) AS name,
-		    TRIM(i.unit) AS unit,
-		    array_agg(DISTINCT r.id::text ORDER BY r.id::text) AS recipe_ids
-		FROM recipes.ingredients i
-		JOIN recipes.recipes r ON r.id = i.recipe_id
-		LEFT JOIN aliases a ON a.alias = LOWER(TRIM(i.name))
-		WHERE r.user_id = ANY($1) AND TRIM(i.name) != ''
-		GROUP BY COALESCE(a.canonical, LOWER(TRIM(i.name))), TRIM(i.unit)
-		ORDER BY 1, 2`,
-		people,
-	)
+	rows, err := sqlc.New(r.db).ListIngredientUnits(ctx, people)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.IngredientUnit
-	for rows.Next() {
-		var u domain.IngredientUnit
-		if err = rows.Scan(&u.Name, &u.Unit, &u.RecipeIDs); err != nil {
-			return nil, err
-		}
-		result = append(result, u)
+	result := make([]domain.IngredientUnit, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.IngredientUnit{
+			Name: row.Name, Unit: row.Unit, RecipeIDs: row.RecipeIds,
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }
