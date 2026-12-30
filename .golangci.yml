@@ -278,6 +278,26 @@ linters:
               desc: apps never import each other
           allow:
             - tools.xdoubleu.com/apps/trains
+        # Accounts at other services are connected in one place, the platform.
+        # Learning paths still has its own Todoist connection, and Connections
+        # is where the platform keeps them. Food and Books only use oauth2 to
+        # ask Pocket ID for a person's key.
+        app-no-connections:
+          files:
+            - "**/apps/**"
+            - "!**/apps/learningpaths/**"
+            - "!**/apps/connections/**"
+            - "!**/apps/food/api/internal/outbound/pocketid/**"
+            - "!**/apps/food/api/internal/services/calendarkeys.go"
+            - "!**/apps/books/api/internal/outbound/pocketid/**"
+            - "!**/apps/books/api/internal/services/kobokeys/**"
+          deny:
+            - pkg: golang.org/x/oauth2
+              desc: connections to other services belong to the platform
+            - pkg: tools.xdoubleu.com/platform/api/oauthconn
+              desc: connections to other services belong to the platform
+            - pkg: tools.xdoubleu.com/platform/api/connectflow
+              desc: connections to other services belong to the platform
         # Hexagonal apps: adapters reach
         # persistence only through services; services stay transport-free.
         # Globs cover every app, so a new app is checked from its first commit.
