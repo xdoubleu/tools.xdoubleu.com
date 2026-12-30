@@ -9,7 +9,7 @@ The whole project and each unit have a `product.md` and, when there is technical
 - **product.md**: what it is for and for whom, and the product decisions (data sources, sharing, what it replaces).
 - **engineering.md**: how it is built, and the technical decisions (languages, architecture, infrastructure).
 
-Project: [product](product.md) · [engineering](engineering.md). Units: [platform](platform/product.md) · [family](family/product.md) · [connections](connections/product.md) · [factory](factory/product.md) · [wardcase](wardcase/product.md) · [books](books/product.md) · [games](games/product.md) · [feeds](feeds/product.md) · [movies](movies/product.md) · [food](food/product.md) · [trains](trains/product.md) · [learningpaths](learningpaths/product.md) · [taste](taste/product.md) · [todos](todos/product.md) · [polls](polls/product.md).
+Project: [product](product.md) · [engineering](engineering.md). Units: [platform](platform/product.md) · [family](family/product.md) · [connections](connections/product.md) · [factory](factory/product.md) · [books](books/product.md) · [games](games/product.md) · [feeds](feeds/product.md) · [movies](movies/product.md) · [food](food/product.md) · [trains](trains/product.md) · [learningpaths](learningpaths/product.md) · [taste](taste/product.md) · [todos](todos/product.md) · [polls](polls/product.md).
 
 ## Writing intent
 

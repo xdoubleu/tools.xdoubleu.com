@@ -108,5 +108,5 @@ apps/<app>/api/
 
 ## Direction
 
-- Nothing moves out to its own repo for now: the platform, the factory and wardcase stay here.
+- Nothing moves out to its own repo for now: the platform and the factory stay here; wardcase lives at https://github.com/xdoubleu/wardcase.
 - CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.
