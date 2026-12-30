@@ -3,9 +3,8 @@ package postgres
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5"
-
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
+	"tools.xdoubleu.com/apps/connections/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -17,30 +16,24 @@ func NewChannels(db postgres.DB) *Channels { return &Channels{db: db} }
 
 // Chosen returns the channel of each topic that has one.
 func (c *Channels) Chosen(ctx context.Context) (map[domain.Topic]string, error) {
-	rows, err := c.db.Query(ctx, "SELECT topic, channel_id FROM connections.channels")
+	rows, err := sqlc.New(c.db).ChosenChannels(ctx)
 	if err != nil {
 		return nil, err
 	}
-	chosen := make(map[domain.Topic]string)
-	var topic, channel string
-	_, err = pgx.ForEachRow(rows, []any{&topic, &channel}, func() error {
-		chosen[domain.Topic(topic)] = channel
-		return nil
-	})
-	return chosen, err
+	chosen := make(map[domain.Topic]string, len(rows))
+	for _, row := range rows {
+		chosen[domain.Topic(row.Topic)] = row.ChannelID
+	}
+	return chosen, nil
 }
 
 // Choose stores the channel of topic, in place of the one that was there.
 func (c *Channels) Choose(
 	ctx context.Context, topic domain.Topic, channel, by string,
 ) error {
-	_, err := c.db.Exec(ctx, `
-		INSERT INTO connections.channels (topic, channel_id, chosen_by)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (topic) DO UPDATE SET
-			channel_id = EXCLUDED.channel_id,
-			chosen_by = EXCLUDED.chosen_by,
-			chosen_at = now()
-	`, topic, channel, by)
-	return err
+	return sqlc.New(c.db).ChooseChannel(ctx, sqlc.ChooseChannelParams{
+		Topic:     string(topic),
+		ChannelID: channel,
+		ChosenBy:  by,
+	})
 }
