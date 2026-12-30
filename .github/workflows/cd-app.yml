@@ -72,6 +72,10 @@ jobs:
           STEAM_API_KEY: ${{ inputs.app == 'games' && secrets.STEAM_API_KEY || '' }}
           TMDB_API_KEY: ${{ inputs.app == 'movies' && secrets.TMDB_API_KEY || '' }}
           CONNECTIONS_POCKET_ID_READ_KEY: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_POCKET_ID_READ_KEY || '' }}
+          GITHUB_CLIENT_ID: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_GITHUB_CLIENT_ID || '' }}
+          GITHUB_CLIENT_SECRET: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_GITHUB_CLIENT_SECRET || '' }}
+          SENTRY_CLIENT_ID: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_SENTRY_CLIENT_ID || '' }}
+          SENTRY_CLIENT_SECRET: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_SENTRY_CLIENT_SECRET || '' }}
           EMAIL_FROM: ${{ inputs.app == 'connections' && secrets.EMAIL_FROM || '' }}
           RESEND_API_KEY: ${{ contains(fromJSON('["connections", "feeds"]'), inputs.app) && secrets.RESEND_API_KEY || '' }}
           EMAIL_INBOUND_DOMAIN: ${{ inputs.app == 'feeds' && secrets.EMAIL_INBOUND_DOMAIN || '' }}

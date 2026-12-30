@@ -79,6 +79,11 @@ env:
     - EMAIL_FROM
     # The apps that may ask something, such as to send a mail.
     - KEY_FROM_FEEDS:FEEDS_CONNECTIONS_KEY
+    # Accounts at other services. Empty means that service can't be connected.
+    - GITHUB_CLIENT_ID
+    - GITHUB_CLIENT_SECRET
+    - SENTRY_CLIENT_ID
+    - SENTRY_CLIENT_SECRET
     <% end %>
     <% if app == "games" %>
     - STEAM_API_KEY
