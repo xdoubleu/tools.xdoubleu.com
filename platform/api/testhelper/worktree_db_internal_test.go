@@ -13,14 +13,14 @@ import (
 )
 
 func TestResolveWorktreeDSNKeepsExplicit(t *testing.T) {
-	dsn, err := resolveWorktreeDSN("postgres://x@h/db", false, nil)
+	dsn, err := resolveWorktreeDSN("postgres://x@h/db", false, "", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "postgres://x@h/db", dsn)
 }
 
 func TestResolveWorktreeDSNGetwdError(t *testing.T) {
 	failing := func() (string, error) { return "", errors.New("boom") }
-	_, err := resolveWorktreeDSN("", false, failing)
+	_, err := resolveWorktreeDSN("", false, "", failing)
 	require.Error(t, err)
 }
 
@@ -34,41 +34,60 @@ func TestEveryPackageGetsAFreshCopyOfTheTemplate(t *testing.T) {
 		require.NoError(t, os.MkdirAll(dir, 0o700))
 		return func() (string, error) { return dir, nil }
 	}
-	run := func(dsn, sql string) error {
+	execSQL := func(dsn, sql string) error {
 		conn, err := pgx.Connect(ctx, dsn)
 		require.NoError(t, err)
 		defer func() { _ = conn.Close(ctx) }()
 		_, err = conn.Exec(ctx, sql)
 		return err
 	}
-	base := WorktreeDBName(root)
+	const run = "run-a"
+	const otherRun = "run-b"
+	baseA := WorktreeDBName(root) + "_" + run
+	baseB := WorktreeDBName(root) + "_" + otherRun
+	dirA := filepath.Join(root, "a")
+	dirB := filepath.Join(root, "b")
 	t.Cleanup(func() {
 		for _, name := range []string{
-			packageDBName(root, filepath.Join(root, "a")),
-			packageDBName(root, filepath.Join(root, "b")), base,
+			packageDBName(baseA, dirA),
+			packageDBName(baseA, dirB),
+			baseA,
+			packageDBName(baseB, dirA),
+			baseB,
 		} {
-			assert.NoError(t, run(adminDSN, "DROP DATABASE IF EXISTS "+name))
+			assert.NoError(t, execSQL(
+				adminDSN,
+				"DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize(),
+			))
 		}
 	})
 
-	template, err := resolveWorktreeDSN("", true, at("cmd"))
+	template, err := resolveWorktreeDSN("", true, run, at("cmd"))
 	require.NoError(t, err)
-	assert.Equal(t, "postgres://postgres@localhost/"+base, template)
-	require.NoError(t, run(template, "CREATE TABLE migrated (id int)"))
+	assert.Equal(t, "postgres://postgres@localhost/"+baseA, template)
+	require.NoError(t, execSQL(template, "CREATE TABLE migrated (id int)"))
 
-	a, err := resolveWorktreeDSN("", false, at("a"))
+	a, err := resolveWorktreeDSN("", false, run, at("a"))
 	require.NoError(t, err)
-	b, err := resolveWorktreeDSN("", false, at("b"))
+	b, err := resolveWorktreeDSN("", false, run, at("b"))
 	require.NoError(t, err)
 	assert.NotEqual(t, a, b)
-	require.NoError(t, run(a, "ALTER TABLE migrated ADD COLUMN only_in_a int"))
-	require.Error(t, run(b, "SELECT only_in_a FROM migrated"))
+	require.NoError(t, execSQL(a, "ALTER TABLE migrated ADD COLUMN only_in_a int"))
+	require.Error(t, execSQL(b, "SELECT only_in_a FROM migrated"))
 
-	again, err := resolveWorktreeDSN("", false, at("a"))
+	again, err := resolveWorktreeDSN("", false, run, at("a"))
 	require.NoError(t, err)
 	assert.Equal(t, a, again)
-	require.Error(t, run(a, "SELECT only_in_a FROM migrated"), "a fresh copy")
-	require.NoError(t, run(a, "SELECT id FROM migrated"))
+	require.Error(t, execSQL(a, "SELECT only_in_a FROM migrated"), "a fresh copy")
+	require.NoError(t, execSQL(a, "SELECT id FROM migrated"))
+
+	otherTemplate, err := resolveWorktreeDSN("", true, otherRun, at("cmd"))
+	require.NoError(t, err)
+	require.NoError(t, execSQL(otherTemplate, "CREATE TABLE migrated (id int)"))
+	other, err := resolveWorktreeDSN("", false, otherRun, at("a"))
+	require.NoError(t, err)
+	assert.NotEqual(t, a, other, "different runs get separate template and copy")
+	require.NoError(t, execSQL(other, "SELECT id FROM migrated"))
 }
 
 func TestWorktreeDBNameDiffersPerCheckout(t *testing.T) {

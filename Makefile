@@ -88,6 +88,13 @@ ifeq ($(shell command -v cc 2>/dev/null),)
 export CGO_ENABLED ?= 0
 endif
 
+# Each make invocation gets its own database suffix, so two test runs, even in
+# one checkout, never share or drop each other's template and copies.
+ifeq ($(origin TEST_DB_RUN),undefined)
+TEST_DB_RUN := $(shell echo $$$$-$$(date +%s))
+endif
+export TEST_DB_RUN
+
 # Apply every migration (cmd/api's TestMain does it; idempotent). Test targets
 # depend on it: other packages fail with 42P01 on an unmigrated database. With
 # no Postgres up, it tries a throwaway local one (scripts/sandbox_postgres.sh).
@@ -95,11 +102,19 @@ db/migrate:
 	@pg_isready -q -h 127.0.0.1 || ./scripts/sandbox_postgres.sh >&2 || true
 	TEST_DB_TEMPLATE=1 TZ=UTC go test -count=1 ./cmd/api -run TestApplyMigrations_LockTimeout
 
-# Every test package runs on its own copy of the database db/migrate prepares
-# (platform/api/testhelper/worktree_db.go); this drops this checkout's copies.
+# Every run migrates its own template database and every test package copies it
+# (platform/api/testhelper/worktree_db.go); this drops this run's template and
+# copies.
 test/db/clean:
+	@base=test_$$(printf %s "$(CURDIR)" | sha256sum | cut -c1-10)_$(TEST_DB_RUN); \
+	echo "SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE datname = '$${base}' OR starts_with(datname, '$${base}_') \\gexec" \
+		| psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 >/dev/null
+
+# Drops all test databases for this checkout, including copies left by failed
+# runs or deleted worktrees. Not for use while another run is testing here.
+test/db/clean-all:
 	@name=test_$$(printf %s "$(CURDIR)" | sha256sum | cut -c1-10); \
-	echo "SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE starts_with(datname, '$${name}_') \\gexec" \
+	echo "SELECT format('DROP DATABASE IF EXISTS %I WITH (FORCE)', datname) FROM pg_database WHERE datname = '$${name}' OR starts_with(datname, '$${name}_') \\gexec" \
 		| psql -q -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 >/dev/null
 
 comma := ,
@@ -337,21 +352,25 @@ test: db/migrate
 
 test/v: db/migrate
 	TZ=UTC go test -p 1 ./... -v
+	@$(MAKE) --no-print-directory test/db/clean
 
 # Every read of an app on production-shaped data (one PR on several tasks, ...):
 # fails on any error. The seed lives in apps/factory/api/internal/messyseed.
 test/reads: db/migrate
 	TZ=UTC go test -count=1 -run TestMessyReads ./apps/factory/api
+	@$(MAKE) --no-print-directory test/db/clean
 
 test/race: db/migrate
 	TZ=UTC go test -p 1 ./... -race -v
+	@$(MAKE) --no-print-directory test/db/clean
 
 # Converts PDFs in testdata/pdf.local/ (gitignored) to EPUB for manual review.
 pdf/check:
 	go test ./apps/books/api/internal/services/... -run TestPDFCheck -v -count=1
 
-test/pprof:
+test/pprof: db/migrate
 	TZ=UTC go test -p 1 ./... -cpuprofile cpu.prof -memprofile mem.prof -bench ./cmd/api
+	@$(MAKE) --no-print-directory test/db/clean
 
 # Runs gremlins on Go packages changed vs origin/main (one invocation per
 # package); --diff further scopes mutants to changed lines. gremlins matches

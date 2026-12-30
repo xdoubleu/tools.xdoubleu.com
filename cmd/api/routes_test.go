@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
+	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // TestAppAccess_AdminGrantedPath: admins pass without an explicit grant.
@@ -160,7 +161,7 @@ func throttledApp(t *testing.T) *Application {
 	postgresDB, err := postgres.Connect(
 		logger,
 		cfg.DBDsn,
-		25,
+		testhelper.TestDBMaxConns,
 		"15m",
 		5,
 		15*time.Second,

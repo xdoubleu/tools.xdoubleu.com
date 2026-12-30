@@ -18,6 +18,7 @@ func NewTestConfig() config.Config {
 	}
 	// Disable the auth cache so role/access changes are seen immediately.
 	cfg.AuthCacheTTL = 0
+	cfg.DBMaxConns = TestDBMaxConns
 	// A TASTE_OPENROUTER_API_KEY set on this machine would make
 	// the taste "without key" tests non-hermetic; callers set a key explicitly.
 	cfg.OpenRouterAPIKey = ""

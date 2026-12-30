@@ -14,6 +14,11 @@ pg_isready -q -h 127.0.0.1 && exit 0
 # macOS has no setsid.
 detach=$(command -v setsid || true)
 $detach "$BIN/pg_ctl" -D "$DATA" -w -l "$DATA/server.log" \
-  -o "-k /tmp -c listen_addresses=127.0.0.1 -c fsync=off -c timezone=UTC" start </dev/null >/dev/null 2>&1
+  -o "-k /tmp -c listen_addresses=127.0.0.1 -c fsync=off -c timezone=UTC \
+      -c max_connections=300" start </dev/null >/dev/null 2>&1
 pg_isready -h 127.0.0.1
-make -C "$(dirname "$0")/.." db/migrate >/dev/null
+# Migrate on a temporary run database, then drop it; real test runs prepare
+# their own template when their make target starts.
+run="sandbox-$$-$$(date +%s)"
+make -C "$(dirname "$0")/.." TEST_DB_RUN="$run" db/migrate >/dev/null
+make -C "$(dirname "$0")/.." TEST_DB_RUN="$run" test/db/clean >/dev/null

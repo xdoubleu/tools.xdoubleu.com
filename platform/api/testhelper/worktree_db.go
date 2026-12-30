@@ -24,6 +24,9 @@ const (
 	// templateEnv makes the run use the checkout's own database, which every
 	// package's database is a copy of. `make db/migrate` sets it.
 	templateEnv = "TEST_DB_TEMPLATE"
+	// runEnv separates the template and package copies between test runs (and
+	// make targets) in the same checkout, so one run cannot drop another's.
+	runEnv = "TEST_DB_RUN"
 
 	templateBusyRetries = 50
 	templateBusyWait    = 200 * time.Millisecond
@@ -32,7 +35,8 @@ const (
 //nolint:gochecknoglobals // one database per test process, resolved once
 var worktreeDSN = sync.OnceValues(func() (string, error) {
 	return resolveWorktreeDSN(
-		os.Getenv("DB_DSN"), os.Getenv(templateEnv) != "", os.Getwd,
+		os.Getenv("DB_DSN"), os.Getenv(templateEnv) != "",
+		os.Getenv(runEnv), os.Getwd,
 	)
 })
 
@@ -42,6 +46,7 @@ var worktreeDSN = sync.OnceValues(func() (string, error) {
 func resolveWorktreeDSN(
 	explicit string,
 	template bool,
+	run string,
 	getwd func() (string, error),
 ) (string, error) {
 	if explicit != "" {
@@ -63,13 +68,16 @@ func resolveWorktreeDSN(
 	defer func() { _ = conn.Close(ctx) }()
 
 	root := checkoutRoot(dir)
-	name := WorktreeDBName(root)
-	if err = ensureDatabase(ctx, conn, name); err != nil {
+	base := WorktreeDBName(root)
+	if run != "" {
+		base += "_" + run
+	}
+	if err = ensureDatabase(ctx, conn, base); err != nil {
 		return "", err
 	}
+	name := base
 	if !template {
-		base := name
-		name = packageDBName(root, dir)
+		name = packageDBName(base, dir)
 		if err = copyDatabase(ctx, conn, base, name); err != nil {
 			return "", err
 		}
@@ -99,11 +107,11 @@ func checkoutRoot(dir string) string {
 	}
 }
 
-// packageDBName names the copy for the package in dir. It starts with the
-// checkout's name, which is how `make test/db/clean` finds the copies.
-func packageDBName(root, dir string) string {
+// packageDBName names the copy for the package in dir. It starts with base,
+// which is how `make test/db/clean` finds this run's template and copies.
+func packageDBName(base, dir string) string {
 	sum := sha256.Sum256([]byte(dir))
-	return WorktreeDBName(root) + "_" + hex.EncodeToString(sum[:5])
+	return base + "_" + hex.EncodeToString(sum[:5])
 }
 
 func ensureDatabase(ctx context.Context, conn *pgx.Conn, name string) error {

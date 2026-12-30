@@ -9,8 +9,12 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 )
 
+// TestDBMaxConns caps a test process's pool. Four packages run at once and
+// worktrees test in parallel against one Postgres, so stay well below the
+// production pool size.
+const TestDBMaxConns = 8
+
 const (
-	testDBMaxConns         = 25
 	testDBConnectTimeout   = 5
 	testDBSleepBeforeRetry = 15 * time.Second
 	testDBMaxRetryDuration = 30 * time.Second
@@ -21,7 +25,7 @@ func ConnectTestDB(dsn string) *pgxpool.Pool {
 	db, err := postgres.Connect(
 		logging.NewNopLogger(),
 		dsn,
-		testDBMaxConns,
+		TestDBMaxConns,
 		"15m",
 		testDBConnectTimeout,
 		testDBSleepBeforeRetry,

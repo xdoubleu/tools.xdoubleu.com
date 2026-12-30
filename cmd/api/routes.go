@@ -9,6 +9,7 @@ import (
 	"github.com/justinas/alice"
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 
+	"tools.xdoubleu.com/gen/auth/v1/authv1connect"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
@@ -224,10 +225,13 @@ func (app *Application) middleware() alice.Chain {
 }
 
 // isLongRequest marks the routes that legitimately outlast
-// httptools.RequestBudget: MCP tool calls wait on external APIs,
-// and the runner's Heartbeat and ClaimJob are held open for 20 seconds.
+// httptools.RequestBudget: MCP tool calls wait on external APIs, the runner's
+// Heartbeat and ClaimJob are held open for 20 seconds, and the MFA routes
+// hash ten recovery codes with bcrypt.
 func isLongRequest(r *http.Request) bool {
 	return r.URL.Path == appsMCPPath ||
+		r.URL.Path == authv1connect.AuthServiceMFAEnrollVerifyProcedure ||
+		r.URL.Path == authv1connect.AuthServiceRegenerateRecoveryCodesProcedure ||
 		r.URL.Path == factoryv1connect.RunnerServiceHeartbeatProcedure ||
 		r.URL.Path == factoryv1connect.RunnerServiceClaimJobProcedure
 }
