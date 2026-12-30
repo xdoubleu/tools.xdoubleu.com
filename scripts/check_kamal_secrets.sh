@@ -36,20 +36,24 @@ extract_config_secrets() {
 }
 
 # env: keys of one `- name: Deploy <svc> via Kamal` step. Keys are indented 10 spaces; the block ends at the step's `run:`.
+# Apps deploy together in one "Deploy apps via Kamal" step.
+workflow_svc() { [ "$1" = app ] && echo apps || echo "$1"; }
+
 extract_workflow_env_keys() {
-	awk -v svc="$1" '
+	svc=$(workflow_svc "$1")
+	awk -v svc="$svc" '
 		$0 ~ "- name: Deploy " svc " via Kamal" { instep = 1; inenv = 0; next }
 		instep && /^        env:[[:space:]]*$/ { inenv = 1; next }
 		instep && /^        run:/ { exit }
 		inenv && /^          [A-Z0-9_]+:/ { k = $1; sub(/:$/, "", k); print k }
 	' "$workflows"/*.yml | sort -u
 	# What the step itself exports.
-	awk -v svc="$1" '
+	awk -v svc="$svc" '
 		/^      - / { instep = $0 ~ "- name: Deploy " svc " via Kamal" }
-		instep && /^          export / { print }
+		instep && /^[[:space:]]+export / { print }
 	' "$workflows"/*.yml | grep -oE '[A-Z][A-Z0-9_]+=' | sed 's/=$//' || true
 	# What scripts/app_keys.sh makes from the main key, when the step uses it.
-	if awk -v svc="$1" '
+	if awk -v svc="$svc" '
 		/^      - / { instep = $0 ~ "- name: Deploy " svc " via Kamal" }
 		instep && /source scripts\/app_keys\.sh/ { found = 1 }
 		END { exit !found }
@@ -73,7 +77,7 @@ check_service() {
 		status=1; return
 	fi
 	if [ -z "$env_keys" ]; then
-		echo "ERROR: no env: keys parsed from the 'Deploy $svc via Kamal' step in $workflows — parser or file layout changed" >&2
+		echo "ERROR: no env: keys parsed from the 'Deploy $(workflow_svc "$svc") via Kamal' step in $workflows — parser or file layout changed" >&2
 		status=1; return
 	fi
 
