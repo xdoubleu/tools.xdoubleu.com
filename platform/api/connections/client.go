@@ -25,12 +25,8 @@ var (
 	// ErrNoMail is for someone who can't get mail from this app: there is no
 	// address, or they may not use the app anymore. Trying again doesn't help.
 	ErrNoMail = errors.New("this person can't get mail")
-	// ErrNotConnected means the platform has no connected account at the site.
+	// ErrNotConnected means the platform or person has no connected account at the site.
 	ErrNotConnected = errors.New("connections: not connected")
-
-	// ErrNotConnected is for someone who has not connected that service, or may
-	// not use the app anymore.
-	ErrNotConnected = errors.New("this person has not connected it")
 	// ErrNoKey is for an app that has no key to ask Connections with.
 	ErrNoKey   = errors.New("no key to ask Connections with")
 	errRefused = errors.New("refused by Connections")
