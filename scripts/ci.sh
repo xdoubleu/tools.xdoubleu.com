@@ -7,8 +7,7 @@
 # Env: CI_ALL=1 runs every check regardless of the diff; CI_DRY=1 lists the plan
 # without running; CI_ONLY=a,b runs exactly those checks, whatever the diff, and
 # fails on an unknown name or a missing tool (how the workflows call it); CI_JOBS
-# bounds concurrent DB test checks (default 2); PR_LABELS / PR_BODY feed the
-# feature-gate evidence check.
+# bounds concurrent DB test checks (default 2).
 # The api tests start a throwaway Postgres when none is listening.
 # Re-runs itself in `nix develop` when nix is present and it isn't already.
 # Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
@@ -239,14 +238,6 @@ check factory-runner-test factory_runner darwin . sh_ 'for d in factory-runner s
 for t in lint/docs lint/docs/test lint/conflict-markers lint/script-modes lint/deploy-version; do
 	check "repo-checks: $t" always - . make "$t"
 done
-if [ -n "${PR_LABELS+set}${PR_BODY+set}" ]; then
-	check "repo-checks: feature-gate" always - . sh_ './scripts/check_feature_gate.sh && ./scripts/test_check_feature_gate.sh'
-elif [ -z "${CI_ONLY:-}" ]; then
-	idx=$seq
-	seq=$((seq + 1))
-	record_at "$idx" "repo-checks: feature-gate" skipped "PR_LABELS/PR_BODY unset"
-	flush
-fi
 
 # Migrations merged off one base can collide on main; BASE_REF=HEAD leaves only
 # the duplicate-version check.

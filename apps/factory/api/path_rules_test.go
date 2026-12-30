@@ -49,7 +49,7 @@ func TestAMergedPullRequestGoesToDoneByItsChangedFiles(t *testing.T) {
 		"diff-coverage":     {"diff-coverage/internal/diffcov/diff.go"},
 		"agent tooling": {".agents/skills/x/SKILL.md", ".factory/gates",
 			".agents/repo.json",
-			"scripts/check_feature_gate.sh"},
+			"scripts/lint_preflight.sh"},
 	}
 	for name, files := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -2,7 +2,7 @@
 # Exercises scripts/ci_changes.sh and the dry-run plan of scripts/ci.sh in a synthetic repo.
 set -euo pipefail
 # The caller may itself be a ci.sh run; its settings must not leak in.
-unset CI_APPS CI_ONLY CI_ALL CI_DRY CI_REPORT CI_JOBS PR_LABELS PR_BODY TEST_DB_RUN COVERAGE
+unset CI_APPS CI_ONLY CI_ALL CI_DRY CI_REPORT CI_JOBS TEST_DB_RUN COVERAGE
 
 src=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
@@ -144,7 +144,7 @@ CI_DRY=1 CI_ONLY=no-such-check CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/
 
 # Every check must be run by a workflow; image and macOS builds ship from their own.
 workflows="$src/../.github/workflows"
-CI_DRY=1 CI_ALL=1 PR_BODY='' CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null
+CI_DRY=1 CI_ALL=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null
 while IFS= read -r name; do
 	case $name in build-*) continue ;; esac
 	grep -qrE "CI_ONLY.*(^|[=,' ])$name([,' ]|$)" "$workflows" || fail "no workflow runs $name"

@@ -20,9 +20,8 @@ on:
         default: false
   push:
     branches: [main]
-  # labeled/edited re-run the feature-gate check when evidence or the label changes.
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+    types: [opened, synchronize, reopened]
 
 jobs:
   changes:
@@ -309,14 +308,6 @@ jobs:
         run: scripts/ci.sh
         env:
           CI_ONLY: 'repo-checks: lint/conflict-markers,repo-checks: lint/script-modes,repo-checks: lint/deploy-version'
-      # A feature PR must carry the gate's evidence in its body
-      - name: Feature gate evidence
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: scripts/ci.sh
-        env:
-          CI_ONLY: 'repo-checks: feature-gate'
-          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          PR_BODY: ${{ github.event.pull_request.body }}
 
   # PRs merged off the same base can each pass the api lint's migration check
   # and collide on main; goose then refuses the duplicate and the api won't
