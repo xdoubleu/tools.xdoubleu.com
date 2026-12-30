@@ -106,6 +106,7 @@
           pkgs.nodejs_26
           pkgs.python3
           pkgs.sqlfluff
+          pkgs.sqlc
           pkgs.buf
           pkgs.protoc-gen-go
           pkgs.golangci-lint

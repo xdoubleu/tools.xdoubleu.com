@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/family/api/internal/domain"
+	"tools.xdoubleu.com/apps/family/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -15,32 +16,34 @@ import (
 func (r *Repository) Sent(
 	ctx context.Context, userID string,
 ) ([]domain.Invite, error) {
-	return r.invites(ctx, `
-		SELECT i.id, i.from_user_id, i.email
-		FROM family.invites i
-		JOIN family.members me ON me.family_id = i.family_id
-		WHERE me.user_id = $1
-		ORDER BY i.created_at, i.id`, userID)
+	rows, err := sqlc.New(r.db).SentInvites(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	invites := make([]domain.Invite, 0, len(rows))
+	for _, row := range rows {
+		invites = append(invites, domain.Invite{
+			ID: row.ID, FromUserID: row.FromUserID, Email: row.Email,
+		})
+	}
+	return invites, nil
 }
 
 // Received returns the open invites for an email address.
 func (r *Repository) Received(
 	ctx context.Context, email string,
 ) ([]domain.Invite, error) {
-	return r.invites(ctx, `
-		SELECT id, from_user_id, email FROM family.invites
-		WHERE email = $1
-		ORDER BY created_at, id`, email)
-}
-
-func (r *Repository) invites(
-	ctx context.Context, query, arg string,
-) ([]domain.Invite, error) {
-	rows, err := r.db.Query(ctx, query, arg)
+	rows, err := sqlc.New(r.db).ReceivedInvites(ctx, email)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[domain.Invite])
+	invites := make([]domain.Invite, 0, len(rows))
+	for _, row := range rows {
+		invites = append(invites, domain.Invite{
+			ID: row.ID, FromUserID: row.FromUserID, Email: row.Email,
+		})
+	}
+	return invites, nil
 }
 
 // Invite adds an invite to the family of a person, which has at most limit open.
@@ -53,23 +56,22 @@ func (r *Repository) Invite(
 		if err != nil {
 			return err
 		}
-		var others int
-		err = tx.QueryRow(ctx, `
-			SELECT count(*) FROM family.invites
-			WHERE family_id = $1 AND email <> $2`, m.familyID, email,
-		).Scan(&others)
+		q := sqlc.New(tx)
+		others, err := q.CountOtherInvites(ctx, sqlc.CountOtherInvitesParams{
+			FamilyID: m.familyID,
+			Email:    email,
+		})
 		if err != nil {
 			return err
 		}
-		if others >= limit {
+		if others >= int64(limit) {
 			return domain.ErrTooManyInvites
 		}
-		_, err = tx.Exec(ctx, `
-			INSERT INTO family.invites (family_id, from_user_id, email)
-			VALUES ($1, $2, $3)
-			ON CONFLICT (family_id, email) DO NOTHING`,
-			m.familyID, userID, email)
-		return err
+		return q.InsertInvite(ctx, sqlc.InsertInviteParams{
+			FamilyID:   m.familyID,
+			FromUserID: userID,
+			Email:      email,
+		})
 	})
 }
 
@@ -77,25 +79,23 @@ func (r *Repository) Invite(
 func (r *Repository) Withdraw(
 	ctx context.Context, userID string, id uuid.UUID,
 ) error {
-	return r.remove(ctx, `
-		DELETE FROM family.invites i USING family.members me
-		WHERE i.id = $1 AND me.user_id = $2 AND me.family_id = i.family_id`,
-		id, userID)
+	done, err := sqlc.New(r.db).DeleteInviteForMember(
+		ctx, sqlc.DeleteInviteForMemberParams{ID: id, UserID: userID},
+	)
+	if err == nil && done == 0 {
+		return database.ErrResourceNotFound
+	}
+	return err
 }
 
 // Decline removes an invite for an email address.
 func (r *Repository) Decline(
 	ctx context.Context, email string, id uuid.UUID,
 ) error {
-	return r.remove(ctx, `
-		DELETE FROM family.invites WHERE id = $1 AND email = $2`, id, email)
-}
-
-func (r *Repository) remove(
-	ctx context.Context, query string, id uuid.UUID, whose string,
-) error {
-	done, err := r.db.Exec(ctx, query, id, whose)
-	if err == nil && done.RowsAffected() == 0 {
+	done, err := sqlc.New(r.db).DeleteInviteForEmail(
+		ctx, sqlc.DeleteInviteForEmailParams{ID: id, Email: email},
+	)
+	if err == nil && done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return err
@@ -107,11 +107,10 @@ func (r *Repository) Accept(
 	ctx context.Context, userID, email string, id uuid.UUID,
 ) error {
 	return r.change(ctx, func(tx pgx.Tx) error {
-		var to uuid.UUID
-		err := tx.QueryRow(ctx, `
-			DELETE FROM family.invites WHERE id = $1 AND email = $2
-			RETURNING family_id`, id, email,
-		).Scan(&to)
+		q := sqlc.New(tx)
+		to, err := q.AcceptInvite(ctx, sqlc.AcceptInviteParams{
+			ID: id, Email: email,
+		})
 		if err != nil {
 			return postgres.PgxErrorToHTTPError(err)
 		}
