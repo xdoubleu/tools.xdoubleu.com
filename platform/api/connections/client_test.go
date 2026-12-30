@@ -102,16 +102,16 @@ func TestPersonalTokenAsksWithItsKey(t *testing.T) {
 		http.StatusConflict:            false,
 		http.StatusInternalServerError: false,
 	} {
-		client := answering(t, func(w http.ResponseWriter, _ *http.Request) {
+		c := answering(t, func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Location", "/elsewhere")
 			w.WriteHeader(status)
 		})
-		_, err := client.PersonalToken(t.Context(), "me", "steam")
-		require.Error(t, err, status)
+		_, tokenErr := c.PersonalToken(t.Context(), "me", "steam")
+		require.Error(t, tokenErr, status)
 		if notConnected {
-			require.ErrorIs(t, err, connections.ErrNotConnected)
+			require.ErrorIs(t, tokenErr, connections.ErrNotConnected)
 		} else {
-			require.NotErrorIs(t, err, connections.ErrNotConnected)
+			require.NotErrorIs(t, tokenErr, connections.ErrNotConnected)
 		}
 	}
 	_, err = connections.NewClient("http://127.0.0.1:1", "").

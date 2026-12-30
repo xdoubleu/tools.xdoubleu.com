@@ -136,8 +136,8 @@ func (c *Client) PersonalToken(
 		var body struct {
 			Token string `json:"token"`
 		}
-		if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
-			return "", fmt.Errorf("reading Connections answer: %w", err)
+		if decodeErr := json.NewDecoder(res.Body).Decode(&body); decodeErr != nil {
+			return "", fmt.Errorf("reading Connections answer: %w", decodeErr)
 		}
 		return body.Token, nil
 	case http.StatusNotFound:
@@ -167,8 +167,8 @@ func (c *Client) People(ctx context.Context, site string) ([]string, error) {
 		return nil, fmt.Errorf("%w: status %d", errRefused, res.StatusCode)
 	}
 	var people []string
-	if err := json.NewDecoder(res.Body).Decode(&people); err != nil {
-		return nil, fmt.Errorf("reading Connections answer: %w", err)
+	if decodeErr := json.NewDecoder(res.Body).Decode(&people); decodeErr != nil {
+		return nil, fmt.Errorf("reading Connections answer: %w", decodeErr)
 	}
 	return people, nil
 }
