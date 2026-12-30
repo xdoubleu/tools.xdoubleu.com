@@ -5,6 +5,8 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+
+	"tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres/sqlc"
 )
 
 // GetProviderIDs returns the user's picked services; none until they save.
@@ -12,14 +14,18 @@ func (r *MoviesRepository) GetProviderIDs(
 	ctx context.Context,
 	userID string,
 ) ([]int64, error) {
-	var ids []int64
-	err := r.db.QueryRow(ctx,
-		`SELECT provider_ids FROM movies.user_settings WHERE user_id = $1`, userID,
-	).Scan(&ids)
+	ids, err := sqlc.New(r.db).GetProviderIDs(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return []int64{}, nil
 	}
-	return ids, err
+	if err != nil {
+		return nil, err
+	}
+	out := make([]int64, len(ids))
+	for i, id := range ids {
+		out[i] = int64(id)
+	}
+	return out, nil
 }
 
 // SetProviderIDs replaces the user's picked services.
@@ -28,13 +34,11 @@ func (r *MoviesRepository) SetProviderIDs(
 	userID string,
 	ids []int64,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO movies.user_settings (user_id, provider_ids)
-		VALUES ($1, $2)
-		ON CONFLICT (user_id) DO UPDATE SET
-			provider_ids = EXCLUDED.provider_ids,
-			updated_at = now()`,
-		userID, ids,
-	)
-	return err
+	providerIDs := make([]int32, len(ids))
+	for i, id := range ids {
+		providerIDs[i] = int32(id) //nolint:gosec // TMDB provider IDs
+	}
+	return sqlc.New(r.db).SetProviderIDs(ctx, sqlc.SetProviderIDsParams{
+		UserID: userID, ProviderIds: providerIDs,
+	})
 }

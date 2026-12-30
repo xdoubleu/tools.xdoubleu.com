@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
+	"tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/pagination"
@@ -74,30 +75,13 @@ func (r *MoviesRepository) UpsertTitle(
 	ctx context.Context,
 	t domain.Title,
 ) (uuid.UUID, error) {
-	var id uuid.UUID
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO movies.titles (media_type, tmdb_id, title, original_title,
-			release_date, poster_path, overview, genres, runtime, season_count,
-			watch_link, providers_fetched_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, '{}'::text[]), $9, $10,
-			$11, now())
-		ON CONFLICT (media_type, tmdb_id) DO UPDATE SET
-			title = EXCLUDED.title,
-			original_title = EXCLUDED.original_title,
-			release_date = EXCLUDED.release_date,
-			poster_path = EXCLUDED.poster_path,
-			overview = EXCLUDED.overview,
-			genres = EXCLUDED.genres,
-			runtime = EXCLUDED.runtime,
-			season_count = EXCLUDED.season_count,
-			watch_link = EXCLUDED.watch_link,
-			providers_fetched_at = EXCLUDED.providers_fetched_at,
-			fetched_at = now()
-		RETURNING id`,
-		t.MediaType, t.TMDBID, t.Title, t.OriginalTitle, t.ReleaseDate,
-		t.PosterPath, t.Overview, t.Genres, t.Runtime, t.SeasonCount, t.WatchLink,
-	).Scan(&id)
-	return id, err
+	return sqlc.New(r.db).UpsertTitle(ctx, sqlc.UpsertTitleParams{
+		MediaType: t.MediaType, TmdbID: t.TMDBID, Title: t.Title,
+		OriginalTitle: t.OriginalTitle, ReleaseDate: dateOf(t.ReleaseDate),
+		PosterPath: t.PosterPath, Overview: t.Overview, Column8: t.Genres,
+		Runtime: int4Of(t.Runtime), SeasonCount: int4Of(t.SeasonCount),
+		WatchLink: t.WatchLink,
+	})
 }
 
 // AddEntry puts a title in the user's backlog, or updates its status when it
@@ -109,28 +93,11 @@ func (r *MoviesRepository) AddEntry(
 	status string,
 	unknownDate bool,
 ) (uuid.UUID, error) {
-	var id uuid.UUID
 	// A movie added as watched gets one watch; re-adding keeps existing
 	// watches.
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO movies.user_titles AS ut
-			(user_id, title_id, status, watched_at)
-		SELECT $1, t.id, $3, CASE
-			WHEN $3 = 'watched' AND t.media_type = 'movie'
-			THEN ARRAY[CASE WHEN $4 THEN NULL ELSE now() END]::timestamptz[]
-			ELSE '{}'::timestamptz[]
-		END
-		FROM movies.titles t WHERE t.id = $2
-		ON CONFLICT (user_id, title_id) DO UPDATE SET
-			status = EXCLUDED.status,
-			watched_at = CASE
-				WHEN cardinality(ut.watched_at) = 0 THEN EXCLUDED.watched_at
-				ELSE ut.watched_at
-			END,
-			updated_at = now()
-		RETURNING id`,
-		userID, titleID, status, unknownDate,
-	).Scan(&id)
+	id, err := sqlc.New(r.db).AddEntry(ctx, sqlc.AddEntryParams{
+		Column1: userID, ID: titleID, Column3: status, Column4: unknownDate,
+	})
 	return id, postgres.PgxErrorToHTTPError(err)
 }
 
@@ -143,24 +110,13 @@ func (r *MoviesRepository) SetStatus(
 ) error {
 	// A movie becoming watched with no recorded watch gets one, dated now
 	// unless unknownDate.
-	tag, err := r.db.Exec(ctx, `
-		UPDATE movies.user_titles ut
-		SET status = $3,
-			watched_at = CASE
-				WHEN $3 = 'watched' AND t.media_type = 'movie'
-					AND cardinality(ut.watched_at) = 0
-				THEN ARRAY[CASE WHEN $4 THEN NULL ELSE now() END]::timestamptz[]
-				ELSE ut.watched_at
-			END,
-			updated_at = now()
-		FROM movies.titles t
-		WHERE ut.id = $1 AND ut.user_id = $2 AND t.id = ut.title_id`,
-		id, userID, status, unknownDate,
-	)
+	done, err := sqlc.New(r.db).SetStatus(ctx, sqlc.SetStatusParams{
+		ID: id, UserID: userID, Column3: status, Column4: unknownDate,
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -173,15 +129,13 @@ func (r *MoviesRepository) SetRating(
 	id uuid.UUID,
 	rating *int,
 ) error {
-	tag, err := r.db.Exec(ctx, `
-		UPDATE movies.user_titles SET rating = $3, updated_at = now()
-		WHERE id = $1 AND user_id = $2`,
-		id, userID, rating,
-	)
+	done, err := sqlc.New(r.db).SetRating(ctx, sqlc.SetRatingParams{
+		ID: id, UserID: userID, Rating: int2Of(rating),
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -192,14 +146,13 @@ func (r *MoviesRepository) DeleteEntry(
 	userID string,
 	id uuid.UUID,
 ) error {
-	tag, err := r.db.Exec(ctx,
-		`DELETE FROM movies.user_titles WHERE id = $1 AND user_id = $2`,
-		id, userID,
-	)
+	done, err := sqlc.New(r.db).DeleteEntry(ctx, sqlc.DeleteEntryParams{
+		ID: id, UserID: userID,
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -212,22 +165,27 @@ func (r *MoviesRepository) GetEntry(
 	userID string,
 	id uuid.UUID,
 ) (*domain.Entry, error) {
-	var overview, watchLink string
-	var providersFetched bool
-	e, err := scanEntry(r.db.QueryRow(ctx, `
-		SELECT `+entryColumns+`, t.overview, t.watch_link,
-				t.providers_fetched_at IS NOT NULL
-		FROM movies.user_titles ut
-		JOIN movies.titles t ON t.id = ut.title_id
-		WHERE ut.id = $1 AND ut.user_id = $2`,
-		id, userID,
-	), &overview, &watchLink, &providersFetched)
+	row, err := sqlc.New(r.db).GetEntry(ctx, sqlc.GetEntryParams{
+		ID: id, UserID: userID,
+	})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	e.Title.Overview, e.Title.WatchLink = overview, watchLink
-	e.Title.ProvidersFetched = providersFetched
-	return e, nil
+	return &domain.Entry{
+		ID: row.ID, UserID: row.UserID, Status: row.Status,
+		HasNewSeason: row.HasNewSeason, OnMyServices: row.OnMyServices,
+		Rating: int2Ptr(row.Rating), WatchedAt: timesOf(row.WatchedAt),
+		AddedAt: row.AddedAt.Time, UpdatedAt: row.UpdatedAt.Time,
+		Title: domain.Title{
+			ID: row.TitleID, MediaType: row.MediaType, TMDBID: row.TmdbID,
+			Title: row.Title, OriginalTitle: row.OriginalTitle,
+			ReleaseDate: datePtr(row.ReleaseDate), PosterPath: row.PosterPath,
+			Overview: row.Overview, Genres: row.Genres,
+			Runtime: intPtr(row.Runtime), SeasonCount: intPtr(row.SeasonCount),
+			WatchLink: row.WatchLink, ProvidersFetched: row.ProvidersFetched,
+		},
+		Seasons: nil, Providers: nil,
+	}, nil
 }
 
 func (r *MoviesRepository) ListEntries(
@@ -290,30 +248,18 @@ func (r *MoviesRepository) StatusesByKey(
 		types[i], ids[i] = k.MediaType, k.TMDBID
 	}
 
-	rows, err := r.db.Query(ctx, `
-		SELECT t.media_type, t.tmdb_id, ut.status
-		FROM unnest($2::text[], $3::bigint[]) AS k(media_type, tmdb_id)
-		JOIN movies.titles t
-			ON t.media_type = k.media_type AND t.tmdb_id = k.tmdb_id
-		JOIN movies.user_titles ut
-			ON ut.title_id = t.id AND ut.user_id = $1`,
-		userID, types, ids,
-	)
+	rows, err := sqlc.New(r.db).StatusesByKey(ctx, sqlc.StatusesByKeyParams{
+		UserID: userID, Column2: types, Column3: ids,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	out := make(map[domain.TitleKey]string)
-	for rows.Next() {
-		var k domain.TitleKey
-		var status string
-		if err = rows.Scan(&k.MediaType, &k.TMDBID, &status); err != nil {
-			return nil, err
-		}
-		out[k] = status
+	out := make(map[domain.TitleKey]string, len(rows))
+	for _, row := range rows {
+		out[domain.TitleKey{MediaType: row.MediaType, TMDBID: row.TmdbID}] =
+			row.Status
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // EntryIDByKey returns the id of the user's entry for a catalog title, or
@@ -323,35 +269,13 @@ func (r *MoviesRepository) EntryIDByKey(
 	userID string,
 	k domain.TitleKey,
 ) (uuid.UUID, error) {
-	var id uuid.UUID
-	err := r.db.QueryRow(ctx, `
-		SELECT ut.id
-		FROM movies.user_titles ut
-		JOIN movies.titles t ON t.id = ut.title_id
-		WHERE ut.user_id = $1 AND t.media_type = $2 AND t.tmdb_id = $3`,
-		userID, k.MediaType, k.TMDBID,
-	).Scan(&id)
+	id, err := sqlc.New(r.db).EntryIDByKey(ctx, sqlc.EntryIDByKeyParams{
+		UserID: userID, MediaType: k.MediaType, TmdbID: k.TMDBID,
+	})
 	return id, postgres.PgxErrorToHTTPError(err)
 }
 
 // SharedOwners returns the owner key of every shared list with a title.
 func (r *MoviesRepository) SharedOwners(ctx context.Context) ([]string, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT DISTINCT user_id FROM movies.user_titles
-		WHERE user_id LIKE 'family:%'
-		ORDER BY user_id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var owners []string
-	for rows.Next() {
-		var owner string
-		if err = rows.Scan(&owner); err != nil {
-			return nil, err
-		}
-		owners = append(owners, owner)
-	}
-	return owners, rows.Err()
+	return sqlc.New(r.db).SharedOwners(ctx)
 }
