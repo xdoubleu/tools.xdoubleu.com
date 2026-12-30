@@ -71,10 +71,10 @@ func startStack(t *testing.T) *stack {
 	s := &stack{ //nolint:exhaustruct // filled in below
 		id: id, adminKey: random(t), sessionKey: random(t),
 	}
-	root, err := filepath.Abs("../..")
+	root, err := filepath.Abs("../../..")
 	require.NoError(t, err)
-	docker(t, "build", "-q", "-t", id+"-gateway", root+"/services/gateway")
-	docker(t, "build", "-q", "-t", id+"-pocket-id", root+"/services/pocket-id")
+	docker(t, "build", "-q", "-t", id+"-gateway", root+"/infra/services/gateway")
+	docker(t, "build", "-q", "-t", id+"-pocket-id", root+"/infra/services/pocket-id")
 	docker(t, "build", "-q", "-t", id+"-polls", "--target", "app",
 		"--build-arg", "APP=polls", "-f", root+"/platform/web/Dockerfile", root)
 	docker(t, "network", "create", id)

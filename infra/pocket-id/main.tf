@@ -27,7 +27,7 @@ variable "client_secrets" {
 # itself, never here.
 locals {
   # The same list the API's gate reads, so the names can't differ.
-  apps = jsondecode(file("${path.module}/../platform/api/access/apps.json"))
+  apps = jsondecode(file("${path.module}/../../platform/api/access/apps.json"))
 
   # Who may open each app: its users and admins, and those of the apps that need it,
   # such as Food for Family. The gateway asks for the same groups.
@@ -39,10 +39,10 @@ locals {
   }
 
   # The version of each app's keys (scripts/app_keys.sh).
-  key_versions = jsondecode(file("${path.module}/../config/app-keys.json"))
+  key_versions = jsondecode(file("${path.module}/../../config/app-keys.json"))
 
   # What a program may do per app; the gateway and the API read the same list.
-  mcp = jsondecode(file("${path.module}/../platform/api/access/mcp.json"))
+  mcp = jsondecode(file("${path.module}/../../platform/api/access/mcp.json"))
 
   groups = toset(concat(
     # Not what an app needs of another: that gives no group.
@@ -196,7 +196,7 @@ locals {
   # address changes, so the address names the content.
   own_icons = {
     for app in setsubtract(setintersection(keys(local.clients), keys(local.apps)), ["tools"]) :
-    app => "${local.clients[app].url}/icon.svg?v=${filemd5("${path.module}/../apps/${app}/web/icon.svg")}"
+    app => "${local.clients[app].url}/icon.svg?v=${filemd5("${path.module}/../../apps/${app}/web/icon.svg")}"
   }
 
   # From Pocket ID's own icon library, at a fixed version.
@@ -205,10 +205,10 @@ locals {
     tools          = "https://tools.xdoubleu.com/icon.svg"
     open-webui     = "${local.library}/open-webui.svg"
     cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
-    calendar       = "${local.clients.food.url}/icon.svg?v=${filemd5("${path.module}/../apps/food/web/icon.svg")}"
-    kobo           = "${local.clients.books.url}/icon.svg?v=${filemd5("${path.module}/../apps/books/web/icon.svg")}"
-    todos-hooks    = "${local.clients.todos.url}/icon.svg?v=${filemd5("${path.module}/../apps/todos/web/icon.svg")}"
-    alerts-ingest  = "${local.clients.alerts.url}/icon.svg?v=${filemd5("${path.module}/../apps/alerts/web/icon.svg")}"
+    calendar       = "${local.clients.food.url}/icon.svg?v=${filemd5("${path.module}/../../apps/food/web/icon.svg")}"
+    kobo           = "${local.clients.books.url}/icon.svg?v=${filemd5("${path.module}/../../apps/books/web/icon.svg")}"
+    todos-hooks    = "${local.clients.todos.url}/icon.svg?v=${filemd5("${path.module}/../../apps/todos/web/icon.svg")}"
+    alerts-ingest  = "${local.clients.alerts.url}/icon.svg?v=${filemd5("${path.module}/../../apps/alerts/web/icon.svg")}"
   }
 
   # Every client has one: `tofu validate` fails on a client without.

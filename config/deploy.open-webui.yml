@@ -29,8 +29,8 @@ registry:
 # The upstream image, but not as root.
 builder:
   arch: amd64
-  context: services/open-webui
-  dockerfile: services/open-webui/Dockerfile
+  context: infra/services/open-webui
+  dockerfile: infra/services/open-webui/Dockerfile
 
 proxy:
   host: ai.xdoubleu.com

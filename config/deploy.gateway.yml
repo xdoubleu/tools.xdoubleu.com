@@ -1,4 +1,4 @@
-# Kamal config for the gateway in front of the apps (services/gateway). Same shape
+# Kamal config for the gateway in front of the apps (infra/services/gateway). Same shape
 # as deploy.api.yml, which explains the shared settings.
 
 service: gateway
@@ -27,8 +27,8 @@ registry:
 # The upstream image plus our settings.
 builder:
   arch: amd64
-  context: services/gateway
-  dockerfile: services/gateway/Dockerfile
+  context: infra/services/gateway
+  dockerfile: infra/services/gateway/Dockerfile
 
 proxy:
   hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, food.xdoubleu.com, feeds.xdoubleu.com, books.xdoubleu.com, alerts.xdoubleu.com, mcp.xdoubleu.com]
@@ -89,7 +89,7 @@ env:
     MCP_HOST: mcp.xdoubleu.com
     # The old server, which still has the tools of every app.
     MCP_ADDRESS: tools-api:8000
-    # What a program can ask for, the same list as Pocket ID's (pocket-id/main.tf).
+    # What a program can ask for, the same list as Pocket ID's (infra/pocket-id/main.tf).
     # It lands between quotes in config.yaml, hence the ones in between.
     MCP_SCOPES: '<%= JSON.parse(File.read("platform/api/access/mcp.json")).flat_map { |app, rights| rights.map { |right| "#{app}:#{right}" } }.join('", "') %>'
   secret:

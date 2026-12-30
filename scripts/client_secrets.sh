@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints what the gateway signs in to Pocket ID with, for every app in
-# config/app-keys.json, as pocket-id/'s variable client_secrets.
+# config/app-keys.json, as infra/pocket-id/'s variable client_secrets.
 # Usage: source scripts/app_keys.sh; scripts/client_secrets.sh
 set -euo pipefail
 jq -c 'with_entries(.value = env[(.key | ascii_upcase) + "_CLIENT_SECRET"])' \

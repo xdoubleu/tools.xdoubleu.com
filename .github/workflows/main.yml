@@ -422,7 +422,7 @@ jobs:
       id-token: write
     defaults:
       run:
-        working-directory: pocket-id
+        working-directory: infra/pocket-id
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
@@ -435,7 +435,6 @@ jobs:
           # renovate: datasource=github-releases depName=opentofu/opentofu
           tofu_version: v1.13.13
       - name: tofu init
-        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
         env:
           TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
         run: |
@@ -450,8 +449,8 @@ jobs:
         env:
           APPS_KEY: ${{ secrets.APPS_KEY }}
         run: |
-          source ../scripts/app_keys.sh
-          TF_VAR_client_secrets=$(../scripts/client_secrets.sh)
+          source ../../scripts/app_keys.sh
+          TF_VAR_client_secrets=$(../../scripts/client_secrets.sh)
           export TF_VAR_client_secrets
           tofu apply -auto-approve -input=false
 
@@ -627,7 +626,7 @@ jobs:
 
       - name: Write the tunnel token
         if: needs.changes.outputs.cloudflare == 'true'
-        working-directory: cloudflare
+        working-directory: infra/cloudflare
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
           TUNNEL_TOKEN: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN }}
@@ -636,7 +635,7 @@ jobs:
             ./write-file.sh "deploy@$KAMAL_SERVER_IP" 600 /etc/cloudflared.env
       - name: Run the tunnel on the server
         if: needs.changes.outputs.cloudflare == 'true'
-        working-directory: cloudflare
+        working-directory: infra/cloudflare
         env:
           KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
         run: ./run-tunnel-setup.sh "deploy@$KAMAL_SERVER_IP"
