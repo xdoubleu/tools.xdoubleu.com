@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
+	"tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -51,33 +52,21 @@ func (r *MoviesRepository) ListSeasons(
 	userID string,
 	entryID uuid.UUID,
 ) ([]domain.Season, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT s.season_number, s.name, s.air_date, s.episode_count,
-			COALESCE(us.watched_at, '{}')
-		FROM movies.user_titles ut
-		JOIN movies.seasons s ON s.title_id = ut.title_id
-		LEFT JOIN movies.user_seasons us
-			ON us.user_title_id = ut.id AND us.season_number = s.season_number
-		WHERE ut.id = $1 AND ut.user_id = $2
-		ORDER BY s.season_number`,
-		entryID, userID,
-	)
+	rows, err := sqlc.New(r.db).ListSeasons(ctx, sqlc.ListSeasonsParams{
+		ID: entryID, UserID: userID,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var seasons []domain.Season
-	for rows.Next() {
-		var s domain.Season
-		if err = rows.Scan(
-			&s.Number, &s.Name, &s.AirDate, &s.EpisodeCount, &s.WatchedAt,
-		); err != nil {
-			return nil, err
-		}
-		seasons = append(seasons, s)
+	seasons := make([]domain.Season, 0, len(rows))
+	for _, row := range rows {
+		seasons = append(seasons, domain.Season{
+			Number: int(row.SeasonNumber), Name: row.Name,
+			AirDate: datePtr(row.AirDate), EpisodeCount: int(row.EpisodeCount),
+			WatchedAt: timesOf(row.WatchedAt), HasAired: false,
+		})
 	}
-	return seasons, rows.Err()
+	return seasons, nil
 }
 
 // SetSeasonWatchedAt replaces the user's watches of one season of their
@@ -89,29 +78,23 @@ func (r *MoviesRepository) SetSeasonWatchedAt(
 	number int,
 	watchedAt []*time.Time,
 ) error {
+	q := sqlc.New(r.db)
 	if len(watchedAt) == 0 {
-		_, err := r.db.Exec(ctx, `
-			DELETE FROM movies.user_seasons us
-			USING movies.user_titles ut
-			WHERE us.user_title_id = ut.id AND ut.id = $1 AND ut.user_id = $2
-				AND us.season_number = $3`,
-			entryID, userID, number,
-		)
-		return err
+		return q.DeleteSeasonWatch(ctx, sqlc.DeleteSeasonWatchParams{
+			ID: entryID, UserID: userID,
+			SeasonNumber: int32(number), //nolint:gosec // season number
+		})
 	}
 
-	tag, err := r.db.Exec(ctx, `
-		INSERT INTO movies.user_seasons (user_title_id, season_number, watched_at)
-		SELECT ut.id, $3, $4 FROM movies.user_titles ut
-		WHERE ut.id = $1 AND ut.user_id = $2
-		ON CONFLICT (user_title_id, season_number) DO UPDATE SET
-			watched_at = EXCLUDED.watched_at`,
-		entryID, userID, number, watchedAt,
-	)
+	done, err := q.SetSeasonWatchedAt(ctx, sqlc.SetSeasonWatchedAtParams{
+		ID: entryID, UserID: userID,
+		Column3: int32(number), //nolint:gosec // season number
+		Column4: timestampsOf(watchedAt),
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -124,15 +107,13 @@ func (r *MoviesRepository) SetWatchedAt(
 	entryID uuid.UUID,
 	watchedAt []*time.Time,
 ) error {
-	tag, err := r.db.Exec(ctx, `
-		UPDATE movies.user_titles SET watched_at = $3, updated_at = now()
-		WHERE id = $1 AND user_id = $2`,
-		entryID, userID, watchedAt,
-	)
+	done, err := sqlc.New(r.db).SetWatchedAt(ctx, sqlc.SetWatchedAtParams{
+		ID: entryID, UserID: userID, WatchedAt: timestampsOf(watchedAt),
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -145,26 +126,20 @@ func (r *MoviesRepository) SeasonWatchSummaries(
 	ctx context.Context,
 	userID string,
 ) (map[uuid.UUID]domain.SeasonWatchSummary, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT us.user_title_id, MAX(w.at), BOOL_OR(cardinality(us.watched_at) > 1)
-		FROM movies.user_seasons us
-		JOIN movies.user_titles ut ON ut.id = us.user_title_id
-		LEFT JOIN LATERAL unnest(us.watched_at) AS w (at) ON true
-		WHERE ut.user_id = $1 AND us.season_number > 0
-		GROUP BY us.user_title_id`, userID)
+	rows, err := sqlc.New(r.db).SeasonWatchSummaries(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	out := map[uuid.UUID]domain.SeasonWatchSummary{}
-	for rows.Next() {
-		var id uuid.UUID
-		var s domain.SeasonWatchSummary
-		if err = rows.Scan(&id, &s.LatestAt, &s.Rewatched); err != nil {
-			return nil, err
+	out := make(map[uuid.UUID]domain.SeasonWatchSummary, len(rows))
+	for _, row := range rows {
+		var latest *time.Time
+		if row.MaxAt.Valid {
+			v := row.MaxAt.Time
+			latest = &v
 		}
-		out[id] = s
+		out[row.UserTitleID] = domain.SeasonWatchSummary{
+			LatestAt: latest, Rewatched: row.Rewatched,
+		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
