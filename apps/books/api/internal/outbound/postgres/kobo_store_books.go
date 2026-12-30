@@ -80,7 +80,7 @@ func (repo *BooksRepository) RecordKoboStoreOutcome(
 			UserID:        userID,
 			EntitlementID: reading.EntitlementID,
 			LastPercent: pgtype.Int4{
-				Int32: int32(reading.Percent),
+				Int32: int32(reading.Percent), //nolint:gosec // percent fits int32
 				Valid: true,
 			},
 			LastReadAt:  reading.ReadAt,
@@ -121,6 +121,7 @@ func (repo *BooksRepository) ListKoboStoreBooks(
 			LastOutcome:    domain.KoboStoreOutcome(row.LastOutcome),
 			LastMirroredAt: row.LastMirroredAt,
 			UpdatedAt:      row.UpdatedAt,
+			Match:          nil,
 		})
 	}
 	return out, nil

@@ -34,7 +34,9 @@ func (r *KEPUBRequestsRepository) ListOldest(
 	ctx context.Context,
 	limit int,
 ) ([]domain.KEPUBRequest, error) {
-	rows, err := sqlc.New(r.db).ListOldestKEPUBConversions(ctx, int32(limit))
+	rows, err := sqlc.New(r.db).ListOldestKEPUBConversions(
+		ctx, int32(limit), //nolint:gosec // limit fits int32
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}

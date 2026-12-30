@@ -31,12 +31,13 @@ func (r *KoboDevicesRepository) CreateKoboDevice(
 		return domain.KoboDevice{}, err
 	}
 	return domain.KoboDevice{
-		ID:         row.ID.String(),
-		UserID:     row.UserID,
-		Name:       row.Name,
-		Serial:     row.Serial,
-		CreatedAt:  row.CreatedAt,
-		LastSeenAt: row.LastSeenAt,
+		ID:             row.ID.String(),
+		UserID:         row.UserID,
+		Name:           row.Name,
+		Serial:         row.Serial,
+		CreatedAt:      row.CreatedAt,
+		LastSeenAt:     row.LastSeenAt,
+		LoggingEnabled: false,
 	}, nil
 }
 
@@ -54,12 +55,13 @@ func (r *KoboDevicesRepository) GetKoboDeviceBySerial(
 		return domain.KoboDevice{}, err
 	}
 	return domain.KoboDevice{
-		ID:         row.ID.String(),
-		UserID:     row.UserID,
-		Name:       row.Name,
-		Serial:     row.Serial,
-		CreatedAt:  row.CreatedAt,
-		LastSeenAt: row.LastSeenAt,
+		ID:             row.ID.String(),
+		UserID:         row.UserID,
+		Name:           row.Name,
+		Serial:         row.Serial,
+		CreatedAt:      row.CreatedAt,
+		LastSeenAt:     row.LastSeenAt,
+		LoggingEnabled: false,
 	}, nil
 }
 
@@ -75,12 +77,13 @@ func (r *KoboDevicesRepository) ListKoboDevices(
 	var devices []domain.KoboDevice
 	for _, row := range rows {
 		devices = append(devices, domain.KoboDevice{
-			ID:         row.ID.String(),
-			UserID:     row.UserID,
-			Name:       row.Name,
-			Serial:     row.Serial,
-			CreatedAt:  row.CreatedAt,
-			LastSeenAt: row.LastSeenAt,
+			ID:             row.ID.String(),
+			UserID:         row.UserID,
+			Name:           row.Name,
+			Serial:         row.Serial,
+			CreatedAt:      row.CreatedAt,
+			LastSeenAt:     row.LastSeenAt,
+			LoggingEnabled: false,
 		})
 	}
 	return devices, nil
@@ -103,12 +106,13 @@ func (r *KoboDevicesRepository) GetKoboDevice(
 		return domain.KoboDevice{}, err
 	}
 	return domain.KoboDevice{
-		ID:         row.ID.String(),
-		UserID:     row.UserID,
-		Name:       row.Name,
-		Serial:     row.Serial,
-		CreatedAt:  row.CreatedAt,
-		LastSeenAt: row.LastSeenAt,
+		ID:             row.ID.String(),
+		UserID:         row.UserID,
+		Name:           row.Name,
+		Serial:         row.Serial,
+		CreatedAt:      row.CreatedAt,
+		LastSeenAt:     row.LastSeenAt,
+		LoggingEnabled: false,
 	}, nil
 }
 
@@ -164,6 +168,7 @@ func (r *KoboDevicesRepository) GetLastSeenAt(
 ) (*time.Time, error) {
 	lastSeen, err := sqlc.New(r.db).GetKoboLastSeenAt(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
+		//nolint:nilnil // no devices means no sync yet
 		return nil, nil
 	}
 	if err != nil {
