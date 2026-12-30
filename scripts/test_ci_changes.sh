@@ -65,6 +65,11 @@ mkdir cloudflare && echo x >cloudflare/tunnel-setup.sh
 flag cloudflare=true; flag infra=false; flag workflows=false
 rm -r cloudflare
 
+# Migration files are their own change-enabled scope.
+mkdir -p apps/books/api/migrations && echo x >apps/books/api/migrations/20261230000000_x.sql
+flag migrations=true; flag workflows=false
+rm -r apps/books
+
 mkdir -p apps/polls/web && echo x >apps/polls/web/icon.svg
 flag pocket_id=true; flag web=true
 rm apps/polls/web/icon.svg
@@ -122,7 +127,7 @@ f=README.md
 expect 'check_apps=[]' shared_api=false shared_web=false
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
-flag cloudflare=false
+flag cloudflare=false; flag migrations=false
 flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
 flag 'check_apps=["books","polls","trains"]'; flag shared_api=true; flag shared_web=true
 

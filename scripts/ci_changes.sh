@@ -36,6 +36,7 @@ kobo=0; any '^kobo-gateway/' "$md" || kobo=1
 runner=0; any '^factory-runner/' "$md" || runner=1
 infra=0; any '^infra/' "$md" || infra=1
 cloudflare=0; any '^cloudflare/' "$md" || cloudflare=1
+migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
 pocket_id=0; any '^(pocket-id/|config/app-keys\.json$|platform/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
 services=0; any '^(services/|config/app-keys\.json$|scripts/app_keys\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 # The old server signs in to Todos' database too, until Todos' tools leave it.
@@ -108,6 +109,7 @@ echo "infra=$(yn on "$infra")"
 echo "pocket_id=$(yn direct "$pocket_id")"
 # Never on a workflow edit: it changes only with its own files.
 echo "cloudflare=$(yn direct "$cloudflare")"
+echo "migrations=$(yn direct "$migrations")"
 echo "services=$(yn direct "$services")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).

@@ -36,6 +36,7 @@ jobs:
       infra: ${{ steps.filter.outputs.infra }}
       pocket_id: ${{ steps.filter.outputs.pocket_id }}
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
+      migrations: ${{ steps.filter.outputs.migrations }}
       services: ${{ steps.filter.outputs.services }}
       config_api: ${{ steps.filter.outputs.config_api }}
       shared_api: ${{ steps.filter.outputs.shared_api }}
@@ -53,6 +54,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+      - name: Check diff for conflict markers and whitespace
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+        run: |
+          git diff --check "$(git merge-base "$BASE" HEAD)"...HEAD
       - id: filter
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
@@ -309,17 +315,20 @@ jobs:
         env:
           CI_ONLY: 'repo-checks: lint/conflict-markers,repo-checks: lint/script-modes,repo-checks: lint/deploy-version'
 
-  # PRs merged off the same base can each pass the api lint's migration check
-  # and collide on main; goose then refuses the duplicate and the api won't
-  # start. BASE_REF=HEAD leaves only the duplicate-version check.
+  # Enabled only when migration files changed. On PR it catches format/duplicate
+  # problems before merge; on main it catches collisions between PRs merged off
+  # the same base and gates the app DB deploys.
   migration-versions:
-    name: Migration Versions on Main
-    if: github.event_name == 'push'
+    needs: changes
+    name: Migration Versions
+    if: needs.changes.outputs.migrations == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
       - run: scripts/ci.sh
         env:
           CI_ONLY: migration-versions
@@ -529,7 +538,7 @@ jobs:
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && needs.migration-versions.result == 'success') ||
+      ((github.event_name == 'push' && (needs.migration-versions.result == 'success' || needs.migration-versions.result == 'skipped')) ||
       github.event_name == 'workflow_dispatch') &&
       (needs.build-api.result == 'success' || needs.build-api.result == 'skipped') &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
@@ -728,7 +737,7 @@ jobs:
       github.ref == 'refs/heads/main' &&
       needs.changes.outputs.apps != '[]' &&
       needs.ci-app.result == 'success' &&
-      (needs.migration-versions.result == 'success' || github.event_name == 'workflow_dispatch') &&
+      (needs.migration-versions.result == 'success' || needs.migration-versions.result == 'skipped' || github.event_name == 'workflow_dispatch') &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
       (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
     name: Deploy apps
