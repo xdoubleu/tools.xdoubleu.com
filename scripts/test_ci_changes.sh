@@ -2,7 +2,7 @@
 # Exercises scripts/ci_changes.sh and the dry-run plan of scripts/ci.sh in a synthetic repo.
 set -euo pipefail
 # The caller may itself be a ci.sh run; its settings must not leak in.
-unset CI_APPS CI_ONLY CI_ALL CI_DRY CI_REPORT PR_LABELS PR_BODY
+unset CI_APPS CI_ONLY CI_ALL CI_DRY CI_REPORT CI_JOBS PR_LABELS PR_BODY TEST_DB_RUN COVERAGE
 
 src=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
@@ -149,4 +149,61 @@ while IFS= read -r name; do
 	case $name in build-*) continue ;; esac
 	grep -qrE "CI_ONLY.*(^|[=,' ])$name([,' ]|$)" "$workflows" || fail "no workflow runs $name"
 done < <(grep -o '"name":"[^"]*"' "$tmp/r.json" | cut -d'"' -f4)
+
+# Web setup runs once per ci.sh invocation for every selected web check.
+mkdir -p "$tmp/bin"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/go"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$*" >>"$NPM_LOG"\n' >"$tmp/bin/npm"
+printf '#!/usr/bin/env bash\nexit 0\n' >scripts/web_apps.sh
+chmod +x "$tmp/bin/go" "$tmp/bin/npm" scripts/web_apps.sh
+export PATH="$tmp/bin:$PATH"
+export NPM_LOG="$tmp/npm.log"
+: >"$NPM_LOG"
+out=$(CI_ONLY=web-lint,web-test CI_REPORT="$tmp/r.json" scripts/ci.sh main)
+grep -q '"name":"web-lint","status":"pass"' "$tmp/r.json" || fail "web-lint did not pass"
+grep -q '"name":"web-test","status":"pass"' "$tmp/r.json" || fail "web-test did not pass"
+[ "$(grep -c '^ci$' "$NPM_LOG")" = 1 ] || fail "npm ci did not run exactly once"
+: >"$NPM_LOG"
+CI_DRY=1 CI_ONLY=web-lint CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null
+[ ! -s "$NPM_LOG" ] || fail "dry run ran npm ci"
+
+# Parallel DB checks run together with isolated TEST_DB_RUN and coverage paths.
+printf '#!/usr/bin/env bash\nexit 0\n' >scripts/sandbox_postgres.sh
+chmod +x scripts/sandbox_postgres.sh
+cat >Makefile <<'EOF'
+test/cov/apps:
+	@printf 'apps %s %s\n' "$$TEST_DB_RUN" "$$COVERAGE" >> "$$LOGFILE"
+	@if ! mkdir "$$SYNC/lock" 2>/dev/null; then touch "$$SYNC/overlap"; fi
+	@if [ "$$MODE" = parallel ]; then touch "$$SYNC/apps"; i=0; while [ ! -f "$$SYNC/shared" ] && [ $$i -lt 30 ]; do sleep 0.1; i=$$((i+1)); done; [ -f "$$SYNC/shared" ]; else sleep 0.2; fi
+	@rmdir "$$SYNC/lock" 2>/dev/null || true
+test/cov/shared:
+	@printf 'shared %s %s\n' "$$TEST_DB_RUN" "$$COVERAGE" >> "$$LOGFILE"
+	@if ! mkdir "$$SYNC/lock" 2>/dev/null; then touch "$$SYNC/overlap"; fi
+	@if [ "$$MODE" = parallel ]; then touch "$$SYNC/shared"; i=0; while [ ! -f "$$SYNC/apps" ] && [ $$i -lt 30 ]; do sleep 0.1; i=$$((i+1)); done; [ -f "$$SYNC/apps" ]; else sleep 0.2; fi
+	@rmdir "$$SYNC/lock" 2>/dev/null || true
+EOF
+export LOGFILE="$tmp/db.log" SYNC="$tmp/sync" MODE=parallel TEST_DB_RUN=outer
+mkdir -p "$SYNC"
+: >"$LOGFILE"
+out=$(CI_ONLY=app-api-test,api-test CI_JOBS=2 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
+[ "$(grep -o '"name":"[^"]*"' "$tmp/r.json" | cut -d'"' -f4 | paste -sd, -)" = "app-api-test,api-test" ] ||
+	fail "parallel checks changed report order"
+grep -q '"name":"app-api-test","status":"pass"' "$tmp/r.json" || fail "app-api-test did not pass in parallel"
+grep -q '"name":"api-test","status":"pass"' "$tmp/r.json" || fail "api-test did not pass in parallel"
+[ -e "$SYNC/overlap" ] || fail "parallel DB checks did not overlap"
+[ "$(wc -l <"$LOGFILE" | tr -d ' ')" = 2 ] || fail "expected two DB check runs"
+[ "$(awk '{print $2}' "$LOGFILE" | sort -u | wc -l | tr -d ' ')" = 2 ] || fail "parallel DB checks shared TEST_DB_RUN"
+[ "$(awk '{print $3}' "$LOGFILE" | sort -u | wc -l | tr -d ' ')" = 2 ] || fail "parallel DB checks shared COVERAGE"
+awk '$3 !~ /^\// {exit 1}' "$LOGFILE" || fail "COVERAGE is not an absolute logdir path"
+grep -q ' outer ' "$LOGFILE" && fail "parallel DB check inherited outer TEST_DB_RUN"
+grep -q ' coverage.out' "$LOGFILE" && fail "parallel DB check used default coverage.out"
+[ -z "$(ls coverage* 2>/dev/null)" ] || fail "coverage artifacts left in checkout"
+rm -rf "$SYNC" "$LOGFILE" && mkdir -p "$SYNC" && : >"$LOGFILE"
+export MODE=serial
+out=$(CI_ONLY=app-api-test,api-test CI_JOBS=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
+grep -q '"name":"app-api-test","status":"pass"' "$tmp/r.json" || fail "app-api-test did not pass with CI_JOBS=1"
+grep -q '"name":"api-test","status":"pass"' "$tmp/r.json" || fail "api-test did not pass with CI_JOBS=1"
+[ ! -e "$SYNC/overlap" ] || fail "CI_JOBS=1 ran DB checks concurrently"
+[ "$(wc -l <"$LOGFILE" | tr -d ' ')" = 2 ] || fail "expected two serial DB check runs"
+CI_DRY=1 CI_JOBS=0 CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null 2>&1 && fail "CI_JOBS=0 accepted"
 echo "ci_changes ok"

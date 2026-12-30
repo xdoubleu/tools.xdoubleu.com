@@ -6,7 +6,9 @@
 # platform that is missing here (docker buildx, nix, macOS, tofu) report "skipped (reason)".
 # Env: CI_ALL=1 runs every check regardless of the diff; CI_DRY=1 lists the plan
 # without running; CI_ONLY=a,b runs exactly those checks, whatever the diff, and
-# fails on an unknown name or a missing tool (how the workflows call it); PR_LABELS / PR_BODY feed the feature-gate evidence check.
+# fails on an unknown name or a missing tool (how the workflows call it); CI_JOBS
+# bounds concurrent DB test checks (default 2); PR_LABELS / PR_BODY feed the
+# feature-gate evidence check.
 # The api tests start a throwaway Postgres when none is listening.
 # Re-runs itself in `nix develop` when nix is present and it isn't already.
 # Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
@@ -20,7 +22,16 @@ fi
 root=$PWD
 base=${1:-origin/main}
 report=${CI_REPORT:-$(git rev-parse --git-dir)/ci-report.json}
-logdir=$(mktemp -d)
+logdir=$(cd "$(mktemp -d)" && pwd)
+resultdir="$logdir/results"
+mkdir -p "$resultdir"
+CI_JOBS=${CI_JOBS:-2}
+case $CI_JOBS in
+'' | *[!0-9]* | 0)
+	echo "ci: CI_JOBS must be a positive integer" >&2
+	exit 2
+	;;
+esac
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
@@ -31,11 +42,100 @@ fi
 
 seen=""
 names=() statuses=() details=() tails=()
-failed=0
-record() { # record <name> <status> [detail]
-	names+=("$1") statuses+=("$2") details+=("${3:-}") tails+=("${4:-}")
-	printf '%-8s %s%s\n' "$2" "$1" "${3:+ ($3)}"
+seq=0 next=0 failed=0
+# record_at <index> <name> <status> [detail] [tail] [display]: background-safe;
+# flush prints results in declaration order once each prefix is complete.
+record_at() {
+	local i=$1 name=$2 status=$3 detail=${4:-} tail=${5:-} show=${6:-}
+	printf '%s' "$name" >"$resultdir/$i.name"
+	printf '%s' "$status" >"$resultdir/$i.status"
+	printf '%s' "$detail" >"$resultdir/$i.detail"
+	printf '%s' "$tail" >"$resultdir/$i.tail"
+	printf '%s' "$show" >"$resultdir/$i.show"
+	: >"$resultdir/$i.done"
 }
+flush() {
+	while [ -f "$resultdir/$next.done" ]; do
+		local name status detail tail show
+		name=$(cat "$resultdir/$next.name")
+		status=$(cat "$resultdir/$next.status")
+		detail=$(cat "$resultdir/$next.detail")
+		tail=$(cat "$resultdir/$next.tail")
+		show=$(cat "$resultdir/$next.show")
+		names+=("$name") statuses+=("$status") details+=("$detail") tails+=("$tail")
+		printf '%-8s %s%s\n' "$status" "$name" "${detail:+ ($detail)}"
+		if [ "$status" = fail ]; then
+			failed=1
+			if [ -n "$show" ]; then printf '%s\n' "$show" | sed 's/^/    /'; fi
+		fi
+		next=$((next + 1))
+	done
+}
+
+# Setup shared by web checks runs once per invocation, not once per check.
+web_deps=0
+ensure_web_deps() {
+	[ "$web_deps" != 0 ] && return $((web_deps == 1 ? 0 : 1))
+	local log="$logdir/npm-ci.log"
+	if (cd "$root" && npm ci) >"$log" 2>&1; then
+		web_deps=1
+		return 0
+	fi
+	web_deps=2
+	return 1
+}
+# Start the throwaway Postgres once, before parallel DB checks race to do it.
+db_bootstrapped=0
+ensure_postgres() {
+	[ "$db_bootstrapped" = 1 ] && return 0
+	db_bootstrapped=1
+	[ -x "$root/scripts/sandbox_postgres.sh" ] || return 0
+	(cd "$root" && ./scripts/sandbox_postgres.sh) >"$logdir/sandbox-postgres.log" 2>&1 || true
+}
+
+# Independent checks that may run concurrently; the rest run serially.
+# Two DB checks use 2 x 4 packages x 8 connections, under Postgres max_connections=100.
+parallel_names=" app-api-test api-test "
+is_parallel() { [[ "$parallel_names" == *" $1 "* ]]; }
+pids="" pids_words=0
+wait_for_slot() {
+	while [ "$pids_words" -ge "$CI_JOBS" ]; do
+		local first=${pids%% *}
+		wait "$first" 2>/dev/null || true
+		if [ "$pids" = "$first" ]; then pids=""; else pids=${pids#"$first "}; fi
+		pids_words=$((pids_words - 1))
+	done
+}
+
+run_check() { # <index> <name> <dir> <db_run|-> <cmd...>
+	local idx=$1 name=$2 dir=$3 db_run=$4
+	shift 4
+	local log="$logdir/${name//[^A-Za-z0-9._-]/_}.log"
+	local ok=0
+	# A workflow runs one check per step, so its output goes straight to the log.
+	if [ -n "${CI_ONLY:-}" ]; then
+		(
+			cd "$root/$dir" || exit
+			if [ -n "$db_run" ]; then export TEST_DB_RUN="$db_run" COVERAGE="$logdir/coverage.$name.out"; fi
+			"$@"
+		) 2>&1 | tee "$log" || ok=1
+	else
+		(
+			cd "$root/$dir" || exit
+			if [ -n "$db_run" ]; then export TEST_DB_RUN="$db_run" COVERAGE="$logdir/coverage.$name.out"; fi
+			"$@"
+		) >"$log" 2>&1 || ok=1
+	fi
+	if [ $ok = 0 ]; then
+		record_at "$idx" "$name" pass
+	else
+		local tail show=""
+		tail=$(tail -n 40 "$log" | tr -d '\000-\010\013-\037\177')
+		[ -n "${CI_ONLY:-}" ] || show=$(tail -n 20 "$log")
+		record_at "$idx" "$name" fail "log: $log" "$tail" "$show"
+	fi
+}
+
 # check <name> <flag|always> <need> <dir> <cmd...>: need is a tool name, "buildx", "darwin" or "-".
 check() {
 	local name=$1 when=$2 need=$3 dir=$4
@@ -47,8 +147,11 @@ check() {
 		missing=fail
 		when=always
 	fi
+	local idx=$seq
+	seq=$((seq + 1))
 	if [ "$when" != always ] && [ "${f[$when]:-false}" != true ]; then
-		record "$name" skipped "no matching changes"
+		record_at "$idx" "$name" skipped "no matching changes"
+		flush
 		return
 	fi
 	local lacks=""
@@ -59,31 +162,43 @@ check() {
 	*) command -v "$need" >/dev/null 2>&1 || lacks="needs $need" ;;
 	esac
 	if [ -n "$lacks" ]; then
-		record "$name" "$missing" "$lacks"
-		[ "$missing" != fail ] || failed=1
+		record_at "$idx" "$name" "$missing" "$lacks"
+		flush
 		return
 	fi
 	if [ -n "${CI_DRY:-}" ]; then
-		record "$name" planned
+		record_at "$idx" "$name" planned
+		flush
 		return
+	fi
+	case $name in
+	app-web-lint | app-web-test | web-lint | web-test)
+		if ! ensure_web_deps; then
+			local log="$logdir/npm-ci.log" tail show=""
+			tail=$(tail -n 40 "$log" | tr -d '\000-\010\013-\037\177')
+			[ -n "${CI_ONLY:-}" ] || show=$(tail -n 20 "$log")
+			record_at "$idx" "$name" fail "npm ci failed; log: $log" "$tail" "$show"
+			flush
+			return
+		fi
+		;;
+	esac
+	local db_run=""
+	if is_parallel "$name"; then
+		ensure_postgres
+		db_run="${name//[^A-Za-z0-9]/_}-$$-$RANDOM-$(date +%s)"
 	fi
 	# The factory runner reads these to name the checks that ran.
 	echo "==> $name"
-	local log="$logdir/${name//[^A-Za-z0-9._-]/_}.log"
-	local ok=0
-	# A workflow runs one check per step, so its output goes straight to the log.
-	if [ -n "${CI_ONLY:-}" ]; then
-		(cd "$root/$dir" && "$@") 2>&1 | tee "$log" || ok=1
+	if is_parallel "$name"; then
+		wait_for_slot
+		run_check "$idx" "$name" "$dir" "$db_run" "$@" &
+		pids="${pids:+$pids }$!"
+		pids_words=$((pids_words + 1))
 	else
-		(cd "$root/$dir" && "$@") >"$log" 2>&1 || ok=1
+		run_check "$idx" "$name" "$dir" "$db_run" "$@"
 	fi
-	if [ $ok = 0 ]; then
-		record "$name" pass
-	else
-		record "$name" fail "log: $log" "$(tail -n 40 "$log" | tr -d '\000-\010\013-\037\177')"
-		[ -n "${CI_ONLY:-}" ] || tail -n 20 "$log" | sed 's/^/    /'
-		failed=1
-	fi
+	flush
 }
 sh_() { bash -euo pipefail -c "$1"; } # multi-step check body
 
@@ -105,13 +220,13 @@ API_APPS=$(picked api) WEB_APPS=$(picked web)
 export API_APPS WEB_APPS
 check app-api-lint app_api golangci-lint . sh_ 'make lint/apps APPS="$API_APPS"'
 check app-api-test app_api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/apps APPS="$API_APPS"'
-check app-web-lint app_web npm . sh_ 'npm ci && ./scripts/web_apps.sh lint $WEB_APPS'
+check app-web-lint app_web npm . sh_ './scripts/web_apps.sh lint $WEB_APPS'
 check app-web-test app_web npm . sh_ './scripts/web_apps.sh test $WEB_APPS'
 
 # The shared code, and what only shows over the whole repo.
 check api-lint api golangci-lint . sh_ 'make lint/shared'
 check api-test shared_api go . sh_ './scripts/sandbox_postgres.sh && make test/cov/shared'
-check web-lint web npm . sh_ 'npm ci && npm run lint:shared -w web'
+check web-lint web npm . sh_ 'npm run lint:shared -w web'
 check web-test shared_web npm . sh_ './scripts/web_apps.sh test-shared'
 
 # macOS modules
@@ -127,7 +242,10 @@ done
 if [ -n "${PR_LABELS+set}${PR_BODY+set}" ]; then
 	check "repo-checks: feature-gate" always - . sh_ './scripts/check_feature_gate.sh && ./scripts/test_check_feature_gate.sh'
 elif [ -z "${CI_ONLY:-}" ]; then
-	record "repo-checks: feature-gate" skipped "PR_LABELS/PR_BODY unset"
+	idx=$seq
+	seq=$((seq + 1))
+	record_at "$idx" "repo-checks: feature-gate" skipped "PR_LABELS/PR_BODY unset"
+	flush
 fi
 
 # Migrations merged off one base can collide on main; BASE_REF=HEAD leaves only
@@ -150,10 +268,14 @@ check build-factory-runner deployable darwin factory-runner make build
 IFS=, read -ra wanted <<<"${CI_ONLY:-}"
 for name in "${wanted[@]}"; do
 	if [[ ",$seen," != *",$name,"* ]]; then
-		record "$name" fail "no such check"
-		failed=1
+		idx=$seq
+		seq=$((seq + 1))
+		record_at "$idx" "$name" fail "no such check"
+		flush
 	fi
 done
+wait
+flush
 
 # JSON summary
 esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; s=${s//$'\t'/\\t}; printf '%s' "$s"; }
@@ -165,5 +287,6 @@ esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; s=${s//$'\n'/\\n}; s=${s//$'\t'/
 	done
 	printf ']}\n'
 } >"$report"
+rm -rf "$resultdir"
 echo "report: $report"
 exit $failed
