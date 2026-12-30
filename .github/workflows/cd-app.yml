@@ -68,6 +68,9 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           APPS_KEY: ${{ secrets.APPS_KEY }}
+          ALERTS_ENCRYPTION_KEY: ${{ inputs.app == 'alerts' && secrets.ALERTS_ENCRYPTION_KEY || '' }}
+          ALERTS_ALERTMANAGER_WEBHOOK_SECRET: ${{ inputs.app == 'alerts' && secrets.ALERTS_ALERTMANAGER_WEBHOOK_SECRET || '' }}
+          ALERTS_SENTRY_WEBHOOK_SECRET: ${{ inputs.app == 'alerts' && secrets.ALERTS_SENTRY_WEBHOOK_SECRET || '' }}
           CONNECTIONS_ENCRYPTION_KEY: ${{ inputs.app == 'connections' && secrets.CONNECTIONS_ENCRYPTION_KEY || '' }}
           STEAM_API_KEY: ${{ inputs.app == 'games' && secrets.STEAM_API_KEY || '' }}
           TMDB_API_KEY: ${{ inputs.app == 'movies' && secrets.TMDB_API_KEY || '' }}

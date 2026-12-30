@@ -95,6 +95,7 @@ scrape_configs:
           - https://food.xdoubleu.com/healthz
           - https://feeds.xdoubleu.com/healthz
           - https://books.xdoubleu.com/healthz
+          - https://alerts.xdoubleu.com/healthz
     relabel_configs: *blackbox_relabel
 
   # The gateway answers for this address itself, with what a program needs to sign in.

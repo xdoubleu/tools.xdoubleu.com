@@ -138,6 +138,13 @@ locals {
       secret   = true
       groups   = local.opens.books
     }
+    alerts = {
+      name     = "Alerts"
+      url      = "https://alerts.xdoubleu.com"
+      callback = "https://alerts.xdoubleu.com/oauth/callback"
+      secret   = true
+      groups   = local.opens.alerts
+    }
     # Not a page in My apps: people get a calendar key from Food itself.
     calendar = {
       name                          = "Food calendar"
