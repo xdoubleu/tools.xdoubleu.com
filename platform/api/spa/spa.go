@@ -204,6 +204,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	case h.cfg.KoboGatewayDownloadsURL != "" &&
 		strings.HasPrefix(r.URL.Path, "/downloads/kobo-gateway"):
+		//nolint:gosec // the host is Books' and the path is our fixed download prefix
 		http.Redirect(w, r,
 			h.cfg.KoboGatewayDownloadsURL+r.URL.RequestURI(), http.StatusFound)
 	case r.URL.Path == "/env.js":
