@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
+	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -14,27 +15,15 @@ func (r *ShoppingRepository) ListCategories(
 	ctx context.Context,
 	familyID uuid.UUID,
 ) ([]domain.Category, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id::text, name
-		FROM shoppinglist.categories
-		WHERE family_id = $1
-		ORDER BY name`,
-		familyID,
-	)
+	rows, err := sqlc.New(r.db).ListCategories(ctx, familyID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var result []domain.Category
-	for rows.Next() {
-		var c domain.Category
-		if err = rows.Scan(&c.ID, &c.Name); err != nil {
-			return nil, err
-		}
-		result = append(result, c)
+	result := make([]domain.Category, 0, len(rows))
+	for _, row := range rows {
+		result = append(result, domain.Category{ID: row.ID, Name: row.Name})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // CreateCategory inserts a category; a valid id makes repeats idempotent
@@ -45,19 +34,13 @@ func (r *ShoppingRepository) CreateCategory(
 	id uuid.NullUUID,
 	name string,
 ) (domain.Category, error) {
-	var c domain.Category
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO shoppinglist.categories (id, family_id, name)
-		VALUES (COALESCE($3::uuid, gen_random_uuid()), $1, $2)
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE categories.family_id = EXCLUDED.family_id
-		RETURNING id::text, name`,
-		familyID, name, id,
-	).Scan(&c.ID, &c.Name)
+	row, err := sqlc.New(r.db).CreateCategory(ctx, sqlc.CreateCategoryParams{
+		ID: nullableUUID(id), FamilyID: familyID, Name: name,
+	})
 	if err != nil {
 		return domain.Category{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return c, nil
+	return domain.Category{ID: row.ID, Name: row.Name}, nil
 }
 
 func (r *ShoppingRepository) RenameCategory(
@@ -66,18 +49,13 @@ func (r *ShoppingRepository) RenameCategory(
 	id uuid.UUID,
 	name string,
 ) (domain.Category, error) {
-	var c domain.Category
-	err := r.db.QueryRow(ctx, `
-		UPDATE shoppinglist.categories
-		SET name = $3
-		WHERE id = $1 AND family_id = $2
-		RETURNING id::text, name`,
-		id, familyID, name,
-	).Scan(&c.ID, &c.Name)
+	row, err := sqlc.New(r.db).RenameCategory(ctx, sqlc.RenameCategoryParams{
+		ID: id, FamilyID: familyID, Name: name,
+	})
 	if err != nil {
 		return domain.Category{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return c, nil
+	return domain.Category{ID: row.ID, Name: row.Name}, nil
 }
 
 func (r *ShoppingRepository) DeleteCategory(
@@ -85,15 +63,13 @@ func (r *ShoppingRepository) DeleteCategory(
 	familyID uuid.UUID,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM shoppinglist.categories
-		WHERE id = $1 AND family_id = $2`,
-		id, familyID,
-	)
+	done, err := sqlc.New(r.db).DeleteCategory(ctx, sqlc.DeleteCategoryParams{
+		ID: id, FamilyID: familyID,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
