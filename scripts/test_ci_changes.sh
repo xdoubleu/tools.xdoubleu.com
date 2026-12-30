@@ -170,6 +170,11 @@ CI_DRY=1 CI_ONLY=web-lint CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null
 # Parallel DB checks run together with isolated TEST_DB_RUN and coverage paths.
 printf '#!/usr/bin/env bash\nexit 0\n' >scripts/sandbox_postgres.sh
 chmod +x scripts/sandbox_postgres.sh
+mkdir -p apps/books
+cat >apps/books/Makefile <<'EOF'
+test/api:
+	$(MAKE) -C ../.. test/cov/apps
+EOF
 cat >Makefile <<'EOF'
 test/cov/apps:
 	@printf 'apps %s %s\n' "$$TEST_DB_RUN" "$$COVERAGE" >> "$$LOGFILE"
@@ -185,7 +190,7 @@ EOF
 export LOGFILE="$tmp/db.log" SYNC="$tmp/sync" MODE=parallel TEST_DB_RUN=outer
 mkdir -p "$SYNC"
 : >"$LOGFILE"
-out=$(CI_ONLY=app-api-test,api-test CI_JOBS=2 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
+out=$(CI_ONLY=app-api-test,api-test CI_APPS=books CI_JOBS=2 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
 [ "$(grep -o '"name":"[^"]*"' "$tmp/r.json" | cut -d'"' -f4 | paste -sd, -)" = "app-api-test,api-test" ] ||
 	fail "parallel checks changed report order"
 grep -q '"name":"app-api-test","status":"pass"' "$tmp/r.json" || fail "app-api-test did not pass in parallel"
@@ -200,7 +205,7 @@ grep -q ' coverage.out' "$LOGFILE" && fail "parallel DB check used default cover
 [ -z "$(ls coverage* 2>/dev/null)" ] || fail "coverage artifacts left in checkout"
 rm -rf "$SYNC" "$LOGFILE" && mkdir -p "$SYNC" && : >"$LOGFILE"
 export MODE=serial
-out=$(CI_ONLY=app-api-test,api-test CI_JOBS=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
+out=$(CI_ONLY=app-api-test,api-test CI_APPS=books CI_JOBS=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
 grep -q '"name":"app-api-test","status":"pass"' "$tmp/r.json" || fail "app-api-test did not pass with CI_JOBS=1"
 grep -q '"name":"api-test","status":"pass"' "$tmp/r.json" || fail "api-test did not pass with CI_JOBS=1"
 [ ! -e "$SYNC/overlap" ] || fail "CI_JOBS=1 ran DB checks concurrently"
