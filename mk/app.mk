@@ -18,6 +18,7 @@ lint/api:
 	@if [ -e "$(ROOT)/apps/$(APP)/api/sqlc.yaml" ]; then \
 		cd $(ROOT) && sqlc diff -f apps/$(APP)/api/sqlc.yaml; \
 	fi
+	cd $(ROOT) && ./scripts/check_migration_versions.sh $(APP)
 test/api:
 	$(MAKE) -C $(ROOT) test/cov/apps APPS=$(APP)
 else

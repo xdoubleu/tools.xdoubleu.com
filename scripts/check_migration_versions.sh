@@ -6,16 +6,29 @@
 # goose.Up refuses a duplicate version before applying anything, so the API
 # fails at startup. Sequential numbers (000NN) let two parallel branches pick
 # the same next number without a git conflict; timestamps never collide.
-# Existing 000NN files stay as they are.
+# Existing 000NN files stay as they are. With an app name, only that app's
+# migration directories are checked.
 set -euo pipefail
 
 # The globs below are relative to the repo root; elsewhere they match nothing and pass.
 cd "$(dirname "$0")/.."
 
+app="${1:-}"
+dirs() {
+	if [ -n "$app" ]; then
+		for dir in "apps/$app/migrations" "apps/$app/api/migrations" "apps/$app/api/migrations"/*; do
+			[ -d "$dir" ] && printf '%s\n' "$dir"
+		done
+	else
+		for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations apps/food/api/migrations/*; do
+			[ -d "$dir" ] && printf '%s\n' "$dir"
+		done
+	fi
+}
+
 status=0
 
-for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations apps/food/api/migrations/*; do
-	[ -d "$dir" ] || continue
+while IFS= read -r dir; do
 
 	duplicates=$(
 		find "$dir" -maxdepth 1 -name '*.sql' -exec basename {} \; |
@@ -31,7 +44,7 @@ for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations apps/food/
 			sed 's/^/  /'
 		status=1
 	done
-done
+done < <(dirs)
 
 if [ "$status" -ne 0 ]; then
 	echo
@@ -47,9 +60,7 @@ base_ref="${BASE_REF:-origin/main}"
 if merge_base=$(git merge-base "$base_ref" HEAD 2>/dev/null); then
 	bad_format=0
 
-	for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations apps/food/api/migrations/*; do
-		[ -d "$dir" ] || continue
-
+	while IFS= read -r dir; do
 		# Committed, staged, unstaged and untracked additions all count, so
 		# a local run catches what CI would.
 		added_files=$(
@@ -69,7 +80,7 @@ if merge_base=$(git merge-base "$base_ref" HEAD 2>/dev/null); then
 				bad_format=1
 			fi
 		done
-	done
+	done < <(dirs)
 
 	if [ "$bad_format" -ne 0 ]; then
 		status=1
