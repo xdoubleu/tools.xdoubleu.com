@@ -4,6 +4,12 @@ name: Main Workflow
 permissions:
   contents: read
 
+# A new push on a pull request cancels its older run instead of queueing a
+# second full matrix. Pushes to main and workflow_dispatch never cancel.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 on:
   workflow_dispatch:
     inputs:
