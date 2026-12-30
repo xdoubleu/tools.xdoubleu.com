@@ -64,6 +64,13 @@ func TestItDoesNotStartWithoutAStrongKeyOrDatabase(t *testing.T) {
 	assert.True(t, set.push.Enabled())
 	_, err = readPush("")
 	require.Error(t, err)
+
+	_, err = readSettings("family", func(name string) string {
+		return map[string]string{
+			"GATEWAY_KEY": testKey, "DB_DSN": "dsn", "KEY_FROM_FOOD": "short",
+		}[name]
+	})
+	require.ErrorIs(t, err, errWeakAskerKey)
 }
 
 // pagesServer remembers the last request that came through.
