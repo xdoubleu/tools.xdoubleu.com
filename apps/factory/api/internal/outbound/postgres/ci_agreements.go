@@ -5,8 +5,10 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -21,30 +23,36 @@ func (r *CIAgreementsRepository) Record(
 	owner, repo, sha string,
 	local, passed bool,
 ) (domain.CIVerdicts, bool, error) {
-	column := "ci_passed"
+	q := sqlc.New(r.db)
+	var err error
 	if local {
-		column = "local_passed"
+		err = q.InsertLocalVerdict(ctx, sqlc.InsertLocalVerdictParams{
+			RepoOwner:   owner,
+			RepoName:    repo,
+			Sha:         sha,
+			LocalPassed: pgtype.Bool{Bool: passed, Valid: true},
+		})
+	} else {
+		err = q.InsertCIVerdict(ctx, sqlc.InsertCIVerdictParams{
+			RepoOwner: owner,
+			RepoName:  repo,
+			Sha:       sha,
+			CiPassed:  pgtype.Bool{Bool: passed, Valid: true},
+		})
 	}
-	_, err := r.db.Exec(ctx, `
-		INSERT INTO factory.ci_agreements (repo_owner, repo_name, sha, `+column+`)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (repo_owner, repo_name, sha) DO UPDATE SET `+column+` = $4`,
-		owner, repo, sha, passed)
 	if err != nil {
 		return domain.CIVerdicts{}, false, postgres.PgxErrorToHTTPError(err)
 	}
-	var v domain.CIVerdicts
-	err = r.db.QueryRow(ctx, `
-		UPDATE factory.ci_agreements SET compared_at = now()
-		WHERE repo_owner = $1 AND repo_name = $2 AND sha = $3
-		AND local_passed IS NOT NULL AND ci_passed IS NOT NULL
-		AND compared_at IS NULL
-		RETURNING local_passed, ci_passed`, owner, repo, sha).Scan(&v.Local, &v.CI)
+	row, err := q.CompareVerdicts(ctx, sqlc.CompareVerdictsParams{
+		RepoOwner: owner,
+		RepoName:  repo,
+		Sha:       sha,
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.CIVerdicts{Local: false, CI: false}, false, nil
 	}
 	if err != nil {
 		return domain.CIVerdicts{}, false, postgres.PgxErrorToHTTPError(err)
 	}
-	return v, true, nil
+	return domain.CIVerdicts{Local: row.LocalPassed.Bool, CI: row.CiPassed.Bool}, true, nil
 }

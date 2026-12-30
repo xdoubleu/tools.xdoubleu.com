@@ -2,11 +2,14 @@ package postgres
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/factory/api/internal/domain"
+	"tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -14,45 +17,108 @@ type ReposRepository struct {
 	db postgres.DB
 }
 
-const repoColumns = `id, owner, name, default_branch,
-	time_limit_minutes, auto_pickup, require_review,
-	sentry_projects, red_pr_label, red_pr_branch_prefix, alert_secret_hash,
-	archived_at, created_at, updated_at`
+func timePtr(ts pgtype.Timestamptz) *time.Time {
+	if !ts.Valid {
+		return nil
+	}
+	t := ts.Time
+	return &t
+}
 
-func scanRepo(row rowScanner) (*domain.Repo, error) {
-	var r domain.Repo
-	err := row.Scan(
-		&r.ID, &r.Owner, &r.Name, &r.DefaultBranch,
-		&r.TimeLimitMinutes, &r.AutoPickup, &r.RequireReview,
-		&r.SentryProjects, &r.RedPRLabel, &r.RedPRBranchPrefix,
-		&r.AlertSecretHash, &r.ArchivedAt,
-		&r.CreatedAt, &r.UpdatedAt,
-	)
+func repoFromRow(
+	id uuid.UUID, owner, name, defaultBranch string,
+	timeLimit int32, autoPickup, requireReview bool,
+	sentryProjects []string, redPRLabel, redPRBranchPrefix, alertSecretHash string,
+	archivedAt, createdAt, updatedAt pgtype.Timestamptz,
+) *domain.Repo {
+	return &domain.Repo{
+		ID:                id,
+		Owner:             owner,
+		Name:              name,
+		DefaultBranch:     defaultBranch,
+		TimeLimitMinutes:  int(timeLimit),
+		AutoPickup:        autoPickup,
+		RequireReview:     requireReview,
+		SentryProjects:    sentryProjects,
+		RedPRLabel:        redPRLabel,
+		RedPRBranchPrefix: redPRBranchPrefix,
+		AlertSecretHash:   alertSecretHash,
+		ArchivedAt:        timePtr(archivedAt),
+		CreatedAt:         createdAt.Time,
+		UpdatedAt:         updatedAt.Time,
+	}
+}
+
+func repoFromGet(row sqlc.GetRepoRow, err error) (*domain.Repo, error) {
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return &r, nil
+	return repoFromRow(row.ID, row.Owner, row.Name, row.DefaultBranch,
+		row.TimeLimitMinutes, row.AutoPickup, row.RequireReview,
+		row.SentryProjects, row.RedPrLabel, row.RedPrBranchPrefix,
+		row.AlertSecretHash, row.ArchivedAt, row.CreatedAt, row.UpdatedAt), nil
+}
+
+func repoFromList(row sqlc.ListReposRow) *domain.Repo {
+	return repoFromRow(row.ID, row.Owner, row.Name, row.DefaultBranch,
+		row.TimeLimitMinutes, row.AutoPickup, row.RequireReview,
+		row.SentryProjects, row.RedPrLabel, row.RedPrBranchPrefix,
+		row.AlertSecretHash, row.ArchivedAt, row.CreatedAt, row.UpdatedAt)
+}
+
+func repoFromCreate(row sqlc.CreateRepoRow, err error) (*domain.Repo, error) {
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return repoFromRow(row.ID, row.Owner, row.Name, row.DefaultBranch,
+		row.TimeLimitMinutes, row.AutoPickup, row.RequireReview,
+		row.SentryProjects, row.RedPrLabel, row.RedPrBranchPrefix,
+		row.AlertSecretHash, row.ArchivedAt, row.CreatedAt, row.UpdatedAt), nil
+}
+
+func repoFromUpdate(row sqlc.UpdateRepoRow, err error) (*domain.Repo, error) {
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return repoFromRow(row.ID, row.Owner, row.Name, row.DefaultBranch,
+		row.TimeLimitMinutes, row.AutoPickup, row.RequireReview,
+		row.SentryProjects, row.RedPrLabel, row.RedPrBranchPrefix,
+		row.AlertSecretHash, row.ArchivedAt, row.CreatedAt, row.UpdatedAt), nil
+}
+
+func repoFromAlertSecret(
+	row sqlc.SetRepoAlertSecretHashRow, err error,
+) (*domain.Repo, error) {
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return repoFromRow(row.ID, row.Owner, row.Name, row.DefaultBranch,
+		row.TimeLimitMinutes, row.AutoPickup, row.RequireReview,
+		row.SentryProjects, row.RedPrLabel, row.RedPrBranchPrefix,
+		row.AlertSecretHash, row.ArchivedAt, row.CreatedAt, row.UpdatedAt), nil
+}
+
+func repoFromArchive(row sqlc.ArchiveRepoRow, err error) (*domain.Repo, error) {
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return repoFromRow(row.ID, row.Owner, row.Name, row.DefaultBranch,
+		row.TimeLimitMinutes, row.AutoPickup, row.RequireReview,
+		row.SentryProjects, row.RedPrLabel, row.RedPrBranchPrefix,
+		row.AlertSecretHash, row.ArchivedAt, row.CreatedAt, row.UpdatedAt), nil
 }
 
 // List returns every repo, ordered by owner and name.
 func (r *ReposRepository) List(ctx context.Context) ([]domain.Repo, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT `+repoColumns+` FROM factory.repos
-		WHERE archived_at IS NULL ORDER BY owner, name`)
+	rows, err := sqlc.New(r.db).ListRepos(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	out := []domain.Repo{}
-	for rows.Next() {
-		repo, scanErr := scanRepo(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		out = append(out, *repo)
+	for _, row := range rows {
+		out = append(out, *repoFromList(row))
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // Create inserts a repo; a repeated owner/name is a conflict.
@@ -63,17 +129,18 @@ func (r *ReposRepository) Create(
 	if repo.SentryProjects == nil {
 		repo.SentryProjects = []string{}
 	}
-	return scanRepo(r.db.QueryRow(ctx, `
-		INSERT INTO factory.repos
-			(owner, name, default_branch,
-			 time_limit_minutes, auto_pickup, require_review,
-			 sentry_projects, red_pr_label, red_pr_branch_prefix)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		RETURNING `+repoColumns,
-		repo.Owner, repo.Name, repo.DefaultBranch,
-		repo.TimeLimitMinutes, repo.AutoPickup, repo.RequireReview,
-		repo.SentryProjects, repo.RedPRLabel, repo.RedPRBranchPrefix,
-	))
+	row, err := sqlc.New(r.db).CreateRepo(ctx, sqlc.CreateRepoParams{
+		Owner:             repo.Owner,
+		Name:              repo.Name,
+		DefaultBranch:     repo.DefaultBranch,
+		TimeLimitMinutes:  int32(repo.TimeLimitMinutes), //nolint:gosec // bounded minutes
+		AutoPickup:        repo.AutoPickup,
+		RequireReview:     repo.RequireReview,
+		SentryProjects:    repo.SentryProjects,
+		RedPrLabel:        repo.RedPRLabel,
+		RedPrBranchPrefix: repo.RedPRBranchPrefix,
+	})
+	return repoFromCreate(row, err)
 }
 
 // Update replaces every field except the id.
@@ -84,18 +151,19 @@ func (r *ReposRepository) Update(
 	if repo.SentryProjects == nil {
 		repo.SentryProjects = []string{}
 	}
-	return scanRepo(r.db.QueryRow(ctx, `
-		UPDATE factory.repos SET
-			owner = $2, name = $3, default_branch = $4,
-			time_limit_minutes = $5, auto_pickup = $6, require_review = $10,
-			sentry_projects = $7, red_pr_label = $8, red_pr_branch_prefix = $9,
-			updated_at = now()
-		WHERE id = $1 AND archived_at IS NULL
-		RETURNING `+repoColumns,
-		repo.ID, repo.Owner, repo.Name, repo.DefaultBranch,
-		repo.TimeLimitMinutes, repo.AutoPickup,
-		repo.SentryProjects, repo.RedPRLabel, repo.RedPRBranchPrefix, repo.RequireReview,
-	))
+	row, err := sqlc.New(r.db).UpdateRepo(ctx, sqlc.UpdateRepoParams{
+		ID:                repo.ID,
+		Owner:             repo.Owner,
+		Name:              repo.Name,
+		DefaultBranch:     repo.DefaultBranch,
+		TimeLimitMinutes:  int32(repo.TimeLimitMinutes), //nolint:gosec // bounded minutes
+		AutoPickup:        repo.AutoPickup,
+		RequireReview:     repo.RequireReview,
+		SentryProjects:    repo.SentryProjects,
+		RedPrLabel:        repo.RedPRLabel,
+		RedPrBranchPrefix: repo.RedPRBranchPrefix,
+	})
+	return repoFromUpdate(row, err)
 }
 
 // Get returns one repo.
@@ -103,8 +171,8 @@ func (r *ReposRepository) Get(
 	ctx context.Context,
 	id uuid.UUID,
 ) (*domain.Repo, error) {
-	return scanRepo(r.db.QueryRow(ctx, `
-		SELECT `+repoColumns+` FROM factory.repos WHERE id = $1`, id))
+	row, err := sqlc.New(r.db).GetRepo(ctx, id)
+	return repoFromGet(row, err)
 }
 
 // SetAlertSecretHash stores the hash of a freshly generated alert secret.
@@ -113,10 +181,13 @@ func (r *ReposRepository) SetAlertSecretHash(
 	id uuid.UUID,
 	hash string,
 ) (*domain.Repo, error) {
-	return scanRepo(r.db.QueryRow(ctx, `
-		UPDATE factory.repos SET alert_secret_hash = $2, updated_at = now()
-		WHERE id = $1 AND archived_at IS NULL
-		RETURNING `+repoColumns, id, hash))
+	row, err := sqlc.New(r.db).SetRepoAlertSecretHash(
+		ctx, sqlc.SetRepoAlertSecretHashParams{
+			ID:              id,
+			AlertSecretHash: hash,
+		},
+	)
+	return repoFromAlertSecret(row, err)
 }
 
 // Archive hides a repo, disables its routines and cancels its queued jobs.
@@ -132,24 +203,16 @@ func (r *ReposRepository) Archive(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	repo, err := scanRepo(tx.QueryRow(ctx, `
-		UPDATE factory.repos SET
-			archived_at = COALESCE(archived_at, now()), updated_at = now()
-		WHERE id = $1
-		RETURNING `+repoColumns, id))
+	q := sqlc.New(tx)
+	row, err := q.ArchiveRepo(ctx, id)
+	repo, err := repoFromArchive(row, err)
 	if err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx,
-		`UPDATE factory.routines SET enabled = false WHERE repo_id = $1`, id,
-	); err != nil {
+	if err = q.DisableRepoRoutines(ctx, id); err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	if _, err = tx.Exec(ctx, `
-		UPDATE factory.jobs SET status = 'cancelled', finished_at = now(),
-			outcome = 'The repo was removed from the board.'
-		WHERE repo_id = $1 AND status = 'queued'`, id,
-	); err != nil {
+	if err = q.CancelRepoQueuedJobs(ctx, &id); err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	if err = tx.Commit(ctx); err != nil {
