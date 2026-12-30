@@ -27,7 +27,12 @@ func (q *Queries) DeleteOAuthConnection(ctx context.Context, arg DeleteOAuthConn
 }
 
 const getOAuthConnection = `-- name: GetOAuthConnection :one
-SELECT access_token, refresh_token, expires_at, connected_at, updated_at,
+SELECT
+access_token,
+refresh_token,
+expires_at,
+connected_at,
+updated_at,
 	requested_scope
 FROM learningpaths.oauth_connections
 WHERE user_id = $1 AND provider = $2
@@ -62,7 +67,10 @@ func (q *Queries) GetOAuthConnection(ctx context.Context, arg GetOAuthConnection
 }
 
 const getOAuthConnectionStatus = `-- name: GetOAuthConnectionStatus :one
-SELECT connected_at, updated_at, requested_scope
+SELECT
+connected_at,
+updated_at,
+requested_scope
 FROM learningpaths.oauth_connections
 WHERE user_id = $1 AND provider = $2
 `
@@ -143,12 +151,12 @@ INSERT INTO learningpaths.oauth_connections
 	 requested_scope)
 VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (user_id, provider) DO UPDATE SET
-	access_token    = EXCLUDED.access_token,
-	refresh_token   = EXCLUDED.refresh_token,
-	expires_at      = EXCLUDED.expires_at,
-	requested_scope = EXCLUDED.requested_scope,
-	connected_at    = now(),
-	updated_at      = now()
+	access_token = excluded.access_token,
+	refresh_token = excluded.refresh_token,
+	expires_at = excluded.expires_at,
+	requested_scope = excluded.requested_scope,
+	connected_at = now(),
+	updated_at = now()
 `
 
 type UpsertOAuthConnectionParams struct {
