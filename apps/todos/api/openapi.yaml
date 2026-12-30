@@ -524,6 +524,40 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
+  /board-hooks/{token}/{id}:
+    post:
+      operationId: post-board-hooks-by-token-by-id
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookEnvelope"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ingested"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post board hooks by token by ID
   /labels:
     get:
       operationId: list-labels

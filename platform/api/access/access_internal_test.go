@@ -39,7 +39,7 @@ func TestWhoManagesAnAppMayUseIt(t *testing.T) {
 	assert.Equal(t, []string{"books"}, Held([]string{"books"}))
 	assert.Equal(t, []string{"books", "books_admin"},
 		Held([]string{"books", "books_admin"}))
-	assert.Equal(t, []string{"tools_admin"}, Held([]string{"tools_admin"}))
+	assert.Equal(t, []string{"todos", "tools_admin"}, Held([]string{"tools_admin"}))
 	assert.Equal(t, []string{""}, Held([]string{""}))
 	assert.Empty(t, Held(nil))
 

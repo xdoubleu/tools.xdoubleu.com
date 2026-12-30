@@ -65,6 +65,19 @@ binds:
             set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
         urlRewrite: &todos-name {authority: {full: "${TODOS_HOST}"}}
       backends: [{host: "${TODOS_ADDRESS}"}]
+    # The system board's hook can't sign in: its address holds a deploy-time key
+    # that Todos checks itself.
+    - name: todos-board-hooks
+      hostnames: ["${TODOS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /board-hooks/}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
+        urlRewrite: *todos-name
+      backends: [{host: "${TODOS_ADDRESS}"}]
     # A generic webhook can't sign in: its address holds a person's Pocket ID
     # key, which Pocket ID hands out and checks. The app only hears whose key it is.
     - name: todos-hooks
@@ -706,7 +719,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"todos" in extauthz.groups || "learningpaths" in extauthz.groups']}
+        authorization: {rules: ['"todos" in extauthz.groups || "learningpaths" in extauthz.groups || "tools_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *todos-name
       backends: [{host: "${TODOS_ADDRESS}"}]

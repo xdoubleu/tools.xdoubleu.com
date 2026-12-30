@@ -25,7 +25,7 @@
     "needs": ["books", "family", "feeds", "games", "movies"],
     "sends": ["mail"]
   },
-  "todos": { "users": "todos" },
+  "todos": { "users": "todos", "admins": "tools_admin" },
   "tools": { "admins": "tools_admin" },
   "trains": { "users": "trains" }
 }

@@ -151,6 +151,8 @@ jobs:
             password=${APP^^}_DB_PASSWORD key=${APP^^}_GATEWAY_KEY
             export DB_PASSWORD=${!password:?$APP is not in config/app-keys.json} GATEWAY_KEY=${!key}
             export DB_DSN="postgres://$APP:$DB_PASSWORD@postgres:5432/$APP"
+            export TODOS_BOARD_HOOK_URL="https://todos.xdoubleu.com/board-hooks/$TODOS_HOOK_KEY/f0000000-0000-4000-8000-000000000201"
+            if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::$TODOS_BOARD_HOOK_URL"; fi
             # A newer deploy can already be live when this queued job starts.
             live=$(bundle exec kamal app version -q -c config/deploy.app.yml 2>/dev/null | grep -oE '[0-9a-f]{40}' | head -1 || true)
             if [ -n "$live" ] && [ "$live" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$live"; then
