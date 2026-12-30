@@ -56,9 +56,8 @@ type GamesSteamWishlist struct {
 }
 
 type GamesUserIntegration struct {
-	UserID      string
-	SteamUserID pgtype.Text
-	UpdatedAt   pgtype.Timestamptz
+	UserID    string
+	UpdatedAt pgtype.Timestamptz
 }
 
 type GamesWikidataSeries struct {
