@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,7 +17,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"tools.xdoubleu.com/kit/api/crypto"
-	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -58,13 +58,17 @@ func TestMain(m *testing.M) {
 	cfg.FamilyAddress = httptest.NewServer(familyApp{}).URL
 	cfg.FoodFamilyKey = "the key"
 
-	postgresDB, err := newDBPool(logging.NewNopLogger(), cfg.DBDsn, cfg.DBMaxConns)
+	// Keep internal errors visible in test output (ScrubInternalErrors logs them).
+	//nolint:exhaustruct // only the error level matters
+	opts := &slog.HandlerOptions{Level: slog.LevelError}
+	logger := slog.New(slog.NewTextHandler(os.Stderr, opts))
+	postgresDB, err := newDBPool(logger, cfg.DBDsn, cfg.DBMaxConns)
 	if err != nil {
 		panic(err)
 	}
 
 	ctx := context.Background()
-	testApp = NewApplication(ctx, logging.NewNopLogger(), cfg, postgresDB)
+	testApp = NewApplication(ctx, logger, cfg, postgresDB)
 
 	if _, err = postgresDB.Exec(
 		ctx,

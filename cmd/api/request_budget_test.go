@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/gen/auth/v1/authv1connect"
 	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/communication/httptools"
@@ -127,6 +128,12 @@ func TestIsLongRequest(t *testing.T) {
 		appsResourceMetadataPath: false,
 		appsMCPPath + "/x":       false,
 		"/books" + appsMCPPath:   false,
+		// These hash ten recovery codes with bcrypt; the rest of auth is ordinary.
+		authv1connect.AuthServiceMFAEnrollVerifyProcedure:         true,
+		authv1connect.AuthServiceRegenerateRecoveryCodesProcedure: true,
+		authv1connect.AuthServiceMFAEnrollProcedure:               false,
+		authv1connect.AuthServiceMFAChallengeProcedure:            false,
+		authv1connect.AuthServiceSignInProcedure:                  false,
 		// The runner's heartbeat and job claim are held open for 20 seconds; its
 		// other calls are ordinary.
 		factoryv1connect.RunnerServiceHeartbeatProcedure:        true,
