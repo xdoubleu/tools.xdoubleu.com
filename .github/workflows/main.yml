@@ -148,69 +148,28 @@ jobs:
       lint: ${{ github.event_name != 'push' }}
     secrets: inherit
 
-  # Pre-merge gate: infra-apply would not fail on a malformed prometheus.yml
-  # (Prometheus just crash-loops).
-  infra-lint:
+  # All selected infra checks in one workflow, each in its own job.
+  infra:
     needs: changes
     if: |
-      github.event_name != 'push' &&
+      always() &&
+      needs.changes.result == 'success' &&
+      (needs.changes.outputs.services == 'true' ||
+      (github.event_name != 'push' &&
       (github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.infra == 'true' ||
-      needs.changes.outputs.workflows == 'true')
-    name: Infra Lint Workflow
-    runs-on: ubuntu-latest
+      needs.changes.outputs.pocket_id == 'true' ||
+      needs.changes.outputs.flake == 'true' ||
+      needs.changes.outputs.workflows == 'true')))
+    name: Infra
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # tofu_wrapper off so lint_infra.sh sees real exit codes.
-      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.13
-          tofu_wrapper: false
-      - run: scripts/ci.sh
-        env:
-          CI_ONLY: infra-lint
-
-  pocket-id-lint:
-    needs: changes
-    if: |
-      github.event_name != 'push' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.pocket_id == 'true')
-    name: Pocket ID Lint Workflow
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
-        with:
-          # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.13
-      - run: scripts/ci.sh
-        env:
-          CI_ONLY: pocket-id-lint
-
-  # The flake is the toolchain CI and the job image will share. The image builds it
-  # for arm64; this builds the x86_64-linux shell, so a broken lock fails here first.
-  flake:
-    needs: changes
-    if: |
-      github.event_name != 'push' &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.flake == 'true')
-    name: Nix Flake
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-      - run: scripts/ci.sh
-        env:
-          CI_ONLY: flake
+    uses: ./.github/workflows/ci-infra.yml
+    with:
+      infra: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true') }}
+      pocket_id: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.pocket_id == 'true') }}
+      flake: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.flake == 'true') }}
+      services: ${{ needs.changes.outputs.services == 'true' }}
 
   # PRs merged off the same base can each pass the api lint's migration check
   # and collide on main; goose then refuses the duplicate and the api won't
@@ -239,10 +198,7 @@ jobs:
         ci-shared,
         kobo-gateway,
         wardcase,
-        infra-lint,
-        pocket-id-lint,
-        services-test,
-        flake,
+        infra,
       ]
     if: always() && github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -261,42 +217,16 @@ jobs:
           done
 
 
-  # Starts this commit's Pocket ID and Open WebUI next to the live versions, on
-  # the same throwaway data, as Kamal does. Hosted CI only, also for a
-  # runner-checked pull request.
-  services-test:
-    needs: changes
-    if: needs.changes.outputs.services == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - name: Test the update and sign-in
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: services/test.sh "$BASE"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: go.mod
-      - name: Test who the gateway lets in
-        env:
-          GATEWAY_TEST: 1
-        run: go test -count=1 -v ./services/gateway/
-
   # Its own concurrency group: the shared one drops an older pending deploy.
   deploy-services:
     # After infra-apply, whose rebuild would drop what this just deployed.
-    needs: [services-test, infra-apply]
+    needs: [infra, infra-apply]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && needs.services-test.result == 'success') ||
+      ((github.event_name == 'push' && needs.infra.result == 'success') ||
       (github.event_name == 'workflow_dispatch' &&
-      (needs.services-test.result == 'success' || needs.services-test.result == 'skipped'))) &&
+      (needs.infra.result == 'success' || needs.infra.result == 'skipped'))) &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
     # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
     concurrency:

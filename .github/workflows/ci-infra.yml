@@ -1,0 +1,85 @@
+name: CI Infra Workflow
+
+on:
+  workflow_call:
+    inputs:
+      infra:
+        type: boolean
+        required: true
+      pocket_id:
+        type: boolean
+        required: true
+      flake:
+        type: boolean
+        required: true
+      services:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  infra-lint:
+    if: inputs.infra
+    name: Infra Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+          tofu_wrapper: false
+      - env:
+          CI_ONLY: infra-lint
+        run: scripts/ci.sh
+
+  pocket-id-lint:
+    if: inputs.pocket_id
+    name: Pocket ID Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+        with:
+          # renovate: datasource=github-releases depName=opentofu/opentofu
+          tofu_version: v1.13.13
+      - env:
+          CI_ONLY: pocket-id-lint
+        run: scripts/ci.sh
+
+  flake:
+    if: inputs.flake
+    name: Nix Flake
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - env:
+          CI_ONLY: flake
+        run: scripts/ci.sh
+
+  services-test:
+    if: inputs.services
+    name: Services Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Test the update and sign-in
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: services/test.sh "$BASE"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Test who the gateway lets in
+        env:
+          GATEWAY_TEST: 1
+        run: go test -count=1 -v ./services/gateway/
