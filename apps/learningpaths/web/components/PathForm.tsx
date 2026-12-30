@@ -54,11 +54,11 @@ function Reminders({ draft }: DraftProps) {
   return (
     <section id="reminders" className="scroll-mt-4 space-y-3">
       <SectionHeading level="eyebrow" as="h2">
-        Todoist reminders
+        Reminders
       </SectionHeading>
       <p className="text-sm text-muted">
-        How often the reminder of each type of step comes back, as a Todoist date such as “every day
-        at 20:00”. Leave one empty for a reminder without a date.
+        How often the reminder of each type of step comes back, such as “every day at 20:00”. Leave
+        one empty for a reminder without a date.
       </p>
       {scheduleTypes(draft).map(({ type, due }) => (
         <Field key={type} label={type} htmlFor={`reminder-${type}`}>

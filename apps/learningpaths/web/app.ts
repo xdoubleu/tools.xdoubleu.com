@@ -6,10 +6,7 @@ export const learningPaths: FramedApp = {
   id: 'learningpaths',
   name: 'Learning paths',
   icon,
-  pages: [
-    { href: '/', label: 'Paths' },
-    { href: '/settings', label: 'Settings' }
-  ],
+  pages: [{ href: '/', label: 'Paths' }],
   // Short, or it takes two lines on a small phone.
   action: { href: '/new', label: 'New' }
 }

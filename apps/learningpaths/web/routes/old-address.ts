@@ -1,4 +1,4 @@
 import { redirect } from 'react-router'
 
-/** The list was at /learningpaths/list in the old app; it is the first page now. */
+/** The list was at /learningpaths/list, and settings held only the retired Todoist connection. */
 export const loader = () => redirect('/')

@@ -24,14 +24,12 @@ import { pathsApi, type Schemas } from '../lib/api.server'
 export async function loader(visit: LoaderFunctionArgs) {
   const api = pathsApi(visit)
   const path = { id: String(visit.params.id) }
-  const [found, todoist, links] = await Promise.all([
+  const [found, links] = await Promise.all([
     api.GET('/learningpaths/paths/{id}', { params: { path } }),
-    api.GET('/learningpaths/todoist'),
     api.GET('/learningpaths/links')
   ])
   return {
     path: answered(visit, found),
-    todoist: answered(visit, todoist),
     links: answered(visit, links)
   }
 }
@@ -131,7 +129,7 @@ function Progress({ path }: PathProps) {
 }
 
 export default function PathPage() {
-  const { path, todoist, links } = useLoaderData<typeof loader>()
+  const { path, links } = useLoaderData<typeof loader>()
   return (
     <AppFrame app={learningPaths}>
       <title>{path.title}</title>
@@ -143,7 +141,7 @@ export default function PathPage() {
       />
       <div className="space-y-6">
         {path.routine && <p className="text-sm text-muted">{`Routine: ${path.routine}`}</p>}
-        <ReminderNote paused={path.paused} todoist={todoist} />
+        <ReminderNote paused={path.paused} />
         <Progress path={path} />
         {path.modules.map((module) => (
           <Module key={module.id} path={path.id} module={module} />

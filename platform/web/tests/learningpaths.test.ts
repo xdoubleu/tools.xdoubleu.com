@@ -56,24 +56,15 @@ const path = {
 }
 const reachable = { books: true, feeds: true }
 const unreachable = { books: false, feeds: false }
-const connected = {
-  available: true,
-  connected: true,
-  needsReconnect: false,
-  connectedAt: '2029-12-27T23:30:00Z'
-}
-const away = { available: false, connected: false, needsReconnect: false }
 
 const LIST = 'GET /learningpaths/paths?offset=0&limit=20'
 const PATH = 'GET /learningpaths/paths/p1'
 const UPDATE = 'PUT /learningpaths/paths/p1'
 const CREATE = 'POST /learningpaths/paths'
 const LINKS = 'GET /learningpaths/links'
-const TODOIST = 'GET /learningpaths/todoist'
 const QUIZ = 'POST /learningpaths/paths/p1/modules/m1/quiz'
 const BOOKS = 'GET /learningpaths/books?query='
 const FEEDS = 'GET /learningpaths/feed-items?query='
-const CONNECT = 'POST /learningpaths/todoist/connection'
 
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 const get = (address: string) => handle(new Request(site + address, { headers: visitor }))
@@ -105,11 +96,9 @@ beforeEach(() => {
     [PATH]: path,
     [CREATE]: { id: 'p2' },
     [LINKS]: reachable,
-    [TODOIST]: connected,
     [QUIZ]: { correct: [true], percent: 100, passed: true },
     [BOOKS]: [{ id: 'b2', title: 'Another book' }],
-    [FEEDS]: [],
-    [CONNECT]: { url: 'https://todoist.test/authorize' }
+    [FEEDS]: []
   }
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
@@ -149,6 +138,7 @@ describe('the list', () => {
 
   it('was at another address', async () => {
     expect(leadsTo(await get('/list'))).toBe('/')
+    expect(leadsTo(await get('/settings'))).toBe('/')
     expect(leadsTo(await get('/learningpaths/p1'))).toBe('/p1')
   })
 
@@ -171,7 +161,7 @@ describe('a path', () => {
       'Go in action — to read',
       'An article — read',
       '1/3 items complete',
-      'Learning paths” project'
+      'Learning paths” project in Todos'
     ]) {
       expect(html).toContain(text)
     }
@@ -212,14 +202,11 @@ describe('a path', () => {
   })
 
   it('says where the reminders stand', async () => {
-    for (const [todoist, text] of [
-      [away, 'Todoist can’t be reached from here yet.'],
-      [{ ...connected, connected: false }, 'Connect Todoist'],
-      [{ ...connected, needsReconnect: true }, 'Reconnect Todoist']
-    ] as const) {
-      api.answers[TODOIST] = todoist
-      expect(await page('/p1')).toContain(text)
-    }
+    expect(await page('/p1')).toContain(
+      'next step appears in your “Learning paths” project in Todos'
+    )
+    api.answers[PATH] = { ...path, paused: true }
+    expect(await page('/p1')).toContain('This path is paused, so it has no reminders.')
   })
 
   it('ticks a step and comes back to it', async () => {
@@ -491,31 +478,5 @@ describe('a quiz', () => {
     api.answers[PATH] = { ...path, modules: [{ ...stage, quiz: [] }] }
     expect(await page('/p1/quiz/m1')).toContain('This module has no quiz.')
     expect((await get('/p1/quiz/other')).status).toBe(404)
-  })
-})
-
-describe('the settings', () => {
-  it('show the connection on the visitor’s clock, and end it', async () => {
-    const html = await page('/settings')
-    expect(html).toContain('Connected on 28 Dec 2029, 00:30')
-    expect(leadsTo(await post('/settings', { intent: 'disconnect' }))).toBe('/settings')
-    expect(sent('DELETE /learningpaths/todoist/connection')).toHaveLength(1)
-  })
-
-  it('connect in two steps', async () => {
-    api.answers[TODOIST] = { ...connected, connected: false, connectedAt: undefined }
-    expect(await page('/settings?todoist_error=1')).toContain('Connecting Todoist failed.')
-    const html = await posted('/settings', { intent: 'connect' })
-    expect(html).toContain('href="https://todoist.test/authorize"')
-  })
-
-  it('ask to connect again', async () => {
-    api.answers[TODOIST] = { ...connected, needsReconnect: true }
-    expect(await page('/settings')).toContain('Reconnect')
-  })
-
-  it('say that Todoist can’t be reached', async () => {
-    api.answers[TODOIST] = away
-    expect(await page('/settings')).toContain('Todoist can’t be reached from here yet.')
   })
 })
