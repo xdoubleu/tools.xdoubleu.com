@@ -4,6 +4,12 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
+// notDismissedCond holds for an item with no dismissed signal. Needs the
+// items alias i.
+const notDismissedCond = `NOT EXISTS (
+	SELECT 1 FROM feeds.item_signals s
+	WHERE s.item_id = i.id AND s.kind = 'dismissed')`
+
 type Repositories struct {
 	Feeds       *FeedsRepository
 	Items       *ItemsRepository

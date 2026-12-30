@@ -2,11 +2,12 @@ package postgres
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
+	"tools.xdoubleu.com/apps/feeds/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -16,28 +17,23 @@ type FilterRulesRepository struct {
 	db postgres.DB
 }
 
-const filterRuleColumns = `r.id, r.user_id, r.feed_id, r.kind, r.value,
-	r.created_at`
-
-// filterRuleMatchesItemSQL is matchFilterRule's predicate for rule r and
-// item i.
-const filterRuleMatchesItemSQL = `CASE r.kind
-	WHEN 'category' THEN EXISTS (
-	    SELECT 1 FROM unnest(i.categories) AS c (label)
-	    WHERE lower(c.label) = lower(r.value)
-	)
-	ELSE strpos(lower(i.title), lower(r.value)) > 0
-END`
-
-func scanFilterRule(row pgx.Row, extra ...any) (*domain.FilterRule, error) {
-	var r domain.FilterRule
-	dest := append([]any{
-		&r.ID, &r.UserID, &r.FeedID, &r.Kind, &r.Value, &r.CreatedAt,
-	}, extra...)
-	if err := row.Scan(dest...); err != nil {
-		return nil, err
+func filterRuleFromFields(
+	id uuid.UUID,
+	userID string,
+	feedID *uuid.UUID,
+	kind, value string,
+	createdAt time.Time,
+	filteredCount int,
+) domain.FilterRule {
+	return domain.FilterRule{
+		ID:            id,
+		UserID:        userID,
+		FeedID:        feedID,
+		Kind:          kind,
+		Value:         value,
+		CreatedAt:     createdAt,
+		FilteredCount: filteredCount,
 	}
-	return &r, nil
 }
 
 // ListForFeed returns the user's rules applying to feedID, its own and the
@@ -47,28 +43,18 @@ func (repo *FilterRulesRepository) ListForFeed(
 	userID string,
 	feedID uuid.UUID,
 ) ([]domain.FilterRule, error) {
-	query := `
-		SELECT ` + filterRuleColumns + `
-		FROM feeds.filter_rules r
-		WHERE r.user_id = $1 AND (r.feed_id IS NULL OR r.feed_id = $2)
-		ORDER BY r.created_at, r.id
-	`
-	rows, err := repo.db.Query(ctx, query, userID, feedID)
+	rows, err := sqlc.New(repo.db).ListFilterRulesForFeed(
+		ctx, sqlc.ListFilterRulesForFeedParams{UserID: userID, FeedID: &feedID},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
 	var out []domain.FilterRule
-	for rows.Next() {
-		r, scanErr := scanFilterRule(rows)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		out = append(out, *r)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	for _, row := range rows {
+		out = append(out, filterRuleFromFields(
+			row.ID, row.UserID, row.FeedID, row.Kind, row.Value,
+			row.CreatedAt, 0,
+		))
 	}
 	return out, nil
 }
@@ -78,32 +64,16 @@ func (repo *FilterRulesRepository) ListByUser(
 	ctx context.Context,
 	userID string,
 ) ([]domain.FilterRule, error) {
-	query := `
-		SELECT ` + filterRuleColumns + `,
-		    (SELECT count(*) FROM feeds.items i
-		     WHERE i.filtered_rule_id = r.id AND i.filtered_at IS NOT NULL)
-		FROM feeds.filter_rules r
-		WHERE r.user_id = $1
-		ORDER BY r.created_at, r.id
-	`
-	rows, err := repo.db.Query(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).ListFilterRulesByUser(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
 	var out []domain.FilterRule
-	for rows.Next() {
-		var count int
-		r, scanErr := scanFilterRule(rows, &count)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		r.FilteredCount = count
-		out = append(out, *r)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	for _, row := range rows {
+		out = append(out, filterRuleFromFields(
+			row.ID, row.UserID, row.FeedID, row.Kind, row.Value,
+			row.CreatedAt, int(row.FilteredCount),
+		))
 	}
 	return out, nil
 }
@@ -120,40 +90,22 @@ func (repo *FilterRulesRepository) Create(
 	feedID *uuid.UUID,
 	kind, value string,
 ) (*domain.FilterRule, error) {
-	query := `
-		WITH r AS (
-		    INSERT INTO feeds.filter_rules (user_id, feed_id, kind, value)
-		    SELECT $1, $2, $3, $4
-		    WHERE $2::uuid IS NULL OR EXISTS (
-		        SELECT 1 FROM feeds.feeds WHERE id = $2 AND user_id = $1
-		    )
-		    RETURNING id, user_id, feed_id, kind, value, created_at
-		),
-		filtered AS (
-		    UPDATE feeds.items i
-		    SET filtered_at = now(), filtered_rule_id = r.id
-		    FROM r, feeds.feeds f
-		    WHERE f.id = i.feed_id AND f.user_id = r.user_id
-		      AND (r.feed_id IS NULL OR i.feed_id = r.feed_id)
-		      AND i.ingest_error IS NULL AND i.read_at IS NULL
-		      AND NOT i.bookmarked AND ` + notDismissedCond + `
-		      AND i.filtered_at IS NULL AND i.restored_at IS NULL
-		      AND i.expired_at IS NULL
-		      AND ` + filterRuleMatchesItemSQL + `
-		    RETURNING i.id
-		)
-		SELECT ` + filterRuleColumns + `, (SELECT count(*) FROM filtered)
-		FROM r
-	`
-	var count int
-	rule, err := scanFilterRule(
-		repo.db.QueryRow(ctx, query, userID, feedID, kind, value), &count,
+	row, err := sqlc.New(repo.db).CreateFilterRule(
+		ctx, sqlc.CreateFilterRuleParams{
+			UserID: userID,
+			FeedID: feedID,
+			Kind:   kind,
+			Value:  value,
+		},
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	rule.FilteredCount = count
-	return rule, nil
+	rule := filterRuleFromFields(
+		row.ID, row.UserID, row.FeedID, row.Kind, row.Value,
+		row.CreatedAt, int(row.FilteredCount),
+	)
+	return &rule, nil
 }
 
 // Delete removes one of the user's rules; its items stay filtered with
@@ -164,14 +116,13 @@ func (repo *FilterRulesRepository) Delete(
 	userID string,
 	id uuid.UUID,
 ) error {
-	tag, err := repo.db.Exec(ctx,
-		`DELETE FROM feeds.filter_rules WHERE user_id = $1 AND id = $2`,
-		userID, id,
+	affected, err := sqlc.New(repo.db).DeleteFilterRule(
+		ctx, sqlc.DeleteFilterRuleParams{UserID: userID, ID: id},
 	)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
-	if tag.RowsAffected() == 0 {
+	if affected == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
