@@ -1,6 +1,8 @@
 package issuesignals
 
 import (
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -68,4 +70,13 @@ func TestTokenFuncAsksConnections(t *testing.T) {
 	token, err = tokenFunc(nil, "github")(t.Context())
 	require.ErrorIs(t, err, oauthconn.ErrNotConnected)
 	assert.Empty(t, token)
+}
+
+func TestNewClientsBuildsBothFromOwnScope(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	gh, sentry := NewClients(logger, "http://127.0.0.1:1", "key", Scope{
+		GitHubRepo: "o/r", SentryOrg: "org", SentryProjects: []string{"p1"},
+	})
+	require.NotNil(t, gh)
+	require.NotNil(t, sentry)
 }
