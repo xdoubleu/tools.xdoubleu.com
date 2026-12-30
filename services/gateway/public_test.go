@@ -112,7 +112,9 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /time-zone.js",
 		},
 		"trains-public":      {"exact /icon.svg", "exact /healthz"},
-		"todos-public":       {"exact /icon.svg", "exact /healthz"},
+		"todos-public": {
+			"pathPrefix /todos/hooks/", "exact /icon.svg", "exact /healthz",
+		},
 		"family-public":      {"exact /icon.svg", "exact /healthz"},
 		"connections-public": {"exact /icon.svg", "exact /healthz"},
 		"games-public":       {"exact /icon.svg", "exact /healthz"},
