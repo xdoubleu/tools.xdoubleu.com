@@ -3,12 +3,18 @@
 CREATE SEQUENCE IF NOT EXISTS todos.task_number_seq;
 
 ALTER TABLE todos.tasks ADD COLUMN IF NOT EXISTS number BIGINT;
-UPDATE todos.tasks t
+UPDATE todos.tasks AS t
 SET number = numbered.n
 FROM (
-    SELECT id, nextval('todos.task_number_seq') AS n
-    FROM (SELECT id FROM todos.tasks ORDER BY created_at, id) ordered
-) numbered
+    SELECT
+        id,
+        nextval('todos.task_number_seq') AS n
+    FROM (
+        SELECT id
+        FROM todos.tasks
+        ORDER BY created_at, id
+    ) AS ordered
+) AS numbered
 WHERE t.id = numbered.id AND t.number IS NULL;
 ALTER TABLE todos.tasks
     ALTER COLUMN number SET DEFAULT nextval('todos.task_number_seq'),

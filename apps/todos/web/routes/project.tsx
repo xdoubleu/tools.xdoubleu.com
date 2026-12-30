@@ -18,7 +18,8 @@ import { changeWebhook } from '../lib/webhooks.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const tag = await loadTagList(visit, 'project', visit.params)
-  const view = new URL(visit.request.url).searchParams.get('view') === 'board' ? 'board' : 'list'
+  const view: 'list' | 'board' =
+    new URL(visit.request.url).searchParams.get('view') === 'board' ? 'board' : 'list'
   return { ...tag, view }
 }
 

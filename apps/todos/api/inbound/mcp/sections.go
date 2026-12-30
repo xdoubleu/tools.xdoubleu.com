@@ -24,9 +24,9 @@ type createSectionArgs struct {
 
 //nolint:lll // struct tags can't wrap
 type updateSectionArgs struct {
-	ID       string  `json:"id" jsonschema:"section id, from todos_list_sections"`
-	Name     *string `json:"name,omitempty"            jsonschema:"new section name"`
-	Position *int32  `json:"position,omitempty"        jsonschema:"new sort position, lowest first"`
+	ID       string  `json:"id"                 jsonschema:"section id, from todos_list_sections"`
+	Name     *string `json:"name,omitempty"     jsonschema:"new section name"`
+	Position *int32  `json:"position,omitempty" jsonschema:"new sort position, lowest first"`
 }
 
 type deleteSectionArgs struct {

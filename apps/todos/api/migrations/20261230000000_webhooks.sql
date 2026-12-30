@@ -13,7 +13,8 @@ CREATE INDEX IF NOT EXISTS idx_webhooks_owner_project
 
 ALTER TABLE todos.tasks ADD COLUMN IF NOT EXISTS webhook_id UUID
 REFERENCES todos.webhooks (id) ON DELETE SET NULL;
-ALTER TABLE todos.tasks ADD COLUMN IF NOT EXISTS external_id TEXT NOT NULL DEFAULT '';
+ALTER TABLE todos.tasks
+ADD COLUMN IF NOT EXISTS external_id TEXT NOT NULL DEFAULT '';
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_webhook_external
     ON todos.tasks (webhook_id, external_id)
     WHERE webhook_id IS NOT NULL AND external_id <> '';
