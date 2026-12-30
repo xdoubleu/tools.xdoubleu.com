@@ -1,23 +1,3 @@
--- name: GetIntegration :one
-SELECT
-user_id,
-COALESCE(steam_user_id, '') AS steam_user_id
-FROM games.user_integrations
-WHERE user_id = $1;
-
--- name: UpsertIntegration :exec
-INSERT INTO games.user_integrations (user_id, steam_user_id, updated_at)
-VALUES ($1, $2, NOW())
-ON CONFLICT (user_id) DO UPDATE SET
-	steam_user_id = excluded.steam_user_id,
-	updated_at = NOW();
-
--- name: SteamPlayers :many
-SELECT user_id
-FROM games.user_integrations
-WHERE steam_user_id <> ''
-ORDER BY user_id;
-
 -- name: GetProgressByDates :many
 SELECT
 value,

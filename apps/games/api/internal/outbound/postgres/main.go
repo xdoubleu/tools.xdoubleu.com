@@ -19,17 +19,15 @@ type Querier interface {
 }
 
 type Repositories struct {
-	Steam        *SteamRepository
-	Progress     *ProgressRepository
-	Integrations *IntegrationsRepository
-	Wikidata     *WikidataRepository
+	Steam    *SteamRepository
+	Progress *ProgressRepository
+	Wikidata *WikidataRepository
 }
 
 func New(db postgres.DB) *Repositories {
 	return &Repositories{
-		Steam:        &SteamRepository{db: db},
-		Progress:     &ProgressRepository{db: db},
-		Integrations: &IntegrationsRepository{db: db},
-		Wikidata:     &WikidataRepository{db: db},
+		Steam:    &SteamRepository{db: db},
+		Progress: &ProgressRepository{db: db},
+		Wikidata: &WikidataRepository{db: db},
 	}
 }
