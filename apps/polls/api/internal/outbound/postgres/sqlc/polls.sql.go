@@ -14,7 +14,7 @@ import (
 )
 
 const closePoll = `-- name: ClosePoll :execrows
-UPDATE polls.polls SET closed_at = COALESCE(closed_at, now())
+UPDATE polls.polls SET closed_at = COALESCE(closed_at, NOW())
 WHERE id = $1 AND owner_user_id = $2
 `
 
@@ -126,7 +126,8 @@ func (q *Queries) CreateVote(ctx context.Context, arg CreateVoteParams) (CreateV
 }
 
 const deleteVoteAnswers = `-- name: DeleteVoteAnswers :exec
-DELETE FROM polls.vote_answers WHERE vote_id = $1
+DELETE FROM polls.vote_answers
+WHERE vote_id = $1
 `
 
 func (q *Queries) DeleteVoteAnswers(ctx context.Context, voteID uuid.UUID) error {
@@ -135,9 +136,15 @@ func (q *Queries) DeleteVoteAnswers(ctx context.Context, voteID uuid.UUID) error
 }
 
 const getPoll = `-- name: GetPoll :one
-SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
-	p.closes_at, p.closed_at
-FROM polls.polls p
+SELECT
+p.id::text,
+p.title,
+p.share_token,
+p.hide_participants,
+p.created_at,
+	p.closes_at,
+p.closed_at
+FROM polls.polls AS p
 WHERE p.id = $1 AND p.owner_user_id = $2
 `
 
@@ -172,9 +179,15 @@ func (q *Queries) GetPoll(ctx context.Context, arg GetPollParams) (GetPollRow, e
 }
 
 const getPollByToken = `-- name: GetPollByToken :one
-SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
-	p.closes_at, p.closed_at
-FROM polls.polls p
+SELECT
+p.id::text,
+p.title,
+p.share_token,
+p.hide_participants,
+p.created_at,
+	p.closes_at,
+p.closed_at
+FROM polls.polls AS p
 WHERE p.share_token = $1
 `
 
@@ -220,8 +233,12 @@ func (q *Queries) InsertVoteAnswer(ctx context.Context, arg InsertVoteAnswerPara
 }
 
 const listOptions = `-- name: ListOptions :many
-SELECT id::text, starts_at FROM polls.options
-WHERE poll_id = $1 ORDER BY starts_at, id
+SELECT
+id::text,
+starts_at
+FROM polls.options
+WHERE poll_id = $1
+ORDER BY starts_at, id
 `
 
 type ListOptionsRow struct {
@@ -250,12 +267,19 @@ func (q *Queries) ListOptions(ctx context.Context, pollID uuid.UUID) ([]ListOpti
 }
 
 const listPolls = `-- name: ListPolls :many
-SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
-	p.closes_at, p.closed_at,
-	(SELECT count(*) FROM polls.votes v WHERE v.poll_id = p.id) AS vote_count
-FROM polls.polls p
+SELECT
+p.id::text,
+p.title,
+p.share_token,
+p.hide_participants,
+p.created_at,
+	p.closes_at,
+p.closed_at,
+	(SELECT COUNT(*) FROM polls.votes AS v
+WHERE v.poll_id = p.id) AS vote_count
+FROM polls.polls AS p
 WHERE p.owner_user_id = $1
-ORDER BY p.created_at DESC, p.id
+ORDER BY p.created_at DESC, p.id ASC
 `
 
 type ListPollsRow struct {
@@ -299,10 +323,14 @@ func (q *Queries) ListPolls(ctx context.Context, ownerUserID string) ([]ListPoll
 }
 
 const listVotes = `-- name: ListVotes :many
-SELECT v.id::text, v.name, a.option_id, a.answer
-FROM polls.votes v
-LEFT JOIN polls.vote_answers a ON a.vote_id = v.id
-LEFT JOIN polls.options o ON o.id = a.option_id
+SELECT
+v.id::text,
+v.name,
+a.option_id,
+a.answer
+FROM polls.votes AS v
+LEFT JOIN polls.vote_answers AS a ON v.id = a.vote_id
+LEFT JOIN polls.options AS o ON a.option_id = o.id
 WHERE v.poll_id = $1
 ORDER BY v.created_at, v.id, o.starts_at
 `
@@ -340,8 +368,10 @@ func (q *Queries) ListVotes(ctx context.Context, pollID uuid.UUID) ([]ListVotesR
 }
 
 const lockPollVoteCount = `-- name: LockPollVoteCount :one
-SELECT (SELECT count(*) FROM polls.votes WHERE poll_id = p.id) AS vote_count
-FROM polls.polls p WHERE p.id = $1 FOR UPDATE
+SELECT (SELECT COUNT(*) FROM polls.votes AS v
+WHERE v.poll_id = p.id) AS vote_count
+FROM polls.polls AS p
+WHERE p.id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockPollVoteCount(ctx context.Context, id uuid.UUID) (int64, error) {
@@ -369,7 +399,8 @@ func (q *Queries) LockVote(ctx context.Context, arg LockVoteParams) (string, err
 }
 
 const setDeadline = `-- name: SetDeadline :execrows
-UPDATE polls.polls SET closes_at = $3 WHERE id = $1 AND owner_user_id = $2
+UPDATE polls.polls SET closes_at = $3
+WHERE id = $1 AND owner_user_id = $2
 `
 
 type SetDeadlineParams struct {
@@ -387,7 +418,8 @@ func (q *Queries) SetDeadline(ctx context.Context, arg SetDeadlineParams) (int64
 }
 
 const updateVoteName = `-- name: UpdateVoteName :exec
-UPDATE polls.votes SET name = $2, updated_at = now() WHERE id = $1
+UPDATE polls.votes SET name = $2, updated_at = NOW()
+WHERE id = $1
 `
 
 type UpdateVoteNameParams struct {
