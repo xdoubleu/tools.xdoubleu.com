@@ -199,8 +199,9 @@ jobs:
         kobo-gateway,
         wardcase,
         infra,
+        migration-versions,
       ]
-    if: always() && github.event_name != 'push'
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -220,13 +221,13 @@ jobs:
   # Its own concurrency group: the shared one drops an older pending deploy.
   deploy-services:
     # After infra-apply, whose rebuild would drop what this just deployed.
-    needs: [infra, infra-apply]
+    needs: [changes, ci-pass, infra-apply]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && needs.infra.result == 'success') ||
+      ((github.event_name == 'push' && needs.changes.outputs.services == 'true' && needs.ci-pass.result == 'success') ||
       (github.event_name == 'workflow_dispatch' &&
-      (needs.infra.result == 'success' || needs.infra.result == 'skipped'))) &&
+      (needs.ci-pass.result == 'success' || needs.ci-pass.result == 'skipped'))) &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
     # Shares deploy-kamal's group: its image clean-up breaks a pull running beside it.
     concurrency:
@@ -323,13 +324,11 @@ jobs:
   # host fail on the lock or racing pulls, and cancelling mid-deploy would leave
   # a half-applied release.
   deploy-kamal:
-    needs: [build-api, infra-apply, migration-versions]
+    needs: [ci-pass, infra-apply]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'push' && (needs.migration-versions.result == 'success' || needs.migration-versions.result == 'skipped')) ||
-      github.event_name == 'workflow_dispatch') &&
-      (needs.build-api.result == 'success' || needs.build-api.result == 'skipped') &&
+      needs.ci-pass.result == 'success' &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped')
     concurrency:
       group: hetzner-vps-deploy
@@ -520,13 +519,12 @@ jobs:
   deploy-app:
     # After infra-apply, whose rebuild would drop what this just deployed, and after
     # the old server, which has to stop writing an app's data before it is copied.
-    needs: [changes, ci-app, infra-apply, migration-versions, deploy-kamal]
+    needs: [changes, ci-pass, infra-apply, deploy-kamal]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       needs.changes.outputs.apps != '[]' &&
-      needs.ci-app.result == 'success' &&
-      (needs.migration-versions.result == 'success' || needs.migration-versions.result == 'skipped' || github.event_name == 'workflow_dispatch') &&
+      needs.ci-pass.result == 'success' &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
       (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped')
     name: Deploy apps
@@ -576,6 +574,7 @@ jobs:
           # renovate: datasource=github-releases depName=opentofu/opentofu
           tofu_version: v1.13.13
       - name: tofu init
+        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
         env:
           TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
         run: |
@@ -595,62 +594,18 @@ jobs:
           export TF_VAR_client_secrets
           tofu apply -auto-approve -input=false
 
-  # Runs Cloudflare's tunnel on the server. Not in infra/, whose failed apply
-  # rebuilds the server. Runs only when its own files change.
-  vpn-tunnel:
-    needs: changes
-    if: |
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      needs.changes.outputs.cloudflare == 'true'
-    # Shares deploy-kamal's group: both SSH into the same host.
-    concurrency:
-      group: hetzner-vps-deploy
-      cancel-in-progress: false
-      queue: max
-    name: Run the VPN tunnel
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: production
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: cloudflare
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: ./.github/actions/server-vpn
-        with:
-          client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}
-          client-secret: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_SECRET }}
-          callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
-          server-ip: ${{ secrets.KAMAL_SERVER_IP }}
-      - name: Run the tunnel on the server
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
-          TUNNEL_TOKEN: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN }}
-        run: |
-          eval "$(ssh-agent -s)"
-          printf '%s\n' "$KAMAL_SSH_KEY" | tr -d '\r' | ssh-add -
-          mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
-          printf 'TUNNEL_TOKEN=%s\n' "${TUNNEL_TOKEN:?is not set}" |
-            ./write-file.sh "deploy@$KAMAL_SERVER_IP" 600 /etc/cloudflared.env
-          ./run-tunnel-setup.sh "deploy@$KAMAL_SERVER_IP"
-
   # Applies infra/ (state in Cloudflare R2). harden.sh and the Postgres
   # provisioner mutate the box in place, so this snapshots the VPS first and
   # rebuilds from the snapshot if apply fails (lossy rollback, no approval
   # gate). Waits for build jobs only; test flakiness says nothing about infra.
   infra-apply:
-    needs: [changes, build-api, build-kobo-gateway]
+    needs: [changes, ci-pass]
     if: |
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      (needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true') &&
-      (needs.build-api.result == 'success' || needs.build-api.result == 'skipped') &&
-      (needs.build-kobo-gateway.result == 'success' || needs.build-kobo-gateway.result == 'skipped')
+      (needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.cloudflare == 'true') &&
+      needs.ci-pass.result == 'success'
     # Shares deploy-kamal's group: both SSH into the same host.
     concurrency:
       group: hetzner-vps-deploy
@@ -667,7 +622,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+      - if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
           tofu_version: v1.13.13
@@ -702,6 +658,7 @@ jobs:
 
       # Before the snapshot: a failure from there on puts the whole server back.
       - name: Check that alerts can be delivered
+        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
         env:
           FACTORY_ALERT_WEBHOOK_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
           FACTORY_SLACK_WEBHOOK_URL: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
@@ -713,6 +670,7 @@ jobs:
       # endpoints.s3 embeds the Cloudflare account ID (see infra/backend.hcl.example).
       # Retried: provider zips download from GitHub releases, which fail transiently.
       - name: tofu init
+        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
@@ -732,6 +690,7 @@ jobs:
       # so pruning only touches CI snapshots.
       - name: Snapshot the VPS before applying
         id: snapshot
+        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
         env:
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
           INFRA_SERVER_ID: ${{ secrets.INFRA_SERVER_ID }}
@@ -758,6 +717,7 @@ jobs:
           echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
 
       - name: tofu apply
+        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
         env:
           # apply doesn't inherit init's env, so repeat the R2 credentials.
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
@@ -792,7 +752,7 @@ jobs:
 
       # Keep the newest 5 CI snapshots (label-scoped, never manual ones).
       - name: Prune old CI snapshots
-        if: always()
+        if: always() && (needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true')
         env:
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
         run: |
@@ -803,3 +763,19 @@ jobs:
                 curl -sf -X DELETE "https://api.hetzner.cloud/v1/images/$id" \
                   -H "Authorization: Bearer $HCLOUD_TOKEN"
               done
+
+      - name: Write the tunnel token
+        if: needs.changes.outputs.cloudflare == 'true'
+        working-directory: cloudflare
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+          TUNNEL_TOKEN: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN }}
+        run: |
+          printf 'TUNNEL_TOKEN=%s\n' "${TUNNEL_TOKEN:?is not set}" |
+            ./write-file.sh "deploy@$KAMAL_SERVER_IP" 600 /etc/cloudflared.env
+      - name: Run the tunnel on the server
+        if: needs.changes.outputs.cloudflare == 'true'
+        working-directory: cloudflare
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+        run: ./run-tunnel-setup.sh "deploy@$KAMAL_SERVER_IP"
