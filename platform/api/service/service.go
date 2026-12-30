@@ -33,9 +33,10 @@ import (
 )
 
 const (
-	address      = ":8000"
-	apiAddress   = "127.0.0.1:8001"
-	pagesAddress = "127.0.0.1:3000"
+	address        = ":8000"
+	apiAddress     = "127.0.0.1:8001"
+	pagesAddress   = "127.0.0.1:3000"
+	metricsAddress = ":8003"
 
 	dbMaxConns       = 5
 	dbMaxIdleTime    = "15m"
@@ -70,6 +71,12 @@ type Direct interface {
 	// DirectPath is what the addresses for them start with. The gateway lets
 	// everyone in there, so the app checks who it is.
 	DirectPath() string
+}
+
+// Metrics is an App whose Prometheus metrics are scraped on an internal port
+// that neither the gateway nor the pages reach.
+type Metrics interface {
+	MetricsHandler() http.Handler
 }
 
 // Run serves the app called name until the container is asked to stop. pages is
@@ -148,6 +155,9 @@ func run(
 	}
 	if asked, ok := app.(Asked); ok {
 		servers[askersAddress] = askersHandler(name, asked, set.askerKeys, logger)
+	}
+	if metrics, ok := app.(Metrics); ok {
+		servers[metricsAddress] = metrics.MetricsHandler()
 	}
 	for addr, handler := range servers {
 		tasks.Go(func() error {

@@ -25,6 +25,8 @@ var (
 	// ErrNoMail is for someone who can't get mail from this app: there is no
 	// address, or they may not use the app anymore. Trying again doesn't help.
 	ErrNoMail = errors.New("this person can't get mail")
+	// ErrNotConnected means the platform has no connected account at the site.
+	ErrNotConnected = errors.New("connections: not connected")
 
 	// ErrNotConnected is for someone who has not connected that service, or may
 	// not use the app anymore.
@@ -58,6 +60,44 @@ func NewClient(address, key string) *Client {
 // doesn't.
 func (c *Client) Mail(ctx context.Context, userID, subject, text string) error {
 	return c.send(ctx, "/people/"+url.PathEscape(userID)+"/mail", subject, text)
+}
+
+// PlatformToken returns the platform's token at site, such as "github" or
+// "sentry". It asks Connections every time and keeps nothing.
+func (c *Client) PlatformToken(ctx context.Context, site string) (string, error) {
+	if c.address == "" || c.key == "" {
+		return "", ErrNotConnected
+	}
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodGet,
+		c.address+"/platform/"+url.PathEscape(site)+"/token", nil,
+	)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	res, err := c.http.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("asking Connections: %w", err)
+	}
+	defer res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusOK:
+		var body struct {
+			Token string `json:"token"`
+		}
+		if decErr := json.NewDecoder(res.Body).Decode(&body); decErr != nil {
+			return "", fmt.Errorf("reading token from Connections: %w", decErr)
+		}
+		if body.Token == "" {
+			return "", errors.New("connections returned an empty token")
+		}
+		return body.Token, nil
+	case http.StatusNotFound:
+		return "", ErrNotConnected
+	default:
+		return "", fmt.Errorf("%w: status %d", errRefused, res.StatusCode)
+	}
 }
 
 // MailToAddress sends email an invite mail. Connections checks that the verified

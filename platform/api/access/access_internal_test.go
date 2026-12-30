@@ -33,7 +33,7 @@ func TestFamilyOpensThroughTheAppsThatNeedIt(t *testing.T) {
 
 func TestWhoManagesAnAppMayUseIt(t *testing.T) {
 	assert.Equal(t, []string{"books", "books_admin"}, Held([]string{"books_admin"}))
-	assert.Equal(t, []string{"factory", "factory_admin", "food"},
+	assert.Equal(t, []string{"alerts", "factory", "factory_admin", "food"},
 		Held([]string{"food", "factory_admin"}))
 	// Not the other way round, and nothing comes twice or from nowhere.
 	assert.Equal(t, []string{"books"}, Held([]string{"books"}))
@@ -58,6 +58,9 @@ func TestWhatAnAppNeedsIsInTheList(t *testing.T) {
 
 func TestOnlyAListedAppMayAskForAConnection(t *testing.T) {
 	assert.True(t, MayAskFor("factory", "github"))
+	assert.True(t, MayAskFor("alerts", "github"))
+	assert.True(t, MayAskFor("alerts", "sentry"))
+	assert.False(t, MayAskFor("alerts", "todoist"))
 	assert.False(t, MayAskFor("factory", "todoist"))
 	assert.False(t, MayAskFor("polls", "github"))
 	assert.False(t, MayAskFor("unknown", "github"))
@@ -92,7 +95,7 @@ func TestSendingGivesAKeyButOpensNoPage(t *testing.T) {
 	assert.False(t, MaySend("polls", "mail"))
 	assert.False(t, MaySend("unknown", ""))
 	assert.Equal(t, []string{
-		"factory", "family", "feeds", "games", "learningpaths", "taste",
+		"alerts", "factory", "family", "feeds", "games", "learningpaths", "taste",
 	}, AskersOf("connections"))
 	assert.Equal(t, []string{"learningpaths"}, AskersOf("todos"))
 	assert.NotContains(t, Of("connections").Through, "feeds")

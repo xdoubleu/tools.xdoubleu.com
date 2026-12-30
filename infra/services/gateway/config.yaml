@@ -781,7 +781,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"factory" in extauthz.groups || "games" in extauthz.groups || "learningpaths" in extauthz.groups || "factory_admin" in extauthz.groups']}
+        authorization: {rules: ['"alerts" in extauthz.groups || "factory" in extauthz.groups || "games" in extauthz.groups || "learningpaths" in extauthz.groups || "factory_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *connections-name
       backends: [{host: "${CONNECTIONS_ADDRESS}"}]
@@ -925,7 +925,7 @@ binds:
       matches: *live
       policies:
         extAuthz: *person
-        authorization: {rules: ['"alerts" in extauthz.groups']}
+        authorization: {rules: ['"alerts" in extauthz.groups || "factory_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *alerts-name
       backends: [{host: "${ALERTS_ADDRESS}"}]

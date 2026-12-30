@@ -40,6 +40,25 @@ scrape_configs:
       - regex: exported_job
         action: labeldrop
 
+  # Alerts' issue-signal collector. It serves /metrics on an internal port that
+  # neither the gateway nor the pages reach; same bearer token as the api.
+  - job_name: alerts
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/ingest_secret
+    dns_sd_configs:
+      - names: [alerts]
+        type: A
+        port: 8003
+        refresh_interval: 15s
+    # Same collision as the api job: TrackedJob's `job` label would become
+    # exported_job, so rename it for queries.
+    metric_relabel_configs:
+      - source_labels: [exported_job]
+        target_label: job_name
+      - regex: exported_job
+        action: labeldrop
+
   # Compose accessories have stable names, so static_configs suffice.
   - job_name: node
     static_configs:

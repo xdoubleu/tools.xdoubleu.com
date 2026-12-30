@@ -13,6 +13,7 @@ import (
 	alerts "tools.xdoubleu.com/apps/alerts/api"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -86,6 +87,10 @@ func DB() postgres.DB {
 		panic(err)
 	}
 	if err := New(db, Env(), nil).ApplyMigrations(ctx, db); err != nil {
+		panic(err)
+	}
+	// service.Run creates the job-runs table before it calls Start.
+	if err := jobqueue.CreateTable(ctx, db); err != nil {
 		panic(err)
 	}
 	return db

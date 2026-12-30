@@ -143,9 +143,10 @@ groups:
         prior week''s. Both come from transaction_p95_seconds, the same averages
         get_slow_transactions'' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees
         with it is stale.'
-# The api reports these. After a deploy it has no figures for some minutes, and the new
-# container has another name: hence keep_firing_for and max(), or each deploy closes and
-# reopens an alert that never went away.
+# The api (platform data) and alerts (GitHub/Sentry signals) report these. After a
+# deploy a container has no figures for some minutes, and the new container has
+# another name: hence keep_firing_for and max(), or each deploy closes and reopens
+# an alert that never went away.
 - name: service-health
   interval: 1m
   rules:
@@ -227,7 +228,7 @@ groups:
     annotations:
       summary: Sentry unresolved issues can't be read
       description: The issue-signal collector couldn't fetch unresolved Sentry issues (Sentry not connected
-        or configured, or the API failing), so IssueSentryUnresolved is blind. See the api logs for "failed
+        or configured, or the API failing), so IssueSentryUnresolved is blind. See the alerts logs for "failed
         to list unresolved Sentry issues"; check /connections.
   - alert: IssueSecurityAlerts
     expr: sum(github_open_security_alerts) > 0
@@ -247,7 +248,7 @@ groups:
     annotations:
       summary: GitHub security alerts can't be read
       description: The issue-signal collector couldn't fetch security alerts (GitHub not connected, or
-        a 401/403 from a missing scope or permission), so IssueSecurityAlerts is blind. See the api logs
+        a 401/403 from a missing scope or permission), so IssueSecurityAlerts is blind. See the alerts logs
         for "failed to list security alerts"; reconnect GitHub on /connections.
   - alert: IssueMainCIRed
     expr: max(github_workflow_run_failed{branch="main"}) > 0

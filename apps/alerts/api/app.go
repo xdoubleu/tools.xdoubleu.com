@@ -5,12 +5,15 @@ package alerts
 import (
 	"context"
 	"embed"
+	"errors"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	alertjobs "tools.xdoubleu.com/apps/alerts/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
 	"tools.xdoubleu.com/apps/alerts/api/internal/outbound/pocketid"
 	alertdb "tools.xdoubleu.com/apps/alerts/api/internal/outbound/postgres"
@@ -19,6 +22,8 @@ import (
 	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/factoryboard"
+	"tools.xdoubleu.com/platform/api/jobqueue"
+	"tools.xdoubleu.com/platform/api/observability"
 )
 
 // webURL is where people reach Alerts.
@@ -68,9 +73,12 @@ type store interface {
 // Alerts is the app.
 type Alerts struct {
 	app.Base
-	settings   Settings
-	store      store
-	ingestKeys *ingestkeys.Service
+	db           postgres.DB
+	settings     Settings
+	store        store
+	ingestKeys   *ingestkeys.Service
+	jobQueue     *jobqueue.JobQueue
+	issueSignals *alertjobs.IssueSignalCollectorJob
 }
 
 // New returns the app on db.
@@ -86,12 +94,21 @@ func New(
 			publicURL, address, webURL+"/settings/ingest/callback",
 		)
 	}
-	return &Alerts{
-		Base:       base,
-		settings:   set,
-		store:      alertdb.New(db, set.sealer),
-		ingestKeys: ingestkeys.New(oauth),
+	const amountOfWorkers = 1
+	const jobQueueSize = 4
+	a := &Alerts{
+		Base:         base,
+		db:           db,
+		settings:     set,
+		store:        alertdb.New(db, set.sealer),
+		ingestKeys:   ingestkeys.New(oauth),
+		jobQueue:     nil,
+		issueSignals: newIssueSignalCollector(set, logger),
 	}
+	a.jobQueue = jobqueue.NewJobQueue(
+		a.Ctx, logger, amountOfWorkers, jobQueueSize, db,
+	)
+	return a
 }
 
 // ApplyMigrations creates the alerts schema and its tables.
@@ -99,20 +116,28 @@ func (a *Alerts) ApplyMigrations(ctx context.Context, db *pgxpool.Pool) error {
 	return a.ApplyMigrationsFromFS(ctx, db, embedMigrations, a.GetName())
 }
 
-// Start keeps the system board hook row in step with the deploy.
+// Start keeps the system board hook row in step with the deploy and registers
+// the scheduled jobs.
 func (a *Alerts) Start() error {
-	if a.settings.BoardHookURL == "" {
-		return nil
+	if a.settings.BoardHookURL != "" {
+		_, err := a.store.EnsureTodoHook(
+			a.Ctx, uuid.MustParse(factoryboard.HookID), "Factory board",
+			a.settings.BoardHookURL,
+		)
+		if err != nil {
+			return err
+		}
 	}
-	_, err := a.store.EnsureTodoHook(
-		a.Ctx, uuid.MustParse(factoryboard.HookID), "Factory board",
-		a.settings.BoardHookURL,
+	noop := func(_ string, _ bool, _ *time.Time) {}
+	return a.jobQueue.AddJob(
+		observability.NewTrackedJob(a.issueSignals, a.db), noop,
 	)
-	return err
 }
 
-// Shutdown stops nothing beyond the process.
-func (a *Alerts) Shutdown(context.Context) error { return nil }
+// Shutdown drains background tasks, then the job queue.
+func (a *Alerts) Shutdown(ctx context.Context) error {
+	return errors.Join(a.Base.Shutdown(ctx), a.jobQueue.Wait(ctx))
+}
 
 // GetName is the app's name.
 func (a *Alerts) GetName() string { return "alerts" }

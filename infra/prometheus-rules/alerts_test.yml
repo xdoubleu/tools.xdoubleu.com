@@ -358,7 +358,7 @@ tests:
       exp_annotations:
         summary: Sentry unresolved issues can't be read
         description: The issue-signal collector couldn't fetch unresolved Sentry issues (Sentry not connected or configured,
-          or the API failing), so IssueSentryUnresolved is blind. See the api logs for "failed to list unresolved Sentry issues";
+          or the API failing), so IssueSentryUnresolved is blind. See the alerts logs for "failed to list unresolved Sentry issues";
           check /connections.
 - interval: 1m
   input_series:
@@ -390,7 +390,7 @@ tests:
       exp_annotations:
         summary: GitHub security alerts can't be read
         description: The issue-signal collector couldn't fetch security alerts (GitHub not connected, or a 401/403 from a
-          missing scope or permission), so IssueSecurityAlerts is blind. See the api logs for "failed to list security alerts";
+          missing scope or permission), so IssueSecurityAlerts is blind. See the alerts logs for "failed to list security alerts";
           reconnect GitHub on /connections.
 - interval: 1m
   input_series:

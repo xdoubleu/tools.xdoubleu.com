@@ -71,8 +71,14 @@ env:
     FEEDS_ADDRESS: http://feeds:8002
     TODOS_ADDRESS: http://todos:8002
     <% end %>
-    <% if %w[feeds family games].include?(app) %>
+    <% if %w[feeds family games alerts].include?(app) %>
     CONNECTIONS_ADDRESS: http://connections:8002
+    <% end %>
+    <% if app == "alerts" %>
+    # The monitoring scope Alerts itself owns; the tokens still come from Connections.
+    ALERTS_GITHUB_REPO: <%= ENV["ALERTS_GITHUB_REPO"].to_s.empty? ? "xdoubleu/tools.xdoubleu.com" : ENV["ALERTS_GITHUB_REPO"] %>
+    ALERTS_SENTRY_ORG: <%= ENV["ALERTS_SENTRY_ORG"].to_s.empty? ? "xdoubleu" : ENV["ALERTS_SENTRY_ORG"] %>
+    ALERTS_SENTRY_PROJECTS: <%= ENV.fetch("ALERTS_SENTRY_PROJECTS", "") %>
     <% end %>
   secret:
     - RELEASE
@@ -93,6 +99,7 @@ env:
     - KEY_FROM_FEEDS:FEEDS_CONNECTIONS_KEY
     - KEY_FROM_FAMILY:FAMILY_CONNECTIONS_KEY
     - KEY_FROM_GAMES:GAMES_CONNECTIONS_KEY
+    - KEY_FROM_ALERTS:ALERTS_CONNECTIONS_KEY
     # Accounts at other services. Empty means that service can't be connected.
     - GITHUB_CLIENT_ID
     - GITHUB_CLIENT_SECRET
@@ -150,6 +157,10 @@ env:
     - ENCRYPTION_KEY:ALERTS_ENCRYPTION_KEY
     # Where alert deliveries for the Factory board go.
     - TODOS_BOARD_HOOK_URL
+    # Asks Connections for the platform GitHub and Sentry tokens.
+    - CONNECTIONS_KEY:ALERTS_CONNECTIONS_KEY
+    # Bearer token Prometheus sends to the internal /metrics port.
+    - OBSERVABILITY_INGEST_SECRET
     <% end %>
     <% if app == "family" %>
     # The apps that may ask who someone shares with.
