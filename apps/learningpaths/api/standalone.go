@@ -18,6 +18,7 @@ import (
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/rest"
+	todoclient "tools.xdoubleu.com/platform/api/todos"
 )
 
 // Books is what Learning paths asks the Books app.
@@ -41,9 +42,10 @@ type Todoist interface {
 // Elsewhere is what the app gets from outside itself. Each may be nil: the
 // pages then say so and the rest keeps working.
 type Elsewhere struct {
-	Books   Books
-	Feeds   Feeds
-	Todoist Todoist
+	Books     Books
+	Feeds     Feeds
+	Todoist   Todoist
+	Reminders services.Reminders
 }
 
 // Standalone is Learning paths in a program of its own: only the plain HTTP API,
@@ -71,16 +73,22 @@ func NewStandalone(
 		feeds = elsewhere.Feeds
 	}
 	var reminders services.Reminders = noReminders{}
-	if elsewhere.Todoist != nil {
+	if elsewhere.Reminders != nil {
+		reminders = elsewhere.Reminders
+	} else if elsewhere.Todoist != nil {
 		reminders = elsewhere.Todoist
 	}
 	//nolint:exhaustruct // the program has no settings
 	base := app.NewBase(ctx, authService, logger, config.Config{})
+	paths := services.NewLearningPathService(
+		base.Logger, pathsStore(db), books, feeds, reminders,
+	)
+	if todosReminders, ok := reminders.(*services.TodosReminders); ok {
+		todosReminders.SetResolver(paths.ResolveItemLinks)
+	}
 	return Standalone{
-		Base: &base,
-		paths: services.NewLearningPathService(
-			base.Logger, pathsStore(db), books, feeds, reminders,
-		),
+		Base:      &base,
+		paths:     paths,
 		elsewhere: elsewhere,
 	}
 }
@@ -116,6 +124,15 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 		s.Logger,
 	).Owned(api.On(r.Users()))
 	return api
+}
+
+// NewTodosReminders builds the Todos-backed reminders on db.
+func NewTodosReminders(
+	db postgres.DB, address, key string, logger *slog.Logger,
+) services.Reminders {
+	return services.NewTodosReminders(
+		pathsStore(db), todoclient.NewClient(address, key), logger,
+	)
 }
 
 type noBooks struct{}

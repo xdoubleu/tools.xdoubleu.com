@@ -1,0 +1,292 @@
+package services
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"sync"
+
+	"github.com/google/uuid"
+
+	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
+	todoclient "tools.xdoubleu.com/platform/api/todos"
+)
+
+// ReminderProjectName is the user's Todos project holding learning-path reminders.
+const ReminderProjectName = "Learning paths"
+
+const maxTodoTitleRunes = 500
+
+// TodoReminderClient is what the reminders service needs from the Todos app.
+type TodoReminderClient interface {
+	Configured() bool
+	ListProjects(ctx context.Context, userID string) ([]todoclient.Project, error)
+	CreateProject(ctx context.Context, userID, name string) (todoclient.Project, error)
+	ListTasks(
+		ctx context.Context, userID, projectID, view string,
+	) ([]todoclient.Task, error)
+	CreateTask(
+		ctx context.Context, userID string, task todoclient.NewTask,
+	) (todoclient.Task, error)
+	DeleteTask(ctx context.Context, userID, taskID string) error
+}
+
+// TodosReminders mirrors a path's next step into the person's Todos app and
+// reads completion from it. It keeps no external accounts or tokens.
+type TodosReminders struct {
+	store        LearningPathsStore
+	client       TodoReminderClient
+	logger       *slog.Logger
+	mu           sync.Mutex
+	resolveItems func(
+		ctx context.Context, userID string, modules []domain.Module,
+	) error
+}
+
+// NewTodosReminders builds the reminders service on store and the Todos client.
+func NewTodosReminders(
+	store LearningPathsStore, client TodoReminderClient, logger *slog.Logger,
+) *TodosReminders {
+	return &TodosReminders{
+		store: store, client: client, logger: logger,
+		mu: sync.Mutex{}, resolveItems: nil,
+	}
+}
+
+// SetResolver sets the hook that resolves book-linked item completion before a sync.
+func (r *TodosReminders) SetResolver(resolve func(
+	ctx context.Context, userID string, modules []domain.Module,
+) error) {
+	r.resolveItems = resolve
+}
+
+// ResyncAll reconciles every user with a learning path, continuing past failures.
+func (r *TodosReminders) ResyncAll(ctx context.Context) error {
+	if r.client == nil || !r.client.Configured() {
+		return nil
+	}
+	userIDs, err := r.store.ListSyncUserIDs(ctx)
+	if err != nil {
+		return err
+	}
+	errs := make([]error, 0, len(userIDs))
+	for _, userID := range userIDs {
+		if syncErr := r.SyncUser(ctx, userID); syncErr != nil {
+			errs = append(errs, fmt.Errorf("user %s: %w", userID, syncErr))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// SyncUser reconciles userID's Todos project with every path. Completed tasks
+// check their item off in the path; the next item becomes a task.
+//
+//nolint:gocognit,funlen // one reconciliation pass over the user's paths and tasks
+func (r *TodosReminders) SyncUser(ctx context.Context, userID string) error {
+	if r.client == nil || !r.client.Configured() {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	plans, err := r.loadPlans(ctx, userID)
+	if err != nil {
+		return err
+	}
+	projectID, err := r.ensureProject(ctx, userID)
+	if err != nil {
+		return err
+	}
+	openTasks, err := r.client.ListTasks(ctx, userID, projectID, "open")
+	if err != nil {
+		return err
+	}
+	doneTasks, err := r.client.ListTasks(ctx, userID, projectID, "done")
+	if err != nil {
+		return err
+	}
+
+	itemsByID := map[uuid.UUID]*domain.Item{}
+	for _, p := range plans {
+		for i := range p.modules {
+			for j := range p.modules[i].Items {
+				itemsByID[p.modules[i].Items[j].ID] = &p.modules[i].Items[j]
+			}
+		}
+	}
+
+	for _, task := range doneTasks {
+		id, parseErr := uuid.Parse(task.ID)
+		if parseErr != nil {
+			continue
+		}
+		it := itemsByID[id]
+		if it != nil && !it.Completed {
+			if markErr := r.store.RecordItemProgress(ctx, id, userID, true); markErr != nil {
+				return markErr
+			}
+			it.Completed = true
+		}
+		if delErr := r.client.DeleteTask(ctx, userID, task.ID); delErr != nil {
+			return delErr
+		}
+	}
+
+	openByID := map[uuid.UUID]bool{}
+	for _, task := range openTasks {
+		id, parseErr := uuid.Parse(task.ID)
+		if parseErr != nil {
+			continue
+		}
+		if itemsByID[id] != nil {
+			openByID[id] = true
+		}
+	}
+	for id, it := range itemsByID {
+		if openByID[id] {
+			taskID := id.String()
+			it.TodosTaskID = &taskID
+		} else {
+			it.TodosTaskID = nil
+		}
+	}
+
+	selected := selectNextTodosItems(plans)
+	for id := range openByID {
+		if selected[id] {
+			continue
+		}
+		if delErr := r.client.DeleteTask(ctx, userID, id.String()); delErr != nil {
+			return delErr
+		}
+	}
+	for _, p := range plans {
+		it := pathNextItem(p)
+		if it == nil || !selected[it.ID] || openByID[it.ID] {
+			continue
+		}
+		title := shortenRunes(it.Description, maxTodoTitleRunes)
+		description := p.lp.Title
+		if due := p.lp.ItemDue(*it); due != "" {
+			description += "\nReminder: " + due
+		}
+		if _, createErr := r.client.CreateTask(ctx, userID, todoclient.NewTask{
+			ID: it.ID.String(), Title: title, Description: description,
+			ProjectID: projectID, DueDate: "", Recur: "",
+		}); createErr != nil {
+			return createErr
+		}
+	}
+	return nil
+}
+
+func (r *TodosReminders) loadPlans(
+	ctx context.Context, userID string,
+) ([]pathPlan, error) {
+	paths, err := r.store.ListForSync(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	plans := make([]pathPlan, len(paths))
+	for i := range paths {
+		modules, loadErr := r.store.GetModules(ctx, paths[i].ID)
+		if loadErr != nil {
+			return nil, loadErr
+		}
+		if r.resolveItems != nil {
+			if resolveErr := r.resolveItems(ctx, userID, modules); resolveErr != nil {
+				return nil, resolveErr
+			}
+		}
+		plans[i] = pathPlan{lp: &paths[i], modules: modules}
+	}
+	return plans, nil
+}
+
+func (r *TodosReminders) ensureProject(
+	ctx context.Context, userID string,
+) (string, error) {
+	projects, err := r.client.ListProjects(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	for _, project := range projects {
+		if project.Name == ReminderProjectName {
+			return project.ID, nil
+		}
+	}
+	created, err := r.client.CreateProject(ctx, userID, ReminderProjectName)
+	if err != nil {
+		return "", err
+	}
+	return created.ID, nil
+}
+
+// ClearTasks deletes the Todos tasks of the items' modules.
+func (r *TodosReminders) ClearTasks(
+	ctx context.Context, userID string, modules []domain.Module,
+) error {
+	if r.client == nil || !r.client.Configured() {
+		return nil
+	}
+	return r.deleteItems(ctx, userID, modules)
+}
+
+// DeletePath removes the tasks of every item in a path being deleted.
+func (r *TodosReminders) DeletePath(
+	ctx context.Context, userID string,
+	_ *domain.LearningPath, modules []domain.Module,
+) error {
+	if r.client == nil || !r.client.Configured() {
+		return nil
+	}
+	return r.deleteItems(ctx, userID, modules)
+}
+
+func (r *TodosReminders) deleteItems(
+	ctx context.Context, userID string, modules []domain.Module,
+) error {
+	for i := range modules {
+		for j := range modules[i].Items {
+			if err := r.client.DeleteTask(
+				ctx, userID, modules[i].Items[j].ID.String(),
+			); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func selectNextTodosItems(plans []pathPlan) map[uuid.UUID]bool {
+	selected := map[uuid.UUID]bool{}
+	taken := map[string]bool{}
+	for _, holders := range []bool{true, false} {
+		for i := range plans {
+			it := pathNextItem(plans[i])
+			if it == nil || hasTodoTask(*it) != holders {
+				continue
+			}
+			itemType := domain.NormalizeItemType(it.Type)
+			if taken[itemType] {
+				continue
+			}
+			taken[itemType] = true
+			selected[it.ID] = true
+		}
+	}
+	return selected
+}
+
+func hasTodoTask(it domain.Item) bool {
+	return it.TodosTaskID != nil && *it.TodosTaskID != ""
+}
+
+func shortenRunes(text string, limit int) string {
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+	return string(runes[:limit])
+}

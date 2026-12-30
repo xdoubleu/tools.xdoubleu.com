@@ -61,6 +61,7 @@ type fakeLearningPathsStore struct {
 	paths         []*domain.LearningPath
 	modulesByPath map[uuid.UUID][]domain.Module
 	listErr       error
+	syncUserIDs   []string
 	// userProjectID is the shared project; its writes and SetTodoistSectionID
 	// are recorded.
 	userProjectID     string
@@ -94,6 +95,12 @@ func (f *fakeLearningPathsStore) GetModules(
 		return modules, nil
 	}
 	return f.modules, nil
+}
+
+func (f *fakeLearningPathsStore) ListSyncUserIDs(
+	_ context.Context,
+) ([]string, error) {
+	return f.syncUserIDs, nil
 }
 
 func (f *fakeLearningPathsStore) ListForSync(

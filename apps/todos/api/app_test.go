@@ -9,6 +9,7 @@ import (
 	todos "tools.xdoubleu.com/apps/todos/api"
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
 	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/platform/api/service"
 )
 
 //nolint:gochecknoglobals //needed for tests
@@ -26,4 +27,5 @@ func TestNames(t *testing.T) {
 	assert.Equal(t, "todos", testApp.GetName())
 	assert.Equal(t, "Todos", testApp.GetDisplayName())
 	assert.NoError(t, testApp.Start())
+	assert.Implements(t, (*service.Asked)(nil), testApp)
 }

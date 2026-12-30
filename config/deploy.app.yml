@@ -128,3 +128,7 @@ env:
     # To send an invite by mail.
     - CONNECTIONS_KEY:FAMILY_CONNECTIONS_KEY
     <% end %>
+    <% if app == "todos" %>
+    # The app that may add and read someone's learning-path reminders.
+    - KEY_FROM_LEARNINGPATHS:LEARNINGPATHS_TODOS_KEY
+    <% end %>

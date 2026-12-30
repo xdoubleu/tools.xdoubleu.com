@@ -66,7 +66,9 @@ type Config struct {
 	// ConnectionsAddress and GamesConnectionsKey let Games ask Connections for
 	// someone's Steam account.
 	ConnectionsAddress, GamesConnectionsKey string
-	Release                                 string
+	// TodosAddress is where Learning paths asks Todos for reminders, with its key.
+	TodosAddress, LearningPathsTodosKey string
+	Release                             string
 	// JWTSecret signs local session access-token JWTs.
 	JWTSecret string
 	// OAuthHMACSecret keys the embedded OAuth 2.1 server's HMAC token strategy.
@@ -327,6 +329,8 @@ func (c *parser) loadMovedApps(cfg *Config) {
 	cfg.GamesDBDsn = c.envSecret("GAMES_DB_DSN", "")
 	cfg.MoviesDBDsn = c.envSecret("MOVIES_DB_DSN", "")
 	cfg.FamilyAddress = c.envStr("FAMILY_ADDRESS", "http://family:8002")
+	cfg.TodosAddress = c.envStr("TODOS_ADDRESS", "http://todos:8002")
+	cfg.LearningPathsTodosKey = c.envSecret("LEARNINGPATHS_TODOS_KEY", "")
 	cfg.MoviesFamilyKey = c.envSecret("MOVIES_FAMILY_KEY", "")
 	cfg.FoodDBDsn = c.envSecret("FOOD_DB_DSN", "")
 	cfg.FoodFamilyKey = c.envSecret("FOOD_FAMILY_KEY", "")

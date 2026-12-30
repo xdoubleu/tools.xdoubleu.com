@@ -94,6 +94,7 @@ func TestSendingGivesAKeyButOpensNoPage(t *testing.T) {
 	assert.Equal(t, []string{
 		"factory", "family", "feeds", "games", "learningpaths", "taste",
 	}, AskersOf("connections"))
+	assert.Equal(t, []string{"learningpaths"}, AskersOf("todos"))
 	assert.NotContains(t, Of("connections").Through, "feeds")
 	assert.Equal(t, NeededBy("family"), AskersOf("family"))
 }

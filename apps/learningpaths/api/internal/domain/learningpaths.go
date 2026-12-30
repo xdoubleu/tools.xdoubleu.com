@@ -77,6 +77,10 @@ type Item struct {
 	// TodoistTaskID is the id of the item's task in Todoist while its module
 	// is active; empty/nil means no task is expected. Never sent over the wire.
 	TodoistTaskID *string
+
+	// TodosTaskID is the item's task id in Todos while its module is active.
+	// It is filled while syncing and never persisted or sent over the wire.
+	TodosTaskID *string
 }
 
 type Resource struct {

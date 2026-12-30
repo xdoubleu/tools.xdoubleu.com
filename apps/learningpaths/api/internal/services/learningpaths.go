@@ -41,6 +41,7 @@ type LearningPathsStore interface {
 	) (uuid.UUID, error)
 	SetItemTodoistTaskID(ctx context.Context, itemID uuid.UUID, taskID string) error
 	ListForSync(ctx context.Context, userID string) ([]domain.LearningPath, error)
+	ListSyncUserIDs(ctx context.Context) ([]string, error)
 	SetTodoistSectionID(ctx context.Context, pathID uuid.UUID, sectionID string) error
 	GetUserTodoistProjectID(ctx context.Context, userID string) (string, error)
 	SetUserTodoistProjectID(ctx context.Context, userID, projectID string) error
@@ -161,6 +162,13 @@ func (s *LearningPathService) Get(
 	lp.Resources = resources
 
 	return lp, nil
+}
+
+// ResolveItemLinks populates book-linked items' completion for a sync.
+func (s *LearningPathService) ResolveItemLinks(
+	ctx context.Context, userID string, modules []domain.Module,
+) error {
+	return s.resolveItemLinks(ctx, userID, modules)
 }
 
 // resolveItemLinks derives each book-linked item's Completed from its linked

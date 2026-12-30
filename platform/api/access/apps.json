@@ -15,7 +15,7 @@
   "games": { "users": "games", "needs": ["connections"], "connections": ["steam"] },
   "learningpaths": {
     "users": "learningpaths",
-    "needs": ["connections"],
+    "needs": ["todos", "connections"],
     "connections": ["todoist"]
   },
   "movies": { "users": "movies", "needs": ["family"] },
