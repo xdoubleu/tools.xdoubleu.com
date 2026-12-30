@@ -1,14 +1,7 @@
 // Package postgres stores todos in the "todos" schema.
 package postgres
 
-import (
-	"context"
-
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-
-	"tools.xdoubleu.com/kit/api/database/postgres"
-)
+import "tools.xdoubleu.com/kit/api/database/postgres"
 
 type Repository struct {
 	db postgres.DB
@@ -16,11 +9,4 @@ type Repository struct {
 
 func New(db postgres.DB) *Repository {
 	return &Repository{db: db}
-}
-
-// querier is satisfied by the pool and by a transaction.
-type querier interface {
-	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
-	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }

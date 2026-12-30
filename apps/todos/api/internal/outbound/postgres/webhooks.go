@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -129,26 +130,20 @@ func (r *Repository) FindWebhookTask(
 	webhookID uuid.UUID,
 	externalID string,
 ) (domain.Task, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT `+taskColumns+`
-		FROM todos.tasks t
-		WHERE t.owner_user_id = $1
-			AND t.webhook_id = $2
-			AND t.external_id = $3`,
-		userID, webhookID, externalID,
-	)
+	rows, err := sqlc.New(r.db).FindWebhookTask(ctx, sqlc.FindWebhookTaskParams{
+		Owner: userID, WebhookID: webhookID, ExternalID: externalID,
+	})
 	if err != nil {
 		return domain.Task{}, err
 	}
-	defer rows.Close()
-	tasks, err := scanTasks(rows)
-	if err != nil {
-		return domain.Task{}, err
+	tasks := make([]domain.Task, 0, len(rows))
+	for _, row := range rows {
+		tasks = append(tasks, taskFromWebhookRow(row))
 	}
 	if len(tasks) == 0 {
 		return domain.Task{}, database.ErrResourceNotFound
 	}
-	if err = r.attach(ctx, r.db, tasks); err != nil {
+	if err = r.attach(ctx, sqlc.New(r.db), tasks); err != nil {
 		return domain.Task{}, err
 	}
 	return tasks[0], nil
