@@ -89,6 +89,12 @@
     }
   },
   "dod": {
+    "pushGate": "ci",
+    "preflight": [
+      "git diff --check",
+      "make lint/docs lint/script-modes"
+    ],
+    "ciCheck": "ci-pass",
     "commands": [
       "make ci"
     ],
