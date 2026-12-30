@@ -58,6 +58,7 @@ func TestParseHumanDate(t *testing.T) {
 		"monday":                 "2026-05-11",
 		"next sunday":            "2026-05-10",
 		"next sunday at 9":       "2026-05-10",
+		"every day":              "2026-05-09",
 		"every thursday":         "2026-05-14",
 		"every 4 days":           "2026-05-12",
 		"every second tuesday":   "2026-05-12",
@@ -96,6 +97,11 @@ func TestParseRecurOnly(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, daysInWeek, days)
 	assert.Equal(t, "weekday:0", rule)
+
+	days, rule, err = ParseRecurrence("every day", friday)
+	require.NoError(t, err)
+	assert.Equal(t, 1, days)
+	assert.Equal(t, "days:1", rule)
 
 	for _, in := range []string{"tomorrow", "nonsense"} {
 		_, _, err = ParseRecurrence(in, friday)
@@ -138,6 +144,7 @@ func TestNthWeekdayOfMonth(t *testing.T) {
 }
 
 func TestRecurRuleToInput(t *testing.T) {
+	assert.Equal(t, "every day", recurRuleToInput("days:1"))
 	assert.Equal(t, "every 3 days", recurRuleToInput("days:3"))
 	assert.Equal(t, "every monday", recurRuleToInput("weekday:1"))
 	assert.Equal(t, "every second tuesday", recurRuleToInput("monthweekday:2:2"))

@@ -97,6 +97,11 @@ func parseEveryDate(
 	empty := recurringParseResult{recurDays: 0, recurRule: ""}
 	ordinalWord := strings.ToLower(strings.TrimSpace(m[2]))
 	everyBody := strings.ToLower(strings.TrimSpace(m[3]))
+	if everyBody == "day" && ordinalWord == "" {
+		d := now.AddDate(0, 0, 1)
+		t := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, now.Location())
+		return &t, recurringParseResult{recurDays: 1, recurRule: "days:1"}, nil
+	}
 	wd, wdOK := weekdayByName(everyBody)
 	if wdOK && ordinalWord == "" {
 		d := nextWeekday(now, wd)
@@ -366,6 +371,9 @@ func recurRuleToInput(rule string) string {
 	switch parts[0] {
 	case "days":
 		if len(parts) == twoRuleParts {
+			if parts[1] == "1" {
+				return "every day"
+			}
 			return "every " + parts[1] + " days"
 		}
 	case "weekday":
