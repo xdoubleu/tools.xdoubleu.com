@@ -16,7 +16,7 @@ import { alertsApi, type Schemas } from '../lib/api.server'
 export async function loader(visit: LoaderFunctionArgs) {
   const deliveries = answered(
     visit,
-    await alertsApi(visit).GET('/alerts/deliveries', { params: { query: { limit: 100 } } })
+    await alertsApi(visit).GET('/deliveries', { params: { query: { limit: 100 } } })
   )
   return { deliveries, timeZone: visitorTimeZone(visit.request) }
 }

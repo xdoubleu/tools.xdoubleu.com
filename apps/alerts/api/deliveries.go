@@ -51,7 +51,7 @@ func deliveryFrom(d domain.Delivery) Delivery {
 }
 
 func (a *Alerts) deliveriesRoutes(api huma.API) {
-	huma.Get(api, "/alerts/deliveries", a.listDeliveries)
+	huma.Get(api, "/deliveries", a.listDeliveries)
 }
 
 func (a *Alerts) listDeliveries(

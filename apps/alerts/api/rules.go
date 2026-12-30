@@ -92,10 +92,10 @@ type changedRule struct {
 }
 
 func (a *Alerts) rulesRoutes(api huma.API) {
-	huma.Get(api, "/alerts/rules", a.listRules)
-	huma.Post(api, "/alerts/rules", a.createRule, created)
-	huma.Put(api, "/alerts/rules/{id}", a.updateRule)
-	huma.Delete(api, "/alerts/rules/{id}", a.deleteRule, noContent)
+	huma.Get(api, "/rules", a.listRules)
+	huma.Post(api, "/rules", a.createRule, created)
+	huma.Put(api, "/rules/{id}", a.updateRule)
+	huma.Delete(api, "/rules/{id}", a.deleteRule, noContent)
 }
 
 func (a *Alerts) ruleErrors() rest.Errors {

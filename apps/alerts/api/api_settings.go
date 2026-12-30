@@ -25,8 +25,8 @@ type slackWebhookInput struct {
 }
 
 func (a *Alerts) settingsRoutes(api huma.API) {
-	huma.Get(api, "/alerts/settings", a.getSettings)
-	huma.Put(api, "/alerts/settings", a.putSettings)
+	huma.Get(api, "/settings", a.getSettings)
+	huma.Put(api, "/settings", a.putSettings)
 }
 
 func (a *Alerts) settingsErrors() rest.Errors {

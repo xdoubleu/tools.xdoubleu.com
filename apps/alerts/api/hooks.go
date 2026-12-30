@@ -57,10 +57,10 @@ func hookFrom(h domain.TodoHook) TodoHook {
 }
 
 func (a *Alerts) hooksRoutes(api huma.API) {
-	huma.Get(api, "/alerts/todos-hooks", a.listHooks)
-	huma.Post(api, "/alerts/todos-hooks", a.createHook, created)
-	huma.Put(api, "/alerts/todos-hooks/{id}", a.updateHook)
-	huma.Delete(api, "/alerts/todos-hooks/{id}", a.deleteHook, noContent)
+	huma.Get(api, "/todos-hooks", a.listHooks)
+	huma.Post(api, "/todos-hooks", a.createHook, created)
+	huma.Put(api, "/todos-hooks/{id}", a.updateHook)
+	huma.Delete(api, "/todos-hooks/{id}", a.deleteHook, noContent)
 }
 
 func (a *Alerts) hookErrors() rest.Errors {

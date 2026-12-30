@@ -8,17 +8,17 @@ const site = 'http://localhost'
 const zone = 'Europe/Brussels'
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 
-const RULES = 'GET /alerts/rules'
-const HOOKS = 'GET /alerts/todos-hooks'
-const ADD_RULE = 'POST /alerts/rules'
-const SAVE_RULE = 'PUT /alerts/rules/r1'
-const DELETE_RULE = 'DELETE /alerts/rules/r1'
-const ADD_HOOK = 'POST /alerts/todos-hooks'
-const SAVE_HOOK = 'PUT /alerts/todos-hooks/h1'
-const DELETE_HOOK = 'DELETE /alerts/todos-hooks/h1'
-const SETTINGS = 'GET /alerts/settings'
-const SAVE_SETTINGS = 'PUT /alerts/settings'
-const DELIVERIES = 'GET /alerts/deliveries?limit=100'
+const RULES = 'GET /rules'
+const HOOKS = 'GET /todos-hooks'
+const ADD_RULE = 'POST /rules'
+const SAVE_RULE = 'PUT /rules/r1'
+const DELETE_RULE = 'DELETE /rules/r1'
+const ADD_HOOK = 'POST /todos-hooks'
+const SAVE_HOOK = 'PUT /todos-hooks/h1'
+const DELETE_HOOK = 'DELETE /todos-hooks/h1'
+const SETTINGS = 'GET /settings'
+const SAVE_SETTINGS = 'PUT /settings'
+const DELIVERIES = 'GET /deliveries?limit=100'
 
 const hook = {
   id: 'h1',
@@ -364,9 +364,9 @@ describe('settings', () => {
     const html = await page('/settings')
     expect(html).toContain('Configured')
     expect(html).toContain('Remove webhook')
-    expect(html).toContain(`${site}/alerts/ingest/alertmanager`)
-    expect(html).toContain(`${site}/alerts/ingest/sentry`)
-    expect(html).toContain(`${site}/alerts/ingest/posthog`)
+    expect(html).toContain(`${site}/ingest/alertmanager`)
+    expect(html).toContain(`${site}/ingest/sentry`)
+    expect(html).toContain(`${site}/ingest/posthog`)
     expect(html).toContain('Sentry-Hook-Signature')
     expect(api.calls.some((c) => c.what === SETTINGS)).toBe(true)
   })

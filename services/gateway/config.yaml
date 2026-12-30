@@ -57,7 +57,7 @@ binds:
       hostnames: ["${TODOS_HOST}"]
       matches:
       # Generic hooks are public and check their own bearer token.
-      - {path: {pathPrefix: /todos/hooks/}}
+      - {path: {pathPrefix: /hooks/}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:
@@ -213,7 +213,7 @@ binds:
     - name: alerts-public
       hostnames: ["${ALERTS_HOST}"]
       matches:
-      - {path: {pathPrefix: /alerts/ingest}}
+      - {path: {pathPrefix: /ingest}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:

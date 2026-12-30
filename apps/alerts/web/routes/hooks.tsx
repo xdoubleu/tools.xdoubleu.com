@@ -28,7 +28,7 @@ import { NEW_HOOK, readHook, type HookDraft } from '../lib/hooks'
 const SAVE_ERROR = 'Could not save the hook. Check the name, URL and token.'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const hooks = answered(visit, await alertsApi(visit).GET('/alerts/todos-hooks'))
+  const hooks = answered(visit, await alertsApi(visit).GET('/todos-hooks'))
   return { hooks, timeZone: visitorTimeZone(visit.request) }
 }
 
@@ -47,7 +47,7 @@ export async function action(visit: ActionFunctionArgs) {
   const params = { path: { id } }
 
   if (intent === 'delete') {
-    accepted(visit, await api.DELETE('/alerts/todos-hooks/{id}', { params }))
+    accepted(visit, await api.DELETE('/todos-hooks/{id}', { params }))
     return redirect('/hooks')
   }
   if (intent !== 'add' && intent !== 'update') {
@@ -57,8 +57,8 @@ export async function action(visit: ActionFunctionArgs) {
   const { draft, body } = readHook(form)
   const answer =
     intent === 'add'
-      ? await api.POST('/alerts/todos-hooks', { body })
-      : await api.PUT('/alerts/todos-hooks/{id}', { params, body })
+      ? await api.POST('/todos-hooks', { body })
+      : await api.PUT('/todos-hooks/{id}', { params, body })
   if (answer.response.status === 422) {
     const error: Refused = { intent, id: id || undefined, draft, error: SAVE_ERROR }
     return data(error, 400)

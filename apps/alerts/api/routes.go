@@ -13,9 +13,9 @@ import (
 func (a *Alerts) Routes(_ string, r *gate.Router) {
 	a.api(r)
 	sender := r.Public("signed by the sender")
-	sender.HandleFunc("POST /alerts/ingest/alertmanager", a.ingestAlertmanager)
-	sender.HandleFunc("POST /alerts/ingest/sentry", a.ingestSentry)
-	sender.HandleFunc("POST /alerts/ingest/posthog", a.ingestPosthog)
+	sender.HandleFunc("POST /ingest/alertmanager", a.ingestAlertmanager)
+	sender.HandleFunc("POST /ingest/sentry", a.ingestSentry)
+	sender.HandleFunc("POST /ingest/posthog", a.ingestPosthog)
 }
 
 // Describe returns the OpenAPI description of the owned HTTP API.

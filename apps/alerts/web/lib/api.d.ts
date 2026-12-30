@@ -4,15 +4,15 @@
  */
 
 export interface paths {
-    "/alerts/deliveries": {
+    "/deliveries": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List alerts deliveries */
-        get: operations["list-alerts-deliveries"];
+        /** List deliveries */
+        get: operations["list-deliveries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,25 +21,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/alerts/rules": {
+    "/rules": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List alerts rules */
-        get: operations["list-alerts-rules"];
+        /** List rules */
+        get: operations["list-rules"];
         put?: never;
-        /** Post alerts rules */
-        post: operations["post-alerts-rules"];
+        /** Post rules */
+        post: operations["post-rules"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/alerts/rules/{id}": {
+    "/rules/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -47,27 +47,27 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put alerts rules by ID */
-        put: operations["put-alerts-rules-by-id"];
+        /** Put rules by ID */
+        put: operations["put-rules-by-id"];
         post?: never;
-        /** Delete alerts rules by ID */
-        delete: operations["delete-alerts-rules-by-id"];
+        /** Delete rules by ID */
+        delete: operations["delete-rules-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/alerts/settings": {
+    "/settings": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get alerts settings */
-        get: operations["get-alerts-settings"];
-        /** Put alerts settings */
-        put: operations["put-alerts-settings"];
+        /** Get settings */
+        get: operations["get-settings"];
+        /** Put settings */
+        put: operations["put-settings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -75,25 +75,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/alerts/todos-hooks": {
+    "/todos-hooks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List alerts todos hooks */
-        get: operations["list-alerts-todos-hooks"];
+        /** List todos hooks */
+        get: operations["list-todos-hooks"];
         put?: never;
-        /** Post alerts todos hooks */
-        post: operations["post-alerts-todos-hooks"];
+        /** Post todos hooks */
+        post: operations["post-todos-hooks"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/alerts/todos-hooks/{id}": {
+    "/todos-hooks/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -101,11 +101,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put alerts todos hooks by ID */
-        put: operations["put-alerts-todos-hooks-by-id"];
+        /** Put todos hooks by ID */
+        put: operations["put-todos-hooks-by-id"];
         post?: never;
-        /** Delete alerts todos hooks by ID */
-        delete: operations["delete-alerts-todos-hooks-by-id"];
+        /** Delete todos hooks by ID */
+        delete: operations["delete-todos-hooks-by-id"];
         options?: never;
         head?: never;
         patch?: never;
@@ -258,7 +258,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "list-alerts-deliveries": {
+    "list-deliveries": {
         parameters: {
             query?: {
                 limit?: number;
@@ -289,7 +289,7 @@ export interface operations {
             };
         };
     };
-    "list-alerts-rules": {
+    "list-rules": {
         parameters: {
             query?: never;
             header?: never;
@@ -318,7 +318,7 @@ export interface operations {
             };
         };
     };
-    "post-alerts-rules": {
+    "post-rules": {
         parameters: {
             query?: never;
             header?: never;
@@ -351,7 +351,7 @@ export interface operations {
             };
         };
     };
-    "put-alerts-rules-by-id": {
+    "put-rules-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -386,7 +386,7 @@ export interface operations {
             };
         };
     };
-    "delete-alerts-rules-by-id": {
+    "delete-rules-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -415,7 +415,7 @@ export interface operations {
             };
         };
     };
-    "get-alerts-settings": {
+    "get-settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -444,7 +444,7 @@ export interface operations {
             };
         };
     };
-    "put-alerts-settings": {
+    "put-settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -477,7 +477,7 @@ export interface operations {
             };
         };
     };
-    "list-alerts-todos-hooks": {
+    "list-todos-hooks": {
         parameters: {
             query?: never;
             header?: never;
@@ -506,7 +506,7 @@ export interface operations {
             };
         };
     };
-    "post-alerts-todos-hooks": {
+    "post-todos-hooks": {
         parameters: {
             query?: never;
             header?: never;
@@ -539,7 +539,7 @@ export interface operations {
             };
         };
     };
-    "put-alerts-todos-hooks-by-id": {
+    "put-todos-hooks-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -574,7 +574,7 @@ export interface operations {
             };
         };
     };
-    "delete-alerts-todos-hooks-by-id": {
+    "delete-todos-hooks-by-id": {
         parameters: {
             query?: never;
             header?: never;

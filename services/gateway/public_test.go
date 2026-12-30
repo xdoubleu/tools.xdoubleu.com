@@ -113,7 +113,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		},
 		"trains-public":      {"exact /icon.svg", "exact /healthz"},
 		"todos-public": {
-			"pathPrefix /todos/hooks/", "exact /icon.svg", "exact /healthz",
+			"pathPrefix /hooks/", "exact /icon.svg", "exact /healthz",
 		},
 		"family-public":      {"exact /icon.svg", "exact /healthz"},
 		"connections-public": {"exact /icon.svg", "exact /healthz"},
@@ -129,7 +129,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /icon.svg", "exact /healthz",
 		},
 		"alerts-public": {
-			"pathPrefix /alerts/ingest", "exact /icon.svg", "exact /healthz",
+			"pathPrefix /ingest", "exact /icon.svg", "exact /healthz",
 		},
 	}, public)
 }

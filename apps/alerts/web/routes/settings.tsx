@@ -27,7 +27,7 @@ const NOTICE: Record<string, string> = {
 }
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const settings = answered(visit, await alertsApi(visit).GET('/alerts/settings'))
+  const settings = answered(visit, await alertsApi(visit).GET('/settings'))
   const { origin, searchParams } = new URL(visit.request.url)
   return {
     ...settings,
@@ -40,7 +40,7 @@ export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
   const clearing = text(form, 'intent') === 'clear'
   const slackWebhookUrl = clearing ? '' : text(form, 'slackWebhookUrl')
-  const answer = await alertsApi(visit).PUT('/alerts/settings', {
+  const answer = await alertsApi(visit).PUT('/settings', {
     body: { slackWebhookUrl }
   })
   if (answer.response.status === 422) {
@@ -114,7 +114,7 @@ export default function SettingsPage() {
             <Input
               id="ingest-alertmanager"
               readOnly
-              value={`${origin}/alerts/ingest/alertmanager`}
+              value={`${origin}/ingest/alertmanager`}
               className="font-mono"
             />
           </Field>
@@ -126,7 +126,7 @@ export default function SettingsPage() {
             <Input
               id="ingest-sentry"
               readOnly
-              value={`${origin}/alerts/ingest/sentry`}
+              value={`${origin}/ingest/sentry`}
               className="font-mono"
             />
           </Field>
@@ -138,7 +138,7 @@ export default function SettingsPage() {
             <Input
               id="ingest-posthog"
               readOnly
-              value={`${origin}/alerts/ingest/posthog`}
+              value={`${origin}/ingest/posthog`}
               className="font-mono"
             />
           </Field>

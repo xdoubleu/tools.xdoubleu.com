@@ -22,7 +22,7 @@ func TestTodosHooksCRUDNeverReturnTheToken(t *testing.T) {
 	assert.Equal(t, "https://todos.example/hooks/abc", hook.URL)
 	assert.NotEmpty(t, hook.ID)
 
-	status, resp := w.send(http.MethodGet, "/alerts/todos-hooks", "")
+	status, resp := w.send(http.MethodGet, "/todos-hooks", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.NotContains(t, resp, "secret-token")
 	hooks := decode[[]alerts.TodoHook](t, resp)
@@ -42,7 +42,7 @@ func TestTodosHooksCRUDNeverReturnTheToken(t *testing.T) {
 		"name": "Renamed", "url": "https://todos.example/hooks/def",
 	})
 	require.NoError(t, err)
-	status, resp = w.send(http.MethodPut, "/alerts/todos-hooks/"+hook.ID, string(body))
+	status, resp = w.send(http.MethodPut, "/todos-hooks/"+hook.ID, string(body))
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.NotContains(t, resp, "token")
 	updated := decode[alerts.TodoHook](t, resp)
@@ -60,7 +60,7 @@ func TestTodosHooksCRUDNeverReturnTheToken(t *testing.T) {
 		"token": "new-token",
 	})
 	require.NoError(t, err)
-	status, resp = w.send(http.MethodPut, "/alerts/todos-hooks/"+hook.ID, string(body))
+	status, resp = w.send(http.MethodPut, "/todos-hooks/"+hook.ID, string(body))
 	require.Equal(t, http.StatusOK, status, resp)
 	var replaced []byte
 	require.NoError(t, testDB.QueryRow(context.Background(),
@@ -68,9 +68,9 @@ func TestTodosHooksCRUDNeverReturnTheToken(t *testing.T) {
 	).Scan(&replaced))
 	assert.NotEqual(t, sealed, replaced)
 
-	status, _ = w.send(http.MethodDelete, "/alerts/todos-hooks/"+hook.ID, "")
+	status, _ = w.send(http.MethodDelete, "/todos-hooks/"+hook.ID, "")
 	assert.Equal(t, http.StatusNoContent, status)
-	status, _ = w.send(http.MethodDelete, "/alerts/todos-hooks/"+hook.ID, "")
+	status, _ = w.send(http.MethodDelete, "/todos-hooks/"+hook.ID, "")
 	assert.Equal(t, http.StatusNotFound, status)
 }
 
@@ -96,15 +96,15 @@ func TestTodosHookValidation(t *testing.T) {
 	} {
 		raw, err := json.Marshal(body)
 		require.NoError(t, err)
-		status, resp := w.send(http.MethodPost, "/alerts/todos-hooks", string(raw))
+		status, resp := w.send(http.MethodPost, "/todos-hooks", string(raw))
 		assert.Equal(t, http.StatusUnprocessableEntity, status, name+" "+resp)
 	}
 	// Update may omit the token, but an existing hook still needs a valid URL and name.
 	body := `{"name":"ok","url":"ftp://bad"}`
-	status, _ := w.send(http.MethodPut, "/alerts/todos-hooks/"+hook.ID, body)
+	status, _ := w.send(http.MethodPut, "/todos-hooks/"+hook.ID, body)
 	assert.Equal(t, http.StatusUnprocessableEntity, status)
 	status, _ = w.send(http.MethodPut,
-		"/alerts/todos-hooks/"+uuid.NewString(),
+		"/todos-hooks/"+uuid.NewString(),
 		`{"name":"ok","url":"https://x/"}`)
 	assert.Equal(t, http.StatusNotFound, status)
 }
@@ -112,7 +112,7 @@ func TestTodosHookValidation(t *testing.T) {
 func TestRulesCRUDAndValidation(t *testing.T) {
 	w := newWorld(t)
 	hook := w.createHook("Board", "https://todos.example/hooks/abc", "token")
-	status, resp := w.send(http.MethodGet, "/alerts/rules", "")
+	status, resp := w.send(http.MethodGet, "/rules", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.Equal(t, "[]", strings.TrimSpace(resp))
 
@@ -143,7 +143,7 @@ func TestRulesCRUDAndValidation(t *testing.T) {
 	assert.Equal(t, rule.ID, again.ID)
 	assert.Equal(t, rule.Name, again.Name)
 
-	status, resp = w.send(http.MethodGet, "/alerts/rules", "")
+	status, resp = w.send(http.MethodGet, "/rules", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.Len(t, decode[[]alerts.Rule](t, resp), 1)
 
@@ -155,7 +155,7 @@ func TestRulesCRUDAndValidation(t *testing.T) {
 	}
 	body, err := json.Marshal(changed)
 	require.NoError(t, err)
-	status, resp = w.send(http.MethodPut, "/alerts/rules/"+id, string(body))
+	status, resp = w.send(http.MethodPut, "/rules/"+id, string(body))
 	require.Equal(t, http.StatusOK, status, resp)
 	updated := decode[alerts.Rule](t, resp)
 	assert.Equal(t, "Low CPU", updated.Name)
@@ -166,12 +166,12 @@ func TestRulesCRUDAndValidation(t *testing.T) {
 	assert.Equal(t, 1, updated.Priority)
 	assert.True(t, !updated.UpdatedAt.Before(rule.UpdatedAt))
 
-	status, _ = w.send(http.MethodPut, "/alerts/rules/"+uuid.NewString(), string(body))
+	status, _ = w.send(http.MethodPut, "/rules/"+uuid.NewString(), string(body))
 	assert.Equal(t, http.StatusNotFound, status)
 
-	status, _ = w.send(http.MethodDelete, "/alerts/rules/"+id, "")
+	status, _ = w.send(http.MethodDelete, "/rules/"+id, "")
 	assert.Equal(t, http.StatusNoContent, status)
-	status, _ = w.send(http.MethodDelete, "/alerts/rules/"+id, "")
+	status, _ = w.send(http.MethodDelete, "/rules/"+id, "")
 	assert.Equal(t, http.StatusNotFound, status)
 }
 
@@ -226,7 +226,7 @@ func TestRuleValidation(t *testing.T) {
 		mutate(body)
 		raw, err := json.Marshal(body)
 		require.NoError(t, err)
-		status, resp := w.send(http.MethodPost, "/alerts/rules", string(raw))
+		status, resp := w.send(http.MethodPost, "/rules", string(raw))
 		assert.Equal(t, http.StatusUnprocessableEntity, status, name+" "+resp)
 	}
 
@@ -239,14 +239,14 @@ func TestRuleValidation(t *testing.T) {
 		}
 		raw, err := json.Marshal(body)
 		require.NoError(t, err)
-		status, resp := w.send(http.MethodPost, "/alerts/rules", string(raw))
+		status, resp := w.send(http.MethodPost, "/rules", string(raw))
 		assert.Equal(t, http.StatusCreated, status, destination+" "+resp)
 	}
 
 	// Deleting the hook clears the rule's reference.
-	status, _ := w.send(http.MethodDelete, "/alerts/todos-hooks/"+hook.ID, "")
+	status, _ := w.send(http.MethodDelete, "/todos-hooks/"+hook.ID, "")
 	require.Equal(t, http.StatusNoContent, status)
-	status, resp := w.send(http.MethodGet, "/alerts/rules", "")
+	status, resp := w.send(http.MethodGet, "/rules", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	for _, rule := range decode[[]alerts.Rule](t, resp) {
 		assert.Empty(t, rule.TodosHookID)
@@ -255,13 +255,13 @@ func TestRuleValidation(t *testing.T) {
 
 func TestSettingsSealTheSlackWebhook(t *testing.T) {
 	w := newWorld(t)
-	status, resp := w.send(http.MethodGet, "/alerts/settings", "")
+	status, resp := w.send(http.MethodGet, "/settings", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.JSONEq(t, `{"slackConfigured":false}`, resp)
 
 	const webhook = "https://hooks.slack.com/services/T/B/X"
 	w.setSlack(webhook)
-	status, resp = w.send(http.MethodGet, "/alerts/settings", "")
+	status, resp = w.send(http.MethodGet, "/settings", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.JSONEq(t, `{"slackConfigured":true}`, resp)
 	assert.NotContains(t, resp, webhook)
@@ -279,12 +279,12 @@ func TestSettingsSealTheSlackWebhook(t *testing.T) {
 	} {
 		body, err := json.Marshal(map[string]string{"slackWebhookUrl": bad})
 		require.NoError(t, err)
-		status, resp = w.send(http.MethodPut, "/alerts/settings", string(body))
+		status, resp = w.send(http.MethodPut, "/settings", string(body))
 		assert.Equal(t, http.StatusUnprocessableEntity, status, bad+" "+resp)
 	}
 
 	w.setSlack("")
-	status, resp = w.send(http.MethodGet, "/alerts/settings", "")
+	status, resp = w.send(http.MethodGet, "/settings", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.JSONEq(t, `{"slackConfigured":false}`, resp)
 }
@@ -303,7 +303,7 @@ func TestDeliveriesAreListedNewestFirstWithLimit(t *testing.T) {
 			at, "rule-"+string(rune('a'+i)))
 		require.NoError(t, err)
 	}
-	status, resp := w.send(http.MethodGet, "/alerts/deliveries", "")
+	status, resp := w.send(http.MethodGet, "/deliveries", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	all := decode[[]alerts.Delivery](t, resp)
 	require.Len(t, all, 3)
@@ -314,36 +314,36 @@ func TestDeliveriesAreListedNewestFirstWithLimit(t *testing.T) {
 	_, err := parseTime(all[0].ReceivedAt)
 	assert.NoError(t, err)
 
-	status, resp = w.send(http.MethodGet, "/alerts/deliveries?limit=2", "")
+	status, resp = w.send(http.MethodGet, "/deliveries?limit=2", "")
 	require.Equal(t, http.StatusOK, status, resp)
 	assert.Len(t, decode[[]alerts.Delivery](t, resp), 2)
 
 	for _, limit := range []string{"0", "501", "x"} {
-		status, _ = w.send(http.MethodGet, "/alerts/deliveries?limit="+limit, "")
+		status, _ = w.send(http.MethodGet, "/deliveries?limit="+limit, "")
 		assert.Equal(t, http.StatusUnprocessableEntity, status, limit)
 	}
 }
 
 func TestOwnedAPIIsBehindTheGate(t *testing.T) {
 	w := newWorld(t)
-	r := httptestRequest(http.MethodGet, "/alerts/rules", "", nil)
+	r := httptestRequest(http.MethodGet, "/rules", "", nil)
 	status, _ := w.serve(r)
 	assert.Equal(t, http.StatusUnauthorized, status)
 
-	r = httptestRequest(http.MethodGet, "/alerts/rules", "", map[string]string{
+	r = httptestRequest(http.MethodGet, "/rules", "", map[string]string{
 		"X-User-Id": alertstest.UserID, "X-User-Groups": "other",
 	})
 	status, _ = w.serve(r)
 	assert.Equal(t, http.StatusForbidden, status)
 
-	r = httptestRequest(http.MethodGet, "/alerts/rules", "", map[string]string{
+	r = httptestRequest(http.MethodGet, "/rules", "", map[string]string{
 		"X-User-Id": alertstest.UserID, "X-User-Groups": "alerts",
 	})
 	status, _ = w.serve(r)
 	assert.Equal(t, http.StatusOK, status)
 
 	// Ingest is public to the gate: it answers its own auth, not 401/403.
-	r = httptestRequest(http.MethodPost, "/alerts/ingest/alertmanager", "{}", nil)
+	r = httptestRequest(http.MethodPost, "/ingest/alertmanager", "{}", nil)
 	status, _ = w.serve(r)
 	assert.Equal(t, http.StatusUnauthorized, status)
 }

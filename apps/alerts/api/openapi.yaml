@@ -294,9 +294,9 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /alerts/deliveries:
+  /deliveries:
     get:
-      operationId: list-alerts-deliveries
+      operationId: list-deliveries
       parameters:
         - explode: false
           in: query
@@ -322,10 +322,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List alerts deliveries
-  /alerts/rules:
+      summary: List deliveries
+  /rules:
     get:
-      operationId: list-alerts-rules
+      operationId: list-rules
       responses:
         "200":
           content:
@@ -341,9 +341,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List alerts rules
+      summary: List rules
     post:
-      operationId: post-alerts-rules
+      operationId: post-rules
       requestBody:
         content:
           application/json:
@@ -363,10 +363,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post alerts rules
-  /alerts/rules/{id}:
+      summary: Post rules
+  /rules/{id}:
     delete:
-      operationId: delete-alerts-rules-by-id
+      operationId: delete-rules-by-id
       parameters:
         - in: path
           name: id
@@ -382,9 +382,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete alerts rules by ID
+      summary: Delete rules by ID
     put:
-      operationId: put-alerts-rules-by-id
+      operationId: put-rules-by-id
       parameters:
         - in: path
           name: id
@@ -410,10 +410,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put alerts rules by ID
-  /alerts/settings:
+      summary: Put rules by ID
+  /settings:
     get:
-      operationId: get-alerts-settings
+      operationId: get-settings
       responses:
         "200":
           content:
@@ -427,9 +427,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get alerts settings
+      summary: Get settings
     put:
-      operationId: put-alerts-settings
+      operationId: put-settings
       requestBody:
         content:
           application/json:
@@ -449,10 +449,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put alerts settings
-  /alerts/todos-hooks:
+      summary: Put settings
+  /todos-hooks:
     get:
-      operationId: list-alerts-todos-hooks
+      operationId: list-todos-hooks
       responses:
         "200":
           content:
@@ -468,9 +468,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List alerts todos hooks
+      summary: List todos hooks
     post:
-      operationId: post-alerts-todos-hooks
+      operationId: post-todos-hooks
       requestBody:
         content:
           application/json:
@@ -490,10 +490,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post alerts todos hooks
-  /alerts/todos-hooks/{id}:
+      summary: Post todos hooks
+  /todos-hooks/{id}:
     delete:
-      operationId: delete-alerts-todos-hooks-by-id
+      operationId: delete-todos-hooks-by-id
       parameters:
         - in: path
           name: id
@@ -509,9 +509,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete alerts todos hooks by ID
+      summary: Delete todos hooks by ID
     put:
-      operationId: put-alerts-todos-hooks-by-id
+      operationId: put-todos-hooks-by-id
       parameters:
         - in: path
           name: id
@@ -537,4 +537,4 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put alerts todos hooks by ID
+      summary: Put todos hooks by ID

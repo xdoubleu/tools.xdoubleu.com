@@ -103,7 +103,7 @@ func (w world) createHook(name, rawURL, token string) alerts.TodoHook {
 		"name": name, "url": rawURL, "token": token,
 	})
 	require.NoError(w.t, err)
-	status, resp := w.send(http.MethodPost, "/alerts/todos-hooks", string(body))
+	status, resp := w.send(http.MethodPost, "/todos-hooks", string(body))
 	require.Equal(w.t, http.StatusCreated, status, resp)
 	return decode[alerts.TodoHook](w.t, resp)
 }
@@ -112,7 +112,7 @@ func (w world) createRule(fields map[string]any) alerts.Rule {
 	w.t.Helper()
 	body, err := json.Marshal(fields)
 	require.NoError(w.t, err)
-	status, resp := w.send(http.MethodPost, "/alerts/rules", string(body))
+	status, resp := w.send(http.MethodPost, "/rules", string(body))
 	require.Equal(w.t, http.StatusCreated, status, resp)
 	return decode[alerts.Rule](w.t, resp)
 }
@@ -121,7 +121,7 @@ func (w world) setSlack(rawURL string) {
 	w.t.Helper()
 	body, err := json.Marshal(map[string]string{"slackWebhookUrl": rawURL})
 	require.NoError(w.t, err)
-	status, resp := w.send(http.MethodPut, "/alerts/settings", string(body))
+	status, resp := w.send(http.MethodPut, "/settings", string(body))
 	require.Equal(w.t, http.StatusOK, status, resp)
 }
 

@@ -35,8 +35,8 @@ const SAVE_ERROR =
 export async function loader(visit: LoaderFunctionArgs) {
   const api = alertsApi(visit)
   const [rules, hooks] = await Promise.all([
-    api.GET('/alerts/rules'),
-    api.GET('/alerts/todos-hooks')
+    api.GET('/rules'),
+    api.GET('/todos-hooks')
   ])
   return { rules: answered(visit, rules), hooks: answered(visit, hooks) }
 }
@@ -56,7 +56,7 @@ export async function action(visit: ActionFunctionArgs) {
   const params = { path: { id } }
 
   if (intent === 'delete') {
-    accepted(visit, await api.DELETE('/alerts/rules/{id}', { params }))
+    accepted(visit, await api.DELETE('/rules/{id}', { params }))
     return redirect('/')
   }
   if (intent !== 'add' && intent !== 'update') {
@@ -66,8 +66,8 @@ export async function action(visit: ActionFunctionArgs) {
   const { draft, body } = readRule(form)
   const answer =
     intent === 'add'
-      ? await api.POST('/alerts/rules', { body })
-      : await api.PUT('/alerts/rules/{id}', { params, body })
+      ? await api.POST('/rules', { body })
+      : await api.PUT('/rules/{id}', { params, body })
   if (answer.response.status === 422) {
     const error: Refused = { intent, id: id || undefined, draft, error: SAVE_ERROR }
     return data(error, 400)
