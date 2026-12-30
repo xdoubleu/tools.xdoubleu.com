@@ -101,21 +101,6 @@ func (f movedFeeds) passOn(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(res.StatusCode)
 }
 
-// BuildTodayUnread returns what userID has to read, for the home page. Someone
-// without a Pocket ID account has nothing in Feeds.
-func (f movedFeeds) BuildTodayUnread(
-	ctx context.Context, userID string, limit int32,
-) (int, []feeds.TodayItem, error) {
-	account, err := f.account(ctx, userID)
-	if errors.Is(err, errNotLinked) {
-		return 0, nil, nil
-	}
-	if err != nil {
-		return 0, nil, err
-	}
-	return f.feeds.BuildTodayUnread(ctx, account, limit)
-}
-
 // ListConsumption returns what userID read, for Taste.
 func (f movedFeeds) ListConsumption(
 	ctx context.Context, userID string,

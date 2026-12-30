@@ -45,24 +45,23 @@ describe('PhoneTabBar', () => {
     expect(renderBar(path).container.firstChild).toBeNull()
   })
 
-  it('shows Today, the pinned apps and Apps', () => {
+  it('shows the pinned apps and My apps', () => {
     user('user', ['books', 'feeds', 'food', 'trains'])
     renderBar('/')
-    expect(labels()).toEqual(['Today', 'Books', 'Feeds', 'Meal plans', 'Apps'])
-    expect(screen.getByRole('link', { name: 'Apps' })).toHaveAttribute('href', '/apps')
-    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/')
+    expect(labels()).toEqual(['Books', 'Feeds', 'Meal plans', 'My apps'])
+    expect(screen.getByRole('link', { name: 'My apps' })).toHaveAttribute('href', '/')
   })
 
   it('has fewer slots for a user with fewer apps', () => {
     user('user', ['trains', 'feeds'])
     renderBar('/')
-    expect(labels()).toEqual(['Today', 'Feeds', 'Apps'])
+    expect(labels()).toEqual(['Feeds', 'My apps'])
   })
 
-  it('highlights Today on the home page only', () => {
+  it('highlights My apps on the home page only', () => {
     user('user', ['books'])
     renderBar('/')
-    expect(current()).toBe('Today')
+    expect(current()).toBe('My apps')
   })
 
   it('highlights the pinned app that owns the page', () => {
@@ -71,11 +70,14 @@ describe('PhoneTabBar', () => {
     expect(current()).toBe('Feeds')
   })
 
-  it.each(['/apps', '/trains', '/settings', '/nowhere'])('highlights Apps on %s', (path) => {
-    user('user', ['books', 'feeds', 'food', 'trains'])
-    renderBar(path)
-    expect(current()).toBe('Apps')
-  })
+  it.each(['/', '/apps', '/trains', '/settings', '/nowhere'])(
+    'highlights My apps on %s',
+    (path) => {
+      user('user', ['books', 'feeds', 'food', 'trains'])
+      renderBar(path)
+      expect(current()).toBe('My apps')
+    }
+  )
 })
 
 describe('useTabBarVisible', () => {

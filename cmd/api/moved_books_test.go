@@ -53,9 +53,6 @@ func TestMovedBooksReadsTheOwnDatabase(t *testing.T) {
 			('`+subject+`', '`+wanted.String()+`', 'to-read')`)
 
 	for person, count := range map[string]int{userID: 1, unlinked: 0} {
-		current, err := moved.ListCurrentlyReading(t.Context(), person, 5)
-		require.NoError(t, err)
-		assert.Len(t, current, count)
 		read, err := moved.ListConsumption(t.Context(), person)
 		require.NoError(t, err)
 		assert.Len(t, read, count)
@@ -82,9 +79,7 @@ func TestMovedBooksFailsWithoutAnAnswer(t *testing.T) {
 	broken, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	_, err := moved.ListCurrentlyReading(broken, testUserID, 5)
-	require.Error(t, err)
-	_, err = moved.ListConsumption(broken, testUserID)
+	_, err := moved.ListConsumption(broken, testUserID)
 	require.Error(t, err)
 	_, err = moved.ListBacklog(broken, testUserID)
 	require.Error(t, err)

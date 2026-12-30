@@ -47,11 +47,11 @@ describe('Sidebar', () => {
     expect(renderSidebar().container.firstChild).toBeNull()
   })
 
-  it('lists Today and only the apps the user can open, grouped', () => {
+  it('lists My apps and only the apps the user can open, grouped', () => {
     user('user', ['feeds', 'trains'])
     renderSidebar()
     const nav = screen.getByRole('navigation', { name: 'Apps' })
-    expect(within(nav).getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/')
+    expect(within(nav).getByRole('link', { name: 'My apps' })).toHaveAttribute('href', '/')
     expect(within(nav).getByRole('link', { name: 'Feeds' })).toHaveAttribute('href', '/feeds')
     expect(within(nav).getByRole('link', { name: 'Trains' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'Books' })).not.toBeInTheDocument()
@@ -100,11 +100,11 @@ describe('Sidebar', () => {
     expect(screen.getByRole('complementary')).toHaveClass('pl-[env(safe-area-inset-left)]')
   })
 
-  it('highlights Today on the home page only', () => {
+  it('highlights My apps on the home page only', () => {
     user('user', ['feeds'])
     renderSidebar()
-    expect(screen.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Today' })).toHaveClass('text-accent')
+    expect(screen.getByRole('link', { name: 'My apps' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'My apps' })).toHaveClass('text-accent')
     expect(screen.getByRole('link', { name: 'Feeds' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Feeds' })).not.toHaveClass('text-accent')
   })
@@ -117,7 +117,7 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Recipes' })).toHaveClass('text-accent')
     expect(screen.getByRole('link', { name: 'Feeds' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Feeds' })).not.toHaveClass('text-accent')
-    expect(screen.getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('link', { name: 'Today' })).not.toHaveClass('text-accent')
+    expect(screen.getByRole('link', { name: 'My apps' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'My apps' })).not.toHaveClass('text-accent')
   })
 })

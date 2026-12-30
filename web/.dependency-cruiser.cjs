@@ -23,7 +23,6 @@ const SHARED_HOOKS = [
   'usePaginatedList',
   'usePocketId',
   'useSharedList',
-  'useToday',
   'useScrolledTitle'
 ]
 

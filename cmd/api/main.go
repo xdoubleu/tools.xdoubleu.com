@@ -29,7 +29,6 @@ import (
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/github"
-	"tools.xdoubleu.com/platform/api/home"
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
@@ -69,7 +68,6 @@ type Application struct {
 	apps                          *Apps
 	disabledApps                  DisabledApps
 	feedsApp                      unhealthyFeedLister
-	homeSources                   home.Sources
 	appUsersRepo                  *account.AppUsersRepository
 	usage                         *observability.UsageRecorder
 	notifications                 *notifications.Service
@@ -619,13 +617,11 @@ func NewApplication(
 	// One tracing wrapper for every app's queries; migrations keep the raw pool.
 	spanDB := postgres.NewSpanDB(db)
 	var feedsApp *feeds.Feeds
-	var homeSources home.Sources
-	app.platform, app.apps, feedsApp, homeSources = NewApps(
+	app.platform, app.apps, feedsApp = NewApps(
 		ctx, app.auth, logger, config, spanDB, notificationsSvc, appUsersRepo,
 		familyRepo, authSealer, sentryClient,
 	)
 	app.feedsApp = feedsApp
-	app.homeSources = homeSources
 	app.weeklyDigestJob = newWeeklyDigestJob(
 		feedsApp, notificationsSvc, notificationSettingsRepo,
 	)

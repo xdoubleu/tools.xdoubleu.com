@@ -1,4 +1,4 @@
-import { House, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { LayoutGrid, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import AccountMenu from '@/components/AccountMenu'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/components/ui/link'
@@ -42,7 +42,7 @@ type SidebarProps = {
   onToggle: () => void
 }
 
-/** Global navigation from `lg` up: Today, every app the user can open, and the account menu. */
+/** Global navigation from `lg` up: My apps, every app the user can open, and the account menu. */
 export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
   const { data, isLoading } = useCurrentUser()
   const pathname = usePathname()
@@ -80,8 +80,8 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
           aria-current={pathname === '/' ? 'page' : undefined}
           className={cn(itemClass, pathname === '/' && activeClass)}
         >
-          <House aria-hidden className="size-5 shrink-0" />
-          <span className={cn(labelClass, collapsed && 'opacity-0')}>Today</span>
+          <LayoutGrid aria-hidden className="size-5 shrink-0" />
+          <span className={cn(labelClass, collapsed && 'opacity-0')}>My apps</span>
         </Link>
         {visibleSections(data)
           .filter((s) => s.title !== 'Account')

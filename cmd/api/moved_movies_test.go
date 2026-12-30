@@ -109,9 +109,6 @@ func TestMovedMoviesReadsTheOwnDatabase(t *testing.T) {
 		wanted, err := moved.ListBacklog(t.Context(), person)
 		require.NoError(t, err)
 		assert.Len(t, wanted, count)
-		watching, err := moved.ListWatching(t.Context(), person, 3)
-		require.NoError(t, err)
-		assert.Len(t, watching, count)
 	}
 	require.ErrorIs(t, moved.WantTitle(t.Context(), unlinked, "movie:2"), errNotLinked)
 	//nolint:exhaustruct // it doesn't get that far
@@ -184,8 +181,6 @@ func TestMovedMoviesFailsWithoutAnAnswer(t *testing.T) {
 		_, err = moved.ListConsumption(broken, who)
 		require.Error(t, err)
 	}
-	_, err = moved.ListWatching(broken, me, 3)
-	require.Error(t, err)
 	_, err = moved.FindTitle(broken, me, "movie", "Seen", 0)
 	require.Error(t, err)
 	_, err = moved.ListSharedSubjects(broken)

@@ -3,7 +3,7 @@
 /.well-known/oauth-protected-resource/api/apps/mcp: 200, 200
 /.well-known/oauth-protected-resource/apps/mcp: 200, 200
 /apps/mcp: 401, 401
-/books/kobo/: 404, 404
+/books/kobo/: 401, 401
 /gateway/mcp: 403, 403
 GET /.well-known/oauth-authorization-server: 200, 200
 GET /.well-known/oauth-authorization-server/api: 200, 200
@@ -118,8 +118,6 @@ POST /family.v1.FamilyService/GetFamily: 401, 415
 POST /family.v1.FamilyService/InviteToFamily: 401, 415
 POST /family.v1.FamilyService/LeaveFamily: 401, 415
 POST /feeds/email/inbound: 401, 401
-POST /home.v1.HomeService/: 401, 404
-POST /home.v1.HomeService/GetToday: 401, 415
 POST /learningpaths.v1.LearningPathsService/: 401, 403
 POST /learningpaths.v1.LearningPathsService/CreateLearningPath: 401, 403
 POST /learningpaths.v1.LearningPathsService/DeleteLearningPath: 401, 403

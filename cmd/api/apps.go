@@ -26,7 +26,6 @@ import (
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/home"
 	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/notifications"
@@ -73,7 +72,7 @@ func NewApps(
 	familyRepo *family.Repository,
 	authSealer *crypto.Sealer,
 	sentryClient sentryapi.Client,
-) (*Platform, *Apps, *feeds.Feeds, home.Sources) {
+) (*Platform, *Apps, *feeds.Feeds) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
 
@@ -155,15 +154,7 @@ func NewApps(
 		booksApp, feedsApp, gamesApp, moviesApp,
 	))
 
-	return &platform, &apps, feedsApp.feeds, homeApps{
-		Books:         booksApp,
-		Feeds:         feedsApp,
-		MealPlans:     foodApp,
-		ShoppingList:  foodApp,
-		Movies:        moviesApp,
-		LearningPaths: learningpathsApp,
-		Factory:       factoryApp,
-	}.sources()
+	return &platform, &apps, feedsApp.feeds
 }
 
 // Start runs each app's jobs for the role: every app's Start for web, only

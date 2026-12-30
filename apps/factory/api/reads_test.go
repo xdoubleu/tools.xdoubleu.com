@@ -69,14 +69,6 @@ func TestMessyReadsTheBoard(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestMessyReadsTheTodayBlock(t *testing.T) {
-	env, _, _ := messyEnv(t)
-
-	got, err := env.app.ListAttentionTasks(context.Background(), 10)
-	require.NoError(t, err)
-	assert.NotEmpty(t, got)
-}
-
 func TestMessyReadsTheMCPTools(t *testing.T) {
 	env, board, _ := messyEnv(t)
 	session := mcpSessionOn(t, env.app, asUser(domain.RoleAgent))

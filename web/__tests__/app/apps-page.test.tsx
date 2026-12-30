@@ -33,7 +33,7 @@ describe('AppsPage', () => {
   it('lists the apps the user can open, grouped', () => {
     user('user', ['feeds', 'trains'])
     renderPage()
-    expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'My apps' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Feeds/ })).toHaveAttribute('href', '/feeds')
     expect(screen.getByRole('link', { name: /Trains/ })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Books/ })).not.toBeInTheDocument()
