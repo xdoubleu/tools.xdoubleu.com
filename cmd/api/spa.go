@@ -45,6 +45,7 @@ func (app *Application) Handler() (http.Handler, error) {
 			"feeds":         feedsURL,
 			"books":         booksURL,
 			"learningpaths": learningpathsURL,
+			"taste":         tasteURL,
 			// Food had a folder for each of its parts.
 			"food":         foodURL,
 			"mealplans":    foodURL,

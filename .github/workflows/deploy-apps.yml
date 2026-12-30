@@ -159,7 +159,7 @@ jobs:
             fi
             scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
             # What it had on the old server, before its first start. Later this does nothing.
-            case $APP in games | movies | food | feeds | books | learningpaths) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
+            case $APP in games | movies | food | feeds | books | learningpaths | taste) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
             bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
           done
 

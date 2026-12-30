@@ -9,6 +9,7 @@ func copySeeds() map[string]string {
 		"feeds":         feedsSeed,
 		"books":         booksSeed,
 		"learningpaths": learningpathsSeed,
+		"taste":         tasteSeed,
 		"food":          foodSeed,
 	}
 }
@@ -145,6 +146,26 @@ INSERT INTO books.resync_proposals (book_id, proposals)
 VALUES ('11111111-1111-1111-1111-111111111111', '[]');
 INSERT INTO books.series_entries (user_id, name) VALUES ('TWO', 'A series');
 INSERT INTO books.shelves (user_id, name) VALUES ('ONE', 'Holiday')`
+
+const tasteSeed = `
+INSERT INTO taste.profiles (user_id, sections, model, pending, last_error)
+VALUES ('ONE', '{}', 'model', false, ''),
+	('family:FAMILY', '{}', 'model', false, '');
+INSERT INTO taste.recommendations
+	(id, user_id, domain, track, title, generated_at)
+VALUES ('11111111-1111-1111-1111-111111111111', 'ONE', 'books', 'more', 'Dune',
+	'2026-01-02 10:00+00'),
+	('22222222-2222-2222-2222-222222222222', 'family:FAMILY', 'movies', 'more',
+	'Alien', '2026-01-02 10:00+00');
+INSERT INTO taste.preferences (user_id, email_new_picks)
+VALUES ('TWO', false);
+INSERT INTO taste.backlog_verdicts
+	(subject, scope, domain, app, item_id, verdict, scored_at)
+VALUES ('ONE', 'personal', 'books', 'books', 'b1', 'keep', '2026-01-02 10:00+00'),
+	('family:FAMILY', 'shared', 'movies', 'movies', 'm1', 'up_next',
+	'2026-01-02 10:00+00');
+INSERT INTO podcasts.shows (id, user_id, itunes_id, title)
+VALUES ('33333333-3333-3333-3333-333333333333', 'ONE', 1, 'Show')`
 
 const learningpathsSeed = `
 INSERT INTO learningpaths.learning_paths

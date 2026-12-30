@@ -260,6 +260,18 @@ binds:
             set: {x-gateway-key: '"${LEARNINGPATHS_GATEWAY_KEY}"'}
         urlRewrite: &learningpaths-name {authority: {full: "${LEARNINGPATHS_HOST}"}}
       backends: [{host: "${LEARNINGPATHS_ADDRESS}"}]
+    - name: taste-public
+      hostnames: ["${TASTE_HOST}"]
+      matches:
+      - {path: {exact: /icon.svg}}
+      - {path: {exact: /healthz}}
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email]
+            set: {x-gateway-key: '"${TASTE_GATEWAY_KEY}"'}
+        urlRewrite: &taste-name {authority: {full: "${TASTE_HOST}"}}
+      backends: [{host: "${TASTE_ADDRESS}"}]
     # Alert senders post here with a person's Pocket ID ingest key in the address.
     # Pocket ID checks the key; the app only hears whose it is and which sender.
     - name: alerts-ingest
@@ -528,6 +540,26 @@ binds:
               x-user-id: jwt.sub
               x-user-session: jwt.sid
               x-gateway-key: '"${LEARNINGPATHS_GATEWAY_KEY}"'
+      backends: [{host: "127.0.0.1:3001"}]
+    - name: taste
+      hostnames: ["${TASTE_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        oidc:
+          issuer: "${POCKET_ID_URL}"
+          clientId: taste
+          clientSecret: "${TASTE_CLIENT_SECRET}"
+          redirectURI: "${TASTE_URL}/oauth/callback"
+          scopes: [profile, groups]
+          sessionTtl: 12h
+          logout: {path: /sign-out}
+        transformations:
+          request:
+            remove: [x-user-groups, x-user-email, x-session]
+            set:
+              x-user-id: jwt.sub
+              x-user-session: jwt.sid
+              x-gateway-key: '"${TASTE_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
   # Programs, such as Claude, act for the person who allowed them. No session: the
   # program sends its token with every request, and Pocket ID is asked every 5
@@ -916,3 +948,27 @@ binds:
           headers:
             location: request.path
             set-cookie: '"agw_oidc_s_b95a83f3f88ac087=; Path=/; Max-Age=0; HttpOnly"'
+  - name: taste
+    hostname: "${TASTE_HOST}"
+    policies:
+      authorization:
+        rules: ['request.headers["x-gateway-key"] == "${TASTE_GATEWAY_KEY}"']
+      extAuthz: *session
+      transformations: *live-or-ended
+    routes:
+    - name: taste
+      matches: *live
+      policies:
+        extAuthz: *person
+        authorization: {rules: ['"taste" in extauthz.groups']}
+        transformations: *groups
+        urlRewrite: *taste-name
+      backends: [{host: "${TASTE_ADDRESS}"}]
+    - name: ended
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        directResponse:
+          status: 303
+          headers:
+            location: request.path
+            set-cookie: '"agw_oidc_s_225886c468774550=; Path=/; Max-Age=0; HttpOnly"'
