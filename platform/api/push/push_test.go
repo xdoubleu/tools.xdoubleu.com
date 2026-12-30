@@ -2,6 +2,9 @@ package push_test
 
 import (
 	"context"
+	"crypto/ecdh"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -10,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -287,4 +291,47 @@ func TestPostgresStoreRoundTrip(t *testing.T) {
 	got, err = store.List(t.Context(), userID)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
+}
+
+func TestWebPushSenderReportsStatus(t *testing.T) {
+	t.Parallel()
+	privateKey, publicKey, err := webpush.GenerateVAPIDKeys()
+	require.NoError(t, err)
+	sender := push.NewWebPushSender(push.Config{
+		PublicKey: publicKey, PrivateKey: privateKey,
+		Subject: "mailto:me@example.com",
+	})
+
+	curve := ecdh.P256()
+	device, err := curve.GenerateKey(rand.Reader)
+	require.NoError(t, err)
+	auth := make([]byte, 16)
+	_, err = rand.Read(auth)
+	require.NoError(t, err)
+
+	status := http.StatusCreated
+	server := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+		},
+	))
+	t.Cleanup(server.Close)
+
+	sub := push.Subscription{
+		UserID: "u1", Endpoint: server.URL,
+		P256dh:    base64.RawURLEncoding.EncodeToString(device.PublicKey().Bytes()),
+		Auth:      base64.RawURLEncoding.EncodeToString(auth),
+		CreatedAt: time.Time{},
+	}
+	require.NoError(t, sender.Send(t.Context(), sub, note("hi", "there")))
+
+	status = http.StatusGone
+	assert.ErrorIs(t, sender.Send(t.Context(), sub, note("hi", "there")), push.ErrGone)
+	status = http.StatusInternalServerError
+	require.Error(t, sender.Send(t.Context(), sub, note("hi", "there")))
+
+	// A malformed key never reaches the push service.
+	bad := sub
+	bad.P256dh = "not-a-key"
+	require.Error(t, sender.Send(t.Context(), bad, note("hi", "there")))
 }

@@ -20,6 +20,7 @@ import (
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/push"
 	"tools.xdoubleu.com/platform/api/repositories"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -47,6 +48,22 @@ func TestItDoesNotStartWithoutAStrongKeyOrDatabase(t *testing.T) {
 	require.ErrorIs(t, read("", "dsn"), errWeakKey)
 	require.ErrorIs(t, read("short", "dsn"), errWeakKey)
 	require.ErrorIs(t, read(testKey, ""), errNoDatabase)
+
+	readPush := func(public string) (settings, error) {
+		return readSettings("polls", func(name string) string {
+			return map[string]string{
+				"GATEWAY_KEY": testKey, "DB_DSN": "dsn", "ENV": "test",
+				"WEB_PUSH_VAPID_PUBLIC_KEY":  public,
+				"WEB_PUSH_VAPID_PRIVATE_KEY": "private",
+				"WEB_PUSH_SUBJECT":           "mailto:me@example.com",
+			}[name]
+		})
+	}
+	set, err := readPush("public")
+	require.NoError(t, err)
+	assert.True(t, set.push.Enabled())
+	_, err = readPush("")
+	require.Error(t, err)
 }
 
 // pagesServer remembers the last request that came through.
@@ -189,9 +206,12 @@ func TestRunStopsWhenItCannotStart(t *testing.T) {
 }
 
 func TestRunServesUntilItIsStopped(t *testing.T) {
-	set := settings{ //nolint:exhaustruct // only the keys under test
+	set := settings{
 		env: "test", release: "", sentryDSN: "", gatewayKey: testKey, askerKeys: nil,
 		dsn: testhelper.NewTestConfig().DBDsn,
+		push: push.Config{
+			PublicKey: "public", PrivateKey: "private", Subject: "mailto:me@example.com",
+		},
 	}
 	start := func(context.Context, *slog.Logger, *pgxpool.Pool) App {
 		return askedApp{testApp{}}
@@ -224,6 +244,22 @@ func TestRunServesUntilItIsStopped(t *testing.T) {
 	require.Eventually(t, answers(
 		"http://127.0.0.1"+askersAddress+"/data", http.StatusUnauthorized,
 	), within, every)
+	require.Eventually(t, answers(
+		"http://"+apiAddress+"/push/config", http.StatusUnauthorized,
+	), within, every)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		"http://"+apiAddress+"/push/config", nil)
+	require.NoError(t, err)
+	req.Header.Set(userHeader, "u1")
+	req.Header.Set(groupsHeader, "polls")
+	require.Eventually(t, func() bool {
+		res, callErr := http.DefaultClient.Do(req)
+		if callErr != nil {
+			return false
+		}
+		defer res.Body.Close()
+		return res.StatusCode == http.StatusOK
+	}, within, every)
 
 	cancel()
 	require.NoError(t, <-stopped)
