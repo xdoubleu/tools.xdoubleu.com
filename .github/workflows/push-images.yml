@@ -41,6 +41,17 @@ jobs:
           SERVICES: ${{ inputs.services }}
         run: |
           set -euo pipefail
+          # GHCR occasionally rejects a push after cross-repo layer mounts with
+          # "blob unknown to registry"; retrying completes the missing blobs.
+          push_ref() {
+            local ref=$1 attempt
+            for attempt in 1 2 3 4; do
+              if docker push "$ref"; then return 0; fi
+              echo "::warning::push $ref failed (attempt $attempt/4), retrying" >&2
+              sleep $((attempt * 10))
+            done
+            return 1
+          }
           push() {
             local name=$1
             echo "==> image $name"
@@ -48,8 +59,8 @@ jobs:
             docker load --input "deploy-images/$name.tar"
             docker tag "ci-local-$name" "ghcr.io/${GITHUB_REPOSITORY,,}/$name:latest"
             docker tag "ci-local-$name" "ghcr.io/${GITHUB_REPOSITORY,,}/$name:$GITHUB_SHA"
-            docker push "ghcr.io/${GITHUB_REPOSITORY,,}/$name:latest"
-            docker push "ghcr.io/${GITHUB_REPOSITORY,,}/$name:$GITHUB_SHA"
+            push_ref "ghcr.io/${GITHUB_REPOSITORY,,}/$name:latest"
+            push_ref "ghcr.io/${GITHUB_REPOSITORY,,}/$name:$GITHUB_SHA"
           }
           for app in $(jq -r '.[]' <<<"$APPS"); do
             push "$app"

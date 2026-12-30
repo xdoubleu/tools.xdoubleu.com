@@ -21,6 +21,7 @@ import (
 	games "tools.xdoubleu.com/apps/games/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	movies "tools.xdoubleu.com/apps/movies/api"
+	taste "tools.xdoubleu.com/apps/taste/api"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
@@ -52,6 +53,10 @@ func standalone(t *testing.T, name string) migrator {
 		//nolint:exhaustruct // only its migrations are used
 		return learningpaths.NewStandalone(ctx, nil, logger, nil, cfg,
 			learningpaths.Elsewhere{})
+	case "taste":
+		//nolint:exhaustruct // only its migrations are used
+		return taste.New(ctx, nil, logger, cfg, nil, nil, nil,
+			taste.Catalogs{})
 	default:
 		//nolint:exhaustruct // only its migrations are used
 		return food.Standalone{Food: food.New(ctx, nil, logger, cfg, nil, nil)}
@@ -210,9 +215,10 @@ func (m *move) tables(t *testing.T) []string {
 	schemas := map[string]string{
 		"games": "'games'", "movies": "'movies'", "feeds": "'feeds'", "books": "'books'",
 		"food": "'recipes', 'mealplans', 'shoppinglist'", "learningpaths": "'learningpaths'",
+		"taste": "'taste', 'podcasts'",
 	}[m.app]
 	also := "false"
-	if m.app == "movies" || m.app == "food" {
+	if m.app == "movies" || m.app == "taste" || m.app == "food" {
 		also = "tablename IN ('families', 'family_members')"
 	}
 	return column(t, m.old, `
@@ -225,8 +231,8 @@ func (m *move) copied(t *testing.T) bool {
 	t.Helper()
 	return len(column(t, m.own, `
 		SELECT nspname::text FROM pg_namespace WHERE nspname IN
-		('games', 'movies', 'feeds', 'books', 'learningpaths', 'recipes', 'mealplans',
-		'shoppinglist', 'global')`)) > 0
+		('games', 'movies', 'feeds', 'books', 'learningpaths', 'taste', 'podcasts',
+		'recipes', 'mealplans', 'shoppinglist', 'global')`)) > 0
 }
 
 func rowsOf(t *testing.T, db *pgxpool.Pool, table string) []string {

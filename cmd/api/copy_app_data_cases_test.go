@@ -19,6 +19,9 @@ func seeded(t *testing.T, app string) *move {
 	return m
 }
 
+// movesFamily reports whether the app's family rows move to Family's own IDs.
+func movesFamily(app string) bool { return app == "movies" || app == "taste" }
+
 // asLive gives two tables of Games the columns they have on the server, which are
 // older than the migrations.
 func (m *move) asLive(t *testing.T) {
@@ -51,7 +54,7 @@ func TestCopyAppData(t *testing.T) {
 			exec1(t, m.old, m.fill(copySeeds()[app]))
 			newFamily := m.joinFamily(t, m.oneSubject, m.twoSubject)
 			renamed := []string{m.one, m.oneSubject, m.two, m.twoSubject}
-			if app == "movies" {
+			if movesFamily(app) {
 				renamed = append(renamed, m.family, newFamily)
 			}
 			replacer := strings.NewReplacer(renamed...)
@@ -70,8 +73,8 @@ func TestCopyAppData(t *testing.T) {
 					want[i] = replacer.Replace(row)
 				}
 				got := rowsOf(t, m.own, table)
-				// Movies' list moved to Family's family, which was added.
-				if app == "movies" && table == "global.families" {
+				// Movies' list and Taste's shared rows moved to Family's family, which was added.
+				if movesFamily(app) && table == "global.families" {
 					assert.Subset(t, got, rows)
 					continue
 				}
@@ -138,6 +141,8 @@ func TestCopyAppData_StopsForAnAccountThatIsNotLinked(t *testing.T) {
 		"learningpaths": {"learningpaths.learning_paths",
 			`INSERT INTO learningpaths.learning_paths
 			(user_id, title) VALUES ('nobody', 'secret path')`},
+		"taste": {"taste.profiles",
+			`INSERT INTO taste.profiles (user_id) VALUES ('nobody')`},
 	} {
 		t.Run(app, func(t *testing.T) {
 			m := seeded(t, app)
@@ -205,7 +210,7 @@ func TestCopyAppData_Refuses(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, out, "no database")
 
-	m.app = "taste"
+	m.app = "polls"
 	out, err = m.run(t)
 	require.Error(t, err)
 	assert.Contains(t, out, "usage")

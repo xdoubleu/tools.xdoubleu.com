@@ -129,12 +129,9 @@ func NewApps(
 
 	// taste reads every media app through its exported ListConsumption, so it
 	// follows them. It also owns the favourite shows, whose migrations keep the
-	// "podcasts" schema.
-	apps.addApp(taste.New(
-		ctx,
-		authService, logger, cfg, db,
-		family.NewClient(cfg.FamilyAddress, cfg.TasteFamilyKey),
-		notifications,
+	// "podcasts" schema. Its own address keeps its data, here its tools and jobs.
+	apps.addApp(newMovedTaste(
+		ctx, authService, logger, cfg, db, notifications,
 		taste.Catalogs{
 			Books:  booksApp.FindBook,
 			Movies: moviesApp.FindTitle,

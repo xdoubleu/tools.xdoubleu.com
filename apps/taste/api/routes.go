@@ -1,6 +1,7 @@
 package taste
 
 import (
+	"context"
 	"net/http"
 
 	connectv2 "connectrpc.com/connect/v2"
@@ -53,8 +54,25 @@ func (a *Taste) handler() *rpc.Handler {
 	return rpc.NewHandler(a.services, a.jobQueue)
 }
 
-// RegisterMCPTools exposes the consumption log and its stats, scoped to the
-// caller.
+// RegisterMCPTools adds the tools for a server that has the same users as this app.
 func (a *Taste) RegisterMCPTools(t *mcptools.Tools) {
-	tastemcp.Register(t.Users(), a.services)
+	a.ToolsFor(func(_ context.Context, userID string) (string, error) {
+		return userID, nil
+	}).RegisterMCPTools(t)
+}
+
+// Tools are Taste's tools for Claude and other programs.
+type Tools struct {
+	app     *Taste
+	account tastemcp.Account
+}
+
+// ToolsFor returns the tools; account says who a user of the server is in Taste.
+func (a *Taste) ToolsFor(account tastemcp.Account) Tools {
+	return Tools{app: a, account: account}
+}
+
+// RegisterMCPTools adds the tools.
+func (t Tools) RegisterMCPTools(add *mcptools.Tools) {
+	tastemcp.Register(add.Users(), t.app.services, t.account)
 }
