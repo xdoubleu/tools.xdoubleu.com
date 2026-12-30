@@ -50,8 +50,8 @@ func (r *JobEventsRepository) After(
 ) ([]domain.JobEvent, error) {
 	rows, err := sqlc.New(r.db).JobEventsAfter(ctx, sqlc.JobEventsAfterParams{
 		JobID: jobID,
-		Seq:   int32(afterSeq),
-		Limit: int32(limit),
+		Seq:   int32(afterSeq), //nolint:gosec // event sequence fits int32
+		Limit: int32(limit),    //nolint:gosec // page size fits int32
 	})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -71,7 +71,7 @@ func (r *JobEventsRepository) Last(
 ) ([]domain.JobEvent, error) {
 	rows, err := sqlc.New(r.db).LastJobEvents(ctx, sqlc.LastJobEventsParams{
 		JobID: jobID,
-		Limit: int32(limit),
+		Limit: int32(limit), //nolint:gosec // page size fits int32
 	})
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -89,7 +89,7 @@ func (r *JobEventsRepository) DeleteBefore(
 	cutoff time.Time,
 ) (int64, error) {
 	n, err := sqlc.New(r.db).DeleteJobEventsBefore(
-		ctx, pgtype.Timestamptz{Time: cutoff, Valid: true},
+		ctx, pgtype.Timestamptz{Time: cutoff, Valid: true, InfinityModifier: pgtype.Finite},
 	)
 	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)

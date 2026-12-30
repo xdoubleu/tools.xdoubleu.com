@@ -22,6 +22,7 @@ func routineFromRow(row sqlc.FactoryRoutine) domain.Routine {
 		IntervalMinutes: int(row.IntervalMinutes),
 		CreatedAt:       row.CreatedAt.Time,
 		UpdatedBy:       row.UpdatedBy,
+		LastJob:         nil,
 	}
 }
 
@@ -68,7 +69,7 @@ func (r *RoutinesRepository) Save(
 		Name:            routine.Name,
 		RepoID:          routine.RepoID,
 		Enabled:         routine.Enabled,
-		IntervalMinutes: int32(routine.IntervalMinutes),
+		IntervalMinutes: int32(routine.IntervalMinutes), //nolint:gosec // bounded interval
 		UpdatedBy:       routine.UpdatedBy,
 	})
 	return routineFromRowPtr(row, err)

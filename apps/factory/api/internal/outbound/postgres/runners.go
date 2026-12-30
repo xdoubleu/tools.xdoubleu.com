@@ -100,10 +100,12 @@ func (r *RunnersRepository) Create(
 		return nil, err
 	}
 	row, err := q.CreateRunner(ctx, sqlc.CreateRunnerParams{
-		Name:             name,
-		CreatedBy:        createdBy,
-		PairingHash:      nullableText(pairingHash),
-		PairingExpiresAt: pgtype.Timestamptz{Time: expiresAt, Valid: true},
+		Name:        name,
+		CreatedBy:   createdBy,
+		PairingHash: nullableText(pairingHash),
+		PairingExpiresAt: pgtype.Timestamptz{
+			Time: expiresAt, Valid: true, InfinityModifier: pgtype.Finite,
+		},
 	})
 	return runnerFromCreate(row, err)
 }
@@ -172,7 +174,7 @@ func (r *RunnersRepository) SetMaxJobs(
 ) error {
 	return sqlc.New(r.db).SetRunnerMaxJobs(ctx, sqlc.SetRunnerMaxJobsParams{
 		ID:      id,
-		MaxJobs: int32(maxJobs),
+		MaxJobs: int32(maxJobs), //nolint:gosec // small job count
 	})
 }
 

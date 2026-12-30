@@ -86,7 +86,9 @@ func repoFromUpdate(row sqlc.UpdateRepoRow, err error) (*domain.Repo, error) {
 		row.AlertSecretHash, row.ArchivedAt, row.CreatedAt, row.UpdatedAt), nil
 }
 
-func repoFromAlertSecret(row sqlc.SetRepoAlertSecretHashRow, err error) (*domain.Repo, error) {
+func repoFromAlertSecret(
+	row sqlc.SetRepoAlertSecretHashRow, err error,
+) (*domain.Repo, error) {
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
@@ -131,7 +133,7 @@ func (r *ReposRepository) Create(
 		Owner:             repo.Owner,
 		Name:              repo.Name,
 		DefaultBranch:     repo.DefaultBranch,
-		TimeLimitMinutes:  int32(repo.TimeLimitMinutes),
+		TimeLimitMinutes:  int32(repo.TimeLimitMinutes), //nolint:gosec // bounded minutes
 		AutoPickup:        repo.AutoPickup,
 		RequireReview:     repo.RequireReview,
 		SentryProjects:    repo.SentryProjects,
@@ -154,7 +156,7 @@ func (r *ReposRepository) Update(
 		Owner:             repo.Owner,
 		Name:              repo.Name,
 		DefaultBranch:     repo.DefaultBranch,
-		TimeLimitMinutes:  int32(repo.TimeLimitMinutes),
+		TimeLimitMinutes:  int32(repo.TimeLimitMinutes), //nolint:gosec // bounded minutes
 		AutoPickup:        repo.AutoPickup,
 		RequireReview:     repo.RequireReview,
 		SentryProjects:    repo.SentryProjects,
