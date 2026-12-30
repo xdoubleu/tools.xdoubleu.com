@@ -278,8 +278,7 @@ jobs:
     if: |
       github.event_name != 'push' &&
       (github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.flake == 'true' ||
-      needs.changes.outputs.workflows == 'true')
+      needs.changes.outputs.flake == 'true')
     name: Nix Flake
     runs-on: ubuntu-latest
     permissions:
@@ -289,7 +288,7 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
       - run: scripts/ci.sh
         env:
-          CI_ONLY: flake,lint/workflows
+          CI_ONLY: flake
 
   # Cheap repo-wide checks in one job. Unconditional: conflict markers, workflow
   # edits and skill frontmatter can land alongside any change. Docs budgets also
