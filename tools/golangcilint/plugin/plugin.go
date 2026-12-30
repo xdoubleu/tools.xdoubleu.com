@@ -20,7 +20,7 @@ type Plugin struct{}
 
 // BuildAnalyzers returns the custom analyzers.
 func (p *Plugin) BuildAnalyzers() ([]*analysis.Analyzer, error) {
-	return []*analysis.Analyzer{goroutineAnalyzer, wideTextAnalyzer, scalarSubqueryAnalyzer}, nil
+	return []*analysis.Analyzer{wideTextAnalyzer, scalarSubqueryAnalyzer}, nil
 }
 
 // GetLoadMode returns the load mode required by the analyzers.

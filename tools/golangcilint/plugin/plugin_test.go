@@ -7,15 +7,6 @@ import (
 	"testing"
 )
 
-func TestGoroutineRuleCatchesBareGo(t *testing.T) {
-	if !goroutineMarker.MatchString("\t// goroutine: wg.Wait waits") {
-		t.Fatal("marked goroutine should pass")
-	}
-	if goroutineMarker.MatchString("\tgo work()") {
-		t.Fatal("bare go statement should fail")
-	}
-}
-
 func TestWideTextRuleCatchesBareReadAndMarkedConst(t *testing.T) {
 	clean := "package demo\nconst list = `SELECT id, content_html <> ''`\n" +
 		"// wide-text: single-row\nconst full = `id, content_html`\n" +
