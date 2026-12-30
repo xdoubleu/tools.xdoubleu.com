@@ -222,3 +222,43 @@ func TestAnotherKey(t *testing.T) {
 	assert.NotContains(t, body, "decrypt")
 	assert.False(t, w.disconnects(admin, "/platform/github").Cancelled)
 }
+
+func TestAnAppListsPeopleConnectedToItsSite(t *testing.T) {
+	w := newWorld(t)
+	me, gone := someone("learningpaths"), someone("learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	w.connects(gone, "/personal/todoist", todoistToken, lasting)
+	w.inPocketID(me, false, "learningpaths")
+	w.inPocketID(gone, false, "games")
+	w.connects(someone("factory_admin"), "/platform/github", githubToken, lasting)
+
+	status, body := w.ask("learningpaths", "/people/todoist")
+	assert.Equal(t, ok, status)
+	assert.Contains(t, body, me.id)
+	assert.NotContains(t, body, gone.id)
+
+	w.inPocketID(me, false, "games")
+	status, body = w.ask("learningpaths", "/people/todoist")
+	assert.Equal(t, ok, status)
+	assert.NotContains(t, body, me.id)
+
+	status, _ = w.ask("games", "/people/todoist")
+	assert.Equal(t, refused, status)
+	status, _ = w.ask("learningpaths", "/people/github")
+	assert.Equal(t, refused, status)
+}
+
+func TestPeopleOfASiteNotSetUp(t *testing.T) {
+	w := newWorld(t, "TODOIST_CLIENT_ID")
+	status, _ := w.ask("learningpaths", "/people/todoist")
+	assert.Equal(t, notFound, status)
+}
+
+func TestPeopleWhenPocketIDDoesNotAnswer(t *testing.T) {
+	w := newWorld(t)
+	me := someone("learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	w.answers("GET pocket-id/api/admin/users/"+me.id, http.StatusInternalServerError, "")
+	status, _ := w.ask("learningpaths", "/people/todoist")
+	assert.Equal(t, outOfOrder, status)
+}

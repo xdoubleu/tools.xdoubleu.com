@@ -128,10 +128,9 @@ type RefreshState struct {
 	LastSyncedAt *time.Time `json:"lastSyncedAt,omitempty"`
 }
 
-// Settings is whose Steam library it is.
+// Settings is whether a Steam library is connected.
 type Settings struct {
-	// The number Steam gave them; empty for none.
-	SteamUserID string `json:"steamUserId" pattern:"^[0-9]*$" maxLength:"20"`
+	Connected bool `json:"connected"`
 }
 
 // percent reads a stored percentage, such as "66.50". One that can't be told

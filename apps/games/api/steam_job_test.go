@@ -1,6 +1,7 @@
 package games_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,34 +9,42 @@ import (
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/inbound/jobs"
+	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
+	"tools.xdoubleu.com/apps/games/api/internal/services"
 	"tools.xdoubleu.com/kit/api/logging"
 )
 
-func TestSteamPlayersHaveASteamAccount(t *testing.T) {
-	const player, other = "job-player", "job-no-steam"
-	for id, steamID := range map[string]string{player: "123456", other: ""} {
-		require.NoError(t, testApp.SaveIntegrations(
-			t.Context(), id, games.Integrations{SteamUserID: steamID},
-		))
-	}
+type namedPlayers []string
 
-	players, err := testApp.TestSeeds().Services.Integrations.SteamPlayers(t.Context())
+func (p namedPlayers) SteamPlayers(context.Context) ([]string, error) {
+	return p, nil
+}
+
+func TestSteamPlayersComeFromConnections(t *testing.T) {
+	const player = "job-player"
+	app := games.NewInner(
+		t.Context(),
+		testApp.SignIn(),
+		testApp.Logger,
+		testCfg,
+		testDB,
+		func(string) services.SteamClient { return nil },
+		gamestest.SteamAccounts{Names: []string{player}, Err: nil},
+	)
+
+	players, err := app.TestSeeds().Services.Accounts.SteamPlayers(t.Context())
 
 	require.NoError(t, err)
-	assert.Contains(t, players, player)
-	assert.NotContains(t, players, other)
+	assert.Equal(t, []string{player}, players)
 }
 
 // Games has no sign-in service in a program of its own.
 func TestSteamJobSyncsThePlayers(t *testing.T) {
 	seeds := testApp.TestSeeds()
-	job := jobs.NewSteamJob(seeds.Services.Integrations, seeds.Services.Steam)
+	const player = "job-synced-player"
+	job := jobs.NewSteamJob(namedPlayers{player}, seeds.Services.Steam)
 	assert.Equal(t, jobs.SteamJobID, job.ID())
 	assert.NotZero(t, job.RunEvery())
-	const player = "job-synced-player"
-	require.NoError(t, testApp.SaveIntegrations(
-		t.Context(), player, games.Integrations{SteamUserID: "76561197960287930"},
-	))
 
 	require.NoError(t, job.Run(t.Context(), logging.NewNopLogger()))
 

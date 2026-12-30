@@ -1,29 +1,20 @@
 package http
 
-import (
-	"context"
+import "context"
 
-	"tools.xdoubleu.com/apps/games/api/internal/domain"
-)
-
+// Settings tells whether the person has a Steam account connected.
 func (h *Handler) settings(
 	ctx context.Context, _ *struct{},
 ) (*answer[Settings], error) {
-	return one(ctx, h, func(i domain.UserIntegrations) Settings {
-		return Settings{SteamUserID: i.SteamUserID}
-	})(h.services.Integrations.Get(ctx, owner(ctx)))
+	return one(ctx, h, func(i Settings) Settings {
+		return i
+	})(h.settingsFor(ctx))
 }
 
-type changedSettings struct{ Body Settings }
-
-func (h *Handler) saveSettings(
-	ctx context.Context, in *changedSettings,
-) (*struct{}, error) {
-	err := h.services.Integrations.Save(ctx, domain.UserIntegrations{
-		UserID: owner(ctx), SteamUserID: in.Body.SteamUserID,
-	})
+func (h *Handler) settingsFor(ctx context.Context) (Settings, error) {
+	steamID, err := h.services.Accounts.SteamID(ctx, owner(ctx))
 	if err != nil {
-		return nil, h.errors.Answer(ctx, err)
+		return Settings{}, err
 	}
-	return nil, nil //nolint:nilnil // no content
+	return Settings{Connected: steamID != ""}, nil
 }

@@ -30,7 +30,7 @@ export async function loadFreshness(visit: Visit) {
   ])
   return {
     ...answered(visit, refresh),
-    connected: answered(visit, settings).steamUserId !== ''
+    connected: answered(visit, settings).connected
   }
 }
 

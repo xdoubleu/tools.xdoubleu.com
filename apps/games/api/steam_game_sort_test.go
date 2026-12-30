@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	games "tools.xdoubleu.com/apps/games/api"
+	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
@@ -42,18 +43,10 @@ func TestConnectGetSteamGame_SortBranches(t *testing.T) {
 		func(_ string) services.SteamClient {
 			return twoAchievementsMock{}
 		},
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
 
-	err := app2.SaveIntegrations(
-		context.Background(),
-		isolatedUser,
-		games.Integrations{
-			SteamUserID: "76561197960287930",
-		},
-	)
-	require.NoError(t, err)
-
-	err = app2.TestSeeds().Services.Steam.SyncUser(context.Background(), isolatedUser)
+	err := app2.TestSeeds().Services.Steam.SyncUser(context.Background(), isolatedUser)
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
@@ -98,14 +91,8 @@ func TestConnectRefreshSteamGame_SortBranches(t *testing.T) {
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return twoAchievementsMock{} },
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
-	require.NoError(t, app2.SaveIntegrations(
-		context.Background(),
-		isolatedUser,
-		games.Integrations{
-			SteamUserID: "76561197960287930",
-		},
-	))
 	require.NoError(
 		t,
 		app2.TestSeeds().Services.Steam.SyncUser(context.Background(), isolatedUser),
@@ -156,14 +143,8 @@ func TestConnectRefreshSteamGame_AllSortBranches(t *testing.T) {
 		testCfg,
 		testDB,
 		func(_ string) services.SteamClient { return fourAchievementsMock{} },
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
-	require.NoError(t, app2.SaveIntegrations(
-		ctx,
-		isolatedUser,
-		games.Integrations{
-			SteamUserID: "76561197960287930",
-		},
-	))
 	require.NoError(t, app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUser))
 
 	t.Cleanup(func() {

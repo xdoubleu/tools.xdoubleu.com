@@ -12,8 +12,8 @@ export function RefreshForm({ freshness, timeZone }: RefreshFormProps) {
     return (
       <Alert className="mb-4">
         {'Games come from Steam. '}
-        <a href="/settings" className="font-medium underline">
-          Fill in your Steam user ID
+        <a href="https://connections.xdoubleu.com" className="font-medium underline">
+          Connect Steam in Connections
         </a>
         {' to see yours.'}
       </Alert>

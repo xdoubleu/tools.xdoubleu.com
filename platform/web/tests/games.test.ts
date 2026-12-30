@@ -55,7 +55,6 @@ const WISHLIST = 'GET /games/wishlist'
 const SERIES = 'GET /games/series'
 const REFRESH = 'GET /games/refresh'
 const SETTINGS = 'GET /games/settings'
-const SAVE = 'PUT /games/settings'
 const GAME = 'GET /games/library/620'
 const FAVOURITE = 'PUT /games/library/620/favourite'
 const REFRESH_GAME = 'POST /games/library/620/refresh'
@@ -90,8 +89,7 @@ beforeEach(() => {
     [WISHLIST]: [{ ...art, id: 7, name: 'Silksong' }],
     [SERIES]: [series],
     [REFRESH]: { running: false, failed: false, lastSyncedAt: '2029-12-27T10:00:00Z' },
-    [SETTINGS]: { steamUserId: '123' },
-    [SAVE]: { steamUserId: '456' },
+    [SETTINGS]: { connected: true },
     [GAME]: detail,
     'GET /games/recent': [{ ...portal, lastPlayedAt: '2029-12-26T23:30:00Z' }],
     [YEAR]: [
@@ -181,8 +179,8 @@ describe('a refresh', () => {
   it('says that it failed, or that Steam is missing', async () => {
     api.answers[REFRESH] = { running: false, failed: true }
     expect(await page('/')).toContain('The last refresh failed.')
-    api.answers[SETTINGS] = { steamUserId: '' }
-    expect(await page('/')).toContain('Fill in your Steam user ID')
+    api.answers[SETTINGS] = { connected: false }
+    expect(await page('/')).toContain('Connect Steam in Connections')
   })
 })
 
@@ -227,18 +225,12 @@ describe('the stats', () => {
 })
 
 describe('the settings', () => {
-  it('save the Steam account', async () => {
-    expect(await page('/settings')).toContain('value="123"')
-    expect(leadsTo(await post('/settings', { steamUserId: '456' }))).toBe('/settings?saved')
-    expect(sent(SAVE)).toEqual([{ steamUserId: '456' }])
-    expect(await page('/settings?saved')).toContain('Saved.')
-  })
-
-  it('keep what was filled in when it is refused', async () => {
-    api.failures[SAVE] = 422
-    const html = await (await post('/settings', { steamUserId: 'me' })).text()
-    expect(html).toContain('value="me"')
-    expect(html).toContain('This is a number of at most 20 digits.')
+  it('show whether Steam is connected', async () => {
+    expect(await page('/settings')).toContain('Your Steam account is connected.')
+    api.answers[SETTINGS] = { connected: false }
+    const html = await page('/settings')
+    expect(html).toContain('No Steam account is connected.')
+    expect(html).toContain('https://connections.xdoubleu.com')
   })
 })
 

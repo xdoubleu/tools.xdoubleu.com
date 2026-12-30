@@ -20,25 +20,25 @@ var _ gamesv1connect.GamesServiceHandler = (*Handler)(nil)
 
 // Handler serves games.v1.GamesService.
 type Handler struct {
-	steam        *services.SteamService
-	progress     *services.ProgressService
-	library      *services.LibraryService
-	series       *services.SeriesService
-	integrations *services.IntegrationsService
-	wikidata     *services.WikidataService
-	jobs         *progressws.Service
+	steam    *services.SteamService
+	progress *services.ProgressService
+	library  *services.LibraryService
+	series   *services.SeriesService
+	accounts *services.AccountsService
+	wikidata *services.WikidataService
+	jobs     *progressws.Service
 }
 
 // NewHandler returns a Handler backed by the games services.
 func NewHandler(s *services.Services) *Handler {
 	return &Handler{
-		steam:        s.Steam,
-		progress:     s.Progress,
-		library:      s.Library,
-		series:       s.Series,
-		integrations: s.Integrations,
-		wikidata:     s.Wikidata,
-		jobs:         s.WebSocket,
+		steam:    s.Steam,
+		progress: s.Progress,
+		library:  s.Library,
+		series:   s.Series,
+		accounts: s.Accounts,
+		wikidata: s.Wikidata,
+		jobs:     s.WebSocket,
 	}
 }
 

@@ -16,8 +16,12 @@ import (
 func main() {
 	err := service.Run("games",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
-			//nolint:exhaustruct // the key to Steam is its only setting
-			cfg := config.Config{SteamAPIKey: os.Getenv("STEAM_API_KEY")}
+			//nolint:exhaustruct // only the keys it asks are set
+			cfg := config.Config{
+				SteamAPIKey:         os.Getenv("STEAM_API_KEY"),
+				ConnectionsAddress:  os.Getenv("CONNECTIONS_ADDRESS"),
+				GamesConnectionsKey: os.Getenv("CONNECTIONS_KEY"),
+			}
 			return games.Standalone{Games: games.New(ctx, nil, l, cfg, db)}
 		},
 		os.Args[1:]...,

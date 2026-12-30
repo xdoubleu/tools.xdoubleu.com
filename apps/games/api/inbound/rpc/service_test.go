@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
@@ -149,10 +148,6 @@ func TestConnectGetSteamGame_UnknownGameIsNotFound(t *testing.T) {
 // TestConnectRefreshSteamGame_GameNotFound: an unknown game is NotFound
 // without Steam configured.
 func TestConnectRefreshSteamGame_GameNotFound(t *testing.T) {
-	//nolint:exhaustruct //empty: Steam not configured
-	require.NoError(t, testApp.SaveIntegrations(
-		t.Context(), userID, games.Integrations{},
-	))
 	client := newGamesTestClient(t)
 	ctx, info := connect.NewClientContext(t.Context())
 	info.RequestHeader().Set("Cookie", accessToken.String())
@@ -217,19 +212,14 @@ func TestConnectGetWishlist(t *testing.T) {
 	assert.Empty(t, resp.Games[1].AddedAt)
 }
 
-func TestConnectIntegrationsRoundTrip(t *testing.T) {
+func TestConnectIntegrationsReadFromConnections(t *testing.T) {
 	client := newGamesTestClient(t)
 	ctx, info := connect.NewClientContext(t.Context())
 	info.RequestHeader().Set("Cookie", accessToken.String())
 
-	_, err := client.SaveIntegrations(ctx, &gamesv1.SaveIntegrationsRequest{
-		Integrations: &gamesv1.Integrations{SteamUserId: "76561198000000001"},
-	})
-	require.NoError(t, err)
-
 	resp, err := client.GetIntegrations(ctx, &gamesv1.GetIntegrationsRequest{})
 	require.NoError(t, err)
-	assert.Equal(t, "76561198000000001", resp.Integrations.SteamUserId)
+	assert.Equal(t, gamestest.SteamID, resp.Integrations.SteamUserId)
 }
 
 func TestConnectGetSeries(t *testing.T) {

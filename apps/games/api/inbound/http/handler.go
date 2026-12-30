@@ -52,7 +52,6 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Get(api, "/games/distribution/{bucket}", h.distribution)
 	huma.Get(api, "/games/progress", h.progress)
 	huma.Get(api, "/games/settings", h.settings)
-	huma.Put(api, "/games/settings", h.saveSettings, noContent)
 }
 
 type answer[T any] struct{ Body T }
@@ -61,8 +60,7 @@ type answers[T any] struct {
 	Body []T `nullable:"false"`
 }
 
-func accepted(op *huma.Operation)  { op.DefaultStatus = http.StatusAccepted }
-func noContent(op *huma.Operation) { op.DefaultStatus = http.StatusNoContent }
+func accepted(op *huma.Operation) { op.DefaultStatus = http.StatusAccepted }
 
 // owner is who sent the request; the gate lets nobody through without.
 func owner(ctx context.Context) string {

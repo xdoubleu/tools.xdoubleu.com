@@ -83,3 +83,53 @@ func TestMailToAddressAsksWithItsKey(t *testing.T) {
 		"email": "friend@example.com", "subject": "Hello", "text": "Join us",
 	}, got)
 }
+
+func TestPersonalTokenAsksWithItsKey(t *testing.T) {
+	client := answering(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer the key", r.Header.Get("Authorization"))
+		assert.Equal(t, "GET /people/me/steam/token", r.Method+" "+r.URL.Path)
+		_, _ = w.Write([]byte(`{"token":"76561198000000001"}`))
+	})
+	got, err := client.PersonalToken(t.Context(), "me", "steam")
+	require.NoError(t, err)
+	assert.Equal(t, "76561198000000001", got)
+
+	for status, notConnected := range map[int]bool{
+		http.StatusNotFound:            true,
+		http.StatusOK:                  false,
+		http.StatusFound:               false,
+		http.StatusUnauthorized:        false,
+		http.StatusConflict:            false,
+		http.StatusInternalServerError: false,
+	} {
+		c := answering(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", "/elsewhere")
+			w.WriteHeader(status)
+		})
+		_, tokenErr := c.PersonalToken(t.Context(), "me", "steam")
+		require.Error(t, tokenErr, status)
+		if notConnected {
+			require.ErrorIs(t, tokenErr, connections.ErrNotConnected)
+		} else {
+			require.NotErrorIs(t, tokenErr, connections.ErrNotConnected)
+		}
+	}
+	_, err = connections.NewClient("http://127.0.0.1:1", "").
+		PersonalToken(t.Context(), "me", "steam")
+	require.ErrorIs(t, err, connections.ErrNoKey)
+}
+
+func TestPeopleListsThoseConnected(t *testing.T) {
+	client := answering(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer the key", r.Header.Get("Authorization"))
+		assert.Equal(t, "GET /people/steam", r.Method+" "+r.URL.Path)
+		_, _ = w.Write([]byte(`["u1","u2"]`))
+	})
+	people, err := client.People(t.Context(), "steam")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"u1", "u2"}, people)
+
+	_, err = connections.NewClient("http://127.0.0.1:1", "").
+		People(t.Context(), "steam")
+	require.ErrorIs(t, err, connections.ErrNoKey)
+}

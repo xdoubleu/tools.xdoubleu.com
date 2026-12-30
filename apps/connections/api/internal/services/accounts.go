@@ -174,6 +174,41 @@ func (a *Accounts) Finish(
 	return nil
 }
 
+// People returns who has a working connection to site and is still in the
+// app's group. Only apps listed for that site in apps.json may ask.
+func (a *Accounts) People(
+	ctx context.Context, app string, site domain.Site,
+) ([]string, error) {
+	if !access.MayAskFor(app, string(site)) {
+		return nil, domain.ErrNotAllowed
+	}
+	if _, err := domain.PersonalKey(site, "someone"); err != nil {
+		return nil, domain.ErrUnknown
+	}
+	if _, ok := a.sites[site]; !ok {
+		return nil, domain.ErrNotConnected
+	}
+	keys, err := a.store.Personal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	people := make([]string, 0, len(keys))
+	for _, key := range keys {
+		if key.Site != site {
+			continue
+		}
+		err = a.stillHas(ctx, key.Person, app)
+		if errors.Is(err, domain.ErrNotConnected) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		people = append(people, key.Person)
+	}
+	return people, nil
+}
+
 // Disconnect deletes the account here first, so that it counts right away, and
 // then cancels it at the service. It reports whether the service did that.
 func (a *Accounts) Disconnect(ctx context.Context, key domain.Key) (bool, error) {

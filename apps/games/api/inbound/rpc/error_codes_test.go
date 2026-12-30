@@ -38,12 +38,6 @@ func TestErrorCodes(t *testing.T) {
 			)
 			return err
 		}, connect.CodeInvalidArgument},
-		{"non-numeric steam id", func() error {
-			_, err := client.SaveIntegrations(ctx, &gamesv1.SaveIntegrationsRequest{
-				Integrations: &gamesv1.Integrations{SteamUserId: "abc"},
-			})
-			return err
-		}, connect.CodeInvalidArgument},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

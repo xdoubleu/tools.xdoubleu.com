@@ -13,6 +13,7 @@ import (
 func (h *Handler) ForApps(api huma.API) {
 	huma.Get(api, "/platform/{site}/token", h.platformToken)
 	huma.Get(api, "/people/{userId}/{site}/token", h.personalToken)
+	huma.Get(api, "/people/{site}", h.peopleConnected)
 	huma.Post(api, "/messages/{topic}", h.message)
 	huma.Post(api, "/people/{userId}/mail", h.mail)
 	huma.Post(api, "/mail", h.mailAddress)
@@ -58,4 +59,20 @@ func (h *Handler) tokenOf(
 		}
 		return &token{CacheControl: "no-store", Body: Token{Token: value}}, nil
 	}
+}
+
+type people struct {
+	Body []string `nullable:"false"`
+}
+
+func (h *Handler) peopleConnected(
+	ctx context.Context, in *sitePath,
+) (*people, error) {
+	found, err := h.accounts.People(
+		ctx, visitor(ctx).ID, domain.Site(in.Site),
+	)
+	if err != nil {
+		return nil, h.errors.Answer(ctx, err)
+	}
+	return &people{Body: found}, nil
 }

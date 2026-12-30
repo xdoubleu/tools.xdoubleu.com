@@ -59,7 +59,7 @@ env:
     # A soft limit, below the container's: Go then clears up sooner.
     GOMEMLIMIT: 1100MiB
     <% end %>
-    <% if %w[feeds family].include?(app) %>
+    <% if %w[feeds family games].include?(app) %>
     CONNECTIONS_ADDRESS: http://connections:8002
     <% end %>
   secret:
@@ -77,9 +77,10 @@ env:
     - POCKET_ID_READ_KEY:CONNECTIONS_POCKET_ID_READ_KEY
     - RESEND_API_KEY
     - EMAIL_FROM
-    # The apps that may ask something, such as to send a mail.
+    # The apps that may ask something, such as to send a mail or a person's token.
     - KEY_FROM_FEEDS:FEEDS_CONNECTIONS_KEY
     - KEY_FROM_FAMILY:FAMILY_CONNECTIONS_KEY
+    - KEY_FROM_GAMES:GAMES_CONNECTIONS_KEY
     # Accounts at other services. Empty means that service can't be connected.
     - GITHUB_CLIENT_ID
     - GITHUB_CLIENT_SECRET
@@ -88,6 +89,7 @@ env:
     <% end %>
     <% if app == "games" %>
     - STEAM_API_KEY
+    - CONNECTIONS_KEY:GAMES_CONNECTIONS_KEY
     <% end %>
     <% if app == "movies" %>
     - TMDB_API_KEY

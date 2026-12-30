@@ -184,8 +184,7 @@ export interface paths {
         };
         /** Get games settings */
         get: operations["get-games-settings"];
-        /** Put games settings */
-        put: operations["put-games-settings"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -370,7 +369,7 @@ export interface components {
             position: string;
         };
         Settings: {
-            steamUserId: string;
+            connected: boolean;
         };
         WishlistGame: {
             headerUrl: string;
@@ -750,37 +749,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Settings"];
                 };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-games-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Settings"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error */
             default: {

@@ -26,7 +26,11 @@ var (
 	// address, or they may not use the app anymore. Trying again doesn't help.
 	ErrNoMail = errors.New("this person can't get mail")
 
-	errNoKey   = errors.New("no key to ask Connections with")
+	// ErrNotConnected is for someone who has not connected that service, or may
+	// not use the app anymore.
+	ErrNotConnected = errors.New("this person has not connected it")
+	// ErrNoKey is for an app that has no key to ask Connections with.
+	ErrNoKey   = errors.New("no key to ask Connections with")
 	errRefused = errors.New("refused by Connections")
 )
 
@@ -83,7 +87,7 @@ func (c *Client) send(ctx context.Context, path, subject, text string) error {
 
 func (c *Client) post(ctx context.Context, path string, body []byte) error {
 	if c.key == "" {
-		return errNoKey
+		return ErrNoKey
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
 		c.address+path, bytes.NewReader(body))
@@ -105,4 +109,66 @@ func (c *Client) post(ctx context.Context, path string, body []byte) error {
 	default:
 		return fmt.Errorf("%w: status %d", errRefused, res.StatusCode)
 	}
+}
+
+// PersonalToken returns what person connected at site, such as for Steam the
+// account's ID. ErrNotConnected means there is none to use now.
+func (c *Client) PersonalToken(
+	ctx context.Context, userID, site string,
+) (string, error) {
+	if c.key == "" {
+		return "", ErrNoKey
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		c.address+"/people/"+url.PathEscape(userID)+"/"+url.PathEscape(site)+"/token",
+		nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	res, err := c.http.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("asking Connections: %w", err)
+	}
+	defer res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusOK:
+		var body struct {
+			Token string `json:"token"`
+		}
+		if decodeErr := json.NewDecoder(res.Body).Decode(&body); decodeErr != nil {
+			return "", fmt.Errorf("reading Connections answer: %w", decodeErr)
+		}
+		return body.Token, nil
+	case http.StatusNotFound:
+		return "", ErrNotConnected
+	default:
+		return "", fmt.Errorf("%w: status %d", errRefused, res.StatusCode)
+	}
+}
+
+// People returns the people who have a working connection at site.
+func (c *Client) People(ctx context.Context, site string) ([]string, error) {
+	if c.key == "" {
+		return nil, ErrNoKey
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		c.address+"/people/"+url.PathEscape(site), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	res, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("asking Connections: %w", err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: status %d", errRefused, res.StatusCode)
+	}
+	var people []string
+	if decodeErr := json.NewDecoder(res.Body).Decode(&people); decodeErr != nil {
+		return nil, fmt.Errorf("reading Connections answer: %w", decodeErr)
+	}
+	return people, nil
 }

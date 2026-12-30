@@ -17,6 +17,7 @@ import (
 	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/platform/api/connections"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/observability"
 )
@@ -55,7 +56,12 @@ func New(
 		return steam.New(logger, apiKey)
 	}
 
-	a := NewInner(ctx, authService, logger, cfg, db, steamFactory)
+	a := NewInner(
+		ctx, authService, logger, cfg, db, steamFactory,
+		connectionsSteam{client: connections.NewClient(
+			cfg.ConnectionsAddress, cfg.GamesConnectionsKey,
+		)},
+	)
 	// Only the production path resolves hashed asset URLs; tests inject a fake.
 	if cfg.SteamAPIKey != "" {
 		if wc, ok := steamFactory(cfg.SteamAPIKey).(services.SteamWishlistClient); ok {
@@ -72,6 +78,7 @@ func NewInner(
 	cfg config.Config,
 	db postgres.DB,
 	steamFactory func(apiKey string) services.SteamClient,
+	steamAccounts services.SteamAccounts,
 ) *Games {
 	//nolint:exhaustruct //jobQueue, repositories, services initialised below
 	a := &Games{
@@ -98,13 +105,13 @@ func NewInner(
 		a.Config,
 		a.jobQueue,
 		services.Stores{
-			Steam:        a.repositories.Steam,
-			Progress:     a.repositories.Progress,
-			Integrations: a.repositories.Integrations,
-			Series:       a.repositories.Steam,
-			Wikidata:     a.repositories.Wikidata,
+			Steam:    a.repositories.Steam,
+			Progress: a.repositories.Progress,
+			Series:   a.repositories.Steam,
+			Wikidata: a.repositories.Wikidata,
 		},
 		steamFactory,
+		steamAccounts,
 	)
 
 	return a
@@ -113,7 +120,7 @@ func NewInner(
 func (a *Games) Start() error {
 	if err := a.jobQueue.AddJob(
 		observability.NewTrackedJob(
-			jobs.NewSteamJob(a.services.Integrations, a.services.Steam),
+			jobs.NewSteamJob(a.services.Accounts, a.services.Steam),
 			a.db,
 		),
 		a.services.WebSocket.UpdateState,
@@ -150,4 +157,19 @@ func (a *Games) GetName() string {
 
 func (a *Games) GetDisplayName() string {
 	return "Games"
+}
+
+// connectionsSteam asks Connections for a person's Steam account.
+type connectionsSteam struct {
+	client *connections.Client
+}
+
+func (c connectionsSteam) SteamID(
+	ctx context.Context, userID string,
+) (string, error) {
+	return c.client.PersonalToken(ctx, userID, "steam")
+}
+
+func (c connectionsSteam) SteamPlayers(ctx context.Context) ([]string, error) {
+	return c.client.People(ctx, "steam")
 }

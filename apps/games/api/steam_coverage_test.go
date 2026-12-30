@@ -10,6 +10,7 @@ import (
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
+	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
@@ -19,16 +20,7 @@ func seedSteamData(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
 
-	err := testApp.SaveIntegrations(
-		ctx,
-		userID,
-		games.Integrations{
-			SteamUserID: "76561197960287930",
-		},
-	)
-	require.NoError(t, err)
-
-	err = testApp.TestSeeds().Services.Steam.SyncUser(ctx, userID)
+	err := testApp.TestSeeds().Services.Steam.SyncUser(ctx, userID)
 	require.NoError(t, err)
 }
 
@@ -281,18 +273,10 @@ func TestSyncUser_SchemaOnlyAchievements(t *testing.T) {
 		func(_ string) services.SteamClient {
 			return mockEmptyAchievementsSteamClient{}
 		},
+		gamestest.SteamAccounts{Names: nil, Err: nil},
 	)
 
-	err := app2.SaveIntegrations(
-		ctx,
-		isolatedUserID,
-		games.Integrations{
-			SteamUserID: "76561197960287930",
-		},
-	)
-	require.NoError(t, err)
-
-	err = app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUserID)
+	err := app2.TestSeeds().Services.Steam.SyncUser(ctx, isolatedUserID)
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
