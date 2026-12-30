@@ -2,11 +2,14 @@ package postgres
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
+	"tools.xdoubleu.com/apps/games/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -40,52 +43,6 @@ func (repo *SteamRepository) WithTx(
 	return nil
 }
 
-// queryGames runs a games query with the shared column projection.
-func (repo *SteamRepository) queryGames(
-	ctx context.Context,
-	query string,
-	args ...any,
-) ([]domain.Game, error) {
-	rows, err := repo.db.Query(ctx, query, args...)
-	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	defer rows.Close()
-
-	games := []domain.Game{}
-	for rows.Next() {
-		var game domain.Game
-
-		err = rows.Scan(
-			&game.ID,
-			&game.Name,
-			&game.IsDelisted,
-			&game.InCompletionAverage,
-			&game.CompletionRate,
-			&game.Contribution,
-			&game.Playtime,
-			&game.ImageURL,
-			&game.SmallCapsuleURL,
-			&game.HeaderURL,
-			&game.LastSyncedAt,
-			&game.Favourite,
-			&game.CoOp,
-			&game.LastPlayed,
-		)
-		if err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-
-		games = append(games, game)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-
-	return games, nil
-}
-
 // GetAllGames returns every stored game, delisted included: buildGamesMap
 // diffs it against Steam's owned list to detect delisting. Averages want
 // GetAveragedGames.
@@ -93,15 +50,11 @@ func (repo *SteamRepository) GetAllGames(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Game, error) {
-	query := `
-		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, small_capsule_url,
-		       header_url, last_synced_at, favourite, co_op, last_played
-		FROM games.steam_games
-		WHERE user_id = $1
-	`
-
-	return repo.queryGames(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetAllGames(ctx, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return gamesFromRows(rows, toAllGamesRow), nil
 }
 
 // GetAveragedGames returns the games in the library-wide averages; the
@@ -112,17 +65,18 @@ func (repo *SteamRepository) GetAveragedGames(
 	userID string,
 	mode domain.PlayMode,
 ) ([]domain.Game, error) {
-	query := `
-		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, small_capsule_url,
-		       header_url, last_synced_at, favourite, co_op, last_played
-		FROM games.steam_games
-		WHERE user_id = $1
-		    AND in_completion_average = true
-		    AND ($2::boolean IS NULL OR co_op = $2)
-	`
-
-	return repo.queryGames(ctx, query, userID, mode.CoOpFilter())
+	filter := mode.CoOpFilter()
+	coOp := pgtype.Bool{} //nolint:exhaustruct //null filter
+	if filter != nil {
+		coOp = pgtype.Bool{Bool: *filter, Valid: true}
+	}
+	rows, err := sqlc.New(repo.db).GetAveragedGames(
+		ctx, sqlc.GetAveragedGamesParams{UserID: userID, CoOp: coOp},
+	)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return gamesFromRows(rows, toAveragedGamesRow), nil
 }
 
 // GetAveragedGamesWithAchievements is GetAveragedGames limited to games that
@@ -131,21 +85,13 @@ func (repo *SteamRepository) GetAveragedGamesWithAchievements(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Game, error) {
-	query := `
-		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
-		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.small_capsule_url, sg.header_url,
-		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
-		FROM games.steam_games sg
-		WHERE sg.user_id = $1
-		    AND sg.in_completion_average = true
-		    AND EXISTS (
-		        SELECT 1 FROM games.steam_achievements sa
-		        WHERE sa.game_id = sg.id AND sa.user_id = $1
-		    )
-	`
-
-	return repo.queryGames(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetAveragedGamesWithAchievements(
+		ctx, userID,
+	)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return gamesFromRows(rows, toAveragedAchievementsRow), nil
 }
 
 // GetDelisted returns games missing from Steam's owned list. They're absent
@@ -155,87 +101,44 @@ func (repo *SteamRepository) GetDelisted(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Game, error) {
-	query := `
-		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, small_capsule_url,
-		       header_url, last_synced_at, favourite, co_op, last_played
-		FROM games.steam_games
-		WHERE user_id = $1
-		    AND is_delisted = true
-		ORDER BY name
-	`
-
-	return repo.queryGames(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetDelisted(ctx, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return gamesFromRows(rows, toDelistedRow), nil
 }
 
 func (repo *SteamRepository) GetBacklog(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Game, error) {
-	query := `
-		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
-		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.small_capsule_url, sg.header_url,
-		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
-		FROM games.steam_games sg
-		WHERE sg.user_id = $1
-		    AND CAST(sg.completion_rate AS FLOAT) = 0
-		    AND sg.is_delisted = false
-		    AND EXISTS (
-		        SELECT 1 FROM games.steam_achievements sa
-		        WHERE sa.game_id = sg.id AND sa.user_id = $1
-		    )
-		ORDER BY sg.name
-	`
-
-	return repo.queryGames(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetBacklog(ctx, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return gamesFromRows(rows, toBacklogRow), nil
 }
 
 func (repo *SteamRepository) GetInProgress(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Game, error) {
-	query := `
-		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
-		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.small_capsule_url, sg.header_url,
-		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
-		FROM games.steam_games sg
-		WHERE sg.user_id = $1
-		    AND CAST(sg.completion_rate AS FLOAT) > 0
-		    AND sg.is_delisted = false
-		    AND CAST(sg.completion_rate AS FLOAT) < 100
-		    AND EXISTS (
-		        SELECT 1 FROM games.steam_achievements sa
-		        WHERE sa.game_id = sg.id AND sa.user_id = $1
-		    )
-		ORDER BY CAST(sg.completion_rate AS FLOAT) ASC, sg.name
-	`
-
-	return repo.queryGames(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetInProgress(ctx, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return gamesFromRows(rows, toInProgressRow), nil
 }
 
 func (repo *SteamRepository) GetCompleted(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Game, error) {
-	query := `
-		SELECT sg.id, sg.name, sg.is_delisted, sg.in_completion_average,
-		       sg.completion_rate, sg.contribution, sg.playtime_forever,
-		       sg.image_url, sg.small_capsule_url, sg.header_url,
-		       sg.last_synced_at, sg.favourite, sg.co_op, sg.last_played
-		FROM games.steam_games sg
-		WHERE sg.user_id = $1
-		    AND sg.is_delisted = false
-		    AND CAST(sg.completion_rate AS FLOAT) >= 100
-		    AND EXISTS (
-		        SELECT 1 FROM games.steam_achievements sa
-		        WHERE sa.game_id = sg.id AND sa.user_id = $1
-		    )
-		ORDER BY CAST(sg.completion_rate AS FLOAT) ASC, sg.name
-	`
-
-	return repo.queryGames(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetCompleted(ctx, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return gamesFromRows(rows, toCompletedRow), nil
 }
 
 // GetRecentlyActiveGames returns up to limit played games, most recent first.
@@ -244,46 +147,28 @@ func (repo *SteamRepository) GetRecentlyActiveGames(
 	userID string,
 	limit int,
 ) ([]domain.RecentGame, error) {
-	query := `
-		SELECT id, name, completion_rate, image_url, small_capsule_url,
-		       header_url, playtime_forever, last_played
-		FROM games.steam_games
-		WHERE user_id = $1
-		    AND last_played IS NOT NULL
-		    AND is_delisted = false
-		ORDER BY last_played DESC
-		LIMIT $2
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID, limit)
+	rows, err := sqlc.New(repo.db).GetRecentlyActiveGames(
+		ctx, sqlc.GetRecentlyActiveGamesParams{
+			UserID: userID,
+			Limit:  int32(limit), //nolint:gosec //small page size
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
-	games := []domain.RecentGame{}
-	for rows.Next() {
-		var game domain.RecentGame
-
-		err = rows.Scan(
-			&game.ID,
-			&game.Name,
-			&game.CompletionRate,
-			&game.ImageURL,
-			&game.SmallCapsuleURL,
-			&game.HeaderURL,
-			&game.Playtime,
-			&game.LastPlayed,
-		)
-		if err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-
-		games = append(games, game)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	games := make([]domain.RecentGame, 0, len(rows))
+	for _, row := range rows {
+		games = append(games, domain.RecentGame{
+			ID:              int(row.ID),
+			Name:            row.Name,
+			CompletionRate:  row.CompletionRate,
+			ImageURL:        row.ImageUrl,
+			SmallCapsuleURL: row.SmallCapsuleUrl,
+			HeaderURL:       row.HeaderUrl,
+			Playtime:        int(row.PlaytimeForever),
+			LastPlayed:      row.LastPlayed.Time,
+		})
 	}
 
 	return games, nil
@@ -301,46 +186,33 @@ func (repo *SteamRepository) UpsertGames(
 
 	// favourite and co_op are absent from both column lists: user-set state
 	// that must survive every sync.
-	query := `
-		INSERT INTO games.steam_games
-		    (id, user_id, name, is_delisted, in_completion_average,
-		     completion_rate, contribution, playtime_forever, image_url,
-		     small_capsule_url, header_url, last_synced_at, last_played)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now(), $12)
-		ON CONFLICT (id, user_id)
-		DO UPDATE SET name = $3, is_delisted = $4, in_completion_average = $5,
-		              completion_rate = $6, contribution = $7,
-		              playtime_forever = $8, image_url = $9,
-		              small_capsule_url = $10, header_url = $11,
-		              last_synced_at = now(), last_played = $12
-	`
-
-	//nolint:exhaustruct //fields are optional
-	b := &pgx.Batch{}
+	queries := sqlc.New(q)
 	for _, game := range games {
-		b.Queue(
-			query,
-			game.ID,
-			userID,
-			game.Name,
-			game.IsDelisted,
-			game.InCompletionAverage,
-			game.CompletionRate,
-			game.Contribution,
-			game.Playtime,
-			game.ImageURL,
-			game.SmallCapsuleURL,
-			game.HeaderURL,
-			game.LastPlayed,
-		)
-	}
-
-	err := q.SendBatch(ctx, b).Close()
-	if err != nil {
-		return postgres.PgxErrorToHTTPError(err)
+		err := queries.UpsertGame(ctx, sqlc.UpsertGameParams{
+			ID:                  int64(game.ID),
+			UserID:              userID,
+			Name:                game.Name,
+			IsDelisted:          game.IsDelisted,
+			InCompletionAverage: game.InCompletionAverage,
+			CompletionRate:      game.CompletionRate,
+			Contribution:        parseContribution(game.Contribution),
+			PlaytimeForever:     int64(game.Playtime),
+			ImageUrl:            game.ImageURL,
+			SmallCapsuleUrl:     game.SmallCapsuleURL,
+			HeaderUrl:           game.HeaderURL,
+			LastPlayed:          timestamptz(game.LastPlayed),
+		})
+		if err != nil {
+			return postgres.PgxErrorToHTTPError(err)
+		}
 	}
 
 	return nil
+}
+
+func parseContribution(value string) float32 {
+	f, _ := strconv.ParseFloat(value, 32)
+	return float32(f)
 }
 
 // SetFavourite flips a game's favourite flag. Returns
@@ -351,15 +223,17 @@ func (repo *SteamRepository) SetFavourite(
 	gameID int,
 	favourite bool,
 ) error {
-	tag, err := repo.db.Exec(ctx, `
-		UPDATE games.steam_games
-		SET favourite = $3
-		WHERE id = $1 AND user_id = $2
-	`, gameID, userID, favourite)
+	done, err := sqlc.New(repo.db).SetFavourite(
+		ctx, sqlc.SetFavouriteParams{
+			ID:        int64(gameID),
+			UserID:    userID,
+			Favourite: favourite,
+		},
+	)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -373,15 +247,15 @@ func (repo *SteamRepository) SetCoOp(
 	gameID int,
 	coOp bool,
 ) error {
-	tag, err := repo.db.Exec(ctx, `
-		UPDATE games.steam_games
-		SET co_op = $3
-		WHERE id = $1 AND user_id = $2
-	`, gameID, userID, coOp)
+	done, err := sqlc.New(repo.db).SetCoOp(ctx, sqlc.SetCoOpParams{
+		ID:     int64(gameID),
+		UserID: userID,
+		CoOp:   coOp,
+	})
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
-	if tag.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -392,14 +266,11 @@ func (repo *SteamRepository) GetLastSyncedAt(
 	ctx context.Context,
 	userID string,
 ) (*time.Time, error) {
-	var lastSynced *time.Time
-	err := repo.db.QueryRow(ctx, `
-		SELECT max(last_synced_at) FROM games.steam_games WHERE user_id = $1
-	`, userID).Scan(&lastSynced)
+	lastSynced, err := sqlc.New(repo.db).GetLastSyncedAt(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return lastSynced, nil
+	return timePtr(lastSynced), nil
 }
 
 func (repo *SteamRepository) GetAchievementsForGames(
@@ -407,46 +278,36 @@ func (repo *SteamRepository) GetAchievementsForGames(
 	gameIDs []int,
 	userID string,
 ) (map[int][]domain.Achievement, error) {
-	query := `
-		SELECT game_id, name, display_name, description, icon_url,
-		       achieved, unlock_time, global_percent
-		FROM games.steam_achievements
-		WHERE game_id = ANY($1) AND user_id = $2
-	`
-
-	rows, err := repo.db.Query(ctx, query, gameIDs, userID)
+	ids := make([]int64, len(gameIDs))
+	for i, id := range gameIDs {
+		ids[i] = int64(id)
+	}
+	rows, err := sqlc.New(repo.db).GetAchievementsForGames(
+		ctx, sqlc.GetAchievementsForGamesParams{
+			Column1: ids,
+			UserID:  userID,
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	achievements := map[int][]domain.Achievement{}
-	for rows.Next() {
-		//nolint:exhaustruct //other fields are defined later
-		achievement := domain.Achievement{}
-
-		err = rows.Scan(
-			&achievement.GameID,
-			&achievement.Name,
-			&achievement.DisplayName,
-			&achievement.Description,
-			&achievement.IconURL,
-			&achievement.Achieved,
-			&achievement.UnlockTime,
-			&achievement.GlobalPercent,
+	for _, row := range rows {
+		gameID := int(row.GameID)
+		achievements[gameID] = append(
+			achievements[gameID],
+			domain.Achievement{
+				GameID:        gameID,
+				Name:          row.Name,
+				DisplayName:   row.DisplayName,
+				Description:   row.Description,
+				IconURL:       row.IconUrl,
+				Achieved:      row.Achieved,
+				UnlockTime:    timePtr(row.UnlockTime),
+				GlobalPercent: float64Ptr(row.GlobalPercent),
+			},
 		)
-		if err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-
-		achievements[achievement.GameID] = append(
-			achievements[achievement.GameID],
-			achievement,
-		)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 
 	return achievements, nil
@@ -457,35 +318,17 @@ func (repo *SteamRepository) GetGameByID(
 	gameID int,
 	userID string,
 ) (*domain.Game, error) {
-	query := `
-		SELECT id, name, is_delisted, in_completion_average, completion_rate,
-		       contribution, playtime_forever, image_url, small_capsule_url,
-		       header_url, last_synced_at, favourite, co_op, last_played
-		FROM games.steam_games
-		WHERE id = $1 AND user_id = $2
-	`
-
-	var game domain.Game
-	err := repo.db.QueryRow(ctx, query, gameID, userID).Scan(
-		&game.ID,
-		&game.Name,
-		&game.IsDelisted,
-		&game.InCompletionAverage,
-		&game.CompletionRate,
-		&game.Contribution,
-		&game.Playtime,
-		&game.ImageURL,
-		&game.SmallCapsuleURL,
-		&game.HeaderURL,
-		&game.LastSyncedAt,
-		&game.Favourite,
-		&game.CoOp,
-		&game.LastPlayed,
+	row, err := sqlc.New(repo.db).GetGameByID(
+		ctx, sqlc.GetGameByIDParams{
+			ID:     int64(gameID),
+			UserID: userID,
+		},
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 
+	game := gameFromRow(sqlc.GetAllGamesRow(row))
 	return &game, nil
 }
 
@@ -502,45 +345,30 @@ func (repo *SteamRepository) ReplaceAchievements(
 		q = repo.db
 	}
 
-	_, err := q.Exec(
-		ctx,
-		"DELETE FROM games.steam_achievements WHERE game_id = $1 AND user_id = $2",
-		gameID,
-		userID,
-	)
+	queries := sqlc.New(q)
+	err := queries.DeleteAchievements(ctx, sqlc.DeleteAchievementsParams{
+		GameID: int64(gameID),
+		UserID: userID,
+	})
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
 
-	query := `
-		INSERT INTO games.steam_achievements
-		    (name, display_name, description, icon_url, user_id, game_id,
-		     achieved, unlock_time, global_percent)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		ON CONFLICT (name, user_id, game_id)
-		DO UPDATE SET display_name = $2, description = $3, icon_url = $4,
-		              achieved = $7, unlock_time = $8, global_percent = $9
-	`
-
-	//nolint:exhaustruct //fields are optional
-	b := &pgx.Batch{}
 	for _, achievement := range achievements {
-		b.Queue(
-			query,
-			achievement.Name,
-			achievement.DisplayName,
-			achievement.Description,
-			achievement.IconURL,
-			userID,
-			gameID,
-			achievement.Achieved,
-			achievement.UnlockTime,
-			achievement.GlobalPercent,
-		)
-	}
-
-	if err = q.SendBatch(ctx, b).Close(); err != nil {
-		return postgres.PgxErrorToHTTPError(err)
+		err = queries.UpsertAchievement(ctx, sqlc.UpsertAchievementParams{
+			Name:          achievement.Name,
+			DisplayName:   achievement.DisplayName,
+			Description:   achievement.Description,
+			IconUrl:       achievement.IconURL,
+			UserID:        userID,
+			GameID:        int64(gameID),
+			Achieved:      achievement.Achieved,
+			UnlockTime:    timestamptz(achievement.UnlockTime),
+			GlobalPercent: numeric(achievement.GlobalPercent),
+		})
+		if err != nil {
+			return postgres.PgxErrorToHTTPError(err)
+		}
 	}
 
 	return nil

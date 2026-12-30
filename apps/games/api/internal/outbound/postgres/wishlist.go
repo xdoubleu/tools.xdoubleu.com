@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
+	"tools.xdoubleu.com/apps/games/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -15,31 +16,22 @@ func (repo *SteamRepository) GetWishlist(
 	ctx context.Context,
 	userID string,
 ) ([]domain.WishlistItem, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT game_id, name, image_url, small_capsule_url, header_url,
-		       priority, added_at
-		FROM games.steam_wishlist
-		WHERE user_id = $1
-		ORDER BY (priority = 0), priority, name
-	`, userID)
+	rows, err := sqlc.New(repo.db).GetWishlist(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
-	items := []domain.WishlistItem{}
-	for rows.Next() {
-		var it domain.WishlistItem
-		if err = rows.Scan(
-			&it.ID, &it.Name, &it.ImageURL, &it.SmallCapsuleURL, &it.HeaderURL,
-			&it.Priority, &it.AddedAt,
-		); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		items = append(items, it)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	items := make([]domain.WishlistItem, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, domain.WishlistItem{
+			ID:              int(row.GameID),
+			Name:            row.Name,
+			ImageURL:        row.ImageUrl,
+			SmallCapsuleURL: row.SmallCapsuleUrl,
+			HeaderURL:       row.HeaderUrl,
+			Priority:        int(row.Priority),
+			AddedAt:         timePtr(row.AddedAt),
+		})
 	}
 
 	return items, nil
@@ -52,25 +44,27 @@ func (repo *SteamRepository) ReplaceWishlist(
 	items []domain.WishlistItem,
 ) error {
 	return repo.WithTx(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(
-			ctx, `DELETE FROM games.steam_wishlist WHERE user_id = $1`, userID,
-		); err != nil {
+		queries := sqlc.New(tx)
+		if err := queries.DeleteWishlist(ctx, userID); err != nil {
 			return postgres.PgxErrorToHTTPError(err)
 		}
 
-		//nolint:exhaustruct //fields are optional
-		b := &pgx.Batch{}
 		for _, it := range items {
-			b.Queue(`
-				INSERT INTO games.steam_wishlist
-				    (game_id, user_id, name, image_url, small_capsule_url,
-				     header_url, priority, added_at)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-			`, it.ID, userID, it.Name, it.ImageURL, it.SmallCapsuleURL,
-				it.HeaderURL, it.Priority, it.AddedAt)
-		}
-		if err := tx.SendBatch(ctx, b).Close(); err != nil {
-			return postgres.PgxErrorToHTTPError(err)
+			err := queries.InsertWishlistItem(
+				ctx, sqlc.InsertWishlistItemParams{
+					GameID:          int64(it.ID),
+					UserID:          userID,
+					Name:            it.Name,
+					ImageUrl:        it.ImageURL,
+					SmallCapsuleUrl: it.SmallCapsuleURL,
+					HeaderUrl:       it.HeaderURL,
+					Priority:        int32(it.Priority), //nolint:gosec //Steam priority
+					AddedAt:         timestamptz(it.AddedAt),
+				},
+			)
+			if err != nil {
+				return postgres.PgxErrorToHTTPError(err)
+			}
 		}
 		return nil
 	})

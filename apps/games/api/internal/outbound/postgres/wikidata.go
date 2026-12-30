@@ -2,9 +2,13 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
+	"tools.xdoubleu.com/apps/games/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -14,27 +18,13 @@ type WikidataRepository struct {
 
 // SteamAppIDs returns every Steam app id owned or wishlisted by any user.
 func (repo *WikidataRepository) SteamAppIDs(ctx context.Context) ([]int, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT id FROM games.steam_games
-		UNION
-		SELECT game_id FROM games.steam_wishlist
-		ORDER BY 1
-	`)
+	rows, err := sqlc.New(repo.db).SteamAppIDs(ctx)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	ids := []int{}
-	for rows.Next() {
-		var id int
-		if err = rows.Scan(&id); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		ids = append(ids, id)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	ids := make([]int, 0, len(rows))
+	for _, id := range rows {
+		ids = append(ids, int(id))
 	}
 	return ids, nil
 }
@@ -84,19 +74,21 @@ func (repo *WikidataRepository) Get(
 	steamAppID int,
 ) (domain.WikidataSeries, bool, error) {
 	var r domain.WikidataSeries
-	rows, err := repo.db.Query(ctx, `
-		SELECT steam_app_id, wikidata_qid, series_qid, series_label, position
-		FROM games.wikidata_series WHERE steam_app_id = $1
-	`, steamAppID)
+	row, err := sqlc.New(repo.db).GetWikidataSeries(ctx, int64(steamAppID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return r, false, nil
+	}
 	if err != nil {
 		return r, false, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-	if !rows.Next() {
-		return r, false, postgres.PgxErrorToHTTPError(rows.Err())
+	r = domain.WikidataSeries{
+		SteamAppID:  int(row.SteamAppID),
+		QID:         row.WikidataQid,
+		SeriesQID:   row.SeriesQid,
+		SeriesLabel: row.SeriesLabel,
+		Position:    row.Position,
 	}
-	err = rows.Scan(&r.SteamAppID, &r.QID, &r.SeriesQID, &r.SeriesLabel, &r.Position)
-	return r, true, postgres.PgxErrorToHTTPError(err)
+	return r, true, nil
 }
 
 // Gaps returns the user's library games whose Wikidata lookup found no item,
@@ -106,33 +98,21 @@ func (repo *WikidataRepository) Gaps(
 	ctx context.Context,
 	userID string,
 ) ([]domain.WikidataGap, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT g.id, g.name, w.wikidata_qid, w.series_qid, w.series_label,
-			CASE
-				WHEN w.wikidata_qid = '' THEN 'no_item'
-				WHEN w.series_qid = '' THEN 'no_series'
-				ELSE 'no_position'
-			END
-		FROM games.steam_games g
-		JOIN games.wikidata_series w ON w.steam_app_id = g.id
-		WHERE g.user_id = $1
-			AND (w.wikidata_qid = '' OR w.series_qid = '' OR w.position = '')
-		ORDER BY g.name, g.id
-	`, userID)
+	rows, err := sqlc.New(repo.db).GetWikidataGaps(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
-	gaps := []domain.WikidataGap{}
-	for rows.Next() {
-		var g domain.WikidataGap
-		if err = rows.Scan(
-			&g.GameID, &g.Name, &g.QID, &g.SeriesQID, &g.SeriesLabel, &g.Gap,
-		); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		gaps = append(gaps, g)
+	gaps := make([]domain.WikidataGap, 0, len(rows))
+	for _, row := range rows {
+		gaps = append(gaps, domain.WikidataGap{
+			GameID:      int(row.ID),
+			Name:        row.Name,
+			QID:         row.WikidataQid,
+			SeriesQID:   row.SeriesQid,
+			SeriesLabel: row.SeriesLabel,
+			Gap:         row.Gap,
+		})
 	}
-	return gaps, postgres.PgxErrorToHTTPError(rows.Err())
+	return gaps, nil
 }
