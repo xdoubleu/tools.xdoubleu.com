@@ -4,8 +4,10 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/oauth2"
 
+	"tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
@@ -40,18 +42,20 @@ type oauthConnectionRow struct {
 func (r *OAuthConnectionsRepository) Get(
 	ctx context.Context, userID string, provider shareddomain.OAuthProvider,
 ) (*oauth2.Token, *shareddomain.OAuthConnection, error) {
-	var row oauthConnectionRow
-	err := r.db.QueryRow(ctx, `
-		SELECT access_token, refresh_token, expires_at, connected_at, updated_at,
-			requested_scope
-		FROM learningpaths.oauth_connections
-		WHERE user_id = $1 AND provider = $2
-	`, userID, provider).Scan(
-		&row.accessToken, &row.refreshToken, &row.expiresAt,
-		&row.connectedAt, &row.updatedAt, &row.requestedScope,
+	got, err := sqlc.New(r.db).GetOAuthConnection(
+		ctx,
+		sqlc.GetOAuthConnectionParams{UserID: userID, Provider: string(provider)},
 	)
 	if err != nil {
 		return nil, nil, postgres.PgxErrorToHTTPError(err)
+	}
+	row := oauthConnectionRow{
+		accessToken:    got.AccessToken,
+		refreshToken:   got.RefreshToken,
+		expiresAt:      timestamptzPtr(got.ExpiresAt),
+		connectedAt:    got.ConnectedAt.Time,
+		updatedAt:      got.UpdatedAt.Time,
+		requestedScope: textPtr(got.RequestedScope),
 	}
 
 	tok, err := oauthconn.UnsealToken(
@@ -78,19 +82,14 @@ func (r *OAuthConnectionsRepository) Upsert(
 		return err
 	}
 
-	_, err = r.db.Exec(ctx, `
-		INSERT INTO learningpaths.oauth_connections
-			(user_id, provider, access_token, refresh_token, expires_at,
-			 requested_scope)
-		VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (user_id, provider) DO UPDATE SET
-			access_token    = EXCLUDED.access_token,
-			refresh_token   = EXCLUDED.refresh_token,
-			expires_at      = EXCLUDED.expires_at,
-			requested_scope = EXCLUDED.requested_scope,
-			connected_at    = now(),
-			updated_at      = now()
-	`, userID, provider, access, refresh, expiryPtr(tok), requestedScope)
+	err = sqlc.New(r.db).UpsertOAuthConnection(ctx, sqlc.UpsertOAuthConnectionParams{
+		UserID:         userID,
+		Provider:       string(provider),
+		AccessToken:    access,
+		RefreshToken:   refresh,
+		ExpiresAt:      toTimestamptz(expiryPtr(tok)),
+		RequestedScope: pgtype.Text{String: requestedScope, Valid: true},
+	})
 	return err
 }
 
@@ -106,12 +105,13 @@ func (r *OAuthConnectionsRepository) UpdateToken(
 		return err
 	}
 
-	_, err = r.db.Exec(ctx, `
-		UPDATE learningpaths.oauth_connections
-		SET access_token = $3, refresh_token = $4, expires_at = $5,
-		    updated_at = now()
-		WHERE user_id = $1 AND provider = $2
-	`, userID, provider, access, refresh, expiryPtr(tok))
+	err = sqlc.New(r.db).UpdateOAuthToken(ctx, sqlc.UpdateOAuthTokenParams{
+		UserID:       userID,
+		Provider:     string(provider),
+		AccessToken:  access,
+		RefreshToken: refresh,
+		ExpiresAt:    toTimestamptz(expiryPtr(tok)),
+	})
 	return err
 }
 
@@ -119,10 +119,12 @@ func (r *OAuthConnectionsRepository) UpdateToken(
 func (r *OAuthConnectionsRepository) Delete(
 	ctx context.Context, userID string, provider shareddomain.OAuthProvider,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		DELETE FROM learningpaths.oauth_connections
-		WHERE user_id = $1 AND provider = $2
-	`, userID, provider)
+	err := sqlc.New(r.db).DeleteOAuthConnection(
+		ctx,
+		sqlc.DeleteOAuthConnectionParams{
+			UserID: userID, Provider: string(provider),
+		},
+	)
 	return err
 }
 
@@ -131,14 +133,19 @@ func (r *OAuthConnectionsRepository) Delete(
 func (r *OAuthConnectionsRepository) GetStatus(
 	ctx context.Context, userID string, provider shareddomain.OAuthProvider,
 ) (*shareddomain.OAuthConnection, error) {
-	var row oauthConnectionRow
-	err := r.db.QueryRow(ctx, `
-		SELECT connected_at, updated_at, requested_scope
-		FROM learningpaths.oauth_connections
-		WHERE user_id = $1 AND provider = $2
-	`, userID, provider).Scan(&row.connectedAt, &row.updatedAt, &row.requestedScope)
+	got, err := sqlc.New(r.db).GetOAuthConnectionStatus(
+		ctx,
+		sqlc.GetOAuthConnectionStatusParams{
+			UserID: userID, Provider: string(provider),
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	row := oauthConnectionRow{ //nolint:exhaustruct // token fields not read here
+		connectedAt:    got.ConnectedAt.Time,
+		updatedAt:      got.UpdatedAt.Time,
+		requestedScope: textPtr(got.RequestedScope),
 	}
 	return rowToConnection(provider, userID, row), nil
 }
@@ -155,26 +162,13 @@ func (r *OAuthConnectionsRepository) Status(
 func (r *OAuthConnectionsRepository) TodoistUserIDs(
 	ctx context.Context,
 ) ([]string, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT user_id FROM learningpaths.oauth_connections
-		WHERE provider = $1
-		ORDER BY user_id`,
-		shareddomain.OAuthProviderTodoist,
+	userIDs, err := sqlc.New(r.db).ListTodoistUserIDs(
+		ctx, string(shareddomain.OAuthProviderTodoist),
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var userIDs []string
-	for rows.Next() {
-		var userID string
-		if err = rows.Scan(&userID); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		userIDs = append(userIDs, userID)
-	}
-	return userIDs, postgres.PgxErrorToHTTPError(rows.Err())
+	return userIDs, nil
 }
 
 // ForUser binds userID so the repository structurally satisfies oauthconn's
