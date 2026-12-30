@@ -187,14 +187,15 @@ func taskInputFrom(t domain.Task) (domain.TaskInput, error) {
 }
 
 // IngestWebhook creates or updates a task from a webhook's envelope. A non-empty
-// externalId identifies the task within the hook.
+// externalId identifies the task within the hook. The hook must belong to the
+// user the gateway signed in.
 func (s *TodosService) IngestWebhook(
 	ctx context.Context,
+	userID string,
 	hookID uuid.UUID,
-	token string,
 	env domain.WebhookEnvelope,
 ) (domain.Task, *domain.Comment, bool, error) {
-	hook, err := s.authenticateWebhook(ctx, hookID, token)
+	hook, err := s.repo.GetWebhook(ctx, userID, hookID)
 	if err != nil {
 		return domain.Task{}, nil, false, err
 	}

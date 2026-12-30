@@ -25,7 +25,7 @@ import (
 const UserID = "4001e9cf-3fbe-4b09-863f-bd1654cfbf76"
 
 // New returns the app on a freshly migrated todos schema, and its database.
-func New() (*todos.Todos, postgres.DB) {
+func New(options ...todos.Option) (*todos.Todos, postgres.DB) {
 	cfg := testhelper.NewTestConfig()
 	db := testhelper.ConnectTestDB(cfg.DBDsn)
 	app := todos.New(
@@ -34,6 +34,7 @@ func New() (*todos.Todos, postgres.DB) {
 		logging.NewNopLogger(),
 		cfg,
 		db,
+		options...,
 	)
 
 	if _, err := db.Exec(

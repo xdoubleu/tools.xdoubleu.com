@@ -149,13 +149,20 @@ func TestWebhooksMigration(t *testing.T) {
 	_, err = testDB.Exec(ctx, upSection(t, file))
 	require.NoError(t, err)
 
+	var hasTokenHash bool
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT count(*) > 0 FROM information_schema.columns "+
+			"WHERE table_schema = 'todos' AND table_name = 'webhooks' "+
+			"AND column_name = 'token_hash'").Scan(&hasTokenHash))
+	assert.False(t, hasTokenHash, "webhooks keep no token")
+
 	var projectID, hookID, taskID string
 	require.NoError(t, testDB.QueryRow(ctx, `
 		INSERT INTO todos.projects (owner_user_id, name)
 		VALUES ('u', 'Ops') RETURNING id::text`).Scan(&projectID))
 	require.NoError(t, testDB.QueryRow(ctx, `
-		INSERT INTO todos.webhooks (owner_user_id, project_id, name, token_hash)
-		VALUES ('u', $1, 'Alerts', 'hash') RETURNING id::text`,
+		INSERT INTO todos.webhooks (owner_user_id, project_id, name)
+		VALUES ('u', $1, 'Alerts') RETURNING id::text`,
 		projectID).Scan(&hookID))
 	require.NoError(t, testDB.QueryRow(ctx, `
 		INSERT INTO todos.tasks (
@@ -186,8 +193,8 @@ func TestWebhooksMigration(t *testing.T) {
 	assert.Nil(t, link)
 
 	require.NoError(t, testDB.QueryRow(ctx, `
-		INSERT INTO todos.webhooks (owner_user_id, project_id, name, token_hash)
-		VALUES ('u', $1, 'Cascade', 'hash') RETURNING id::text`,
+		INSERT INTO todos.webhooks (owner_user_id, project_id, name)
+		VALUES ('u', $1, 'Cascade') RETURNING id::text`,
 		projectID).Scan(&hookID))
 	_, err = testDB.Exec(ctx, "DELETE FROM todos.projects WHERE id = $1", projectID)
 	require.NoError(t, err)

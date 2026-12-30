@@ -4,23 +4,6 @@
  */
 
 export interface paths {
-    "/hooks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post hooks by ID */
-        post: operations["post-hooks-by-id"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/labels": {
         parameters: {
             query?: never;
@@ -280,8 +263,41 @@ export interface paths {
         /** List webhooks */
         get: operations["list-webhooks"];
         put?: never;
-        /** Post webhooks */
-        post: operations["post-webhooks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post webhooks finish */
+        post: operations["post-webhooks-finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post webhooks start */
+        post: operations["post-webhooks-start"];
         delete?: never;
         options?: never;
         head?: never;
@@ -298,26 +314,10 @@ export interface paths {
         get?: never;
         /** Put webhooks by ID */
         put: operations["put-webhooks-by-id"];
-        post?: never;
+        /** Post webhooks by ID */
+        post: operations["post-webhooks-by-id"];
         /** Delete webhooks by ID */
         delete: operations["delete-webhooks-by-id"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhooks/{id}/rotate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post webhooks by ID rotate */
-        post: operations["post-webhooks-by-id-rotate"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -345,14 +345,6 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             id: string;
-        };
-        CreatedWebhook: {
-            /** Format: date-time */
-            createdAt: string;
-            id: string;
-            name: string;
-            projectId: string;
-            token: string;
         };
         DoneTaskBody: {
             done: boolean;
@@ -397,6 +389,15 @@ export interface components {
              * @example https://example.com/errors/example
              */
             type: string;
+        };
+        FinishWebhookBody: {
+            code: string;
+            state: string;
+        };
+        FinishedWebhook: {
+            id: string;
+            path: string;
+            projectId: string;
         };
         Ingested: {
             comment?: components["schemas"]["Comment"];
@@ -452,8 +453,6 @@ export interface components {
             title: string;
         };
         NewWebhookBody: {
-            /** Format: uuid */
-            id?: string;
             name: string;
             /** Format: uuid */
             projectId: string;
@@ -481,6 +480,9 @@ export interface components {
             /** Format: int64 */
             position: number;
             projectId: string;
+        };
+        StartedWebhook: {
+            url: string;
         };
         Subtask: {
             done: boolean;
@@ -557,43 +559,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "post-hooks-by-id": {
-        parameters: {
-            query?: never;
-            header?: {
-                Authorization?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WebhookEnvelope"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ingested"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
     "list-labels": {
         parameters: {
             query?: never;
@@ -1433,7 +1398,40 @@ export interface operations {
             };
         };
     };
-    "post-webhooks": {
+    "post-webhooks-finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FinishWebhookBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinishedWebhook"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-webhooks-start": {
         parameters: {
             query?: never;
             header?: never;
@@ -1446,13 +1444,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Created */
-            201: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CreatedWebhook"];
+                    "application/json": components["schemas"]["StartedWebhook"];
                 };
             };
             /** @description Error */
@@ -1501,6 +1499,41 @@ export interface operations {
             };
         };
     };
+    "post-webhooks-by-id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookEnvelope"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ingested"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "delete-webhooks-by-id": {
         parameters: {
             query?: never;
@@ -1518,37 +1551,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "post-webhooks-by-id-rotate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreatedWebhook"];
-                };
             };
             /** @description Error */
             default: {

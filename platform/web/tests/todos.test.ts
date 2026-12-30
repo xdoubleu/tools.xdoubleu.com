@@ -59,7 +59,6 @@ const SECTIONS = 'GET /sections?projectId=p1'
 const COMMENTS = 'GET /tasks/t1/comments'
 const ADD_SECTION = 'POST /sections'
 const WEBHOOKS = 'GET /webhooks?projectId=p1'
-const ADD_WEBHOOK = 'POST /webhooks'
 const ADD_COMMENT = 'POST /tasks/t1/comments'
 const ADD = 'POST /quick-add'
 const PREVIEW = 'POST /quick-add/preview'
@@ -394,13 +393,15 @@ describe('a project’s sections', () => {
 describe('a project’s webhooks', () => {
   const hook = { id: 'h1', name: 'Chat', projectId: 'p1', createdAt: '2030-01-02T10:00:00Z' }
 
-  it('are shown above the list with their full URL and add form', async () => {
+  it('are shown above the list with their name and a form to add one through Pocket ID', async () => {
     api.answers[WEBHOOKS] = [hook]
     const html = await page('/project/p1')
     expect(html).toContain('Chat')
-    expect(html).toContain(`${site}/hooks/h1`)
+    expect(html).toContain('URL shown when created')
+    expect(html).toContain('action="/hooks/connect"')
     expect(html).toContain('name="projectId" value="p1"')
-    expect(html).toContain('Rotate token')
+    expect(html).not.toContain('Rotate token')
+    expect(html).not.toContain(`${site}/hooks/h1`)
     expect(html).toContain('Delete webhook…')
   })
 
@@ -412,43 +413,64 @@ describe('a project’s webhooks', () => {
     expect(api.calls.some((call) => call.what.startsWith('GET /webhooks'))).toBe(false)
   })
 
-  it('are added, showing the token once in the action response', async () => {
-    const created = { ...hook, token: 'secret-token-1' }
-    api.answers[ADD_WEBHOOK] = created
-    const res = await post('/project/p1', {
-      kind: 'webhook',
-      intent: 'add',
-      projectId: 'p1',
-      name: 'Chat',
-      anchor: 'webhooks'
-    })
-    expect(res.status).toBe(200)
-    expect(sent(ADD_WEBHOOK)).toEqual([{ name: 'Chat', projectId: 'p1' }])
-    const html = await res.text()
-    expect(html).toContain(`${site}/hooks/h1`)
-    expect(html).toContain('secret-token-1')
-    expect(html).toContain('Authorization: Bearer secret-token-1')
-    expect(html).toContain('shown only once')
-
-    api.answers[WEBHOOKS] = [hook]
-    const reloaded = await page('/project/p1')
-    expect(reloaded).toContain(`${site}/hooks/h1`)
-    expect(reloaded).not.toContain('secret-token-1')
+  it('send the visitor to Pocket ID to make a hook key', async () => {
+    api.answers['POST /webhooks/start'] = {
+      url: 'https://id.example/authorize?client_id=todos-hooks'
+    }
+    const res = await post('/hooks/connect', { projectId: 'p1', name: 'Chat' })
+    expect(leadsTo(res)).toBe('https://id.example/authorize?client_id=todos-hooks')
+    expect(sent('POST /webhooks/start')).toEqual([{ name: 'Chat', projectId: 'p1' }])
+    expect(leadsTo(await get('/hooks/connect'))).toBe('/')
   })
 
-  it('rotate a token and show the new one once', async () => {
-    api.answers['POST /webhooks/h1/rotate'] = { ...hook, token: 'secret-token-2' }
-    const res = await post('/project/p1?view=board', {
-      kind: 'webhook',
-      intent: 'rotate',
+  it('show the full URL once after Pocket ID answers, over https', async () => {
+    api.answers['POST /webhooks/finish'] = {
       id: 'h1',
-      anchor: 'webhook-h1'
-    })
+      projectId: 'p1',
+      path: '/webhooks/token-1/h1'
+    }
+    vi.stubEnv('NODE_ENV', 'production')
+    const html = await page('/hooks/callback?state=s1&code=c1')
+    vi.stubEnv('NODE_ENV', 'test')
+    expect(html).toContain('https://localhost/webhooks/token-1/h1')
+    expect(html).toContain('id="webhook-url"')
+    expect(html).toContain('ph-no-capture')
+    expect(html).toContain('held by Pocket ID')
+    expect(html).toContain('href="/project/p1"')
+    expect(sent('POST /webhooks/finish')).toEqual([{ state: 's1', code: 'c1' }])
+  })
+
+  it('say when a webhook could not be made', async () => {
+    api.failures['POST /webhooks/finish'] = 422
+    const html = await page('/hooks/callback?state=s1&code=c1')
+    expect(html).toContain('That webhook could not be made.')
+    expect(html).not.toContain('id="webhook-url"')
+    api.calls = []
+    expect(await page('/hooks/callback')).toContain('That webhook could not be made.')
+    expect(api.calls.length).toBe(0)
+  })
+
+  it('pass a verified delivery on to the API with who Pocket ID says it is', async () => {
+    api.answers['POST /webhooks/h1'] = {}
+    const res = await handle(
+      new Request(`${site}/webhooks/h1`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-User-Id': 'u1',
+          'X-User-Groups': 'todos',
+          'X-Other': 'hidden'
+        },
+        body: '{"title":"Disk full"}'
+      })
+    )
     expect(res.status).toBe(200)
-    expect(sent('POST /webhooks/h1/rotate')).toHaveLength(1)
-    const html = await res.text()
-    expect(html).toContain('secret-token-2')
-    expect(html).toContain('Authorization: Bearer secret-token-2')
+    const call = api.calls.find(({ what }) => what === 'POST /webhooks/h1')
+    expect(call?.headers['content-type']).toBe('application/json')
+    expect(call?.headers['x-user-id']).toBe('u1')
+    expect(call?.headers['x-user-groups']).toBe('todos')
+    expect(call?.headers['x-other']).toBeUndefined()
+    expect(call?.body).toEqual({ title: 'Disk full' })
   })
 
   it('are renamed and deleted, going back to the same page', async () => {
@@ -474,27 +496,25 @@ describe('a project’s webhooks', () => {
   })
 
   it('say what is wrong with a webhook name', async () => {
-    const add = (name: string) =>
-      post('/project/p1', { kind: 'webhook', intent: 'add', projectId: 'p1', name })
-    const empty = await add('')
-    expect(empty.status).toBe(400)
-    expect(await empty.text()).toContain('Give the webhook a name.')
-    expect(sent(ADD_WEBHOOK)).toEqual([])
-
-    api.failures[ADD_WEBHOOK] = 422
-    const long = await add('x')
-    expect(long.status).toBe(400)
-    expect(await long.text()).toContain('Try a shorter name.')
+    const renamed = await post('/project/p1', {
+      kind: 'webhook',
+      intent: 'rename',
+      id: 'h1',
+      name: ' '
+    })
+    expect(renamed.status).toBe(400)
+    expect(await renamed.text()).toContain('Give the webhook a name.')
+    expect(sent('PUT /webhooks/h1')).toEqual([])
 
     api.failures['PUT /webhooks/h1'] = 422
-    const rename = await post('/project/p1', {
+    const long = await post('/project/p1', {
       kind: 'webhook',
       intent: 'rename',
       id: 'h1',
       name: 'x'
     })
-    expect(rename.status).toBe(400)
-    expect(await rename.text()).toContain('Try a shorter name.')
+    expect(long.status).toBe(400)
+    expect(await long.text()).toContain('Try a shorter name.')
   })
 })
 

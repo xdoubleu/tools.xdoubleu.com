@@ -2,17 +2,17 @@ package http
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/services"
 )
 
-// Webhook is a named inbound hook; its token is only shown when created or
-// rotated.
+// Webhook is a named inbound hook owned by a person and bound to a project. Its
+// URL, with the Pocket ID token in it, is shown only when it is made.
 type Webhook struct {
 	ID        string    `json:"id"`
 	ProjectID string    `json:"projectId"`
@@ -20,10 +20,17 @@ type Webhook struct {
 	CreatedAt time.Time `json:"createdAt" format:"date-time"`
 }
 
-// CreatedWebhook carries a webhook and its bearer token.
-type CreatedWebhook struct {
-	Webhook
-	Token string `json:"token"`
+// StartedWebhook is where the visitor goes to Pocket ID to make a hook key.
+type StartedWebhook struct {
+	URL string `json:"url"`
+}
+
+// FinishedWebhook carries the new hook and where it receives deliveries, with
+// the Pocket ID token in the path.
+type FinishedWebhook struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"projectId"`
+	Path      string `json:"path"`
 }
 
 // Ingested is the answer to a webhook delivery.
@@ -42,21 +49,26 @@ func webhookFrom(w domain.Webhook) Webhook {
 	}
 }
 
-func createdWebhookFrom(w domain.Webhook, token string) CreatedWebhook {
-	return CreatedWebhook{Webhook: webhookFrom(w), Token: token}
+func finishedWebhookFrom(key services.HookKey) FinishedWebhook {
+	return FinishedWebhook{
+		ID:        key.Hook.ID,
+		ProjectID: key.Hook.ProjectID,
+		Path:      "/webhooks/" + key.Token + "/" + key.Hook.ID,
+	}
 }
 
 func (h *Handler) webhooks(api huma.API) {
 	huma.Get(api, "/webhooks", h.listWebhooks)
-	huma.Post(api, "/webhooks", h.createWebhook, created)
+	huma.Post(api, "/webhooks/start", h.startWebhook)
+	huma.Post(api, "/webhooks/finish", h.finishWebhook)
 	huma.Put(api, "/webhooks/{id}", h.updateWebhook)
-	huma.Post(api, "/webhooks/{id}/rotate", h.rotateWebhook)
 	huma.Delete(api, "/webhooks/{id}", h.deleteWebhook, noContent)
 }
 
-// Hooks adds the public ingest route; its bearer token is the only gate.
+// Hooks adds the ingest route; the gateway checks the Pocket ID hook key and
+// says who it belongs to.
 func (h *Handler) Hooks(api huma.API) {
-	huma.Post(api, "/hooks/{id}", h.ingestWebhook)
+	huma.Post(api, "/webhooks/{id}", h.ingestWebhook)
 }
 
 type webhookQuery struct {
@@ -77,21 +89,38 @@ type newWebhook struct {
 	Body struct {
 		Name      string    `json:"name"`
 		ProjectID uuid.UUID `json:"projectId" format:"uuid"`
-		// Chosen by the caller, so sending the same hook again adds nothing.
-		ID *uuid.UUID `json:"id,omitempty" format:"uuid"`
 	}
 }
 
-func (h *Handler) createWebhook(
+func (h *Handler) startWebhook(
 	ctx context.Context, in *newWebhook,
-) (*answer[CreatedWebhook], error) {
-	hook, token, err := h.todos.CreateWebhook(
-		ctx, owner(ctx), optional(in.Body.ID), in.Body.ProjectID, in.Body.Name,
+) (*answer[StartedWebhook], error) {
+	url, err := h.todos.StartWebhook(
+		ctx, owner(ctx), in.Body.ProjectID, in.Body.Name,
 	)
 	if err != nil {
 		return nil, h.errors.Answer(ctx, err)
 	}
-	return &answer[CreatedWebhook]{Body: createdWebhookFrom(hook, token)}, nil
+	return &answer[StartedWebhook]{Body: StartedWebhook{URL: url}}, nil
+}
+
+type finishWebhook struct {
+	Body struct {
+		State string `json:"state"`
+		Code  string `json:"code"`
+	}
+}
+
+func (h *Handler) finishWebhook(
+	ctx context.Context, in *finishWebhook,
+) (*answer[FinishedWebhook], error) {
+	key, err := h.todos.FinishWebhook(
+		ctx, in.Body.State, in.Body.Code, owner(ctx),
+	)
+	if err != nil {
+		return nil, h.errors.Answer(ctx, err)
+	}
+	return &answer[FinishedWebhook]{Body: finishedWebhookFrom(key)}, nil
 }
 
 type changedWebhook struct {
@@ -110,16 +139,6 @@ func (h *Handler) updateWebhook(
 	))
 }
 
-func (h *Handler) rotateWebhook(
-	ctx context.Context, in *Path,
-) (*answer[CreatedWebhook], error) {
-	hook, token, err := h.todos.RotateWebhook(ctx, owner(ctx), idOf(in.ID))
-	if err != nil {
-		return nil, h.errors.Answer(ctx, err)
-	}
-	return &answer[CreatedWebhook]{Body: createdWebhookFrom(hook, token)}, nil
-}
-
 func (h *Handler) deleteWebhook(ctx context.Context, in *Path) (*struct{}, error) {
 	return h.nothing(ctx, h.todos.DeleteWebhook(ctx, owner(ctx), idOf(in.ID)))
 }
@@ -127,19 +146,14 @@ func (h *Handler) deleteWebhook(ctx context.Context, in *Path) (*struct{}, error
 type hookDelivery struct {
 	Path
 
-	Authorization string `header:"Authorization"`
-	Body          domain.WebhookEnvelope
+	Body domain.WebhookEnvelope
 }
 
 func (h *Handler) ingestWebhook(
 	ctx context.Context, in *hookDelivery,
 ) (*answer[Ingested], error) {
-	token, ok := strings.CutPrefix(in.Authorization, "Bearer ")
-	if !ok {
-		token = ""
-	}
 	task, comment, wasCreated, err := h.todos.IngestWebhook(
-		ctx, idOf(in.ID), token, in.Body,
+		ctx, owner(ctx), idOf(in.ID), in.Body,
 	)
 	if err != nil {
 		return nil, h.errors.Answer(ctx, err)

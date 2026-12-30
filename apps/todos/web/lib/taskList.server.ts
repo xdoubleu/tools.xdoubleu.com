@@ -88,8 +88,7 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
     name: tag.name,
     list,
     sections: sections ? answered(visit, sections) : [],
-    webhooks: webhooks ? answered(visit, webhooks) : [],
-    origin: new URL(visit.request.url).origin
+    webhooks: webhooks ? answered(visit, webhooks) : []
   }
 }
 

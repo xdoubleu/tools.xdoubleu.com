@@ -43,7 +43,7 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 	api := rest.New("Todos")
 	h := todoshttp.New(s.services.Todos, s.Logger)
 	h.Owned(api.On(r.Users()))
-	h.Hooks(api.On(r.Public("the webhook's bearer token")))
+	h.Hooks(api.On(r.SignedIn("a Pocket ID hook key")))
 	return api
 }
 

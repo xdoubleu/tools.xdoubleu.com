@@ -3,25 +3,43 @@ package http_test
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"net/http"
-	"regexp"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	todos "tools.xdoubleu.com/apps/todos/api"
 	todoshttp "tools.xdoubleu.com/apps/todos/api/inbound/http"
+	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/platform/api/service"
 )
 
-func (c client) createWebhook(name, projectID string) todoshttp.CreatedWebhook {
+func (c client) startWebhook(name, projectID string) todoshttp.StartedWebhook {
 	c.t.Helper()
-	return want[todoshttp.CreatedWebhook](
-		c, created, http.MethodPost, "/webhooks",
+	return want[todoshttp.StartedWebhook](
+		c, ok, http.MethodPost, "/webhooks/start",
 		body{"name": name, "projectId": projectID},
+	)
+}
+
+func (c client) createWebhook(name, projectID string) todoshttp.FinishedWebhook {
+	c.t.Helper()
+	started := c.startWebhook(name, projectID)
+	at, err := url.Parse(started.URL)
+	require.NoError(c.t, err)
+	state := at.Query().Get("state")
+	require.NotEmpty(c.t, state)
+	return want[todoshttp.FinishedWebhook](
+		c, ok, http.MethodPost, "/webhooks/finish",
+		body{"state": state, "code": "good"},
 	)
 }
 
@@ -32,8 +50,8 @@ func (c client) webhooks(query string) []todoshttp.Webhook {
 	)
 }
 
-// deliver sends a webhook payload with the given Authorization header.
-func (c client) deliver(hookID, authorization string, in any) (int, string) {
+// deliver sends a webhook payload to the ingest route.
+func (c client) deliver(hookID string, in any) (int, string) {
 	c.t.Helper()
 	var sent []byte
 	if in != nil {
@@ -42,13 +60,10 @@ func (c client) deliver(hookID, authorization string, in any) (int, string) {
 		sent = raw
 	}
 	req, err := http.NewRequest(
-		http.MethodPost, c.url+"/hooks/"+hookID, bytes.NewReader(sent),
+		http.MethodPost, c.url+"/webhooks/"+hookID, bytes.NewReader(sent),
 	)
 	require.NoError(c.t, err)
 	req.Header.Set("Content-Type", "application/json")
-	if authorization != "" {
-		req.Header.Set("Authorization", authorization)
-	}
 	res, err := http.DefaultClient.Do(req)
 	require.NoError(c.t, err)
 	defer res.Body.Close()
@@ -58,18 +73,16 @@ func (c client) deliver(hookID, authorization string, in any) (int, string) {
 	return res.StatusCode, buf.String()
 }
 
-func deliverOK(c client, hookID, token string, in body) todoshttp.Ingested {
+func deliverOK(c client, hookID string, in body) todoshttp.Ingested {
 	c.t.Helper()
-	status, raw := c.deliver(hookID, "Bearer "+token, in)
+	status, raw := c.deliver(hookID, in)
 	require.Equal(c.t, ok, status, raw)
 	var out todoshttp.Ingested
 	require.NoError(c.t, json.Unmarshal([]byte(raw), &out))
 	return out
 }
 
-var tokenPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
-
-//nolint:funlen // one flow covers the CRUD and rotation rules
+//nolint:funlen // one flow covers the CRUD and sign-in rules
 func TestWebhookCRUD(t *testing.T) {
 	c := newClient(t)
 	project := c.newTag("projects", "Home")
@@ -77,27 +90,53 @@ func TestWebhookCRUD(t *testing.T) {
 
 	assert.Empty(t, c.webhooks(""))
 
-	first := c.createWebhook(" Alertmanager ", project.ID)
+	started := c.startWebhook(" Alertmanager ", project.ID)
+	at, err := url.Parse(started.URL)
+	require.NoError(t, err)
+	assert.Equal(t, "id.example", at.Host)
+	assert.Equal(t, "/authorize", at.Path)
+	query := at.Query()
+	assert.Equal(t, "todos-hooks", query.Get("client_id"))
+	assert.Equal(t, "https://todos.xdoubleu.com/hooks/callback",
+		query.Get("redirect_uri"))
+	assert.Equal(t, "openid groups", query.Get("scope"))
+	assert.Equal(t, "S256", query.Get("code_challenge_method"))
+	assert.NotEmpty(t, query.Get("code_challenge"))
+	state := query.Get("state")
+	require.NotEmpty(t, state)
+
+	first := want[todoshttp.FinishedWebhook](c, ok, http.MethodPost,
+		"/webhooks/finish", body{"state": state, "code": "good"})
 	assert.NotEmpty(t, first.ID)
 	assert.Equal(t, project.ID, first.ProjectID)
-	assert.Equal(t, "Alertmanager", first.Name)
-	assert.False(t, first.CreatedAt.IsZero())
-	assert.Regexp(t, tokenPattern, first.Token)
+	assert.Equal(t, "/webhooks/key-good/"+first.ID, first.Path)
+
+	// The answer works once.
+	assert.Equal(t, refused, c.status(http.MethodPost, "/webhooks/finish",
+		body{"state": state, "code": "good"}))
+	assert.Equal(t, refused, c.status(http.MethodPost, "/webhooks/finish",
+		body{"state": "unknown", "code": "good"}))
+	assert.Equal(t, refused, c.status(http.MethodPost, "/webhooks/finish",
+		body{"state": state, "code": "bad"}))
 
 	second := c.createWebhook("CI", other.ID)
-	assert.Regexp(t, tokenPattern, second.Token)
-	assert.NotEqual(t, first.Token, second.Token)
+	assert.NotEqual(t, first.ID, second.ID)
 
 	status, raw := c.send(http.MethodGet, "/webhooks", nil)
 	require.Equal(t, ok, status)
-	assert.NotContains(t, raw, first.Token)
-	assert.NotContains(t, raw, second.Token)
 	assert.NotContains(t, raw, `"token"`)
-	assert.Equal(t, []todoshttp.Webhook{first.Webhook, second.Webhook},
-		c.webhooks(""))
-	assert.Equal(t, []todoshttp.Webhook{first.Webhook},
+	assert.NotContains(t, raw, `"path"`)
+	assert.NotContains(t, raw, "key-good")
+	hooks := c.webhooks("")
+	require.Len(t, hooks, 2)
+	assert.Equal(t, first.ID, hooks[0].ID)
+	assert.Equal(t, project.ID, hooks[0].ProjectID)
+	assert.Equal(t, "Alertmanager", hooks[0].Name)
+	assert.False(t, hooks[0].CreatedAt.IsZero())
+	assert.Equal(t, second.ID, hooks[1].ID)
+	assert.Equal(t, []todoshttp.Webhook{hooks[0]},
 		c.webhooks("?projectId="+project.ID))
-	assert.Equal(t, []todoshttp.Webhook{second.Webhook},
+	assert.Equal(t, []todoshttp.Webhook{hooks[1]},
 		c.webhooks("?projectId="+other.ID))
 	assert.Equal(t, refused,
 		c.status(http.MethodGet, "/webhooks?projectId=x", nil))
@@ -111,7 +150,7 @@ func TestWebhookCRUD(t *testing.T) {
 	assert.Equal(t, first.ID, renamed.ID)
 	assert.Equal(t, project.ID, renamed.ProjectID)
 	assert.Equal(t, "Alerts", renamed.Name)
-	assert.Equal(t, first.CreatedAt, renamed.CreatedAt)
+	assert.Equal(t, hooks[0].CreatedAt, renamed.CreatedAt)
 
 	for _, in := range []body{
 		{"name": " ", "projectId": project.ID},
@@ -119,64 +158,46 @@ func TestWebhookCRUD(t *testing.T) {
 		{"name": "x", "projectId": "nope"},
 		{"name": "x"},
 	} {
-		assert.Equal(t, refused, c.status(http.MethodPost, "/webhooks", in))
+		assert.Equal(t, refused, c.status(http.MethodPost, "/webhooks/start", in))
 	}
+	assert.Equal(t, unknown, c.status(http.MethodPost, "/webhooks/start",
+		body{"name": "x", "projectId": "00000000-0000-0000-0000-000000000001"}))
 	assert.Equal(t, refused, c.status(http.MethodPut, path, body{"name": ""}))
 	assert.Equal(t, refused, c.status(http.MethodPut, path,
 		body{"name": strings.Repeat("x", 101)}))
 
 	theirProject := foreign(t, "projects", "name")
-	assert.Equal(t, unknown, c.status(http.MethodPost, "/webhooks",
+	assert.Equal(t, unknown, c.status(http.MethodPost, "/webhooks/start",
 		body{"name": "x", "projectId": theirProject}))
 
-	theirHook := foreignHook(t, theirProject, "their-token")
+	theirHook := foreignHook(t, theirProject)
 	for _, target := range []string{theirHook, "x",
 		"00000000-0000-0000-0000-000000000001"} {
 		hookPath := "/webhooks/" + target
 		assert.Equal(t, unknown,
 			c.status(http.MethodPut, hookPath, body{"name": "x"}))
-		assert.Equal(t, unknown,
-			c.status(http.MethodPost, hookPath+"/rotate", body{}))
 		assert.Equal(t, unknown, c.status(http.MethodDelete, hookPath, nil))
 	}
 
-	rotated := want[todoshttp.CreatedWebhook](c, ok, http.MethodPost,
-		path+"/rotate", body{})
-	assert.Equal(t, renamed, rotated.Webhook)
-	assert.Regexp(t, tokenPattern, rotated.Token)
-	assert.NotEqual(t, first.Token, rotated.Token)
-
-	// The old token stops working and the new one works.
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, first.ID, first.Token, body{"title": "x"},
-	))
-	assert.Equal(t, ok, deliverStatus(
-		c, first.ID, rotated.Token, body{"title": "x"},
-	))
-
 	assert.Equal(t, gone, c.status(http.MethodDelete, path, nil))
 	assert.Equal(t, unknown, c.status(http.MethodDelete, path, nil))
-	assert.Equal(t, []todoshttp.Webhook{second.Webhook}, c.webhooks(""))
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, first.ID, rotated.Token, body{"title": "x"},
-	))
-}
+	assert.Equal(t, []todoshttp.Webhook{hooks[1]}, c.webhooks(""))
+	status, _ = c.deliver(first.ID, body{"title": "x"})
+	assert.Equal(t, unknown, status)
 
-func deliverStatus(c client, hookID, token string, in body) int {
-	c.t.Helper()
-	status, _ := c.deliver(hookID, "Bearer "+token, in)
-	return status
+	// The hook keeps the name of the hook that made it, and is listed.
+	status, _ = c.deliver(second.ID, body{"title": "x"})
+	assert.Equal(t, ok, status)
 }
 
 // foreignHook adds a webhook of another user, and returns its ID.
-func foreignHook(t *testing.T, projectID, token string) string {
+func foreignHook(t *testing.T, projectID string) string {
 	t.Helper()
-	sum := sha256.Sum256([]byte(token))
 	var id string
 	require.NoError(t, testDB.QueryRow(context.Background(), `
-		INSERT INTO todos.webhooks (owner_user_id, project_id, name, token_hash)
-		VALUES ($1, $2, 'other', $3) RETURNING id::text`,
-		otherUserID, projectID, hex.EncodeToString(sum[:]),
+		INSERT INTO todos.webhooks (owner_user_id, project_id, name)
+		VALUES ($1, $2, 'other') RETURNING id::text`,
+		otherUserID, projectID,
 	).Scan(&id))
 	t.Cleanup(func() {
 		_, err := testDB.Exec(context.Background(),
@@ -197,7 +218,7 @@ func TestWebhookIngestCreateAndUpdate(t *testing.T) {
 	existing := c.newTag("labels", "existing")
 	hook := c.createWebhook("Alertmanager", project.ID)
 
-	got := deliverOK(c, hook.ID, hook.Token, body{
+	got := deliverOK(c, hook.ID, body{
 		"externalId":  "alert-1",
 		"title":       "Disk full",
 		"description": "root at 95%",
@@ -242,7 +263,7 @@ func TestWebhookIngestCreateAndUpdate(t *testing.T) {
 		})
 	require.Equal(t, "every thursday", seeded.Recur)
 
-	updated := deliverOK(c, hook.ID, hook.Token, body{
+	updated := deliverOK(c, hook.ID, body{
 		"externalId":  "alert-1",
 		"description": "root at 99%",
 		"labels":      []string{"Critical"},
@@ -265,7 +286,7 @@ func TestWebhookIngestCreateAndUpdate(t *testing.T) {
 	assert.Equal(t, []string{got.Task.ID}, c.list(""))
 
 	// A comment-only delivery keeps every task field, including dates.
-	commented := deliverOK(c, hook.ID, hook.Token, body{
+	commented := deliverOK(c, hook.ID, body{
 		"externalId": "alert-1",
 		"comment":    "resolved",
 	})
@@ -276,21 +297,21 @@ func TestWebhookIngestCreateAndUpdate(t *testing.T) {
 	assert.Len(t, c.commentsFor(got.Task.ID), 3)
 
 	// Section by ID, clearing, unknown, and a section of another project.
-	moved := deliverOK(c, hook.ID, hook.Token, body{
+	moved := deliverOK(c, hook.ID, body{
 		"externalId": "alert-1",
 		"section":    doing.ID,
 	})
 	assert.Equal(t, doing.ID, moved.Task.SectionID)
-	cleared := deliverOK(c, hook.ID, hook.Token, body{
+	cleared := deliverOK(c, hook.ID, body{
 		"externalId": "alert-1",
 		"section":    "",
 	})
 	assert.Empty(t, cleared.Task.SectionID)
-	assert.Equal(t, doing.ID, deliverOK(c, hook.ID, hook.Token, body{
+	assert.Equal(t, doing.ID, deliverOK(c, hook.ID, body{
 		"externalId": "alert-1", "section": "doing",
 	}).Task.SectionID)
 	for _, sectionValue := range []string{"missing", otherSection.ID} {
-		status, raw := c.deliver(hook.ID, "Bearer "+hook.Token, body{
+		status, raw := c.deliver(hook.ID, body{
 			"externalId": "alert-1", "title": "x", "section": sectionValue,
 		})
 		assert.Equal(t, refused, status, raw)
@@ -298,19 +319,19 @@ func TestWebhookIngestCreateAndUpdate(t *testing.T) {
 	}
 
 	// Labels provided replace the set; empty labels clear it.
-	clearedLabels := deliverOK(c, hook.ID, hook.Token, body{
+	clearedLabels := deliverOK(c, hook.ID, body{
 		"externalId": "alert-1", "labels": []string{},
 	})
 	assert.Empty(t, clearedLabels.Task.LabelIDs)
-	reused := deliverOK(c, hook.ID, hook.Token, body{
+	reused := deliverOK(c, hook.ID, body{
 		"externalId": "alert-1", "labels": []string{"EXISTING"},
 	})
 	assert.Equal(t, []string{existing.ID}, reused.Task.LabelIDs)
 	assert.Len(t, c.tags("labels"), 2)
 
 	// Empty externalId always creates a task, with or without a comment.
-	first := deliverOK(c, hook.ID, hook.Token, body{"title": "repeat"})
-	second := deliverOK(c, hook.ID, hook.Token, body{
+	first := deliverOK(c, hook.ID, body{"title": "repeat"})
+	second := deliverOK(c, hook.ID, body{
 		"title": "repeat", "comment": "note",
 	})
 	assert.True(t, first.Created)
@@ -343,7 +364,7 @@ func TestWebhookIngestCreateAndUpdate(t *testing.T) {
 			"title": "x", "labels": []string{strings.Repeat("l", 101)},
 		},
 	} {
-		status, raw := c.deliver(hook.ID, "Bearer "+hook.Token, in)
+		status, raw := c.deliver(hook.ID, in)
 		assert.Equal(t, refused, status, "%s: %s", name, raw)
 	}
 	assert.Equal(t, before, len(c.list("")))
@@ -363,69 +384,32 @@ func TestWebhookIngestAuthAndIsolation(t *testing.T) {
 	project := c.newTag("projects", "Ops")
 	otherProject := c.newTag("projects", "Other")
 	hook := c.createWebhook("Alerts", project.ID)
-	created := deliverOK(c, hook.ID, hook.Token, body{
+	created := deliverOK(c, hook.ID, body{
 		"externalId": "shared", "title": "mine",
 	})
 
-	// Wrong, missing, malformed and unknown-hook tokens are all 401.
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, hook.ID, "wrong", body{"title": "x"},
-	))
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, hook.ID, hook.Token+"x", body{"title": "x"},
-	))
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, "x", hook.Token, body{"title": "x"},
-	))
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, "00000000-0000-0000-0000-000000000001", hook.Token, body{"title": "x"},
-	))
-	for _, authorization := range []string{
-		"", "Bearer ", "Bearer", "Token " + hook.Token, hook.Token,
+	// Unknown, malformed and other people's hooks are not found.
+	for _, id := range []string{
+		"x", "00000000-0000-0000-0000-000000000001",
 	} {
-		status, raw := c.deliver(hook.ID, authorization, body{"title": "x"})
-		assert.Equal(t, http.StatusUnauthorized, status, raw)
-		assert.Contains(t, raw, "invalid webhook token")
+		status, _ := c.deliver(id, body{"title": "x"})
+		assert.Equal(t, unknown, status)
 	}
-
 	theirProject := foreign(t, "projects", "name")
-	theirToken := "foreign-secret"
-	theirHook := foreignHook(t, theirProject, theirToken)
-	// Tokens can't cross hooks.
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, theirHook, hook.Token, body{"title": "x"},
-	))
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, hook.ID, theirToken, body{"title": "x"},
-	))
-	// The other user's hook creates in their project only, without duplicating
-	// or touching this user's task with the same externalId.
-	theirs := deliverOK(c, theirHook, theirToken, body{
-		"externalId": "shared", "title": "theirs", "comment": "other",
-	})
-	assert.True(t, theirs.Created)
-	assert.Equal(t, theirProject, theirs.Task.ProjectID)
-	assert.NotEqual(t, created.Task.ID, theirs.Task.ID)
-	assert.Equal(t, []string{created.Task.ID}, c.list(""))
-	assert.Len(t, c.commentsFor(created.Task.ID), 0)
-	assert.Equal(t, unknown,
-		c.status(http.MethodGet, "/tasks/"+theirs.Task.ID+"/comments", nil))
-	var theirComments int
-	require.NoError(t, testDB.QueryRow(context.Background(),
-		"SELECT count(*) FROM todos.comments WHERE task_id = $1",
-		theirs.Task.ID).Scan(&theirComments))
-	assert.Equal(t, 1, theirComments)
+	theirHook := foreignHook(t, theirProject)
+	status, _ := c.deliver(theirHook, body{"title": "x"})
+	assert.Equal(t, unknown, status)
 
 	// A hook only creates in its own project; sections elsewhere are unknown.
 	section := c.newSection(otherProject.ID, "Elsewhere", 0)
-	status, _ := c.deliver(hook.ID, "Bearer "+hook.Token, body{
+	status, _ = c.deliver(hook.ID, body{
 		"title": "x", "section": section.ID,
 	})
 	assert.Equal(t, refused, status)
 
 	// A payload can't touch another project's tasks through externalId.
 	foreignTask := foreign(t, "tasks", "title")
-	other := deliverOK(c, hook.ID, hook.Token, body{
+	other := deliverOK(c, hook.ID, body{
 		"externalId": "shared", "title": "mine updated",
 	})
 	assert.False(t, other.Created)
@@ -436,11 +420,41 @@ func TestWebhookIngestAuthAndIsolation(t *testing.T) {
 		Scan(&foreignTitle))
 	assert.Equal(t, "x", foreignTitle)
 
-	// Deleting the webhook leaves its tasks and rejects its token.
+	// Deleting the webhook leaves its tasks and makes its URL not found.
 	assert.Equal(t, gone,
 		c.status(http.MethodDelete, "/webhooks/"+hook.ID, nil))
-	assert.Equal(t, http.StatusUnauthorized, deliverStatus(
-		c, hook.ID, hook.Token, body{"title": "x"},
-	))
+	status, _ = c.deliver(hook.ID, body{"title": "x"})
+	assert.Equal(t, unknown, status)
 	assert.Equal(t, created.Task.ID, c.task(created.Task.ID).ID)
+}
+
+// The ingest route runs behind a signed-in gate and trusts the gateway's
+// X-User-Id header, checking that the hook belongs to that person.
+func TestWebhookIngestTrustsGatewayUser(t *testing.T) {
+	c := newClient(t)
+	project := c.newTag("projects", "Ops")
+	hook := c.createWebhook("Alerts", project.ID)
+	mux := http.NewServeMux()
+	todos.Standalone{Todos: testApp}.Routes("todos", gate.New(
+		mux, logging.NewNopLogger(), service.Visitor{}, access.Of("todos"),
+	))
+	ts := httptest.NewServer(mux)
+	t.Cleanup(ts.Close)
+
+	send := func(userID string) int {
+		req, err := http.NewRequest(http.MethodPost, ts.URL+"/webhooks/"+hook.ID,
+			strings.NewReader(`{"title":"from hook"}`))
+		require.NoError(t, err)
+		req.Header.Set("Content-Type", "application/json")
+		if userID != "" {
+			req.Header.Set("X-User-Id", userID)
+		}
+		res, err := http.DefaultClient.Do(req)
+		require.NoError(t, err)
+		defer res.Body.Close()
+		return res.StatusCode
+	}
+	assert.Equal(t, http.StatusUnauthorized, send(""))
+	assert.Equal(t, unknown, send(otherUserID))
+	assert.Equal(t, ok, send(todostest.UserID))
 }

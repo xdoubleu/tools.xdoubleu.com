@@ -1,54 +1,37 @@
-import { accepted, type Visit } from '@platform/lib/api.server'
+import { accepted, answered, type Visit } from '@platform/lib/api.server'
 import { todosApi } from './api.server'
 import { text } from './forms'
 
-/** The details of a webhook and its token, shown once when it is created or rotated. */
-export interface WebhookSecret {
-  id: string
-  name: string
-  token: string
+/** Where the visitor goes to Pocket ID to make a hook key for a new webhook. */
+export async function startWebhook(visit: Visit, name: string, projectId: string) {
+  const made = await todosApi(visit).POST('/webhooks/start', { body: { name, projectId } })
+  return answered(visit, made).url
 }
 
-/** What handling a webhook form produced: an error, a one-time secret, or a finished change. */
-export interface WebhookResult {
-  error?: string
-  secret?: WebhookSecret
+/** Turns Pocket ID's answer into the new hook and the address it receives on. */
+export async function finishWebhook(visit: Visit, state: string, code: string) {
+  const answer = await todosApi(visit).POST('/webhooks/finish', { body: { state, code } })
+  if (answer.response.status === 422) return undefined
+  return answered(visit, answer)
 }
 
-/** Handles the forms for a project's webhooks. Tells what is wrong with the name, if anything. */
-export async function changeWebhook(visit: Visit, form: FormData): Promise<WebhookResult> {
+/** Renames or deletes a webhook, telling what is wrong with the name if anything. */
+export async function changeWebhook(visit: Visit, form: FormData): Promise<string | undefined> {
   const api = todosApi(visit)
   const intent = text(form, 'intent')
   const params = { path: { id: text(form, 'id') } }
 
   if (intent === 'delete') {
     accepted(visit, await api.DELETE('/webhooks/{id}', { params }))
-    return {}
-  }
-
-  if (intent === 'rotate') {
-    const answer = await api.POST('/webhooks/{id}/rotate', { params })
-    if (answer.response.status === 422) return { error: 'Could not rotate the webhook token.' }
-    accepted(visit, answer)
-    return { secret: answer.data }
+    return undefined
   }
 
   const name = text(form, 'name')
-  if (!name) return { error: 'Give the webhook a name.' }
+  if (!name) return 'Give the webhook a name.'
+  if (intent !== 'rename') return 'Could not save the webhook.'
 
-  if (intent === 'rename') {
-    const answer = await api.PUT('/webhooks/{id}', { params, body: { name } })
-    if (answer.response.status === 422)
-      return { error: 'Could not save the webhook. Try a shorter name.' }
-    accepted(visit, answer)
-    return {}
-  }
-
-  const answer = await api.POST('/webhooks', {
-    body: { name, projectId: text(form, 'projectId') }
-  })
-  if (answer.response.status === 422)
-    return { error: 'Could not save the webhook. Try a shorter name.' }
+  const answer = await api.PUT('/webhooks/{id}', { params, body: { name } })
+  if (answer.response.status === 422) return 'Could not save the webhook. Try a shorter name.'
   accepted(visit, answer)
-  return { secret: answer.data }
+  return undefined
 }

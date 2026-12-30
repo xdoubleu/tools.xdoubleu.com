@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS todos.webhooks (
     owner_user_id TEXT NOT NULL,
     project_id UUID NOT NULL REFERENCES todos.projects (id) ON DELETE CASCADE,
     name TEXT NOT NULL,
-    token_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_webhooks_owner_project

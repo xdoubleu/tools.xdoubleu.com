@@ -41,28 +41,23 @@ func (r *Repository) ListWebhooks(
 	return result, rows.Err()
 }
 
-// CreateWebhook inserts a hook in a project the caller owns; a valid id makes
-// repeats idempotent.
+// CreateWebhook inserts a hook in a project the caller owns.
 func (r *Repository) CreateWebhook(
 	ctx context.Context,
 	userID string,
-	id uuid.NullUUID,
 	projectID uuid.UUID,
-	name, tokenHash string,
+	name string,
 ) (domain.Webhook, error) {
 	var w domain.Webhook
 	err := r.db.QueryRow(ctx, `
-		INSERT INTO todos.webhooks AS w (
-			id, owner_user_id, project_id, name, token_hash
+		INSERT INTO todos.webhooks (
+			id, owner_user_id, project_id, name
 		)
-		SELECT COALESCE($1::uuid, gen_random_uuid()), $2, p.id, $4, $5
+		SELECT gen_random_uuid(), $1, p.id, $3
 		FROM todos.projects p
-		WHERE p.id = $3 AND p.owner_user_id = $2
-		ON CONFLICT (id) DO UPDATE SET
-			id = EXCLUDED.id, token_hash = EXCLUDED.token_hash
-			WHERE w.owner_user_id = EXCLUDED.owner_user_id
+		WHERE p.id = $2 AND p.owner_user_id = $1
 		RETURNING id::text, owner_user_id, project_id::text, name, created_at`,
-		id, userID, projectID, name, tokenHash,
+		userID, projectID, name,
 	).Scan(&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt)
 	if err != nil {
 		return domain.Webhook{}, postgres.PgxErrorToHTTPError(err)
@@ -90,26 +85,6 @@ func (r *Repository) UpdateWebhook(
 	return w, nil
 }
 
-func (r *Repository) RotateWebhook(
-	ctx context.Context,
-	userID string,
-	id uuid.UUID,
-	tokenHash string,
-) (domain.Webhook, error) {
-	var w domain.Webhook
-	err := r.db.QueryRow(ctx, `
-		UPDATE todos.webhooks
-		SET token_hash = $3
-		WHERE id = $1 AND owner_user_id = $2
-		RETURNING id::text, owner_user_id, project_id::text, name, created_at`,
-		id, userID, tokenHash,
-	).Scan(&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt)
-	if err != nil {
-		return domain.Webhook{}, postgres.PgxErrorToHTTPError(err)
-	}
-	return w, nil
-}
-
 func (r *Repository) DeleteWebhook(
 	ctx context.Context,
 	userID string,
@@ -129,26 +104,23 @@ func (r *Repository) DeleteWebhook(
 	return nil
 }
 
-// GetWebhookWithSecret reads a hook and its token hash for authentication.
-func (r *Repository) GetWebhookWithSecret(
+// GetWebhook reads one of the caller's hooks for a delivery.
+func (r *Repository) GetWebhook(
 	ctx context.Context,
+	userID string,
 	id uuid.UUID,
-) (domain.Webhook, string, error) {
+) (domain.Webhook, error) {
 	var w domain.Webhook
-	var tokenHash string
 	err := r.db.QueryRow(ctx, `
-		SELECT id::text, owner_user_id, project_id::text, name, created_at,
-			token_hash
+		SELECT id::text, owner_user_id, project_id::text, name, created_at
 		FROM todos.webhooks
-		WHERE id = $1`,
-		id,
-	).Scan(
-		&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt, &tokenHash,
-	)
+		WHERE id = $1 AND owner_user_id = $2`,
+		id, userID,
+	).Scan(&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt)
 	if err != nil {
-		return domain.Webhook{}, "", postgres.PgxErrorToHTTPError(err)
+		return domain.Webhook{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return w, tokenHash, nil
+	return w, nil
 }
 
 func (r *Repository) FindWebhookTask(

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -24,9 +25,6 @@ const (
 
 // ErrInvalid marks input a caller can fix.
 var ErrInvalid = errors.New("invalid")
-
-// ErrUnauthorized marks a missing or wrong webhook token.
-var ErrUnauthorized = errors.New("invalid webhook token")
 
 func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalid, fmt.Sprintf(format, args...))
@@ -59,6 +57,7 @@ type Repository interface {
 	DeleteSubtask(ctx context.Context, userID string, id uuid.UUID) error
 
 	ListProjects(ctx context.Context, userID string) ([]domain.Project, error)
+	GetProject(ctx context.Context, userID string, id uuid.UUID) (domain.Project, error)
 	CreateProject(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
 	) (domain.Project, error)
@@ -100,19 +99,15 @@ type Repository interface {
 		ctx context.Context, userID string, projectID uuid.NullUUID,
 	) ([]domain.Webhook, error)
 	CreateWebhook(
-		ctx context.Context, userID string, id uuid.NullUUID, projectID uuid.UUID,
-		name, tokenHash string,
+		ctx context.Context, userID string, projectID uuid.UUID, name string,
 	) (domain.Webhook, error)
 	UpdateWebhook(
 		ctx context.Context, userID string, id uuid.UUID, name string,
 	) (domain.Webhook, error)
-	RotateWebhook(
-		ctx context.Context, userID string, id uuid.UUID, tokenHash string,
-	) (domain.Webhook, error)
 	DeleteWebhook(ctx context.Context, userID string, id uuid.UUID) error
-	GetWebhookWithSecret(
-		ctx context.Context, id uuid.UUID,
-	) (domain.Webhook, string, error)
+	GetWebhook(
+		ctx context.Context, userID string, id uuid.UUID,
+	) (domain.Webhook, error)
 	FindWebhookTask(
 		ctx context.Context, userID string, webhookID uuid.UUID, externalID string,
 	) (domain.Task, error)
@@ -132,12 +127,18 @@ func New(repo Repository, authService auth.Service) *Services {
 
 // TodosService holds the per-user task, project, label and subtask rules.
 type TodosService struct {
-	repo Repository
-	now  func() time.Time
+	repo    Repository
+	now     func() time.Time
+	hookMu  sync.Mutex
+	oauth   HookOAuth
+	pending map[string]pendingHook
 }
 
 func NewTodosService(repo Repository, now func() time.Time) *TodosService {
-	return &TodosService{repo: repo, now: now}
+	return &TodosService{
+		repo: repo, now: now, oauth: nil,
+		hookMu: sync.Mutex{}, pending: map[string]pendingHook{},
+	}
 }
 
 // validText trims s and checks it is non-empty and at most limit runes.

@@ -26,7 +26,6 @@ type Handler struct {
 func New(todos *services.TodosService, logger *slog.Logger) *Handler {
 	return &Handler{todos: todos, errors: rest.NewErrors(logger,
 		rest.Status{Err: services.ErrInvalid, Status: http.StatusUnprocessableEntity},
-		rest.Status{Err: services.ErrUnauthorized, Status: http.StatusUnauthorized},
 	)}
 }
 

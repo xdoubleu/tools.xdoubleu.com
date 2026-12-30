@@ -33,13 +33,8 @@ export async function action(visit: ActionFunctionArgs) {
     return redirect(`${url.pathname}${url.search}${anchor(form)}`)
   }
   if (kind === 'webhook') {
-    const result = await changeWebhook(visit, form)
-    if (result.error) {
-      return data({ error: result.error, kind: 'webhook' as const, webhookSecret: undefined }, 400)
-    }
-    if (result.secret) {
-      return data({ error: undefined, kind: 'webhook' as const, webhookSecret: result.secret })
-    }
+    const error = await changeWebhook(visit, form)
+    if (error) return data({ error, kind: 'webhook' as const }, 400)
     const url = new URL(visit.request.url)
     return redirect(`${url.pathname}${url.search}${anchor(form)}`)
   }
@@ -47,11 +42,10 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function ProjectPage() {
-  const { name, list, sections, webhooks, origin, view } = useLoaderData<typeof loader>()
+  const { name, list, sections, webhooks, view } = useLoaderData<typeof loader>()
   const refused = useActionData<typeof action>()
   const sectionError = refused?.kind === 'section' ? refused.error : undefined
   const webhookError = refused?.kind === 'webhook' ? refused.error : undefined
-  const webhookSecret = refused?.kind === 'webhook' ? refused.webhookSecret : undefined
   const { id = '' } = useParams()
   const path = `/project/${id}`
   const boardPath = `${path}?view=board`
@@ -76,13 +70,7 @@ export default function ProjectPage() {
       before={
         <>
           <SectionsManager projectId={id} sections={sections} error={sectionError} />
-          <WebhooksManager
-            projectId={id}
-            origin={origin}
-            webhooks={webhooks}
-            error={webhookError}
-            secret={webhookSecret}
-          />
+          <WebhooksManager projectId={id} webhooks={webhooks} error={webhookError} />
         </>
       }
     />

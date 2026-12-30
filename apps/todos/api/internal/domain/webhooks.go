@@ -2,7 +2,8 @@ package domain
 
 import "time"
 
-// Webhook is a named inbound hook owned by a user and bound to a project.
+// Webhook is a named inbound hook owned by a user and bound to a project. Its
+// bearer token is Pocket ID's access token and is never stored.
 type Webhook struct {
 	ID          string
 	OwnerUserID string
