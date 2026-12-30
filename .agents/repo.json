@@ -41,9 +41,6 @@
       "gates": {}
     }
   ],
-  "factory": {
-    "finishCommand": "make factory/finish"
-  },
   "ops": {
     "analyticsQueries": [
       {

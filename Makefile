@@ -42,11 +42,6 @@ lint/deploy-version:
 # The Mac sandbox probe needs macOS 26 and `container`; CI only parses it.
 lint/sandbox-probe:
 	bash -n scripts/factory_sandbox_probe.sh
-	bash -n scripts/factory_finish.sh
-
-# Factory-job finish step: gates for the changed modules, prints the Checks: line.
-factory/finish:
-	./scripts/factory_finish.sh $(BASE)
 
 # Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
