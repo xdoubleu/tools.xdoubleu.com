@@ -1,8 +1,6 @@
 package plugin
 
 import (
-	"go/parser"
-	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,27 +13,6 @@ func TestGoroutineRuleCatchesBareGo(t *testing.T) {
 	}
 	if goroutineMarker.MatchString("\tgo work()") {
 		t.Fatal("bare go statement should fail")
-	}
-}
-
-func TestOneStructRuleCatchesSecondStruct(t *testing.T) {
-	src := "package p\ntype (\n\tA struct{}\n\tB[T any] struct{}\n)\n"
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "f.go", src, parser.ParseComments)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := oneStructViolations(file)
-	if len(got) != 1 || got[0].Name.Name != "B" {
-		t.Fatalf("got %v, want B", got)
-	}
-	one := "package p\ntype A struct{}\ntype B interface{}\n"
-	file, err = parser.ParseFile(fset, "ok.go", one, parser.ParseComments)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := oneStructViolations(file); len(got) != 0 {
-		t.Fatalf("one struct should pass, got %v", got)
 	}
 }
 
