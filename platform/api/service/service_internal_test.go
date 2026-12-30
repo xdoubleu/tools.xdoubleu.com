@@ -221,7 +221,7 @@ func TestRunServesUntilItIsStopped(t *testing.T) {
 		},
 	}
 	start := func(context.Context, *slog.Logger, *pgxpool.Pool) App {
-		return askedApp{testApp{}}
+		return metricsApp{askedApp{testApp{}}}
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -267,12 +267,23 @@ func TestRunServesUntilItIsStopped(t *testing.T) {
 		defer res.Body.Close()
 		return res.StatusCode == http.StatusOK
 	}, within, every)
+	require.Eventually(t, answers(
+		"http://127.0.0.1"+metricsAddress+"/metrics", http.StatusOK,
+	), within, every)
 
 	cancel()
 	require.NoError(t, <-stopped)
 }
 
 // workingApp has one job, which it runs right away.
+type metricsApp struct{ askedApp }
+
+func (metricsApp) MetricsHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "metrics")
+	})
+}
+
 type workingApp struct {
 	testApp
 	queue *jobqueue.JobQueue

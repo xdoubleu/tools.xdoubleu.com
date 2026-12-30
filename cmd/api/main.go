@@ -81,7 +81,7 @@ type Application struct {
 	sentryClient                  sentryapi.Client
 	oauthConnRepo                 *oauthconn.OAuthConnectionsRepository
 	oauthState                    *oauthconn.StateStore
-	issueSignalCollectorJob       *jobs.IssueSignalCollectorJob
+	platformSignalsJob            *jobs.PlatformSignalsJob
 	repoSignals                   reposignals.Source
 	transactionLatencyRepo        *platformrepositories.TransactionLatencyRepository
 	transactionLatencySnapshotJob *jobs.TransactionLatencySnapshotJob
@@ -383,26 +383,24 @@ func newObservabilityClients(
 func newCrossAppJobs(
 	db *pgxpool.Pool,
 	sentryClient sentryapi.Client,
-	githubClient github.Client,
 	storageSnapshotsRepo *platformrepositories.StorageSnapshotsRepository,
 	dbStatsRepo *platformrepositories.DBStatsRepository,
 ) (
-	*jobs.IssueSignalCollectorJob,
+	*jobs.PlatformSignalsJob,
 	*platformrepositories.TransactionLatencyRepository,
 	*jobs.TransactionLatencySnapshotJob,
 ) {
 	transactionLatencyRepo := platformrepositories.NewTransactionLatencyRepository(db)
 
-	issueSignalCollectorJob := jobs.NewIssueSignalCollectorJob(
-		githubClient, sentryClient, storageSnapshotsRepo, dbStatsRepo,
-		transactionLatencyRepo,
+	platformSignalsJob := jobs.NewPlatformSignalsJob(
+		storageSnapshotsRepo, dbStatsRepo, transactionLatencyRepo,
 	)
 
 	transactionLatencySnapshotJob := jobs.NewTransactionLatencySnapshotJob(
 		sentryClient, transactionLatencyRepo,
 	)
 
-	return issueSignalCollectorJob, transactionLatencyRepo,
+	return platformSignalsJob, transactionLatencyRepo,
 		transactionLatencySnapshotJob
 }
 
@@ -474,7 +472,7 @@ func newWeeklyDigestJob(
 func startCrossAppJobs(app *Application) error {
 	noopCallback := func(_ string, _ bool, _ *time.Time) {}
 	if err := app.globalJobQueue.AddJob(
-		observability.NewTrackedJob(app.issueSignalCollectorJob, app.db), noopCallback,
+		observability.NewTrackedJob(app.platformSignalsJob, app.db), noopCallback,
 	); err != nil {
 		return err
 	}
@@ -561,17 +559,15 @@ func NewApplication(
 	notificationSettingsRepo := platformrepositories.NewNotificationSettingsRepository(db)
 	storageSnapshotsRepo := platformrepositories.NewStorageSnapshotsRepository(db)
 	dbStatsRepo := platformrepositories.NewDBStatsRepository(db)
-	issueSignalCollectorJob, transactionLatencyRepo,
+	platformSignalsJob, transactionLatencyRepo,
 		transactionLatencySnapshotJob := newCrossAppJobs(
 		db,
 		sentryClient,
-		githubClient,
 		storageSnapshotsRepo,
 		dbStatsRepo,
 	)
 
 	repoSignals := factory.NewRepoSignals(db)
-	issueSignalCollectorJob.WithRepos(repoSignals)
 
 	logsRepo := platformrepositories.NewLogsRepository(db)
 	oauthState := oauthconn.NewStateStore()
@@ -603,7 +599,7 @@ func NewApplication(
 		),
 		githubClient:                  githubClient,
 		sentryClient:                  sentryClient,
-		issueSignalCollectorJob:       issueSignalCollectorJob,
+		platformSignalsJob:            platformSignalsJob,
 		repoSignals:                   repoSignals,
 		transactionLatencyRepo:        transactionLatencyRepo,
 		transactionLatencySnapshotJob: transactionLatencySnapshotJob,

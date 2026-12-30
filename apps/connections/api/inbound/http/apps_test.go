@@ -30,6 +30,8 @@ func TestAnAppGetsOnlyWhatIsListed(t *testing.T) {
 
 	assert.Equal(t, "token-1", w.gets("learningpaths", todoistOf(me)))
 	assert.Equal(t, "token-1", w.gets("factory", "/platform/github/token"))
+	assert.Equal(t, "token-1", w.gets("alerts", "/platform/github/token"))
+	assert.Equal(t, notFound, w.askStatus("alerts", "/platform/sentry/token"))
 
 	for _, tt := range []struct {
 		app  asker
@@ -46,6 +48,9 @@ func TestAnAppGetsOnlyWhatIsListed(t *testing.T) {
 		{"factory", "/platform/todoist/token", notFound},
 		{"factory", "/people/" + me.id + "/github/token", notFound},
 		{"factory", "/platform/unknown/token", notFound},
+		{"alerts", todoistOf(me), refused},
+		{"alerts", "/platform/todoist/token", notFound},
+		{"alerts", "/platform/unknown/token", notFound},
 		{"learningpaths", "/people/me/todoist/token", invalid},
 		{"learningpaths", todoistOf(someone("")), outOfOrder},
 		{"learningpaths", "/personal", notFound},

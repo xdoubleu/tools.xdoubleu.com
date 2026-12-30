@@ -21,6 +21,8 @@ func TestItRunsOnItsOwn(t *testing.T) {
 	assert.Equal(t, "Alerts", app.GetDisplayName())
 	assert.Implements(t, (*service.App)(nil), app)
 	assert.NoError(t, app.Start())
+	// Starting again collides on the issue-signal job's ID, proving it registered.
+	assert.ErrorContains(t, app.Start(), "already exists")
 	assert.NoError(t, app.Shutdown(t.Context()))
 }
 

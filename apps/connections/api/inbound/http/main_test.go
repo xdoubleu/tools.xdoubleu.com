@@ -190,6 +190,11 @@ func (w world) ask(app asker, path string) (int, string) {
 	return serve(mux, httptest.NewRequest(http.MethodGet, path, nil))
 }
 
+func (w world) askStatus(app asker, path string) int {
+	status, _ := w.ask(app, path)
+	return status
+}
+
 // gets is the token app gets, which has to work.
 func (w world) gets(app asker, path string) string {
 	w.t.Helper()

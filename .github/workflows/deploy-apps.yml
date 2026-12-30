@@ -118,6 +118,10 @@ jobs:
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           APPS_KEY: ${{ secrets.APPS_KEY }}
           ALERTS_ENCRYPTION_KEY: ${{ secrets.ALERTS_ENCRYPTION_KEY }}
+          ALERTS_GITHUB_REPO: ${{ vars.ALERTS_GITHUB_REPO }}
+          ALERTS_SENTRY_ORG: ${{ vars.ALERTS_SENTRY_ORG }}
+          ALERTS_SENTRY_PROJECTS: ${{ vars.ALERTS_SENTRY_PROJECTS }}
+          OBSERVABILITY_INGEST_SECRET: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
           CONNECTIONS_ENCRYPTION_KEY: ${{ secrets.CONNECTIONS_ENCRYPTION_KEY }}
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}

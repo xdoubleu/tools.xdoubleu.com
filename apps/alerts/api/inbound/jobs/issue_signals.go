@@ -1,3 +1,4 @@
+// Package jobs contains Alerts' background jobs.
 package jobs
 
 import (
@@ -9,9 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
-	"tools.xdoubleu.com/kit/api/database"
 	essentialogger "tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/github"
 	"tools.xdoubleu.com/platform/api/reposignals"
 	"tools.xdoubleu.com/platform/api/sentryapi"
@@ -42,19 +41,16 @@ var (
 		Help: "Duration of the most recent completed run of each GitHub Actions " +
 			"workflow on the default branch, in seconds.",
 	}, []string{"workflow"})
-	r2OrphanedObjects = promauto.NewGauge(prometheus.GaugeOpts{
-		Name: "r2_orphaned_objects",
-		Help: "Orphaned R2 storage objects in the latest storage snapshot.",
+	githubOpenSecurityAlerts = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "github_open_security_alerts",
+		Help: "Open Dependabot, code-scanning and secret-scanning alerts, by severity.",
+	}, []string{"severity"})
+	githubSecurityAlertsFetchOK = promauto.NewGauge(prometheus.GaugeOpts{
+		Name: "github_security_alerts_fetch_ok",
+		Help: "1 when the last security-alert fetch succeeded, 0 when GitHub " +
+			"isn't connected or the fetch failed (e.g. a 403 for a missing " +
+			"scope or permission), so github_open_security_alerts is stale.",
 	})
-	r2StorageBytes = promauto.NewGauge(prometheus.GaugeOpts{
-		Name: "r2_storage_bytes",
-		Help: "Total R2 storage size in bytes from the latest storage snapshot.",
-	})
-	postgresSchemaSizeBytes = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Name: "postgres_schema_size_bytes",
-		Help: "On-disk size of each database schema in bytes. postgres_exporter " +
-			"only exposes per-database size, so this is the per-schema breakdown.",
-	}, []string{"schema"})
 	sentryUnresolvedIssues = promauto.NewGauge(prometheus.GaugeOpts{
 		Name: "sentry_unresolved_issues",
 		Help: "Unresolved error- and fatal-level Sentry issues across every " +
@@ -71,12 +67,6 @@ var (
 			"Sentry isn't configured, the fetch failed, or none has run yet, so " +
 			"sentry_unresolved_issues is stale and its 0 can't be trusted.",
 	})
-	transactionP95Seconds = promauto.NewGaugeVec(prometheus.GaugeOpts{
-		Name: "transaction_p95_seconds",
-		Help: "Average daily p95 of each regressing Sentry transaction, by " +
-			"window: recent (last 7 days) or prior (the 7 before). Only " +
-			"transactions get_slow_transactions lists as trending are set.",
-	}, []string{"project", "transaction", "window"})
 )
 
 const mainBranch = "main"
@@ -85,6 +75,12 @@ const mainBranch = "main"
 const unassignedRepo = "unassigned"
 
 const millisPerSecond = 1000
+
+// seededSeverities always get a series, so zero open alerts reads as 0
+// rather than an absent gauge that looks like a dead collector.
+//
+//nolint:gochecknoglobals //small fixed list, read-only
+var seededSeverities = []string{"critical", "high", "medium", "low"}
 
 type failingPRLister interface {
 	ListFailingPullRequests(ctx context.Context) ([]github.PullRequest, error)
@@ -95,18 +91,6 @@ type failingPRLister interface {
 
 type securityAlertLister interface {
 	ListSecurityAlerts(ctx context.Context) ([]github.SecurityAlert, error)
-}
-
-type latestStorageSnapshotGetter interface {
-	Latest(ctx context.Context) (*domain.StorageSnapshot, error)
-}
-
-type schemaSizer interface {
-	SchemaSizes(ctx context.Context) ([]domain.SchemaStats, error)
-}
-
-type latencyTrendsGetter interface {
-	Trends(ctx context.Context) ([]domain.TransactionTrend, error)
 }
 
 type workflowRunsLister interface {
@@ -123,23 +107,20 @@ type unresolvedIssueLister interface {
 	ListUnresolvedIssues(ctx context.Context) ([]sentryapi.Issue, error)
 }
 
-// runEvery is the shared poll interval of this package's timer jobs.
+// runEvery is the poll interval of the issue-signal collector.
 const runEvery = 5 * time.Minute
 
-// IssueSignalCollectorJob refreshes the issue-signal gauges. A disconnected
-// provider leaves its gauge untouched; other errors are logged. Run always
-// returns nil.
+// IssueSignalCollectorJob refreshes the external issue-signal gauges. A
+// disconnected provider leaves its gauge untouched; other errors are logged.
+// Run always returns nil.
 type IssueSignalCollectorJob struct {
-	gh              issueSignalGithubClient
-	sentry          unresolvedIssueLister
-	storageSnapshot latestStorageSnapshotGetter
-	schemaSizes     schemaSizer
-	latencyTrends   latencyTrendsGetter
-	repos           reposignals.Source
+	gh     issueSignalGithubClient
+	sentry unresolvedIssueLister
+	repos  reposignals.Source
 }
 
-// WithRepos makes the PR and Sentry signals follow the registered repos' own
-// scopes. Without it, or while none is registered, they cover the admin-picked
+// WithRepos makes the PR and Sentry signals follow the configured repos'
+// scopes. Without it, or while none is registered, they cover the picked
 // GitHub repo and every picked Sentry project.
 func (j *IssueSignalCollectorJob) WithRepos(
 	repos reposignals.Source,
@@ -148,7 +129,7 @@ func (j *IssueSignalCollectorJob) WithRepos(
 	return j
 }
 
-// monitoredRepos lists the registered repos; none when unwired or unreadable.
+// monitoredRepos lists the configured repos; none when unwired or unreadable.
 func (j *IssueSignalCollectorJob) monitoredRepos(
 	ctx context.Context, logger *slog.Logger,
 ) []reposignals.Repo {
@@ -165,24 +146,19 @@ func (j *IssueSignalCollectorJob) monitoredRepos(
 	return repos
 }
 
+// NewIssueSignalCollectorJob builds the collector. It seeds the fetch-ok gauge
+// to 1: a fresh process has no fetch to have failed yet, and the gauge's zero
+// value would otherwise pend SecurityAlertsUnreadable on every deploy until
+// the first run.
 func NewIssueSignalCollectorJob(
 	gh issueSignalGithubClient,
 	sentry unresolvedIssueLister,
-	storageSnapshot latestStorageSnapshotGetter,
-	schemaSizes schemaSizer,
-	latencyTrends latencyTrendsGetter,
 ) *IssueSignalCollectorJob {
-	// Seed the fetch-ok gauge to 1: a fresh process has no fetch to have
-	// failed yet, and the gauge's zero value would otherwise pend
-	// SecurityAlertsUnreadable on every deploy until the first run.
 	githubSecurityAlertsFetchOK.Set(1)
 	return &IssueSignalCollectorJob{
-		gh:              gh,
-		sentry:          sentry,
-		storageSnapshot: storageSnapshot,
-		schemaSizes:     schemaSizes,
-		latencyTrends:   latencyTrends,
-		repos:           nil,
+		gh:     gh,
+		sentry: sentry,
+		repos:  nil,
 	}
 }
 
@@ -214,9 +190,6 @@ func (j *IssueSignalCollectorJob) Run(
 	j.collectWorkflowRuns(ctx, logger)
 	j.collectSecurityAlerts(ctx, logger)
 	j.collectSentryIssues(ctx, logger)
-	j.collectStorage(ctx, logger)
-	j.collectSchemaSizes(ctx, logger)
-	j.collectLatencyTrends(ctx, logger)
 	return nil
 }
 
@@ -238,6 +211,8 @@ func (j *IssueSignalCollectorJob) collectFailingPullRequests(
 			BranchPrefix: r.RedPRBranchPrefix,
 		})
 		if errors.Is(err, github.ErrNotConfigured) {
+			logger.WarnContext(ctx,
+				"issue-signal-collector: GitHub is not connected; skipping failing PRs")
 			return
 		}
 		if errors.Is(err, github.ErrNotFound) {
@@ -267,13 +242,15 @@ func (j *IssueSignalCollectorJob) collectFailingPullRequests(
 }
 
 // collectPickedRepoFailingPullRequests is the fallback while no repo is
-// registered: the admin-picked GitHub repo under the default scope.
+// configured: the picked GitHub repo under the default scope.
 func (j *IssueSignalCollectorJob) collectPickedRepoFailingPullRequests(
 	ctx context.Context,
 	logger *slog.Logger,
 ) {
 	prs, err := j.gh.ListFailingPullRequests(ctx)
 	if errors.Is(err, github.ErrNotConfigured) {
+		logger.WarnContext(ctx,
+			"issue-signal-collector: GitHub is not connected; skipping failing PRs")
 		return
 	}
 	if err != nil {
@@ -291,6 +268,8 @@ func (j *IssueSignalCollectorJob) collectWorkflowRuns(
 ) {
 	runs, err := j.gh.ListWorkflowRuns(ctx)
 	if errors.Is(err, github.ErrNotConfigured) {
+		logger.WarnContext(ctx,
+			"issue-signal-collector: GitHub is not connected; skipping workflow runs")
 		return
 	}
 	if err != nil {
@@ -336,6 +315,41 @@ func (j *IssueSignalCollectorJob) collectWorkflowRuns(
 	}
 }
 
+// collectSecurityAlerts leaves github_open_security_alerts untouched on
+// failure and records it in github_security_alerts_fetch_ok instead.
+func (j *IssueSignalCollectorJob) collectSecurityAlerts(
+	ctx context.Context,
+	logger *slog.Logger,
+) {
+	alerts, err := j.gh.ListSecurityAlerts(ctx)
+	if errors.Is(err, github.ErrNotConfigured) {
+		githubSecurityAlertsFetchOK.Set(0)
+		logger.WarnContext(ctx,
+			"issue-signal-collector: GitHub is not connected; skipping security alerts")
+		return
+	}
+	if err != nil {
+		githubSecurityAlertsFetchOK.Set(0)
+		logAPIErr(ctx, logger,
+			"issue-signal-collector: failed to list security alerts",
+			err, github.IsTransientAPIError(err))
+		return
+	}
+
+	bySeverity := make(map[string]int, len(seededSeverities))
+	for _, severity := range seededSeverities {
+		bySeverity[severity] = 0
+	}
+	for _, alert := range alerts {
+		bySeverity[alert.Severity]++
+	}
+	githubOpenSecurityAlerts.Reset()
+	for severity, count := range bySeverity {
+		githubOpenSecurityAlerts.WithLabelValues(severity).Set(float64(count))
+	}
+	githubSecurityAlertsFetchOK.Set(1)
+}
+
 // collectSentryIssues sets sentry_unresolved_issues and records the fetch
 // outcome in sentry_unresolved_issues_fetch_ok; the count is left untouched on
 // failure, so consumers must read it only while fetch_ok is 1. It's a gauge
@@ -348,6 +362,8 @@ func (j *IssueSignalCollectorJob) collectSentryIssues(
 	issues, err := j.sentry.ListUnresolvedIssues(ctx)
 	if errors.Is(err, sentryapi.ErrNotConfigured) {
 		sentryUnresolvedFetchOK.Set(0)
+		logger.WarnContext(ctx,
+			"issue-signal-collector: Sentry is not connected; skipping unresolved issues")
 		return
 	}
 	if err != nil {
@@ -384,61 +400,4 @@ func errorLevelIssues(issues []sentryapi.Issue) []sentryapi.Issue {
 		}
 	}
 	return kept
-}
-
-func (j *IssueSignalCollectorJob) collectStorage(
-	ctx context.Context,
-	logger *slog.Logger,
-) {
-	snap, err := j.storageSnapshot.Latest(ctx)
-	if errors.Is(err, database.ErrResourceNotFound) {
-		return
-	}
-	if err != nil {
-		logger.ErrorContext(ctx,
-			"issue-signal-collector: failed to load storage snapshot",
-			essentialogger.ErrAttr(err))
-		return
-	}
-	r2OrphanedObjects.Set(float64(snap.OrphanCount))
-	r2StorageBytes.Set(float64(snap.TotalSizeBytes))
-}
-
-func (j *IssueSignalCollectorJob) collectSchemaSizes(
-	ctx context.Context,
-	logger *slog.Logger,
-) {
-	sizes, err := j.schemaSizes.SchemaSizes(ctx)
-	if err != nil {
-		logger.ErrorContext(ctx,
-			"issue-signal-collector: failed to load schema sizes",
-			essentialogger.ErrAttr(err))
-		return
-	}
-	postgresSchemaSizeBytes.Reset()
-	for _, s := range sizes {
-		postgresSchemaSizeBytes.WithLabelValues(s.Name).Set(float64(s.SizeBytes))
-	}
-}
-
-// collectLatencyTrends sets transaction_p95_seconds, which feeds Grafana's
-// TransactionLatencyRegression. A fetch error leaves the gauge untouched.
-func (j *IssueSignalCollectorJob) collectLatencyTrends(
-	ctx context.Context,
-	logger *slog.Logger,
-) {
-	trends, err := j.latencyTrends.Trends(ctx)
-	if err != nil {
-		logger.ErrorContext(ctx,
-			"issue-signal-collector: failed to load transaction latency trends",
-			essentialogger.ErrAttr(err))
-		return
-	}
-	transactionP95Seconds.Reset()
-	for _, t := range trends {
-		transactionP95Seconds.WithLabelValues(t.Project, t.Transaction, "recent").
-			Set(t.RecentAvgP95Ms / millisPerSecond)
-		transactionP95Seconds.WithLabelValues(t.Project, t.Transaction, "prior").
-			Set(t.PriorAvgP95Ms / millisPerSecond)
-	}
 }

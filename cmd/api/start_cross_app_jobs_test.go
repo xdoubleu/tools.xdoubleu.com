@@ -12,11 +12,11 @@ import (
 	"tools.xdoubleu.com/platform/api/jobqueue"
 )
 
-// duplicateCollectorJob collides with the collector job's ID to reach its AddJob
-// error branch.
+// duplicateCollectorJob collides with the platform-signals job's ID to reach its
+// AddJob error branch.
 type duplicateCollectorJob struct{}
 
-func (duplicateCollectorJob) ID() string { return "collect-issue-signals" }
+func (duplicateCollectorJob) ID() string { return "collect-platform-signals" }
 
 func (duplicateCollectorJob) Run(context.Context, *slog.Logger) error {
 	return nil
@@ -33,7 +33,7 @@ func TestStartCrossAppJobsDuplicateCollectorJobIDErrors(t *testing.T) {
 	//nolint:exhaustruct //only the fields startCrossAppJobs reads are set
 	app := &Application{
 		db:                            testApp.db,
-		issueSignalCollectorJob:       testApp.issueSignalCollectorJob,
+		platformSignalsJob:            testApp.platformSignalsJob,
 		transactionLatencySnapshotJob: testApp.transactionLatencySnapshotJob,
 		weeklyDigestJob:               testApp.weeklyDigestJob,
 		globalJobQueue:                queue,
@@ -64,7 +64,7 @@ func TestStartCrossAppJobsDuplicateLaterJobIDsError(t *testing.T) {
 			//nolint:exhaustruct //only the fields startCrossAppJobs reads are set
 			app := &Application{
 				db:                            testApp.db,
-				issueSignalCollectorJob:       testApp.issueSignalCollectorJob,
+				platformSignalsJob:            testApp.platformSignalsJob,
 				transactionLatencySnapshotJob: testApp.transactionLatencySnapshotJob,
 				weeklyDigestJob:               testApp.weeklyDigestJob,
 				logPruneJob:                   testApp.logPruneJob,

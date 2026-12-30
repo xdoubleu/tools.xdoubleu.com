@@ -3,6 +3,7 @@ package alerts
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
@@ -20,6 +21,13 @@ type Settings struct {
 	Client *http.Client
 	// BoardHookURL is where alert deliveries for the Factory board go.
 	BoardHookURL string
+	// connectionsAddress/key let the app ask Connections for platform tokens.
+	connectionsAddress, connectionsKey string
+	// githubRepo, sentryOrg and sentryProjects are the admin-picked monitoring
+	// scope. They are Alerts' own config; credentials still come from Connections.
+	githubRepo, sentryOrg string
+	sentryProjects        []string
+	metricsToken          string
 }
 
 // ReadSettings refuses to go on without a key to seal the stored secrets with.
@@ -44,6 +52,18 @@ func ReadSettings(env func(string) string) (Settings, error) {
 				return http.ErrUseLastResponse
 			},
 		},
-		BoardHookURL: boardHookURL,
+		BoardHookURL:       boardHookURL,
+		connectionsAddress: strings.TrimSpace(env("CONNECTIONS_ADDRESS")),
+		connectionsKey:     strings.TrimSpace(env("CONNECTIONS_KEY")),
+		githubRepo:         strings.TrimSpace(env("ALERTS_GITHUB_REPO")),
+		sentryOrg:          strings.TrimSpace(env("ALERTS_SENTRY_ORG")),
+		sentryProjects:     splitList(env("ALERTS_SENTRY_PROJECTS")),
+		metricsToken:       env("OBSERVABILITY_INGEST_SECRET"),
 	}, nil
+}
+
+func splitList(raw string) []string {
+	return strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ' ' || r == '\t' || r == '\n'
+	})
 }

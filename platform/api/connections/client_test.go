@@ -2,6 +2,7 @@ package connections_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -67,6 +68,54 @@ func TestMailSaysWhenItWasNotSent(t *testing.T) {
 		Mail(t.Context(), "me", "Hello", "x"))
 	require.Error(t, connections.NewClient("http://127.0.0.1:1", "").
 		Mail(t.Context(), "me", "Hello", "x"))
+}
+
+func TestPlatformTokenAsksWithItsKey(t *testing.T) {
+	var gotPath string
+	client := answering(t, func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer the key", r.Header.Get("Authorization"))
+		assert.Equal(t, http.MethodGet, r.Method)
+		gotPath = r.URL.Path
+		_, _ = w.Write([]byte(`{"token":"the token"}`))
+	})
+	token, err := client.PlatformToken(t.Context(), "github")
+	require.NoError(t, err)
+	assert.Equal(t, "the token", token)
+	assert.Equal(t, "/platform/github/token", gotPath)
+}
+
+func TestPlatformTokenSaysWhenItIsNotConnected(t *testing.T) {
+	for status, notConnected := range map[int]bool{
+		http.StatusNotFound:            true,
+		http.StatusForbidden:           false,
+		http.StatusUnauthorized:        false,
+		http.StatusInternalServerError: false,
+		http.StatusFound:               false,
+		http.StatusUnprocessableEntity: false,
+		http.StatusServiceUnavailable:  false,
+	} {
+		client := answering(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+		})
+		_, err := client.PlatformToken(t.Context(), "sentry")
+		require.Error(t, err, status)
+		assert.Equal(t, notConnected, errors.Is(err, connections.ErrNotConnected), status)
+	}
+	for _, client := range []*connections.Client{
+		connections.NewClient("", "the key"),
+		connections.NewClient("http://127.0.0.1:1", ""),
+	} {
+		_, err := client.PlatformToken(t.Context(), "github")
+		require.ErrorIs(t, err, connections.ErrNotConnected)
+	}
+}
+
+func TestPlatformTokenRejectsAnEmptyBody(t *testing.T) {
+	client := answering(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{}`))
+	})
+	_, err := client.PlatformToken(t.Context(), "github")
+	require.Error(t, err)
 }
 
 func TestMailToAddressAsksWithItsKey(t *testing.T) {
