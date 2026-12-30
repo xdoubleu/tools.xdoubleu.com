@@ -8,7 +8,7 @@
     "connections": ["github", "sentry"],
     "sends": ["agents"]
   },
-  "family": {},
+  "family": { "sends": ["mail"] },
   "feeds": { "users": "feeds", "admins": "feeds_admin", "sends": ["mail"] },
   "food": { "users": "food", "needs": ["family"] },
   "games": { "users": "games", "needs": ["connections"], "connections": ["steam"] },

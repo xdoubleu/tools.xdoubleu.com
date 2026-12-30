@@ -245,3 +245,47 @@ func TestMailGoesOnlyToSomeoneWithTheApp(t *testing.T) {
 	status = http.StatusBadGateway
 	assert.Equal(t, outOfOrder, mail())
 }
+
+func TestMailByAddressGoesToAVerifiedPerson(t *testing.T) {
+	var got []string
+	status := ok
+	resend := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			got = append(got, string(body))
+			w.WriteHeader(status)
+		}))
+	t.Cleanup(resend.Close)
+	mailer.SetBaseURL(resend.URL)
+	t.Cleanup(func() { mailer.SetBaseURL("https://api.resend.com") })
+
+	w := newWorld(t)
+	me := someone("food")
+	body, err := json.Marshal(map[string]any{
+		"id": me.id, "email": "me@example.com", "emailVerified": true,
+		"userGroups": []map[string]string{{"name": "food"}},
+	})
+	require.NoError(t, err)
+	w.answers("GET pocket-id/api/admin/users", ok,
+		`{"data":[{"id":"`+me.id+`","email":"me@example.com"}]}`)
+	w.answers("GET pocket-id/api/admin/users/"+me.id, ok, string(body))
+	invite := `{"email":"me@example.com","subject":"s","text":"x"}`
+
+	code, _ := w.tell("family", "/mail", invite)
+	assert.Equal(t, noContent, code)
+	require.Len(t, got, 1)
+	assert.JSONEq(t, `{
+		"from":"apps@example.com","to":["me@example.com"],"subject":"s","text":"x"
+	}`, got[0])
+
+	// Apps that may not send mail can't use it either.
+	status, _ = w.tell("games", "/mail", invite)
+	assert.Equal(t, refused, status)
+	status, _ = w.tell("", "/mail", invite)
+	assert.Equal(t, refused, status)
+
+	// Unknown or unverified addresses get no mail.
+	w.answers("GET pocket-id/api/admin/users", ok, `{"data":[]}`)
+	status, _ = w.tell("family", "/mail", invite)
+	assert.Equal(t, notFound, status)
+}

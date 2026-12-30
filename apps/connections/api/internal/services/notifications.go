@@ -126,7 +126,33 @@ func (n *Notifications) Mail(
 	if to.Email == "" || !slices.Contains(to.Groups, users) {
 		return domain.ErrNoMail
 	}
-	err = n.mail.SendTo(ctx, to.Email, subject, text)
+	return n.send(ctx, to.Email, subject, text)
+}
+
+// MailToAddress sends mail for app to a verified address, for an invite before
+// the person has any app. Pocket ID has to know the address.
+func (n *Notifications) MailToAddress(
+	ctx context.Context, app, email, subject, text string,
+) error {
+	if !access.MaySend(app, domain.Mail) {
+		return domain.ErrMaySend
+	}
+	ctx, cancel := context.WithTimeout(ctx, sendWithin)
+	defer cancel()
+	to, err := n.people.ByEmail(ctx, email)
+	if err != nil {
+		return n.said(ctx, "Pocket ID", err)
+	}
+	if to.Email == "" {
+		return domain.ErrNoMail
+	}
+	return n.send(ctx, to.Email, subject, text)
+}
+
+func (n *Notifications) send(
+	ctx context.Context, to, subject, text string,
+) error {
+	err := n.mail.SendTo(ctx, to, subject, text)
 	if errors.Is(err, mailer.ErrNotConfigured) {
 		return domain.ErrNotSetUp
 	}

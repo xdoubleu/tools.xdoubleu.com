@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	familyhttp "tools.xdoubleu.com/apps/family/api/inbound/http"
+	"tools.xdoubleu.com/apps/family/api/internal/familytest"
 )
 
 func TestOnlyPeopleWithAnAppThatNeedsItGetIn(t *testing.T) {
@@ -30,7 +32,7 @@ func TestOnlyPeopleWithAnAppThatNeedsItGetIn(t *testing.T) {
 		status, _ := p.send(t, http.MethodGet, "/family", "")
 		assert.Equal(t, want, status, groups)
 	}
-	nobody := person{id: "", email: "a@example.com", groups: "food"}
+	nobody := person{id: "", email: "a@example.com", groups: "food", app: nil}
 	status, _ := nobody.send(t, http.MethodGet, "/family", "")
 	assert.Equal(t, http.StatusUnauthorized, status)
 }
@@ -123,7 +125,7 @@ func TestAnInviteIsOnlyForItsAddress(t *testing.T) {
 	ann, bob, eve := someone(), someone(), someone()
 	ann.invites(t, bob.email)
 	id := ann.sees(t).Sent[0].ID.String()
-	unverified := person{id: bob.id, email: "", groups: "food"}
+	unverified := person{id: bob.id, email: "", groups: "food", app: nil}
 	assert.Empty(t, unverified.sees(t).Received)
 	assert.False(t, unverified.sees(t).CanBeInvited)
 
@@ -208,4 +210,38 @@ func TestAskingAtTheSameTimeMakesOneFamily(t *testing.T) {
 	for _, id := range ids {
 		assert.Equal(t, ids[0], id)
 	}
+}
+
+type sentMail struct{ to, subject, text string }
+
+type recordingMailer struct {
+	sent []sentMail
+	err  error
+}
+
+func (m *recordingMailer) MailToAddress(
+	_ context.Context, email, subject, text string,
+) error {
+	m.sent = append(m.sent, sentMail{to: email, subject: subject, text: text})
+	return m.err
+}
+
+func TestInviteSendsAMailThroughConnections(t *testing.T) {
+	mail := &recordingMailer{sent: nil, err: nil}
+	app, _ := familytest.NewWithMail(mail)
+	p := someone()
+	p.app = app
+
+	p.invites(t, "Friend@Example.com")
+	require.Len(t, mail.sent, 1)
+	assert.Equal(t, "friend@example.com", mail.sent[0].to)
+	assert.Contains(t, mail.sent[0].subject, "invited you")
+	assert.Contains(t, mail.sent[0].text, "https://family.xdoubleu.com/")
+
+	// A mail that can't be sent still leaves the invite.
+	mail.err = assert.AnError
+	other := someone()
+	other.app = app
+	other.invites(t, "another@example.com")
+	require.Len(t, other.sees(t).Sent, 1)
 }

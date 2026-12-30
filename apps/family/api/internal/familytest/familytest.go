@@ -5,6 +5,7 @@ import (
 	"context"
 
 	family "tools.xdoubleu.com/apps/family/api"
+	"tools.xdoubleu.com/apps/family/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
@@ -13,11 +14,17 @@ import (
 
 // New returns the app on a freshly migrated family schema, and its database.
 func New() (*family.Family, postgres.DB) {
+	return NewWithMail(nil)
+}
+
+// NewWithMail returns the app on a freshly migrated family schema, sending
+// invite mail through mailer.
+func NewWithMail(mailer services.Mailer) (*family.Family, postgres.DB) {
 	cfg := testhelper.NewTestConfig()
 	db := testhelper.ConnectTestDB(cfg.DBDsn)
 	ctx := context.Background()
 	app := family.New(
-		ctx, sharedmocks.NewMockedAuthService(""), logging.NewNopLogger(), cfg, db,
+		ctx, sharedmocks.NewMockedAuthService(""), logging.NewNopLogger(), cfg, db, mailer,
 	)
 
 	if _, err := db.Exec(ctx, "DROP SCHEMA IF EXISTS family CASCADE"); err != nil {

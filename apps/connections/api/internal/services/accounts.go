@@ -59,6 +59,7 @@ type Site interface {
 // People knows who someone is now, and in which groups.
 type People interface {
 	Person(ctx context.Context, id string) (domain.Person, error)
+	ByEmail(ctx context.Context, email string) (domain.Person, error)
 }
 
 // Accounts are the accounts at other services.

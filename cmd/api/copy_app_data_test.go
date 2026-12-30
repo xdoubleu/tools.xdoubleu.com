@@ -84,7 +84,7 @@ func newMove(t *testing.T, app string) *move {
 	migrateServiceDB(t, m.old)
 	//nolint:exhaustruct // only its migrations are used
 	require.NoError(t, familyapp.New(t.Context(), nil, logging.NewNopLogger(),
-		config.Config{}, nil).ApplyMigrations(t.Context(), m.families))
+		config.Config{}, nil, nil).ApplyMigrations(t.Context(), m.families))
 
 	m.one, m.oneSubject = m.person(t)
 	m.two, m.twoSubject = m.person(t)

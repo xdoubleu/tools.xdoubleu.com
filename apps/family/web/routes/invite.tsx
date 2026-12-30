@@ -49,7 +49,7 @@ export default function InvitePage() {
         <Field
           label="Email address"
           htmlFor="email"
-          hint="The one they sign in with. No email is sent: tell them to open Family."
+          hint="The one they sign in with. We send them an email about the invite."
           error={failed?.error}
         >
           <Input

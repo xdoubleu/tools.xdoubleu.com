@@ -3,9 +3,12 @@ package services
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"net/mail"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -14,6 +17,17 @@ import (
 
 // maxInvites is how many invites a family can have open.
 const maxInvites = 20
+
+// familyURL is where someone accepts an invite.
+const familyURL = "https://family.xdoubleu.com"
+
+// mailTimeout keeps an unreachable Connections from holding up an invite.
+const mailTimeout = 5 * time.Second
+
+// Mailer sends the invite email through Connections.
+type Mailer interface {
+	MailToAddress(ctx context.Context, email, subject, text string) error
+}
 
 // Person is who asks. Email is empty until Pocket ID has verified it.
 type Person struct{ ID, Email string }
@@ -48,10 +62,16 @@ type Store interface {
 }
 
 // Families is what people and apps can do with families.
-type Families struct{ repo Store }
+type Families struct {
+	repo   Store
+	mailer Mailer
+	logger *slog.Logger
+}
 
-// New returns the rules on the stored families.
-func New(repo Store) *Families { return &Families{repo: repo} }
+// New returns the rules on the stored families. mailer may be nil to send none.
+func New(repo Store, mailer Mailer, logger *slog.Logger) *Families {
+	return &Families{repo: repo, mailer: mailer, logger: logger}
+}
 
 // Of returns the family of a person. Everyone has one, also alone.
 func (s *Families) Of(ctx context.Context, userID string) (domain.Family, error) {
@@ -93,7 +113,35 @@ func (s *Families) Invite(ctx context.Context, who Person, email string) error {
 	if err != nil || parsed.Address != email || email == normal(who.Email) {
 		return domain.ErrEmail
 	}
-	return s.repo.Invite(ctx, who.ID, email, maxInvites)
+	if err = s.repo.Invite(ctx, who.ID, email, maxInvites); err != nil {
+		return err
+	}
+	s.sendInvite(ctx, who, email)
+	return nil
+}
+
+// sendInvite tells the address about the open invite. The invite is already
+// stored, so a mail that doesn't go out doesn't fail the request.
+func (s *Families) sendInvite(ctx context.Context, who Person, email string) {
+	if s.mailer == nil {
+		return
+	}
+	from := who.Email
+	if from == "" {
+		from = "Someone"
+	}
+	subject := fmt.Sprintf("%s invited you to join their family", from)
+	text := fmt.Sprintf(
+		"%s invited you to join their family on Family.\n\n"+
+			"Accept or decline it here: %s/",
+		from, familyURL,
+	)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mailTimeout)
+	defer cancel()
+	if err := s.mailer.MailToAddress(ctx, email, subject, text); err != nil {
+		s.logger.WarnContext(ctx, "invite email was not sent",
+			slog.String("email", email), slog.Any("error", err))
+	}
 }
 
 // Withdraw takes back an invite to the family of who.

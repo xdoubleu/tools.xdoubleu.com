@@ -103,6 +103,26 @@ components:
           format: uri
           type: string
       type: object
+    InviteMail:
+      additionalProperties: false
+      properties:
+        email:
+          format: email
+          maxLength: 254
+          type: string
+        subject:
+          maxLength: 200
+          minLength: 1
+          type: string
+        text:
+          maxLength: 200000
+          minLength: 1
+          type: string
+      required:
+        - email
+        - subject
+        - text
+      type: object
     Mail:
       additionalProperties: false
       properties:
@@ -188,6 +208,25 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
+  /mail:
+    post:
+      operationId: post-mail
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteMail"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post mail
   /messages/{topic}:
     post:
       operationId: post-messages-by-topic

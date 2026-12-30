@@ -15,6 +15,7 @@ func (h *Handler) ForApps(api huma.API) {
 	huma.Get(api, "/people/{userId}/{site}/token", h.personalToken)
 	huma.Post(api, "/messages/{topic}", h.message)
 	huma.Post(api, "/people/{userId}/mail", h.mail)
+	huma.Post(api, "/mail", h.mailAddress)
 }
 
 type personPath struct {
