@@ -258,10 +258,7 @@ lint: tools/lint
 
 # One or more apps by name: make lint/apps APPS="polls trains".
 lint/apps: tools/lint
-	golangci-lint run $(foreach a,$(APPS),$(APP_PACKAGES))
-	$(MAKE) lint/golines GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
-	$(MAKE) lint/sql GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
-	$(MAKE) lint/sqlc
+	@for app in $(APPS); do $(MAKE) -C apps/$$app lint/api || exit 1; done
 
 # The code the apps share, and what only shows over the whole repo.
 lint/shared: tools/lint
@@ -269,6 +266,10 @@ lint/shared: tools/lint
 	$(MAKE) lint/golines GO_DIRS="cmd kit platform"
 	$(MAKE) lint/sql GO_DIRS="cmd kit platform"
 	$(MAKE) lint/repo
+
+# Lint the changed areas using the same selection as CI (no tests or builds).
+lint/preflight:
+	./scripts/lint_preflight.sh $(BASE)
 
 lint/repo:
 	$(MAKE) lint/proto

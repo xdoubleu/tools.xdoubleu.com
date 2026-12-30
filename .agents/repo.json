@@ -92,7 +92,7 @@
     "pushGate": "ci",
     "preflight": [
       "git diff --check",
-      "make lint/docs lint/script-modes"
+      "make lint/preflight"
     ],
     "ciCheck": "ci-pass",
     "commands": [
