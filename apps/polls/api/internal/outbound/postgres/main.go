@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/polls/api/internal/domain"
+	"tools.xdoubleu.com/apps/polls/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -35,32 +36,42 @@ func (r *Repository) CreatePoll(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var p domain.Poll
-	err = tx.QueryRow(ctx, `
-		INSERT INTO polls.polls (
-			owner_user_id, title, share_token, hide_participants, closes_at
-		)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id::text, title, share_token, hide_participants, created_at,
-			closes_at, closed_at`,
-		ownerID, title, token, hideParticipants, closesAt,
-	).Scan(
-		&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt,
-		&p.ClosesAt, &p.ClosedAt,
-	)
+	q := sqlc.New(tx)
+	row, err := q.CreatePoll(ctx, sqlc.CreatePollParams{
+		OwnerUserID:      ownerID,
+		Title:            title,
+		ShareToken:       token,
+		HideParticipants: hideParticipants,
+		ClosesAt:         closesAt,
+	})
 	if err != nil {
 		return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
 	}
+	p := domain.Poll{
+		ID:               row.ID,
+		Title:            row.Title,
+		ShareToken:       row.ShareToken,
+		Options:          nil,
+		Votes:            nil,
+		VoteCount:        0,
+		HideParticipants: row.HideParticipants,
+		CreatedAt:        row.CreatedAt,
+		ClosesAt:         row.ClosesAt,
+		ClosedAt:         row.ClosedAt,
+	}
+	pollID, err := uuid.Parse(p.ID)
+	if err != nil {
+		return domain.Poll{}, err
+	}
 	for _, at := range startTimes {
-		var o domain.Option
-		err = tx.QueryRow(ctx, `
-			INSERT INTO polls.options (poll_id, starts_at) VALUES ($1, $2)
-			RETURNING id::text, starts_at`, p.ID, at,
-		).Scan(&o.ID, &o.StartsAt)
-		if err != nil {
-			return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
+		opt, optErr := q.CreateOption(ctx, sqlc.CreateOptionParams{
+			PollID:   pollID,
+			StartsAt: at,
+		})
+		if optErr != nil {
+			return domain.Poll{}, postgres.PgxErrorToHTTPError(optErr)
 		}
-		p.Options = append(p.Options, o)
+		p.Options = append(p.Options, domain.Option{ID: opt.ID, StartsAt: opt.StartsAt})
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return domain.Poll{}, err
@@ -75,9 +86,18 @@ func (r *Repository) SetDeadline(
 	id uuid.UUID,
 	closesAt *time.Time,
 ) error {
-	return r.updateOwned(ctx, `
-		UPDATE polls.polls SET closes_at = $3 WHERE id = $1 AND owner_user_id = $2`,
-		id, ownerID, closesAt)
+	rows, err := sqlc.New(r.db).SetDeadline(ctx, sqlc.SetDeadlineParams{
+		ID:          id,
+		OwnerUserID: ownerID,
+		ClosesAt:    closesAt,
+	})
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return postgres.PgxErrorToHTTPError(pgx.ErrNoRows)
+	}
+	return nil
 }
 
 // ClosePoll closes the owner's poll now; closing again keeps the first time.
@@ -86,21 +106,14 @@ func (r *Repository) ClosePoll(
 	ownerID string,
 	id uuid.UUID,
 ) error {
-	return r.updateOwned(ctx, `
-		UPDATE polls.polls SET closed_at = COALESCE(closed_at, now())
-		WHERE id = $1 AND owner_user_id = $2`, id, ownerID)
-}
-
-func (r *Repository) updateOwned(
-	ctx context.Context,
-	query string,
-	args ...any,
-) error {
-	tag, err := r.db.Exec(ctx, query, args...)
+	rows, err := sqlc.New(r.db).ClosePoll(ctx, sqlc.ClosePollParams{
+		ID:          id,
+		OwnerUserID: ownerID,
+	})
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
+	if rows == 0 {
 		return postgres.PgxErrorToHTTPError(pgx.ErrNoRows)
 	}
 	return nil
@@ -112,31 +125,29 @@ func (r *Repository) ListPolls(
 	ctx context.Context,
 	ownerID string,
 ) ([]domain.Poll, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
-			p.closes_at, p.closed_at,
-			(SELECT count(*) FROM polls.votes v WHERE v.poll_id = p.id)
-		FROM polls.polls p
-		WHERE p.owner_user_id = $1
-		ORDER BY p.created_at DESC, p.id`, ownerID)
+	q := sqlc.New(r.db)
+	rows, err := q.ListPolls(ctx, ownerID)
 	if err != nil {
 		return nil, err
 	}
-	polls, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Poll, error) {
-		var p domain.Poll
-		scanErr := row.Scan(
-			&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt,
-			&p.ClosesAt, &p.ClosedAt, &p.VoteCount,
-		)
-		return p, scanErr
-	})
-	if err != nil {
-		return nil, err
-	}
-	for i := range polls {
-		if polls[i].Options, err = r.options(ctx, polls[i].ID); err != nil {
+	polls := make([]domain.Poll, 0, len(rows))
+	for _, row := range rows {
+		p := domain.Poll{
+			ID:               row.PID,
+			Title:            row.Title,
+			ShareToken:       row.ShareToken,
+			Options:          nil,
+			Votes:            nil,
+			VoteCount:        int(row.VoteCount),
+			HideParticipants: row.HideParticipants,
+			CreatedAt:        row.CreatedAt,
+			ClosesAt:         row.ClosesAt,
+			ClosedAt:         row.ClosedAt,
+		}
+		if p.Options, err = r.options(ctx, row.PID); err != nil {
 			return nil, err
 		}
+		polls = append(polls, p)
 	}
 	return polls, nil
 }
@@ -147,7 +158,23 @@ func (r *Repository) GetPoll(
 	ownerID string,
 	id uuid.UUID,
 ) (domain.Poll, error) {
-	return r.loadPoll(ctx, "p.id = $1 AND p.owner_user_id = $2", id, ownerID)
+	q := sqlc.New(r.db)
+	row, err := q.GetPoll(ctx, sqlc.GetPollParams{ID: id, OwnerUserID: ownerID})
+	if err != nil {
+		return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return r.loadPoll(ctx, domain.Poll{
+		ID:               row.PID,
+		Title:            row.Title,
+		ShareToken:       row.ShareToken,
+		Options:          nil,
+		Votes:            nil,
+		VoteCount:        0,
+		HideParticipants: row.HideParticipants,
+		CreatedAt:        row.CreatedAt,
+		ClosesAt:         row.ClosesAt,
+		ClosedAt:         row.ClosedAt,
+	})
 }
 
 // GetPollByToken returns the poll behind a share token with options and votes.
@@ -155,26 +182,30 @@ func (r *Repository) GetPollByToken(
 	ctx context.Context,
 	token string,
 ) (domain.Poll, error) {
-	return r.loadPoll(ctx, "p.share_token = $1", token)
+	q := sqlc.New(r.db)
+	row, err := q.GetPollByToken(ctx, token)
+	if err != nil {
+		return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return r.loadPoll(ctx, domain.Poll{
+		ID:               row.PID,
+		Title:            row.Title,
+		ShareToken:       row.ShareToken,
+		Options:          nil,
+		Votes:            nil,
+		VoteCount:        0,
+		HideParticipants: row.HideParticipants,
+		CreatedAt:        row.CreatedAt,
+		ClosesAt:         row.ClosesAt,
+		ClosedAt:         row.ClosedAt,
+	})
 }
 
 func (r *Repository) loadPoll(
 	ctx context.Context,
-	where string,
-	args ...any,
+	p domain.Poll,
 ) (domain.Poll, error) {
-	var p domain.Poll
-	err := r.db.QueryRow(ctx, `
-		SELECT p.id::text, p.title, p.share_token, p.hide_participants, p.created_at,
-			p.closes_at, p.closed_at
-		FROM polls.polls p WHERE `+where, args...,
-	).Scan(
-		&p.ID, &p.Title, &p.ShareToken, &p.HideParticipants, &p.CreatedAt,
-		&p.ClosesAt, &p.ClosedAt,
-	)
-	if err != nil {
-		return domain.Poll{}, postgres.PgxErrorToHTTPError(err)
-	}
+	var err error
 	if p.Options, err = r.options(ctx, p.ID); err != nil {
 		return domain.Poll{}, err
 	}
@@ -189,53 +220,47 @@ func (r *Repository) options(
 	ctx context.Context,
 	pollID string,
 ) ([]domain.Option, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id::text, starts_at FROM polls.options
-		WHERE poll_id = $1 ORDER BY starts_at, id`, pollID)
+	id, err := uuid.Parse(pollID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Option, error) {
-		var o domain.Option
-		scanErr := row.Scan(&o.ID, &o.StartsAt)
-		return o, scanErr
-	})
+	rows, err := sqlc.New(r.db).ListOptions(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	options := make([]domain.Option, 0, len(rows))
+	for _, row := range rows {
+		options = append(options, domain.Option{ID: row.ID, StartsAt: row.StartsAt})
+	}
+	return options, nil
 }
 
 func (r *Repository) votes(
 	ctx context.Context,
 	pollID string,
 ) ([]domain.Vote, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT v.id::text, v.name, a.option_id::text, a.answer
-		FROM polls.votes v
-		LEFT JOIN polls.vote_answers a ON a.vote_id = v.id
-		LEFT JOIN polls.options o ON o.id = a.option_id
-		WHERE v.poll_id = $1
-		ORDER BY v.created_at, v.id, o.starts_at`, pollID)
+	id, err := uuid.Parse(pollID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
+	rows, err := sqlc.New(r.db).ListVotes(ctx, id)
+	if err != nil {
+		return nil, err
+	}
 	votes := []domain.Vote{}
-	for rows.Next() {
-		var id, name string
-		var optionID, answer *string
-		if err = rows.Scan(&id, &name, &optionID, &answer); err != nil {
-			return nil, err
+	for _, row := range rows {
+		if len(votes) == 0 || votes[len(votes)-1].ID != row.VID {
+			votes = append(votes, domain.Vote{ID: row.VID, Name: row.Name, Answers: nil})
 		}
-		if len(votes) == 0 || votes[len(votes)-1].ID != id {
-			votes = append(votes, domain.Vote{ID: id, Name: name, Answers: nil})
-		}
-		if optionID != nil && answer != nil {
+		if row.OptionID != nil && row.Answer.Valid {
 			last := &votes[len(votes)-1]
 			last.Answers = append(last.Answers, domain.VoteAnswer{
-				OptionID: *optionID, Answer: domain.Answer(*answer),
+				OptionID: row.OptionID.String(),
+				Answer:   domain.Answer(row.Answer.String),
 			})
 		}
 	}
-	return votes, rows.Err()
+	return votes, nil
 }
 
 // CreateVote stores a vote on the poll unless it already holds maxVotes.
@@ -253,27 +278,26 @@ func (r *Repository) CreateVote(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	q := sqlc.New(tx)
 	// Locking the poll row serialises concurrent votes, so the cap holds.
-	var count int
-	err = tx.QueryRow(ctx, `
-		SELECT (SELECT count(*) FROM polls.votes WHERE poll_id = p.id)
-		FROM polls.polls p WHERE p.id = $1 FOR UPDATE`, pollID).Scan(&count)
+	count, err := q.LockPollVoteCount(ctx, pollID)
 	if err != nil {
 		return domain.Vote{}, postgres.PgxErrorToHTTPError(err)
 	}
-	if count >= maxVotes {
+	if count >= int64(maxVotes) {
 		return domain.Vote{}, domain.ErrPollFull
 	}
 
-	var v domain.Vote
-	err = tx.QueryRow(ctx, `
-		INSERT INTO polls.votes (poll_id, name, secret_hash) VALUES ($1, $2, $3)
-		RETURNING id::text, name`, pollID, name, secretHash,
-	).Scan(&v.ID, &v.Name)
+	row, err := q.CreateVote(ctx, sqlc.CreateVoteParams{
+		PollID:     pollID,
+		Name:       name,
+		SecretHash: secretHash,
+	})
 	if err != nil {
 		return domain.Vote{}, postgres.PgxErrorToHTTPError(err)
 	}
-	if err = insertAnswers(ctx, tx, v.ID, answers); err != nil {
+	v := domain.Vote{ID: row.ID, Name: row.Name, Answers: nil}
+	if err = insertAnswers(ctx, q, v.ID, answers); err != nil {
 		return domain.Vote{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -297,26 +321,24 @@ func (r *Repository) UpdateVote(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var stored string
-	err = tx.QueryRow(ctx, `
-		SELECT secret_hash FROM polls.votes
-		WHERE id = $1 AND poll_id = $2 FOR UPDATE`, voteID, pollID).Scan(&stored)
+	q := sqlc.New(tx)
+	stored, err := q.LockVote(ctx, sqlc.LockVoteParams{ID: voteID, PollID: pollID})
 	if err != nil {
 		return domain.Vote{}, postgres.PgxErrorToHTTPError(err)
 	}
 	if subtle.ConstantTimeCompare([]byte(stored), []byte(secretHash)) != 1 {
 		return domain.Vote{}, domain.ErrWrongSecret
 	}
-	if _, err = tx.Exec(ctx, `
-		UPDATE polls.votes SET name = $2, updated_at = now() WHERE id = $1`,
-		voteID, name); err != nil {
+	if err = q.UpdateVoteName(ctx, sqlc.UpdateVoteNameParams{
+		ID:   voteID,
+		Name: name,
+	}); err != nil {
 		return domain.Vote{}, err
 	}
-	if _, err = tx.Exec(ctx,
-		`DELETE FROM polls.vote_answers WHERE vote_id = $1`, voteID); err != nil {
+	if err = q.DeleteVoteAnswers(ctx, voteID); err != nil {
 		return domain.Vote{}, err
 	}
-	if err = insertAnswers(ctx, tx, voteID.String(), answers); err != nil {
+	if err = insertAnswers(ctx, q, voteID.String(), answers); err != nil {
 		return domain.Vote{}, err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -327,15 +349,25 @@ func (r *Repository) UpdateVote(
 
 func insertAnswers(
 	ctx context.Context,
-	tx pgx.Tx,
+	q *sqlc.Queries,
 	voteID string,
 	answers []domain.VoteAnswer,
 ) error {
+	vote, err := uuid.Parse(voteID)
+	if err != nil {
+		return err
+	}
 	for _, a := range answers {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO polls.vote_answers (vote_id, option_id, answer)
-			VALUES ($1, $2, $3)`, voteID, a.OptionID, string(a.Answer)); err != nil {
-			return postgres.PgxErrorToHTTPError(err)
+		optionID, parseErr := uuid.Parse(a.OptionID)
+		if parseErr != nil {
+			return parseErr
+		}
+		if insertErr := q.InsertVoteAnswer(ctx, sqlc.InsertVoteAnswerParams{
+			VoteID:   vote,
+			OptionID: optionID,
+			Answer:   string(a.Answer),
+		}); insertErr != nil {
+			return postgres.PgxErrorToHTTPError(insertErr)
 		}
 	}
 	return nil
