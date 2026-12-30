@@ -39,8 +39,9 @@ func timestamptzPtr(t pgtype.Timestamptz) *time.Time {
 
 func toTimestamptz(t *time.Time) pgtype.Timestamptz {
 	if t == nil {
-		return pgtype.Timestamptz{}
+		return pgtype.Timestamptz{} //nolint:exhaustruct // zero value is NULL
 	}
+	//nolint:exhaustruct // infinity not used
 	return pgtype.Timestamptz{Time: *t, Valid: true}
 }
 
@@ -56,7 +57,7 @@ func (r *LearningPathsRepository) ListForUser(
 
 	rows, err := sqlc.New(r.db).ListForUser(ctx, sqlc.ListForUserParams{
 		UserID: userID,
-		Limit:  int32(sqlLimit),
+		Limit:  int32(sqlLimit), //nolint:gosec // Clamp bounds the limit
 		Offset: offset,
 	})
 	if err != nil {
@@ -65,6 +66,7 @@ func (r *LearningPathsRepository) ListForUser(
 
 	var result []domain.LearningPath
 	for _, row := range rows {
+		//nolint:exhaustruct // top-level fields only
 		result = append(result, domain.LearningPath{
 			ID:                 row.ID,
 			UserID:             row.UserID,
@@ -74,9 +76,9 @@ func (r *LearningPathsRepository) ListForUser(
 			CreatedAt:          row.CreatedAt.Time,
 			UpdatedAt:          row.UpdatedAt.Time,
 			Paused:             row.Paused,
-			ModuleCount:        int32(row.ModuleCount),
-			ItemCount:          int32(row.ItemCount),
-			CompletedItemCount: int32(row.CompletedItemCount),
+			ModuleCount:        row.ModuleCount,
+			ItemCount:          row.ItemCount,
+			CompletedItemCount: row.CompletedItemCount,
 		})
 	}
 
@@ -92,7 +94,7 @@ func (r *LearningPathsRepository) GetByID(
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	lp := domain.LearningPath{
+	lp := domain.LearningPath{ //nolint:exhaustruct // top-level fields only
 		ID:               row.ID,
 		UserID:           row.UserID,
 		Title:            row.Title,
@@ -121,6 +123,7 @@ func (r *LearningPathsRepository) ListForSync(
 
 	var result []domain.LearningPath
 	for _, row := range rows {
+		//nolint:exhaustruct // top-level fields only
 		lp := domain.LearningPath{
 			ID:               row.ID,
 			UserID:           row.UserID,
@@ -374,7 +377,7 @@ func (r *LearningPathsRepository) GetModules(
 
 	var modules []domain.Module
 	for _, row := range rows {
-		m := domain.Module{
+		m := domain.Module{ //nolint:exhaustruct // items and quiz filled below
 			ID:             row.ID,
 			LearningPathID: row.LearningPathID,
 			Title:          row.Title,
@@ -411,7 +414,7 @@ func (r *LearningPathsRepository) getItemsForPath(
 
 	result := map[uuid.UUID][]domain.Item{}
 	for _, row := range rows {
-		item := domain.Item{
+		item := domain.Item{ //nolint:exhaustruct // resolved fields left nil
 			ID:            row.ID,
 			ModuleID:      row.ModuleID,
 			Type:          row.Type,
@@ -469,6 +472,7 @@ func (r *LearningPathsRepository) GetResources(
 
 	var resources []domain.Resource
 	for _, row := range rows {
+		//nolint:exhaustruct // resolved fields left nil
 		resources = append(resources, domain.Resource{
 			ID:               row.ID,
 			LearningPathID:   row.LearningPathID,
@@ -516,7 +520,7 @@ func (r *LearningPathsRepository) GetItemForUser(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	return &domain.ItemForTask{
-		Item: domain.Item{
+		Item: domain.Item{ //nolint:exhaustruct // resolved fields left nil
 			ID:           row.ID,
 			ModuleID:     row.ModuleID,
 			Type:         row.Type,

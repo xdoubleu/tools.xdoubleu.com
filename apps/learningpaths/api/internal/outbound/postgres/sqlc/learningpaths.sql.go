@@ -342,13 +342,13 @@ const listForUser = `-- name: ListForUser :many
 SELECT lp.id, lp.user_id, lp.title, lp.goal, lp.routine,
 	lp.created_at, lp.updated_at, lp.paused,
 	(SELECT COUNT(*) FROM learningpaths.modules m
-		WHERE m.learning_path_id = lp.id) AS module_count,
+		WHERE m.learning_path_id = lp.id)::int AS module_count,
 	(SELECT COUNT(*) FROM learningpaths.items i
 		JOIN learningpaths.modules m ON m.id = i.module_id
-		WHERE m.learning_path_id = lp.id) AS item_count,
+		WHERE m.learning_path_id = lp.id)::int AS item_count,
 	(SELECT COUNT(*) FROM learningpaths.items i
 		JOIN learningpaths.modules m ON m.id = i.module_id
-		WHERE m.learning_path_id = lp.id AND i.completed) AS completed_item_count
+		WHERE m.learning_path_id = lp.id AND i.completed)::int AS completed_item_count
 FROM learningpaths.learning_paths lp
 WHERE lp.user_id = $1
 ORDER BY lp.title, lp.id
@@ -370,9 +370,9 @@ type ListForUserRow struct {
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
 	Paused             bool
-	ModuleCount        int64
-	ItemCount          int64
-	CompletedItemCount int64
+	ModuleCount        int32
+	ItemCount          int32
+	CompletedItemCount int32
 }
 
 func (q *Queries) ListForUser(ctx context.Context, arg ListForUserParams) ([]ListForUserRow, error) {

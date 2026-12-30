@@ -142,7 +142,7 @@ func (r *OAuthConnectionsRepository) GetStatus(
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	row := oauthConnectionRow{
+	row := oauthConnectionRow{ //nolint:exhaustruct // token fields not read here
 		connectedAt:    got.ConnectedAt.Time,
 		updatedAt:      got.UpdatedAt.Time,
 		requestedScope: textPtr(got.RequestedScope),
