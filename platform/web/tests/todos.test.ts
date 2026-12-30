@@ -839,9 +839,7 @@ describe('the Factory board', () => {
     const html = await page(path)
     expect(html).toMatch(/<a [^>]*href="\/board"[^>]*>Factory board<\/a>/)
     expect(api.calls.find((c) => c.what === TASK)?.headers['x-todos-board']).toBe('factory')
-    expect(api.calls.find((c) => c.what === COMMENTS)?.headers['x-todos-board']).toBe(
-      'factory'
-    )
+    expect(api.calls.find((c) => c.what === COMMENTS)?.headers['x-todos-board']).toBe('factory')
 
     const comment = await post(path, {
       intent: 'add-comment',
@@ -849,30 +847,22 @@ describe('the Factory board', () => {
       anchor: 'comments'
     })
     expect(leadsTo(comment)).toBe(`${path}#comments`)
-    expect(
-      api.calls.find((c) => c.what === ADD_COMMENT)?.headers['x-todos-board']
-    ).toBe('factory')
+    expect(api.calls.find((c) => c.what === ADD_COMMENT)?.headers['x-todos-board']).toBe('factory')
 
     const saved = await post(path, [['title', 'Buy milk']])
     expect(leadsTo(saved)).toBe('/board#task-t1')
-    expect(api.calls.find((c) => c.what === SAVE)?.headers['x-todos-board']).toBe(
-      'factory'
-    )
+    expect(api.calls.find((c) => c.what === SAVE)?.headers['x-todos-board']).toBe('factory')
   })
 
   it('adds a task from the board as the system owner', async () => {
     api.answers[PROJECTS] = [factory]
     const html = await (await get('/new', { Referer: `${site}/board` })).text()
     expect(html).toContain('name="back" value="/board"')
-    expect(api.calls.find((c) => c.what === PROJECTS)?.headers['x-todos-board']).toBe(
-      'factory'
-    )
+    expect(api.calls.find((c) => c.what === PROJECTS)?.headers['x-todos-board']).toBe('factory')
 
     const res = await post('/new', { line: 'Ship it #factory', back: '/board' })
     expect(leadsTo(res)).toBe('/board')
-    expect(api.calls.find((c) => c.what === ADD)?.headers['x-todos-board']).toBe(
-      'factory'
-    )
+    expect(api.calls.find((c) => c.what === ADD)?.headers['x-todos-board']).toBe('factory')
   })
 
   it('shows its link only to admins on the lists page', async () => {
