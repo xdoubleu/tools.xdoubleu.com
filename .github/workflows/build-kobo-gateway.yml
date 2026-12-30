@@ -1,10 +1,15 @@
 name: Build Kobo Gateway Workflow
 
-# macOS runner: cgo + AppKit can't cross-compile from Linux.
+# macOS runner: cgo + AppKit can't cross-compile from Linux. Reusable build for
+# the Books app image, called from ci-apps.yml.
 
 on:
-  workflow_dispatch:
   workflow_call:
+    secrets:
+      GATEWAY_SENTRY_DSN:
+        required: false
+      KOBO_GATEWAY_SIGNING_KEY:
+        required: false
 
 jobs:
   build-kobo-gateway:
@@ -51,7 +56,7 @@ jobs:
             exit 0
           fi
           go run ./cmd/kobo-sign sign dist/kobo-gateway/kobo-gateway-darwin-arm64
-      # build-api downloads this artifact rather than racing a cache save.
+      # The Books app image downloads this artifact rather than racing a cache save.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: kobo-gateway-dist

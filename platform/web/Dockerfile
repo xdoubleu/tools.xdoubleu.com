@@ -13,8 +13,10 @@ COPY config/pages.json ./config/
 COPY web ./web
 COPY --parents apps/*/web platform/web ./
 ARG APP
-# The macOS downloads staged in web/public belong to the api's image.
-RUN rm -rf web/public/downloads && APP=${APP} npm run build -w platform/web
+# Books serves the kobo-gateway helper, so its image keeps the macOS downloads
+# CI stages in web/public; other app images drop them (the api's own Dockerfile
+# keeps them for already installed helpers).
+RUN if [ "$APP" != books ]; then rm -rf web/public/downloads; fi && APP=${APP} npm run build -w platform/web
 
 # Only what the running server needs, not the other workspaces' packages.
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS packages

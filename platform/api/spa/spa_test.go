@@ -62,18 +62,19 @@ func newHandler(t *testing.T, mutate func(*spa.Config)) (http.Handler, *logsReco
 	t.Helper()
 	logs := &logsRecorder{calls: 0, body: ""}
 	cfg := spa.Config{
-		Dir:                writeBuild(t),
-		APIURL:             "https://tools.example/api",
-		Release:            "abc123",
-		KoboGatewayRelease: "def456",
-		SentryDSN:          "https://key@sentry.example/1",
-		PostHogKey:         "phc_key",
-		PostHogHost:        "https://eu.i.posthog.com",
-		OfflineDisabled:    false,
-		PocketID:           true,
-		APIHosts:           []string{"watchparty.example"},
-		Moved:              map[string]string{"polls": "https://polls.example"},
-		Logs:               logs,
+		Dir:                     writeBuild(t),
+		APIURL:                  "https://tools.example/api",
+		Release:                 "abc123",
+		KoboGatewayRelease:      "def456",
+		SentryDSN:               "https://key@sentry.example/1",
+		PostHogKey:              "phc_key",
+		PostHogHost:             "https://eu.i.posthog.com",
+		OfflineDisabled:         false,
+		PocketID:                true,
+		APIHosts:                []string{"watchparty.example"},
+		Moved:                   map[string]string{"polls": "https://polls.example"},
+		KoboGatewayDownloadsURL: "https://books.example",
+		Logs:                    logs,
 	}
 	if mutate != nil {
 		mutate(&cfg)
@@ -326,6 +327,21 @@ func TestStatic_OnlyGetAndHead(t *testing.T) {
 
 	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
 	assert.Equal(t, "GET, HEAD", rec.Header().Get("Allow"))
+}
+
+func TestKoboGatewayDownloadsRedirectToBooks(t *testing.T) {
+	h, _ := newHandler(t, nil)
+
+	for _, path := range []string{
+		"/downloads/kobo-gateway.dmg",
+		"/downloads/kobo-gateway-darwin-arm64",
+		"/downloads/kobo-gateway-darwin-arm64.sig",
+		"/downloads/kobo-gateway-release.txt?x=1",
+	} {
+		rec := get(t, h, path)
+		assert.Equal(t, http.StatusFound, rec.Code, path)
+		assert.Equal(t, "https://books.example"+path, rec.Header().Get("Location"), path)
+	}
 }
 
 func TestStatic_HeadHasNoBody(t *testing.T) {

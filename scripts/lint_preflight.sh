@@ -54,7 +54,7 @@ if [ "$(flag shared_web)" = true ] || [ -n "$web_apps" ]; then
 	fi
 fi
 
-if [ "$(flag kobo_gateway)" = true ]; then
+if [ "$(flag books)" = true ] || [ "$(flag kobo_gateway)" = true ]; then
 	run sh -c 'for d in kobo-gateway selfupdate; do (cd "$d" && golangci-lint run); done'
 fi
 if [ "$(flag wardcase)" = true ]; then

@@ -20,11 +20,25 @@ on:
       lint:
         type: boolean
         required: true
+    secrets:
+      GATEWAY_SENTRY_DSN:
+        required: false
+      KOBO_GATEWAY_SIGNING_KEY:
+        required: false
 
 permissions:
   contents: read
 
 jobs:
+  # Books ships the kobo-gateway helper, so its lint and test run with the app's
+  # checks; the macOS helpers live in the reusable kobo-gateway workflow.
+  kobo-gateway:
+    if: contains(inputs.check_apps, '"books"')
+    name: Books kobo-gateway checks
+    uses: ./.github/workflows/kobo-gateway.yml
+    with:
+      lint: ${{ inputs.lint }}
+
   api-lint:
     if: inputs.lint && inputs.api_apps != '[]'
     name: API Lint
@@ -128,8 +142,21 @@ jobs:
           CI_APPS: ${{ join(fromJSON(inputs.web_apps), ',') }}
         run: ./scripts/ci.sh
 
+  kobo-gateway-build:
+    if: contains(inputs.apps, '"books"')
+    name: Books kobo-gateway build
+    uses: ./.github/workflows/build-kobo-gateway.yml
+    secrets:
+      GATEWAY_SENTRY_DSN: ${{ secrets.GATEWAY_SENTRY_DSN }}
+      KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
+
   image:
-    if: inputs.apps != '[]'
+    needs: kobo-gateway-build
+    if: |
+      always() &&
+      inputs.apps != '[]' &&
+      (needs.kobo-gateway-build.result == 'success' ||
+      needs.kobo-gateway-build.result == 'skipped')
     name: Images
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -140,6 +167,10 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      # Built above in this run when Books is an affected app; its image serves
+      # the helper. The old api image redirects its old download paths here.
+      - if: contains(inputs.apps, '"books"')
+        uses: ./.github/actions/stage-kobo-gateway
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build and check app images
         env:

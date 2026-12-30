@@ -25,16 +25,17 @@ func (app *Application) Handler() (http.Handler, error) {
 	}
 
 	web, err := spa.New(spa.Config{
-		Dir:                app.config.WebDir,
-		APIURL:             app.config.APIURL,
-		Release:            app.config.Release,
-		KoboGatewayRelease: app.config.KoboGatewayRelease,
-		SentryDSN:          app.config.SentryDsnWeb,
-		PostHogKey:         app.config.PostHogKey,
-		PostHogHost:        app.config.PostHogHost,
-		OfflineDisabled:    app.config.OfflineDisabled,
-		PocketID:           app.pocketID != nil,
-		APIHosts:           customDomains,
+		Dir:                     app.config.WebDir,
+		APIURL:                  app.config.APIURL,
+		Release:                 app.config.Release,
+		KoboGatewayRelease:      app.config.KoboGatewayRelease,
+		SentryDSN:               app.config.SentryDsnWeb,
+		PostHogKey:              app.config.PostHogKey,
+		PostHogHost:             app.config.PostHogHost,
+		OfflineDisabled:         app.config.OfflineDisabled,
+		PocketID:                app.pocketID != nil,
+		APIHosts:                customDomains,
+		KoboGatewayDownloadsURL: booksURL,
 		Moved: map[string]string{
 			"polls":  "https://polls.xdoubleu.com",
 			"trains": "https://trains.xdoubleu.com",

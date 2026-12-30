@@ -55,6 +55,9 @@ type Config struct {
 	APIHosts []string
 	// Moved is the address of each app that left this one, by its first folder here.
 	Moved map[string]string
+	// KoboGatewayDownloadsURL is where the old /downloads/kobo-gateway* paths
+	// redirect now that Books serves the helper.
+	KoboGatewayDownloadsURL string
 	// Logs receives POST /logs after the same-origin, size and rate checks.
 	Logs http.Handler
 }
@@ -199,6 +202,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		w.Header().Set("Allow", "GET, HEAD")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	case h.cfg.KoboGatewayDownloadsURL != "" &&
+		strings.HasPrefix(r.URL.Path, "/downloads/kobo-gateway"):
+		http.Redirect(w, r,
+			h.cfg.KoboGatewayDownloadsURL+r.URL.RequestURI(), http.StatusFound)
 	case r.URL.Path == "/env.js":
 		h.serveBytes(w, r, h.envJS, "application/javascript; charset=utf-8", noStore)
 	case r.URL.Path == "/sw.js":
