@@ -13,6 +13,8 @@ import (
 )
 
 // Rule is a mapping from incoming alerts to destinations.
+//
+//nolint:lll // struct tags can't wrap
 type Rule struct {
 	ID            string    `json:"id"`
 	Name          string    `json:"name"`
@@ -29,6 +31,7 @@ type Rule struct {
 	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
+//nolint:lll // struct tags can't wrap
 type RuleFields struct {
 	Name          string   `json:"name"`
 	Enabled       bool     `json:"enabled,omitempty"`

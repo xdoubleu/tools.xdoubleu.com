@@ -10,6 +10,8 @@ import (
 )
 
 // Delivery is one alert's outcome, newest first in the list.
+//
+//nolint:lll // struct tags can't wrap
 type Delivery struct {
 	ID          string            `json:"id"`
 	ReceivedAt  string            `json:"receivedAt"  format:"date-time"`

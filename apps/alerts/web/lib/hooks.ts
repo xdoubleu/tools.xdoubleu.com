@@ -1,4 +1,3 @@
-import type { Schemas } from './api.server'
 import { text } from './forms'
 
 export interface HookDraft {
@@ -9,7 +8,7 @@ export interface HookDraft {
 
 export const NEW_HOOK: HookDraft = { name: '', url: '', token: '' }
 
-export interface HookBody {
+interface HookBody {
   name: string
   url: string
   token?: string
@@ -34,5 +33,3 @@ export function readHook(form: FormData): HookRead {
   }
   return { draft, body }
 }
-
-export type Hook = Schemas['TodoHook']

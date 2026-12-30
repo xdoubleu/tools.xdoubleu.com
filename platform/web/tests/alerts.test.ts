@@ -224,6 +224,34 @@ describe('alert rules', () => {
     expect(html).toContain('value="Broken rule"')
     expect(html).toContain('value="ops"')
   })
+
+  it('shows disabled rules without optional details', async () => {
+    api.answers[RULES] = [
+      { ...rule, enabled: false, todosHookId: '', section: '', labels: [], destination: 'slack' }
+    ]
+    const html = await page('/')
+    expect(html).toContain('Disabled')
+    expect(html).toContain('Destination: Slack')
+    expect(html).not.toContain('Hook:')
+    expect(html).not.toContain('Section:')
+    expect(html).not.toContain('Labels:')
+  })
+
+  it('shows an update error on the rule and refuses unknown intents', async () => {
+    api.failures[SAVE_RULE] = 422
+    const res = await post('/', {
+      intent: 'update',
+      id: 'r1',
+      name: 'Bad update',
+      destination: 'board',
+      labels: 'x'
+    })
+    expect(res.status).toBe(400)
+    const html = await res.text()
+    expect(html).toContain('Could not save the rule.')
+    expect(html).toContain('value="Bad update"')
+    expect((await post('/', { intent: 'nope' })).status).toBe(400)
+  })
 })
 
 describe('Todos hooks', () => {
@@ -281,6 +309,22 @@ describe('Todos hooks', () => {
     expect(html).toContain('Could not save the hook.')
     expect(html).toContain('value="Bad hook"')
     expect(html).toContain('value="not-a-url"')
+  })
+
+  it('shows an update error on the hook and refuses unknown intents', async () => {
+    api.failures[SAVE_HOOK] = 422
+    const res = await post('/hooks', {
+      intent: 'update',
+      id: 'h1',
+      name: 'Bad edit',
+      url: 'https://todos.example.com/x',
+      token: ''
+    })
+    expect(res.status).toBe(400)
+    const html = await res.text()
+    expect(html).toContain('Could not save the hook.')
+    expect(html).toContain('value="Bad edit"')
+    expect((await post('/hooks', { intent: 'nope' })).status).toBe(400)
   })
 })
 
