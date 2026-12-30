@@ -20,23 +20,60 @@ const (
 
 func (r *Repository) ListProjects(
 	ctx context.Context,
-	userID string,
+	caller domain.Caller,
 ) ([]domain.Project, error) {
-	return r.listTags(ctx, projectsTable, userID)
+	rows, err := r.db.Query(ctx, `
+		SELECT p.id::text, p.name, p.color
+		FROM todos.projects AS p
+		WHERE (
+			p.owner_user_id = $1
+			OR $2::boolean
+			OR EXISTS (
+				SELECT 1 FROM todos.project_shares AS ps
+				WHERE ps.project_id = p.id
+					AND ps.group_name = ANY($3::text[])
+			)
+		)
+		ORDER BY lower(p.name), p.created_at`,
+		caller.UserID, caller.Admin, caller.Groups,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []domain.Project
+	for rows.Next() {
+		var t domain.Tag
+		if err = rows.Scan(&t.ID, &t.Name, &t.Color); err != nil {
+			return nil, err
+		}
+		result = append(result, t)
+	}
+	return result, rows.Err()
 }
 
-// GetProject reads one of the caller's projects.
+// GetProject reads one project the caller can use.
 func (r *Repository) GetProject(
 	ctx context.Context,
-	userID string,
+	caller domain.Caller,
 	id uuid.UUID,
 ) (domain.Project, error) {
 	var t domain.Tag
 	err := r.db.QueryRow(ctx, `
-		SELECT id::text, name, color
-		FROM todos.projects
-		WHERE id = $1 AND owner_user_id = $2`,
-		id, userID,
+		SELECT p.id::text, p.name, p.color
+		FROM todos.projects AS p
+		WHERE p.id = $1
+			AND (
+				p.owner_user_id = $2
+				OR $3::boolean
+				OR EXISTS (
+					SELECT 1 FROM todos.project_shares AS ps
+					WHERE ps.project_id = p.id
+						AND ps.group_name = ANY($4::text[])
+				)
+			)`,
+		id, caller.UserID, caller.Admin, caller.Groups,
 	).Scan(&t.ID, &t.Name, &t.Color)
 	if err != nil {
 		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
@@ -46,29 +83,69 @@ func (r *Repository) GetProject(
 
 func (r *Repository) CreateProject(
 	ctx context.Context,
-	userID string,
+	caller domain.Caller,
 	id uuid.NullUUID,
 	name, color string,
 ) (domain.Project, error) {
-	return r.createTag(ctx, projectsTable, userID, id, name, color)
+	return r.createTag(ctx, projectsTable, caller.UserID, id, name, color)
 }
 
 func (r *Repository) UpdateProject(
 	ctx context.Context,
-	userID string,
+	caller domain.Caller,
 	id uuid.UUID,
 	name, color string,
 ) (domain.Project, error) {
-	return r.updateTag(ctx, projectsTable, userID, id, name, color)
+	var t domain.Tag
+	err := r.db.QueryRow(ctx, `
+		UPDATE todos.projects AS p
+		SET name = $3, color = $4
+		WHERE p.id = $1
+			AND (
+				p.owner_user_id = $2
+				OR $5::boolean
+				OR EXISTS (
+					SELECT 1 FROM todos.project_shares AS ps
+					WHERE ps.project_id = p.id
+						AND ps.group_name = ANY($6::text[])
+				)
+			)
+		RETURNING p.id::text, p.name, p.color`,
+		id, caller.UserID, name, color, caller.Admin, caller.Groups,
+	).Scan(&t.ID, &t.Name, &t.Color)
+	if err != nil {
+		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return t, nil
 }
 
 // DeleteProject removes the project; its tasks fall back to the Inbox.
 func (r *Repository) DeleteProject(
 	ctx context.Context,
-	userID string,
+	caller domain.Caller,
 	id uuid.UUID,
 ) error {
-	return r.deleteTag(ctx, projectsTable, userID, id)
+	result, err := r.db.Exec(ctx, `
+		DELETE FROM todos.projects AS p
+		WHERE p.id = $1
+			AND (
+				p.owner_user_id = $2
+				OR $3::boolean
+				OR EXISTS (
+					SELECT 1 FROM todos.project_shares AS ps
+					WHERE ps.project_id = p.id
+						AND ps.group_name = ANY($4::text[])
+				)
+			)`,
+		id, caller.UserID, caller.Admin, caller.Groups,
+	)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return database.ErrResourceNotFound
+	}
+	return nil
 }
 
 func (r *Repository) ListLabels(

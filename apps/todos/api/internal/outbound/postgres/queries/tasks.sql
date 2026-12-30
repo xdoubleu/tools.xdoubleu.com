@@ -1,22 +1,44 @@
 -- name: ListTasks :many
 SELECT
 	t.id::text,
-t.number,
-t.title,
+	t.number,
+	t.title,
 	t.description,
 	t.due_date::date AS due_date,
-t.priority,
+	t.priority,
 	t.deadline::date AS deadline,
-t.recur_rule,
+	t.recur_rule,
 	COALESCE(t.project_id::text, '')::text AS project_id,
 	COALESCE(t.section_id::text, '')::text AS section_id,
-(t.completed_at IS NOT NULL)::boolean AS done
+	(t.completed_at IS NOT NULL)::boolean AS done
 FROM todos.tasks AS t
-WHERE t.owner_user_id = sqlc.arg('owner')::text
-	AND (
-	    sqlc.narg('project_id')::uuid IS NULL
-	    OR t.project_id = sqlc.narg('project_id')
+LEFT JOIN todos.projects AS p ON t.project_id = p.id
+WHERE (
+	(
+		sqlc.narg('project_id')::uuid IS NOT NULL
+		AND t.project_id = sqlc.narg('project_id')
+		AND (
+			t.owner_user_id = sqlc.arg('owner')::text
+			OR sqlc.arg('admin')::boolean
+			OR EXISTS (
+				SELECT 1 FROM todos.project_shares AS ps
+				WHERE ps.project_id = p.id
+					AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+			)
+		)
 	)
+	OR (
+		sqlc.narg('project_id')::uuid IS NULL
+		AND t.owner_user_id = sqlc.arg('owner')::text
+		AND (
+			t.project_id IS NULL
+			OR NOT EXISTS (
+				SELECT 1 FROM todos.project_shares AS ps
+				WHERE ps.project_id = t.project_id
+			)
+		)
+	)
+)
 	AND (sqlc.narg('label_id')::uuid IS NULL OR EXISTS (
 		SELECT 1 FROM todos.task_labels AS tl
 		WHERE tl.task_id = t.id AND tl.label_id = sqlc.narg('label_id')
@@ -38,41 +60,66 @@ ORDER BY t.completed_at DESC NULLS LAST, t.priority DESC,
 -- name: GetTask :many
 SELECT
 	t.id::text,
-t.number,
-t.title,
+	t.number,
+	t.title,
 	t.description,
 	t.due_date::date AS due_date,
-t.priority,
+	t.priority,
 	t.deadline::date AS deadline,
-t.recur_rule,
+	t.recur_rule,
 	COALESCE(t.project_id::text, '')::text AS project_id,
 	COALESCE(t.section_id::text, '')::text AS section_id,
-(t.completed_at IS NOT NULL)::boolean AS done
+	(t.completed_at IS NOT NULL)::boolean AS done
 FROM todos.tasks AS t
-WHERE t.id = sqlc.arg('id')::uuid AND t.owner_user_id = sqlc.arg('owner')::text;
+LEFT JOIN todos.projects AS p ON t.project_id = p.id
+WHERE t.id = sqlc.arg('id')::uuid
+	AND (
+		t.owner_user_id = sqlc.arg('owner')::text
+		OR (
+			p.id IS NOT NULL
+			AND (
+				p.owner_user_id = sqlc.arg('owner')::text
+				OR sqlc.arg('admin')::boolean
+				OR EXISTS (
+					SELECT 1 FROM todos.project_shares AS ps
+					WHERE ps.project_id = p.id
+						AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+				)
+			)
+		)
+	);
 
 -- name: TaskLabels :many
 SELECT
-task_id::text AS task_id,
-label_id::text AS label_id
+	task_id::text AS task_id,
+	label_id::text AS label_id
 FROM todos.task_labels
 WHERE task_id = ANY(sqlc.arg('task_ids')::uuid[])
 ORDER BY label_id;
 
 -- name: TaskSubtasks :many
 SELECT
-task_id::text AS task_id,
-id::text AS id,
-title,
-done
+	task_id::text AS task_id,
+	id::text AS id,
+	title,
+	done
 FROM todos.subtasks
 WHERE task_id = ANY(sqlc.arg('task_ids')::uuid[])
 ORDER BY created_at, id;
 
 -- name: OwnsProject :one
 SELECT EXISTS(
-	SELECT 1 FROM todos.projects
-	WHERE id = sqlc.arg('id')::uuid AND owner_user_id = sqlc.arg('owner')::text
+	SELECT 1 FROM todos.projects AS p
+	WHERE p.id = sqlc.arg('id')::uuid
+		AND (
+			p.owner_user_id = sqlc.arg('owner')::text
+			OR sqlc.arg('admin')::boolean
+			OR EXISTS (
+				SELECT 1 FROM todos.project_shares AS ps
+				WHERE ps.project_id = p.id
+					AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+			)
+		)
 );
 
 -- name: CountOwnedLabels :one
@@ -88,8 +135,8 @@ WHERE task_id = sqlc.arg('task_id')::uuid
 -- name: InsertTaskLabels :exec
 INSERT INTO todos.task_labels (task_id, label_id)
 SELECT
-sqlc.arg('task_id')::uuid AS task_id,
-UNNEST(sqlc.arg('label_ids')::uuid[]) AS label_id
+	sqlc.arg('task_id')::uuid AS task_id,
+	UNNEST(sqlc.arg('label_ids')::uuid[]) AS label_id
 ON CONFLICT DO NOTHING;
 
 -- name: CreateTask :one
@@ -116,7 +163,7 @@ ON CONFLICT (id) DO UPDATE SET id = excluded.id
 RETURNING id;
 
 -- name: UpdateTask :execrows
-UPDATE todos.tasks
+UPDATE todos.tasks AS t
 SET project_id = sqlc.narg('project_id')::uuid,
 	section_id = sqlc.narg('section_id')::uuid,
 	title = sqlc.arg('title')::text,
@@ -126,63 +173,122 @@ SET project_id = sqlc.narg('project_id')::uuid,
 	deadline = sqlc.arg('deadline')::date,
 	recur_rule = sqlc.arg('recur_rule')::text,
 	updated_at = NOW()
-WHERE id = sqlc.arg('id')::uuid AND owner_user_id = sqlc.arg('owner')::text;
+WHERE t.id = sqlc.arg('id')::uuid
+	AND (
+		t.owner_user_id = sqlc.arg('owner')::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = sqlc.arg('owner')::text
+						OR sqlc.arg('admin')::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+						)
+					)
+			)
+		)
+	);
 
 -- name: SetTaskDone :execrows
-UPDATE todos.tasks
+UPDATE todos.tasks AS t
 SET completed_at = CASE
 		WHEN NOT sqlc.arg('done')::boolean THEN NULL
 		ELSE COALESCE(completed_at, sqlc.arg('now')::timestamptz)
 	END,
 	updated_at = NOW()
-WHERE id = sqlc.arg('id')::uuid AND owner_user_id = sqlc.arg('owner')::text;
+WHERE t.id = sqlc.arg('id')::uuid
+	AND (
+		t.owner_user_id = sqlc.arg('owner')::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = sqlc.arg('owner')::text
+						OR sqlc.arg('admin')::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+						)
+					)
+			)
+		)
+	);
 
 -- name: DeleteTask :execrows
-DELETE FROM todos.tasks
-WHERE id = sqlc.arg('id')::uuid AND owner_user_id = sqlc.arg('owner')::text;
+DELETE FROM todos.tasks AS t
+WHERE t.id = sqlc.arg('id')::uuid
+	AND (
+		t.owner_user_id = sqlc.arg('owner')::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = sqlc.arg('owner')::text
+						OR sqlc.arg('admin')::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+						)
+					)
+			)
+		)
+	);
 
 -- name: CreateSubtask :one
 INSERT INTO todos.subtasks AS s (id, task_id, title)
 SELECT
-COALESCE(sqlc.narg('new_id')::uuid, GEN_RANDOM_UUID()) AS id,
-t.id AS task_id,
+	COALESCE(sqlc.narg('new_id')::uuid, GEN_RANDOM_UUID()) AS id,
+	t.id AS task_id,
 	sqlc.arg('title')::text AS title
 FROM todos.tasks AS t
 WHERE t.id = sqlc.arg('task_id')::uuid
-	AND t.owner_user_id = sqlc.arg('owner')::text
+	AND (
+		t.owner_user_id = sqlc.arg('owner')::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = sqlc.arg('owner')::text
+						OR sqlc.arg('admin')::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+						)
+					)
+			)
+		)
+	)
 ON CONFLICT (id) DO UPDATE SET id = excluded.id
 	WHERE s.task_id = excluded.task_id
 RETURNING id::text, title, done;
 
--- name: UpdateSubtask :one
-UPDATE todos.subtasks s
-SET title = sqlc.arg('title')::text, done = sqlc.arg('done')::boolean
-FROM todos.tasks AS t
-WHERE s.id = sqlc.arg('id')::uuid
-	AND t.id = s.task_id
-	AND t.owner_user_id = sqlc.arg('owner')::text
-RETURNING s.id::text, s.title, s.done;
-
--- name: DeleteSubtask :execrows
-DELETE FROM todos.subtasks s
-USING todos.tasks t
-WHERE s.id = sqlc.arg('id')::uuid
-	AND t.id = s.task_id
-	AND t.owner_user_id = sqlc.arg('owner')::text;
-
 -- name: FindWebhookTask :many
 SELECT
 	t.id::text,
-t.number,
-t.title,
+	t.number,
+	t.title,
 	t.description,
 	t.due_date::date AS due_date,
-t.priority,
+	t.priority,
 	t.deadline::date AS deadline,
-t.recur_rule,
+	t.recur_rule,
 	COALESCE(t.project_id::text, '')::text AS project_id,
 	COALESCE(t.section_id::text, '')::text AS section_id,
-(t.completed_at IS NOT NULL)::boolean AS done
+	(t.completed_at IS NOT NULL)::boolean AS done
 FROM todos.tasks AS t
 WHERE t.owner_user_id = sqlc.arg('owner')::text
 	AND t.webhook_id = sqlc.arg('webhook_id')::uuid

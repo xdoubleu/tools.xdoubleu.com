@@ -60,7 +60,7 @@ func (s *TodosService) StartWebhook(
 	if err != nil {
 		return "", err
 	}
-	if _, err = s.repo.GetProject(ctx, userID, projectID); err != nil {
+	if _, err = s.repo.GetProject(ctx, personalCaller(userID), projectID); err != nil {
 		return "", err
 	}
 	s.hookMu.Lock()

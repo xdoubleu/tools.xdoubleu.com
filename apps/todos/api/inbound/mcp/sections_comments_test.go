@@ -72,7 +72,7 @@ func TestMCPSectionsAndComments(t *testing.T) {
 	require.NoError(t, callTool(t, s, "todos_add_comment", map[string]any{
 		"task_id": added.Task.Id, "body": "  hello ",
 	}, &comment))
-	assert.Equal(t, "agent", comment.Comment.Author)
+	assert.Equal(t, userID, comment.Comment.Author)
 	assert.Equal(t, "hello", comment.Comment.Body)
 	assert.NotEmpty(t, comment.Comment.CreatedAt)
 

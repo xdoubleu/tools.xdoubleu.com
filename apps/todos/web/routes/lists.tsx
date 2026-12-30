@@ -16,10 +16,10 @@ import { todosApi } from '../lib/api.server'
 import { text } from '../lib/forms'
 import { changeTag, type TagKind } from '../lib/tags.server'
 
-/** Whether the visitor is in the Todos admin group that sees the Factory board. */
+/** Whether the visitor is in the Factory admin group that sees the board. */
 function isBoardAdmin(request: Request): boolean {
   const groups = request.headers.get('X-User-Groups') ?? ''
-  return groups.split(',').includes('tools_admin')
+  return groups.split(',').includes('factory_admin')
 }
 
 export async function loader(visit: LoaderFunctionArgs) {

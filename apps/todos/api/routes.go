@@ -48,7 +48,7 @@ func (s Standalone) Describe() ([]byte, error) {
 	api := rest.New("Todos")
 	on := api.On(gate.New(
 		http.NewServeMux(), s.Logger, s.SignIn(), access.Of(s.GetName()),
-	).With(todoshttp.BoardOwner))
+	))
 	h := todoshttp.New(s.services.Todos, s.Logger, s.boardHookKey)
 	h.Owned(on)
 	h.Hooks(on)
@@ -61,7 +61,7 @@ func (s Standalone) Describe() ([]byte, error) {
 func (s Standalone) api(r *gate.Router) *rest.API {
 	api := rest.New("Todos")
 	h := todoshttp.New(s.services.Todos, s.Logger, s.boardHookKey)
-	h.Owned(api.On(r.Users().With(todoshttp.BoardOwner)))
+	h.Owned(api.On(r.Users()))
 	h.Hooks(api.On(r.SignedIn("a Pocket ID hook key")))
 	h.BoardHooks(api.On(r.Public("the Todos board hook key")))
 	return api

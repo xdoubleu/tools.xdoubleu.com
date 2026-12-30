@@ -271,3 +271,35 @@ func TestFactoryBoardMigration(t *testing.T) {
 		Scan(&rowsLeft))
 	assert.Zero(t, rowsLeft)
 }
+
+// TestFactoryBoardShareMigration checks the Factory project is shared with
+// the Todos admin group and the share is removed on rollback.
+func TestFactoryBoardShareMigration(t *testing.T) {
+	ctx := context.Background()
+	pool, ok := testDB.(*pgxpool.Pool)
+	require.True(t, ok)
+	t.Cleanup(func() {
+		_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+		require.NoError(t, err)
+		require.NoError(t, testApp.ApplyMigrations(ctx, pool))
+	})
+
+	_, err := testDB.Exec(ctx, "DROP SCHEMA IF EXISTS todos CASCADE")
+	require.NoError(t, err)
+	require.NoError(t, testApp.ApplyMigrations(ctx, pool))
+
+	var group string
+	require.NoError(t, testDB.QueryRow(ctx, `
+		SELECT group_name FROM todos.project_shares
+		WHERE project_id = 'f0000000-0000-4000-8000-000000000001'`).
+		Scan(&group))
+	assert.Equal(t, "factory_admin", group)
+
+	_, err = testDB.Exec(ctx, downSection(t,
+		"20261231000001_factory_board_shares.sql"))
+	require.NoError(t, err)
+	var exists bool
+	require.NoError(t, testDB.QueryRow(ctx,
+		"SELECT to_regclass('todos.project_shares') IS NOT NULL").Scan(&exists))
+	assert.False(t, exists)
+}
