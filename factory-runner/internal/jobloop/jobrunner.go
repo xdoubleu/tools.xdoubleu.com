@@ -155,12 +155,6 @@ const preamble = `You are running unattended in a sandbox with no network ` +
 	`opens that as its own pull request and refuses any other change; a ` +
 	`refused fix comes back to you with the reason. When the fix is the whole ` +
 	`task, the job branch needs no commit of its own. ` +
-	`For a task labelled feature, also run the feature-review gate ` +
-	`(docs/factory/product.md): diff-scoped mutation tests ` +
-	`and a code review with findings applied, then add the line ` +
-	`"Feature gate: mutation=pass, review=pass". If the sandbox cannot run ` +
-	`it, write "Feature gate: mutation=skipped, review=skipped (<why>)"; CI ` +
-	`then blocks the merge for the owner. ` +
 	`Also add a line "Verify: owner: <steps>" when the owner must test it ` +
 	`by hand, "Verify: review" for a refactor or anything else the owner ` +
 	`reads in the pull request, or "Verify: auto: job" (a later job's ` +

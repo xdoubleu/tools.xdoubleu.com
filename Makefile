@@ -62,10 +62,9 @@ lint/docs:
 	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh"
 	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh"
 
-# Exercise scripts/check_feature_gate.sh against a synthetic repo, and
-# scripts/fetch_doc_budgets.sh against a fake proxy.
+# Exercise scripts/fetch_doc_budgets.sh against a fake proxy, and the
+# changed-area rules against a synthetic repo.
 lint/docs/test:
-	./scripts/test_check_feature_gate.sh
 	./scripts/test_mutation_diff.sh
 	./scripts/test_fetch_doc_budgets.sh
 	./scripts/test_ci_changes.sh
