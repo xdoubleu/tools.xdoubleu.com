@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/family/api/internal/domain"
+	"tools.xdoubleu.com/apps/family/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -26,19 +27,14 @@ func New(db postgres.DB) *Repository {
 func (r *Repository) Find(
 	ctx context.Context, userID string,
 ) (domain.Family, bool, error) {
-	var found domain.Family
-	err := r.db.QueryRow(ctx, `
-		SELECT me.family_id,
-			array_agg(member.user_id ORDER BY member.joined_at, member.user_id)
-		FROM family.members me
-		JOIN family.members member ON member.family_id = me.family_id
-		WHERE me.user_id = $1
-		GROUP BY me.family_id`, userID,
-	).Scan(&found.ID, &found.Members)
+	row, err := sqlc.New(r.db).FindFamily(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return found, false, nil
+		return domain.Family{ID: uuid.Nil, Members: nil}, false, nil
 	}
-	return found, err == nil, err
+	if err != nil {
+		return domain.Family{ID: uuid.Nil, Members: nil}, false, err
+	}
+	return domain.Family{ID: row.FamilyID, Members: row.Members}, true, nil
 }
 
 // Ensure gives a person who has no family yet one of their own.
@@ -57,9 +53,7 @@ func (r *Repository) change(ctx context.Context, do func(pgx.Tx) error) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	_, err = tx.Exec(ctx,
-		"LOCK TABLE family.members IN SHARE ROW EXCLUSIVE MODE")
-	if err != nil {
+	if err = sqlc.New(tx).LockMembers(ctx); err != nil {
 		return err
 	}
 	if err = do(tx); err != nil {
@@ -69,10 +63,7 @@ func (r *Repository) change(ctx context.Context, do func(pgx.Tx) error) error {
 }
 
 func newFamily(ctx context.Context, tx pgx.Tx) (uuid.UUID, error) {
-	var id uuid.UUID
-	err := tx.QueryRow(ctx,
-		"INSERT INTO family.families DEFAULT VALUES RETURNING id").Scan(&id)
-	return id, err
+	return sqlc.New(tx).InsertFamily(ctx)
 }
 
 // membership is where a person is now.
@@ -88,24 +79,26 @@ type membership struct {
 func familyOf(
 	ctx context.Context, tx pgx.Tx, userID string,
 ) (membership, error) {
-	var m membership
-	err := tx.QueryRow(ctx, `
-		SELECT me.family_id, me.alone_family_id, NOT EXISTS (
-			SELECT 1 FROM family.members other
-			WHERE other.family_id = me.family_id AND other.user_id <> me.user_id
-		)
-		FROM family.members me WHERE me.user_id = $1`, userID,
-	).Scan(&m.familyID, &m.aloneID, &m.alone)
+	q := sqlc.New(tx)
+	row, err := q.GetMembership(ctx, userID)
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return m, err
+		if err != nil {
+			return membership{}, err
+		}
+		return membership{
+			familyID: row.FamilyID,
+			aloneID:  row.AloneFamilyID,
+			alone:    row.Alone.Bool,
+		}, nil
 	}
-	m.alone = true
+	m := membership{familyID: uuid.Nil, aloneID: nil, alone: true}
 	if m.familyID, err = newFamily(ctx, tx); err != nil {
 		return m, err
 	}
-	_, err = tx.Exec(ctx, `
-		INSERT INTO family.members (user_id, family_id) VALUES ($1, $2)`,
-		userID, m.familyID)
+	err = q.InsertMember(ctx, sqlc.InsertMemberParams{
+		UserID:   userID,
+		FamilyID: m.familyID,
+	})
 	return m, err
 }
 
@@ -133,14 +126,13 @@ func move(
 	ctx context.Context, tx pgx.Tx,
 	userID string, to uuid.UUID, aloneID *uuid.UUID,
 ) error {
-	_, err := tx.Exec(ctx,
-		"DELETE FROM family.invites WHERE from_user_id = $1", userID)
-	if err != nil {
+	q := sqlc.New(tx)
+	if err := q.DeleteInvitesFromUser(ctx, userID); err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `
-		UPDATE family.members
-		SET family_id = $2, alone_family_id = $3, joined_at = now()
-		WHERE user_id = $1`, userID, to, aloneID)
-	return err
+	return q.MoveMember(ctx, sqlc.MoveMemberParams{
+		UserID:        userID,
+		FamilyID:      to,
+		AloneFamilyID: aloneID,
+	})
 }

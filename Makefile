@@ -123,6 +123,9 @@ tools/lint/golines:
 tools/lint/sql:
 	@./scripts/require_tools.sh sqlfluff
 
+tools/lint/sqlc:
+	@./scripts/require_tools.sh sqlc
+
 tools/proto:
 	@./scripts/require_tools.sh buf
 
@@ -158,6 +161,21 @@ lint/sql: tools/lint/sql
 
 lint/proto: tools/proto
 	buf lint
+
+# Generated sqlc code stays in step with the .sql query files.
+lint/sqlc: tools/lint/sqlc
+	@for f in apps/*/api/sqlc.yaml; do \
+		[ -e "$$f" ] || continue; \
+		echo "sqlc diff $$f"; \
+		sqlc diff -f "$$f" || exit 1; \
+	done
+
+sqlc/generate: tools/lint/sqlc
+	@for f in apps/*/api/sqlc.yaml; do \
+		[ -e "$$f" ] || continue; \
+		echo "sqlc generate $$f"; \
+		sqlc generate -f "$$f" || exit 1; \
+	done
 
 # New migration with a UTC timestamp version, so parallel branches never collide.
 # app=<name> (apps/<name>) | global
@@ -228,6 +246,7 @@ lint/apps: tools/lint
 	golangci-lint run $(foreach a,$(APPS),$(APP_PACKAGES))
 	$(MAKE) lint/golines GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
 	$(MAKE) lint/sql GO_DIRS="$(foreach a,$(APPS),$(APP_DIRS))"
+	$(MAKE) lint/sqlc
 
 # The code the apps share, and what only shows over the whole repo.
 lint/shared: tools/lint
@@ -246,6 +265,7 @@ lint/repo:
 	$(MAKE) lint/wide-text
 	$(MAKE) lint/one-struct
 	$(MAKE) lint/proto-local-versions
+	$(MAKE) lint/sqlc
 
 lint/pkg: tools/lint
 	golangci-lint run ./$(PKG)/...
