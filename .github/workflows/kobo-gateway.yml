@@ -1,10 +1,12 @@
 name: Kobo Gateway Workflow
 
+# Reusable Books checks: macOS runners (cgo + AppKit) lint and test the helper
+# modules, called from ci-apps.yml when Books is affected.
+
 permissions:
   contents: read
 
 on:
-  workflow_dispatch:
   workflow_call:
     inputs:
       lint:
@@ -14,7 +16,7 @@ on:
 # macOS runners (cgo + AppKit). Also lints and tests the in-repo modules this one compiles in.
 jobs:
   lint:
-    if: inputs.lint || github.event_name == 'workflow_dispatch'
+    if: inputs.lint
     name: Kobo Gateway Go Lint
     runs-on: macos-26
     defaults:

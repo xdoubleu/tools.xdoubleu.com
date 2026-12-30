@@ -64,31 +64,18 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
         run: scripts/ci_changes.sh "$BASE" >> "$GITHUB_OUTPUT"
 
-  # The api image also builds web/ and bundles the kobo-gateway download, so it
-  # needs that build to have succeeded (not skipped); its gate is a superset of
-  # this one. A skipped build leaves Kamal deploying the last pushed tag.
+  # The old api image runs alongside shared and app checks. Its kobo-gateway
+  # download paths redirect to Books, which now builds the helper.
   build-api:
-    needs: [changes, build-kobo-gateway]
+    needs: changes
     if: |
       always() &&
-      needs.build-kobo-gateway.result == 'success' &&
       needs.changes.outputs.deployable == 'true'
     name: Build API Workflow
     permissions:
       contents: read
       packages: write
     uses: ./.github/workflows/build-api.yml
-    secrets: inherit
-
-  # macOS runner (cgo + AppKit). Gated as a superset of build-api so it never
-  # skips when build-api needs its artifact; unchanged sources cache-hit.
-  build-kobo-gateway:
-    needs: changes
-    if: |
-      always() &&
-      needs.changes.outputs.deployable == 'true'
-    name: Build Kobo Gateway Workflow
-    uses: ./.github/workflows/build-kobo-gateway.yml
     secrets: inherit
 
   # Every app that changed, or that uses what changed, in one job. Waits for
@@ -111,6 +98,9 @@ jobs:
       web_apps: ${{ needs.changes.outputs.web_apps }}
       apps: ${{ needs.changes.outputs.apps }}
       lint: ${{ github.event_name != 'push' }}
+    secrets:
+      GATEWAY_SENTRY_DSN: ${{ secrets.GATEWAY_SENTRY_DSN }}
+      KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
 
   ci-shared:
     needs: changes
@@ -123,18 +113,6 @@ jobs:
       api_tests: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared_api == 'true' }}
       web_tests: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shared_web == 'true' }}
       lint: ${{ github.event_name != 'push' }}
-
-  kobo-gateway:
-    needs: changes
-    if: |
-      github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.kobo_gateway == 'true' ||
-      needs.changes.outputs.workflows == 'true'
-    name: Kobo Gateway Workflow
-    uses: ./.github/workflows/kobo-gateway.yml
-    with:
-      lint: ${{ github.event_name != 'push' }}
-    secrets: inherit
 
   wardcase:
     needs: changes
@@ -193,10 +171,8 @@ jobs:
     needs:
       [
         build-api,
-        build-kobo-gateway,
         ci-app,
         ci-shared,
-        kobo-gateway,
         wardcase,
         infra,
         migration-versions,

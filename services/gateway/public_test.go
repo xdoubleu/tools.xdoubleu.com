@@ -124,7 +124,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /email/inbound", "exact /icon.svg", "exact /healthz",
 		},
 		"books-public": {
-			"exact /icon.svg", "exact /healthz",
+			"pathPrefix /downloads/kobo-gateway", "exact /icon.svg", "exact /healthz",
 		},
 		"alerts-public": {
 			"exact /icon.svg", "exact /healthz",

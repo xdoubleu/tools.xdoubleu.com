@@ -81,7 +81,7 @@ describe('ConnectKobo', () => {
     expect(screen.getByText('Looking for a Kobo…')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Download the Kobo helper' })).toHaveAttribute(
       'href',
-      'https://tools.xdoubleu.com/downloads/kobo-gateway.dmg'
+      '/downloads/kobo-gateway.dmg'
     )
     unmount()
   })

@@ -16,10 +16,9 @@ COPY web/package.json ./web/
 COPY --parents apps/*/web/package.json platform/web/package.json ./
 RUN npm ci
 
-# build-api.yml stages the kobo-gateway and factory-runner downloads into
-# web/public/downloads before `docker build`; Vite copies public/ into dist/, so
-# the api serves them at /downloads/. The .sig is present only on signed (main)
-# builds.
+# The old api redirects /downloads/kobo-gateway* to Books, which now builds and
+# serves the helper. Any other files staged into web/public/downloads are copied
+# through by Vite as before.
 COPY config/pages.json ./config/
 COPY web ./web
 COPY --parents apps/*/web ./
@@ -55,10 +54,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o ./bin/api ./cmd/api
 # WebAssembly backend under wazero, no CGO). "nonroot" is uid/gid 65532.
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS server
 
-# May lag RELEASE when kobo-gateway's build cache-hit (see web/lib/env.ts).
-ARG KOBO_GATEWAY_RELEASE=dev
-ENV KOBO_GATEWAY_RELEASE=${KOBO_GATEWAY_RELEASE} \
-    WEB_DIR=/app/web
+ENV WEB_DIR=/app/web
 
 WORKDIR /app
 

@@ -1,0 +1,34 @@
+name: Stage kobo-gateway downloads
+description: Download the kobo-gateway build artifact and arrange it under web/public/downloads for a web image.
+
+inputs:
+  name:
+    description: Artifact uploaded by build-kobo-gateway.yml
+    required: false
+    default: kobo-gateway-dist
+
+outputs:
+  release:
+    description: Release the bundled kobo-gateway was built from
+    value: ${{ steps.release.outputs.value }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: ${{ inputs.name }}
+        path: kobo-gateway/dist/kobo-gateway
+    - name: Arrange downloads for the Docker build context
+      shell: bash
+      run: |
+        mkdir -p web/public/downloads
+        cp -r kobo-gateway/dist/kobo-gateway/. web/public/downloads/
+    - name: Read kobo-gateway's bundled release
+      id: release
+      shell: bash
+      run: |
+        value=$(cat web/public/downloads/RELEASE)
+        echo "value=$value" >> "$GITHUB_OUTPUT"
+        # The menu bar's "Check for updates" reads this.
+        mv web/public/downloads/RELEASE web/public/downloads/kobo-gateway-release.txt

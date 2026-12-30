@@ -48,7 +48,7 @@ rm -f tsconfig.tsbuildinfo              # before `npx tsc --noEmit` after a lock
 Talks to the local helper at `https://127.0.0.1:41132` (see `kobo-gateway/AGENTS.md`; the CSP's `connect-src` in `platform/api/spa/csp.go` allows it). The browser makes all authenticated API calls and hands the gateway only a sync URL.
 
 - Bump `REQUIRED_GATEWAY_VERSION` (with Go's `GatewayVersion`) **only for protocol breaks**; routine updates flow through `gatewayNeedsUpdate` comparing against `getKoboGatewayRelease()`.
-- `public/downloads/` is assembled in CI (`build-api.yml` stages the kobo-gateway artifacts), **so the download 404s under `npm run dev`**.
+- `public/downloads/` is assembled in CI (the Books app image stages the kobo-gateway artifacts; the old api image redirects its helper paths to Books), **so the download 404s under `npm run dev`**.
 
 ## OAuth consent (`app/oauth/consent/`)
 

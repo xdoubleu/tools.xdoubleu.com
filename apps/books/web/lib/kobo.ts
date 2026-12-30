@@ -14,8 +14,8 @@ export const KOBO_CALLBACK_ID = 'connect-kobo-callback'
 /** The helper on someone's Mac that changes a Kobo over USB. */
 export const KOBO_HELPER = 'https://127.0.0.1:41132'
 
-// The old server has it until its address goes.
-export const HELPER_DOWNLOAD = 'https://tools.xdoubleu.com/downloads/kobo-gateway.dmg'
+/** The Books image serves the helper; the old site keeps its copy for old helpers. */
+export const HELPER_DOWNLOAD = '/downloads/kobo-gateway.dmg'
 
 /** Whether a Kobo that syncs with this address syncs with us, also from before Books moved. */
 export function syncsWithUs(endpoint: string, here: string): boolean {
