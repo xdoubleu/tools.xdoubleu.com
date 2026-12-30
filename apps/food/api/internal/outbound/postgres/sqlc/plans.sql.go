@@ -17,12 +17,12 @@ const createMeal = `-- name: CreateMeal :one
 INSERT INTO mealplans.plan_meals
        (id, plan_id, meal_date, meal_slot, recipe_id, custom_name,
         servings, exclude_from_shopping_list)
-VALUES (COALESCE($1::uuid, gen_random_uuid()),
+VALUES (COALESCE($1::uuid, GEN_RANDOM_UUID()),
         $2, $3, $4,
         $5, $6,
         $7, $8)
-ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-    WHERE plan_meals.plan_id = EXCLUDED.plan_id
+ON CONFLICT (id) DO UPDATE SET id = excluded.id
+    WHERE plan_meals.plan_id = excluded.plan_id
 RETURNING id
 `
 
@@ -108,15 +108,19 @@ func (q *Queries) DeletePlan(ctx context.Context, arg DeletePlanParams) error {
 }
 
 const familiarSuggestions = `-- name: FamiliarSuggestions :many
-SELECT recipe_id, mode() WITHIN GROUP (ORDER BY servings)::int AS servings
+SELECT
+recipe_id,
+MODE() WITHIN GROUP (ORDER BY servings)::int AS servings
 FROM mealplans.plan_meals
 WHERE plan_id = $1
   AND recipe_id IS NOT NULL
   AND meal_slot = $2
-  AND EXTRACT(DOW FROM meal_date) = EXTRACT(DOW FROM $3::date)
+  AND EXTRACT(DOW FROM meal_date)
+  = EXTRACT(DOW FROM $3::date)
   AND recipe_id IN (
-      SELECT id FROM recipes.recipes
-      WHERE user_id = ANY($4::text[]) AND NOT is_draft
+      SELECT rr.id FROM recipes.recipes AS rr
+      WHERE
+          rr.user_id = ANY($4::text[]) AND NOT rr.is_draft
   )
 GROUP BY recipe_id
 ORDER BY COUNT(*) DESC, MAX(meal_date) DESC
@@ -163,21 +167,26 @@ func (q *Queries) FamiliarSuggestions(ctx context.Context, arg FamiliarSuggestio
 }
 
 const freshSuggestions = `-- name: FreshSuggestions :many
-SELECT r.id, r.base_servings
-FROM mealplans.plans p
-JOIN recipes.recipes r ON r.user_id = ANY($1::text[]) AND NOT r.is_draft
-LEFT JOIN mealplans.plan_meals m
-  ON m.plan_id = p.id AND m.recipe_id = r.id
+SELECT
+r.id,
+r.base_servings
+FROM mealplans.plans AS p
+INNER JOIN
+    recipes.recipes AS r
+ON r.user_id = ANY($1::text[]) AND NOT r.is_draft
+LEFT JOIN mealplans.plan_meals AS m
+  ON p.id = m.plan_id AND r.id = m.recipe_id
 WHERE p.id = $2
   AND r.id <> ALL($3::uuid[])
   AND NOT EXISTS (
-    SELECT 1 FROM mealplans.plan_meals w
+    SELECT 1 FROM mealplans.plan_meals AS w
     WHERE w.plan_id = p.id AND w.recipe_id = r.id
-      AND date_trunc('week', w.meal_date) = date_trunc('week', $4::date)
+      AND DATE_TRUNC('week', w.meal_date)
+      = DATE_TRUNC('week', $4::date)
   )
 GROUP BY r.id, r.base_servings
 ORDER BY COUNT(m.id), MAX(m.meal_date) NULLS FIRST,
-         md5(r.id::text || $5::text), r.id
+         MD5(r.id::text || $5::text), r.id
 LIMIT $6::int
 `
 
@@ -223,15 +232,25 @@ func (q *Queries) FreshSuggestions(ctx context.Context, arg FreshSuggestionsPara
 }
 
 const getMealsInWindow = `-- name: GetMealsInWindow :many
-SELECT pm.id, pm.plan_id, pm.meal_date, pm.meal_slot,
-       r.id, COALESCE(gone.name, pm.custom_name), pm.servings,
-       pm.exclude_from_shopping_list OR gone.id IS NOT NULL,
-       r.name, pm.created_at
-FROM mealplans.plan_meals pm
-LEFT JOIN recipes.recipes r
-    ON r.id = pm.recipe_id AND r.user_id = ANY($1::text[])
-LEFT JOIN recipes.recipes gone
-    ON gone.id = pm.recipe_id AND gone.user_id <> ALL($1::text[])
+SELECT
+    pm.id,
+    pm.plan_id,
+    pm.meal_date,
+    pm.meal_slot,
+    r.id AS recipe_id,
+    pm.servings,
+    r.name AS recipe_name,
+    pm.created_at,
+    COALESCE(gone.name, pm.custom_name) AS custom_name,
+    pm.exclude_from_shopping_list OR gone.id IS NOT NULL
+        AS exclude_from_shopping_list
+FROM mealplans.plan_meals AS pm
+LEFT JOIN recipes.recipes AS r
+    ON pm.recipe_id = r.id AND r.user_id = ANY($1::text[])
+LEFT JOIN recipes.recipes AS gone
+    ON
+        pm.recipe_id = gone.id
+        AND gone.user_id <> ALL($1::text[])
 WHERE pm.plan_id = $2
   AND pm.meal_date BETWEEN $3::date AND $4::date
 ORDER BY pm.meal_date, pm.meal_slot, pm.created_at, pm.id
@@ -245,16 +264,16 @@ type GetMealsInWindowParams struct {
 }
 
 type GetMealsInWindowRow struct {
-	ID        uuid.UUID
-	PlanID    uuid.UUID
-	MealDate  time.Time
-	MealSlot  string
-	ID_2      *uuid.UUID
-	Name      string
-	Servings  int32
-	Column8   pgtype.Bool
-	Name_2    *string
-	CreatedAt time.Time
+	ID                      uuid.UUID
+	PlanID                  uuid.UUID
+	MealDate                time.Time
+	MealSlot                string
+	RecipeID                *uuid.UUID
+	Servings                int32
+	RecipeName              *string
+	CreatedAt               time.Time
+	CustomName              string
+	ExcludeFromShoppingList pgtype.Bool
 }
 
 func (q *Queries) GetMealsInWindow(ctx context.Context, arg GetMealsInWindowParams) ([]GetMealsInWindowRow, error) {
@@ -276,12 +295,12 @@ func (q *Queries) GetMealsInWindow(ctx context.Context, arg GetMealsInWindowPara
 			&i.PlanID,
 			&i.MealDate,
 			&i.MealSlot,
-			&i.ID_2,
-			&i.Name,
+			&i.RecipeID,
 			&i.Servings,
-			&i.Column8,
-			&i.Name_2,
+			&i.RecipeName,
 			&i.CreatedAt,
+			&i.CustomName,
+			&i.ExcludeFromShoppingList,
 		); err != nil {
 			return nil, err
 		}
@@ -294,15 +313,25 @@ func (q *Queries) GetMealsInWindow(ctx context.Context, arg GetMealsInWindowPara
 }
 
 const getMealsInWindowAll = `-- name: GetMealsInWindowAll :many
-SELECT pm.id, pm.plan_id, pm.meal_date, pm.meal_slot,
-       r.id, COALESCE(gone.name, pm.custom_name), pm.servings,
-       pm.exclude_from_shopping_list OR gone.id IS NOT NULL,
-       r.name, pm.created_at
-FROM mealplans.plan_meals pm
-LEFT JOIN recipes.recipes r
-    ON r.id = pm.recipe_id AND r.user_id = ANY($1::text[])
-LEFT JOIN recipes.recipes gone
-    ON gone.id = pm.recipe_id AND gone.user_id <> ALL($1::text[])
+SELECT
+    pm.id,
+    pm.plan_id,
+    pm.meal_date,
+    pm.meal_slot,
+    r.id AS recipe_id,
+    pm.servings,
+    r.name AS recipe_name,
+    pm.created_at,
+    COALESCE(gone.name, pm.custom_name) AS custom_name,
+    pm.exclude_from_shopping_list OR gone.id IS NOT NULL
+        AS exclude_from_shopping_list
+FROM mealplans.plan_meals AS pm
+LEFT JOIN recipes.recipes AS r
+    ON pm.recipe_id = r.id AND r.user_id = ANY($1::text[])
+LEFT JOIN recipes.recipes AS gone
+    ON
+        pm.recipe_id = gone.id
+        AND gone.user_id <> ALL($1::text[])
 WHERE pm.plan_id = $2
 ORDER BY pm.meal_date, pm.meal_slot, pm.created_at, pm.id
 `
@@ -313,16 +342,16 @@ type GetMealsInWindowAllParams struct {
 }
 
 type GetMealsInWindowAllRow struct {
-	ID        uuid.UUID
-	PlanID    uuid.UUID
-	MealDate  time.Time
-	MealSlot  string
-	ID_2      *uuid.UUID
-	Name      string
-	Servings  int32
-	Column8   pgtype.Bool
-	Name_2    *string
-	CreatedAt time.Time
+	ID                      uuid.UUID
+	PlanID                  uuid.UUID
+	MealDate                time.Time
+	MealSlot                string
+	RecipeID                *uuid.UUID
+	Servings                int32
+	RecipeName              *string
+	CreatedAt               time.Time
+	CustomName              string
+	ExcludeFromShoppingList pgtype.Bool
 }
 
 func (q *Queries) GetMealsInWindowAll(ctx context.Context, arg GetMealsInWindowAllParams) ([]GetMealsInWindowAllRow, error) {
@@ -339,12 +368,12 @@ func (q *Queries) GetMealsInWindowAll(ctx context.Context, arg GetMealsInWindowA
 			&i.PlanID,
 			&i.MealDate,
 			&i.MealSlot,
-			&i.ID_2,
-			&i.Name,
+			&i.RecipeID,
 			&i.Servings,
-			&i.Column8,
-			&i.Name_2,
+			&i.RecipeName,
 			&i.CreatedAt,
+			&i.CustomName,
+			&i.ExcludeFromShoppingList,
 		); err != nil {
 			return nil, err
 		}
@@ -357,11 +386,17 @@ func (q *Queries) GetMealsInWindowAll(ctx context.Context, arg GetMealsInWindowA
 }
 
 const getPlanByID = `-- name: GetPlanByID :one
-SELECT p.id, p.owner_user_id, p.name,
-       p.created_at, p.updated_at,
-       p.ical_hide_slots, p.ical_hide_past
-FROM mealplans.plans p
-WHERE p.id = $1 AND p.owner_user_id = ANY($2::text[])
+SELECT
+p.id,
+p.owner_user_id,
+p.name,
+       p.created_at,
+p.updated_at,
+       p.ical_hide_slots,
+p.ical_hide_past
+FROM mealplans.plans AS p
+WHERE
+    p.id = $1 AND p.owner_user_id = ANY($2::text[])
 `
 
 type GetPlanByIDParams struct {
@@ -395,14 +430,21 @@ func (q *Queries) GetPlanByID(ctx context.Context, arg GetPlanByIDParams) (GetPl
 }
 
 const listPlans = `-- name: ListPlans :many
-SELECT p.id, p.owner_user_id, p.name,
-       p.created_at, p.updated_at,
-       p.ical_hide_slots, p.ical_hide_past
-FROM mealplans.plans p
+SELECT
+p.id,
+p.owner_user_id,
+p.name,
+       p.created_at,
+p.updated_at,
+       p.ical_hide_slots,
+p.ical_hide_past
+FROM mealplans.plans AS p
 WHERE p.owner_user_id = ANY($1::text[])
 ORDER BY (
-    SELECT max(m.meal_date) FROM mealplans.plan_meals m WHERE m.plan_id = p.id
-) DESC NULLS LAST, p.name, p.id
+    SELECT MAX(m.meal_date)
+    FROM mealplans.plan_meals AS m
+    WHERE m.plan_id = p.id
+) DESC NULLS LAST, p.name, p.id ASC
 LIMIT $2 OFFSET $3
 `
 
@@ -474,9 +516,10 @@ func (q *Queries) MoveMeal(ctx context.Context, arg MoveMealParams) error {
 }
 
 const recipeOf = `-- name: RecipeOf :one
-SELECT EXISTS (
+SELECT EXISTS(
     SELECT 1 FROM recipes.recipes
-    WHERE id = $1 AND user_id = ANY($2::text[])
+    WHERE
+        id = $1 AND user_id = ANY($2::text[])
 )
 `
 
@@ -525,7 +568,7 @@ const updatePlan = `-- name: UpdatePlan :exec
 UPDATE mealplans.plans
 SET name = $1, ical_hide_slots = $2,
     ical_hide_past = $3,
-    updated_at = now()
+    updated_at = NOW()
 WHERE id = $4 AND owner_user_id = ANY($5::text[])
 `
 

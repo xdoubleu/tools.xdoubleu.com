@@ -17,12 +17,12 @@ const createRecipe = `-- name: CreateRecipe :one
 INSERT INTO recipes.recipes
     (id, user_id, name, instructions, base_servings, batch_servings,
      is_draft, meal_type, effort)
-VALUES (COALESCE($1::uuid, gen_random_uuid()),
+VALUES (COALESCE($1::uuid, GEN_RANDOM_UUID()),
         $2, $3, $4,
         $5, $6,
         $7, $8, $9)
-ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-    WHERE recipes.user_id = EXCLUDED.user_id
+ON CONFLICT (id) DO UPDATE SET id = excluded.id
+    WHERE recipes.user_id = excluded.user_id
 RETURNING id, created_at, updated_at
 `
 
@@ -62,7 +62,8 @@ func (q *Queries) CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Cre
 }
 
 const deleteIngredients = `-- name: DeleteIngredients :exec
-DELETE FROM recipes.ingredients WHERE recipe_id = $1
+DELETE FROM recipes.ingredients
+WHERE recipe_id = $1
 `
 
 func (q *Queries) DeleteIngredients(ctx context.Context, recipeID uuid.UUID) error {
@@ -89,7 +90,7 @@ const detachRecipeFromOtherPlans = `-- name: DetachRecipeFromOtherPlans :exec
 UPDATE mealplans.plan_meals pm
 SET recipe_id = NULL, custom_name = r.name,
     exclude_from_shopping_list = TRUE
-FROM mealplans.plans p, recipes.recipes r
+FROM mealplans.plans AS p, recipes.recipes AS r
 WHERE p.id = pm.plan_id AND r.id = pm.recipe_id AND r.id = $1
   AND r.user_id = ANY($2::text[])
   AND p.owner_user_id <> ALL($2::text[])
@@ -106,7 +107,14 @@ func (q *Queries) DetachRecipeFromOtherPlans(ctx context.Context, arg DetachReci
 }
 
 const getIngredients = `-- name: GetIngredients :many
-SELECT id, recipe_id, name, amount::float8, unit, sort_order, group_name,
+SELECT
+id,
+recipe_id,
+name,
+amount::float8,
+unit,
+sort_order,
+group_name,
        alternative_group
 FROM recipes.ingredients
 WHERE recipe_id = $1
@@ -154,9 +162,18 @@ func (q *Queries) GetIngredients(ctx context.Context, recipeID uuid.UUID) ([]Get
 }
 
 const getRecipeByID = `-- name: GetRecipeByID :one
-SELECT id, user_id, name,
-       instructions, base_servings, batch_servings, is_draft, meal_type, effort,
-       created_at, updated_at
+SELECT
+id,
+user_id,
+name,
+       instructions,
+base_servings,
+batch_servings,
+is_draft,
+meal_type,
+effort,
+       created_at,
+updated_at
 FROM recipes.recipes
 WHERE id = $1
 `
@@ -226,12 +243,22 @@ func (q *Queries) InsertIngredient(ctx context.Context, arg InsertIngredientPara
 }
 
 const listRecipes = `-- name: ListRecipes :many
-SELECT r.id, r.user_id, r.name,
-       r.base_servings, r.is_draft, r.meal_type, r.effort,
-       r.created_at, r.updated_at
-FROM recipes.recipes r
+SELECT
+r.id,
+r.user_id,
+r.name,
+       r.base_servings,
+r.is_draft,
+r.meal_type,
+r.effort,
+       r.created_at,
+r.updated_at
+FROM recipes.recipes AS r
 WHERE r.user_id = ANY($1::text[])
-  AND ($2::text = '' OR r.meal_type = $2::text)
+  AND (
+      $2::text = ''
+      OR r.meal_type = $2::text
+  )
   AND ($3::text = '' OR r.effort = $3::text)
 ORDER BY r.name, r.id
 LIMIT $4 OFFSET $5
@@ -296,9 +323,12 @@ func (q *Queries) ListRecipes(ctx context.Context, arg ListRecipesParams) ([]Lis
 const updateRecipe = `-- name: UpdateRecipe :exec
 UPDATE recipes.recipes
 SET name = $1, instructions = $2,
-    base_servings = $3, batch_servings = $4,
+    base_servings = $3,
+    batch_servings = $4,
     is_draft = $5,
-    meal_type = $6, effort = $7, updated_at = now()
+    meal_type = $6,
+    effort = $7,
+    updated_at = NOW()
 WHERE id = $8
 `
 

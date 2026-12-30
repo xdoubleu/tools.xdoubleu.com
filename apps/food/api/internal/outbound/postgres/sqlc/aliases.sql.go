@@ -11,7 +11,9 @@ import (
 
 const deleteAliases = `-- name: DeleteAliases :exec
 DELETE FROM shoppinglist.item_aliases
-WHERE owner_user_id = ANY($1::text[]) AND alias = $2
+WHERE
+    owner_user_id = ANY($1::text[])
+    AND alias = $2
 `
 
 type DeleteAliasesParams struct {
@@ -42,21 +44,24 @@ func (q *Queries) InsertAlias(ctx context.Context, arg InsertAliasParams) error 
 
 const listIngredientUnits = `-- name: ListIngredientUnits :many
 WITH aliases AS (
-    SELECT DISTINCT ON (alias) alias, canonical
+    SELECT DISTINCT ON (alias)
+alias,
+canonical
     FROM shoppinglist.item_aliases
     WHERE owner_user_id = ANY($1::text[])
-    ORDER BY alias, array_position($1::text[], owner_user_id)
+    ORDER BY alias, ARRAY_POSITION($1::text[], owner_user_id)
 )
+
 SELECT
     COALESCE(a.canonical, LOWER(TRIM(i.name)))::text AS name,
     TRIM(i.unit)::text AS unit,
-    array_agg(DISTINCT r.id::text ORDER BY r.id::text)::text[] AS recipe_ids
-FROM recipes.ingredients i
-JOIN recipes.recipes r ON r.id = i.recipe_id
-LEFT JOIN aliases a ON a.alias = LOWER(TRIM(i.name))
+    ARRAY_AGG(DISTINCT r.id::text ORDER BY r.id::text)::text[] AS recipe_ids
+FROM recipes.ingredients AS i
+INNER JOIN recipes.recipes AS r ON i.recipe_id = r.id
+LEFT JOIN aliases AS a ON a.alias = LOWER(TRIM(i.name))
 WHERE r.user_id = ANY($1::text[]) AND TRIM(i.name) != ''
 GROUP BY COALESCE(a.canonical, LOWER(TRIM(i.name))), TRIM(i.unit)
-ORDER BY 1, 2
+ORDER BY COALESCE(a.canonical, LOWER(TRIM(i.name))), TRIM(i.unit)
 `
 
 type ListIngredientUnitsRow struct {
@@ -87,13 +92,18 @@ func (q *Queries) ListIngredientUnits(ctx context.Context, people []string) ([]L
 
 const resolveAliasCanonical = `-- name: ResolveAliasCanonical :one
 WITH aliases AS (
-    SELECT DISTINCT ON (alias) alias, canonical
+    SELECT DISTINCT ON (alias)
+alias,
+canonical
     FROM shoppinglist.item_aliases
     WHERE owner_user_id = ANY($1::text[])
-    ORDER BY alias, array_position($1::text[], owner_user_id)
+    ORDER BY alias, ARRAY_POSITION($1::text[], owner_user_id)
 )
+
 SELECT COALESCE(
-    (SELECT canonical FROM aliases WHERE alias = $2), $2
+    (SELECT canonical FROM aliases
+WHERE alias = $2),
+    $2
 )::text
 `
 
@@ -112,7 +122,9 @@ func (q *Queries) ResolveAliasCanonical(ctx context.Context, arg ResolveAliasCan
 const updateAliasesCanonical = `-- name: UpdateAliasesCanonical :exec
 UPDATE shoppinglist.item_aliases
 SET canonical = $1
-WHERE owner_user_id = ANY($2::text[]) AND canonical = $3
+WHERE
+    owner_user_id = ANY($2::text[])
+    AND canonical = $3
 `
 
 type UpdateAliasesCanonicalParams struct {

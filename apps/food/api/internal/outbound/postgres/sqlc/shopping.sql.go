@@ -14,10 +14,10 @@ import (
 
 const addCustomItem = `-- name: AddCustomItem :one
 INSERT INTO shoppinglist.custom_items (id, owner_user_id, name, amount, unit)
-VALUES (COALESCE($1::uuid, gen_random_uuid()),
+VALUES (COALESCE($1::uuid, GEN_RANDOM_UUID()),
         $2::text, $3,
         $4::float8, $5)
-ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
+ON CONFLICT (id) DO UPDATE SET id = excluded.id
     WHERE custom_items.owner_user_id = ANY($6::text[])
 RETURNING id::text, name, unit, amount::float8
 `
@@ -58,9 +58,11 @@ func (q *Queries) AddCustomItem(ctx context.Context, arg AddCustomItemParams) (A
 }
 
 const checkPlanAccess = `-- name: CheckPlanAccess :one
-SELECT EXISTS (
-    SELECT 1 FROM mealplans.plans p
-    WHERE p.id = $1 AND p.owner_user_id = ANY($2::text[])
+SELECT EXISTS(
+    SELECT 1 FROM mealplans.plans AS p
+    WHERE
+        p.id = $1
+        AND p.owner_user_id = ANY($2::text[])
 )
 `
 
@@ -95,8 +97,12 @@ func (q *Queries) DeleteCustomItem(ctx context.Context, arg DeleteCustomItemPara
 }
 
 const getCustomItems = `-- name: GetCustomItems :many
-SELECT ci.id::text, ci.name, ci.unit, ci.amount::float8
-FROM shoppinglist.custom_items ci
+SELECT
+ci.id::text,
+ci.name,
+ci.unit,
+ci.amount::float8
+FROM shoppinglist.custom_items AS ci
 WHERE ci.owner_user_id = ANY($1::text[])
 ORDER BY ci.name
 `
@@ -135,26 +141,33 @@ func (q *Queries) GetCustomItems(ctx context.Context, people []string) ([]GetCus
 
 const getMealPlanExportItems = `-- name: GetMealPlanExportItems :many
 WITH aliases AS (
-    SELECT DISTINCT ON (alias) alias, canonical
+    SELECT DISTINCT ON (alias)
+alias,
+canonical
     FROM shoppinglist.item_aliases
     WHERE owner_user_id = ANY($1::text[])
-    ORDER BY alias, array_position($1::text[], owner_user_id)
+    ORDER BY alias, ARRAY_POSITION($1::text[], owner_user_id)
 ),
+
 recipe_effective_servings AS (
     SELECT
         r.id AS recipe_id,
         r.name AS recipe_name,
-        COALESCE(r.batch_servings, SUM(pm.servings))::NUMERIC
-            AS effective_servings,
-        r.base_servings::NUMERIC
-    FROM mealplans.plan_meals pm
-    JOIN recipes.recipes r
-        ON r.id = pm.recipe_id AND r.user_id = ANY($1::text[])
+        r.base_servings::numeric,
+        COALESCE(r.batch_servings, SUM(pm.servings))::numeric
+            AS effective_servings
+    FROM mealplans.plan_meals AS pm
+    INNER JOIN recipes.recipes AS r
+        ON pm.recipe_id = r.id AND r.user_id = ANY($1::text[])
     WHERE pm.plan_id = $2
       AND pm.meal_date BETWEEN $3::date AND $4::date
-      AND NOT (pm.meal_date = $3::date AND pm.meal_slot = ANY($5::text[]))
+      AND NOT (
+          pm.meal_date = $3::date
+          AND pm.meal_slot = ANY($5::text[])
+      )
     GROUP BY r.id, r.name, r.batch_servings, r.base_servings
 )
+
 SELECT
     res.recipe_name::text AS recipe_name,
     COALESCE(i.group_name, '')::text AS group_name,
@@ -162,12 +175,16 @@ SELECT
     i.unit::text AS unit,
     SUM(i.amount * res.effective_servings / res.base_servings)::float8
         AS total_amount
-FROM recipe_effective_servings res
-JOIN recipes.ingredients i ON i.recipe_id = res.recipe_id
-LEFT JOIN aliases a ON a.alias = LOWER(TRIM(i.name))
-WHERE (i.group_name IS NULL OR NOT (i.group_name = ANY($6::text[])))
+FROM recipe_effective_servings AS res
+INNER JOIN recipes.ingredients AS i ON res.recipe_id = i.recipe_id
+LEFT JOIN aliases AS a ON a.alias = LOWER(TRIM(i.name))
+WHERE
+    (
+        i.group_name IS NULL
+        OR NOT (i.group_name = ANY($6::text[]))
+    )
   AND (i.alternative_group IS NULL OR NOT EXISTS (
-      SELECT 1 FROM recipes.ingredients p
+      SELECT 1 FROM recipes.ingredients AS p
       WHERE p.recipe_id = i.recipe_id
         AND p.alternative_group = i.alternative_group
         AND p.sort_order < i.sort_order))
@@ -183,28 +200,31 @@ SELECT
     '' AS recipe_name,
     '' AS group_name,
     COALESCE(
-        a.canonical, LOWER(TRIM(split_part(item, E'\t', 1)))
+        a.canonical, LOWER(TRIM(SPLIT_PART(item, E'\t', 1)))
     )::text AS name,
     '' AS unit,
     COALESCE(
-        SUM(NULLIF(TRIM(split_part(item, E'\t', 2)), '')::numeric),
+        SUM(NULLIF(TRIM(SPLIT_PART(item, E'\t', 2)), '')::numeric),
         0
     )::float8 AS total_amount
-FROM mealplans.plan_meals pm
+FROM mealplans.plan_meals AS pm
 CROSS JOIN LATERAL
-    unnest(string_to_array(pm.custom_name, E'\n')) AS item
-LEFT JOIN aliases a
-    ON a.alias = LOWER(TRIM(split_part(item, E'\t', 1)))
+    UNNEST(STRING_TO_ARRAY(pm.custom_name, E'\n')) AS item
+LEFT JOIN aliases AS a
+    ON a.alias = LOWER(TRIM(SPLIT_PART(item, E'\t', 1)))
 WHERE pm.plan_id = $2
   AND pm.recipe_id IS NULL
   AND pm.exclude_from_shopping_list = FALSE
   AND pm.meal_date BETWEEN $3::date AND $4::date
-  AND NOT (pm.meal_date = $3::date AND pm.meal_slot = ANY($5::text[]))
-  AND TRIM(split_part(item, E'\t', 1)) <> ''
+  AND NOT (
+      pm.meal_date = $3::date
+      AND pm.meal_slot = ANY($5::text[])
+  )
+  AND TRIM(SPLIT_PART(item, E'\t', 1)) <> ''
 GROUP BY
-    COALESCE(a.canonical, LOWER(TRIM(split_part(item, E'\t', 1))))
+    COALESCE(a.canonical, LOWER(TRIM(SPLIT_PART(item, E'\t', 1))))
 
-ORDER BY 1, 2, 3
+ORDER BY recipe_name, group_name, name
 `
 
 type GetMealPlanExportItemsParams struct {
@@ -258,14 +278,19 @@ func (q *Queries) GetMealPlanExportItems(ctx context.Context, arg GetMealPlanExp
 }
 
 const getPlanIngredientGroups = `-- name: GetPlanIngredientGroups :many
-SELECT DISTINCT r.name AS recipe_name, COALESCE(i.group_name, '') AS group_name
-FROM mealplans.plan_meals pm
-JOIN recipes.recipes r
-    ON r.id = pm.recipe_id AND r.user_id = ANY($1::text[])
-JOIN recipes.ingredients i ON i.recipe_id = r.id
+SELECT DISTINCT
+r.name AS recipe_name,
+COALESCE(i.group_name, '') AS group_name
+FROM mealplans.plan_meals AS pm
+INNER JOIN recipes.recipes AS r
+    ON pm.recipe_id = r.id AND r.user_id = ANY($1::text[])
+INNER JOIN recipes.ingredients AS i ON r.id = i.recipe_id
 WHERE pm.plan_id = $2
   AND pm.meal_date BETWEEN $3::date AND $4::date
-  AND NOT (pm.meal_date = $3::date AND pm.meal_slot = ANY($5::text[]))
+  AND NOT (
+      pm.meal_date = $3::date
+      AND pm.meal_slot = ANY($5::text[])
+  )
   AND i.group_name IS NOT NULL
 ORDER BY r.name, COALESCE(i.group_name, '')
 `
@@ -311,7 +336,10 @@ func (q *Queries) GetPlanIngredientGroups(ctx context.Context, arg GetPlanIngred
 
 const updateCustomItem = `-- name: UpdateCustomItem :one
 UPDATE shoppinglist.custom_items
-SET name = $1, amount = $2::float8, unit = $3
+SET
+    name = $1,
+    amount = $2::float8,
+    unit = $3
 WHERE id = $4 AND owner_user_id = ANY($5::text[])
 RETURNING id::text, name, unit, amount::float8
 `

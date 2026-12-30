@@ -217,15 +217,15 @@ func (r *PlansRepository) GetMealsInWindow(
 				PlanID:                  row.PlanID,
 				MealDate:                row.MealDate,
 				MealSlot:                row.MealSlot,
-				RecipeID:                row.ID_2,
-				CustomName:              row.Name,
+				RecipeID:                row.RecipeID,
+				CustomName:              row.CustomName,
 				Servings:                int(row.Servings),
-				ExcludeFromShoppingList: row.Column8.Bool,
+				ExcludeFromShoppingList: row.ExcludeFromShoppingList.Bool,
 				CreatedAt:               row.CreatedAt,
 				RecipeName:              "",
 			}
-			if row.Name_2 != nil {
-				meal.RecipeName = *row.Name_2
+			if row.RecipeName != nil {
+				meal.RecipeName = *row.RecipeName
 			}
 			result = append(result, meal)
 		}
@@ -244,15 +244,15 @@ func (r *PlansRepository) GetMealsInWindow(
 			PlanID:                  row.PlanID,
 			MealDate:                row.MealDate,
 			MealSlot:                row.MealSlot,
-			RecipeID:                row.ID_2,
-			CustomName:              row.Name,
+			RecipeID:                row.RecipeID,
+			CustomName:              row.CustomName,
 			Servings:                int(row.Servings),
-			ExcludeFromShoppingList: row.Column8.Bool,
+			ExcludeFromShoppingList: row.ExcludeFromShoppingList.Bool,
 			CreatedAt:               row.CreatedAt,
 			RecipeName:              "",
 		}
-		if row.Name_2 != nil {
-			meal.RecipeName = *row.Name_2
+		if row.RecipeName != nil {
+			meal.RecipeName = *row.RecipeName
 		}
 		result = append(result, meal)
 	}

@@ -16,8 +16,11 @@ WITH names AS (
     SELECT LOWER(TRIM($1)) AS name
     UNION
     SELECT alias FROM shoppinglist.item_aliases
-    WHERE owner_user_id = ANY($2::text[]) AND canonical = LOWER(TRIM($1))
+    WHERE
+        owner_user_id = ANY($2::text[])
+        AND canonical = LOWER(TRIM($1))
 )
+
 DELETE FROM shoppinglist.custom_items
 WHERE owner_user_id = ANY($2::text[])
   AND LOWER(TRIM(name)) IN (SELECT name FROM names)
@@ -49,7 +52,9 @@ func (q *Queries) DeleteItemCategory(ctx context.Context, arg DeleteItemCategory
 }
 
 const listItemCategories = `-- name: ListItemCategories :many
-SELECT name, category_id::text
+SELECT
+name,
+category_id::text
 FROM shoppinglist.item_categories
 WHERE family_id = $1
 ORDER BY name
@@ -82,59 +87,72 @@ func (q *Queries) ListItemCategories(ctx context.Context, familyID uuid.UUID) ([
 
 const listItemNames = `-- name: ListItemNames :many
 WITH aliases AS (
-    SELECT DISTINCT ON (alias) alias, canonical
+    SELECT DISTINCT ON (alias)
+alias,
+canonical
     FROM shoppinglist.item_aliases
     WHERE owner_user_id = ANY($1::text[])
-    ORDER BY alias, array_position($1::text[], owner_user_id)
+    ORDER BY alias, ARRAY_POSITION($1::text[], owner_user_id)
 ),
+
 sources AS (
     SELECT DISTINCT LOWER(TRIM(name)) AS name
     FROM shoppinglist.custom_items
     WHERE owner_user_id = ANY($1::text[]) AND TRIM(name) != ''
     UNION
     SELECT DISTINCT LOWER(TRIM(i.name)) AS name
-    FROM recipes.ingredients i
-    JOIN recipes.recipes r ON r.id = i.recipe_id
+    FROM recipes.ingredients AS i
+    INNER JOIN recipes.recipes AS r ON i.recipe_id = r.id
     WHERE r.user_id = ANY($1::text[]) AND TRIM(i.name) != ''
     UNION
-    SELECT DISTINCT LOWER(TRIM(split_part(item, E'\t', 1))) AS name
-    FROM mealplans.plan_meals pm
-    JOIN mealplans.plans p ON p.id = pm.plan_id
+    SELECT DISTINCT LOWER(TRIM(SPLIT_PART(item, E'\t', 1))) AS name
+    FROM mealplans.plan_meals AS pm
+    INNER JOIN mealplans.plans AS p ON pm.plan_id = p.id
         AND p.owner_user_id = ANY($1::text[]),
-         unnest(string_to_array(pm.custom_name, E'\n')) AS item
+         UNNEST(STRING_TO_ARRAY(pm.custom_name, E'\n')) AS item
     WHERE pm.recipe_id IS NULL
       AND pm.exclude_from_shopping_list = FALSE
-      AND TRIM(split_part(item, E'\t', 1)) != ''
+      AND TRIM(SPLIT_PART(item, E'\t', 1)) != ''
 ),
+
 active AS (
     SELECT name FROM sources
     UNION
     SELECT a.canonical
-    FROM aliases a
-    JOIN sources s ON s.name = a.alias
+    FROM aliases AS a
+    INNER JOIN sources AS s ON a.alias = s.name
 ),
+
 excluded AS (
-    SELECT DISTINCT LOWER(TRIM(split_part(item, E'\t', 1))) AS name
-    FROM mealplans.plan_meals pm
-    JOIN mealplans.plans p ON p.id = pm.plan_id
+    SELECT DISTINCT LOWER(TRIM(SPLIT_PART(item, E'\t', 1))) AS name
+    FROM mealplans.plan_meals AS pm
+    INNER JOIN mealplans.plans AS p ON pm.plan_id = p.id
         AND p.owner_user_id = ANY($1::text[]),
-         unnest(string_to_array(pm.custom_name, E'\n')) AS item
+         UNNEST(STRING_TO_ARRAY(pm.custom_name, E'\n')) AS item
     WHERE pm.recipe_id IS NULL
       AND pm.exclude_from_shopping_list = TRUE
-      AND TRIM(split_part(item, E'\t', 1)) != ''
+      AND TRIM(SPLIT_PART(item, E'\t', 1)) != ''
 ),
+
 names AS (
-    SELECT name, FALSE AS excluded FROM active
+    SELECT
+name,
+FALSE AS excluded
+FROM active
     UNION ALL
-    SELECT name, TRUE AS excluded FROM excluded
-    WHERE name NOT IN (SELECT name FROM active)
+    SELECT
+name,
+TRUE AS excluded
+FROM excluded
+    WHERE excluded.name NOT IN (SELECT active.name FROM active)
 )
+
 SELECT
     n.name::text AS name,
     n.excluded::boolean AS excluded,
     COALESCE(a.canonical, '')::text AS merged_into
-FROM names n
-LEFT JOIN aliases a ON a.alias = n.name
+FROM names AS n
+LEFT JOIN aliases AS a ON n.name = a.alias
 ORDER BY n.name
 `
 
@@ -166,8 +184,11 @@ func (q *Queries) ListItemNames(ctx context.Context, people []string) ([]ListIte
 
 const setItemCategory = `-- name: SetItemCategory :execrows
 INSERT INTO shoppinglist.item_categories (family_id, name, category_id)
-SELECT $1, LOWER(TRIM($2)), c.id
-FROM shoppinglist.categories c
+SELECT
+    $1 AS family_id,
+    LOWER(TRIM($2)) AS name,
+    c.id AS category_id
+FROM shoppinglist.categories AS c
 WHERE c.id = $3 AND c.family_id = $1
 ON CONFLICT (family_id, name)
 DO UPDATE SET category_id = excluded.category_id
@@ -192,18 +213,21 @@ WITH names AS (
     SELECT LOWER(TRIM($1)) AS name
     UNION
     SELECT alias FROM shoppinglist.item_aliases
-    WHERE owner_user_id = ANY($2::text[]) AND canonical = LOWER(TRIM($1))
+    WHERE
+        owner_user_id = ANY($2::text[])
+        AND canonical = LOWER(TRIM($1))
 )
+
 UPDATE mealplans.plan_meals pm
 SET exclude_from_shopping_list = $3
-FROM mealplans.plans p
+FROM mealplans.plans AS p
 WHERE pm.plan_id = p.id
   AND pm.recipe_id IS NULL
   AND p.owner_user_id = ANY($2::text[])
   AND EXISTS (
       SELECT 1
-      FROM unnest(string_to_array(pm.custom_name, E'\n')) AS item
-      WHERE LOWER(TRIM(split_part(item, E'\t', 1)))
+      FROM UNNEST(STRING_TO_ARRAY(pm.custom_name, E'\n')) AS item
+      WHERE LOWER(TRIM(SPLIT_PART(item, E'\t', 1)))
           IN (SELECT name FROM names)
   )
 `

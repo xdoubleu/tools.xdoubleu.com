@@ -12,7 +12,7 @@ import (
 )
 
 const checkStoreOwnership = `-- name: CheckStoreOwnership :one
-SELECT EXISTS (
+SELECT EXISTS(
     SELECT 1 FROM shoppinglist.stores
     WHERE id = $1 AND user_id = $2
 )
@@ -32,9 +32,14 @@ func (q *Queries) CheckStoreOwnership(ctx context.Context, arg CheckStoreOwnersh
 
 const createStore = `-- name: CreateStore :one
 INSERT INTO shoppinglist.stores (id, user_id, name)
-VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3)
-ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-    WHERE stores.user_id = EXCLUDED.user_id
+VALUES
+    (
+        COALESCE($1::uuid, GEN_RANDOM_UUID()),
+        $2,
+        $3
+    )
+ON CONFLICT (id) DO UPDATE SET id = excluded.id
+    WHERE stores.user_id = excluded.user_id
 RETURNING id::text, name
 `
 
@@ -75,7 +80,8 @@ func (q *Queries) DeleteStore(ctx context.Context, arg DeleteStoreParams) (int64
 }
 
 const deleteStoreCategories = `-- name: DeleteStoreCategories :exec
-DELETE FROM shoppinglist.store_categories WHERE store_id = $1
+DELETE FROM shoppinglist.store_categories
+WHERE store_id = $1
 `
 
 func (q *Queries) DeleteStoreCategories(ctx context.Context, storeID uuid.UUID) error {
@@ -84,9 +90,11 @@ func (q *Queries) DeleteStoreCategories(ctx context.Context, storeID uuid.UUID) 
 }
 
 const getStoreCategories = `-- name: GetStoreCategories :many
-SELECT c.id::text, c.name
-FROM shoppinglist.store_categories sc
-JOIN shoppinglist.categories c ON c.id = sc.category_id
+SELECT
+c.id::text,
+c.name
+FROM shoppinglist.store_categories AS sc
+INNER JOIN shoppinglist.categories AS c ON sc.category_id = c.id
 WHERE sc.store_id = $1
 ORDER BY sc.sort_order
 `
@@ -118,8 +126,11 @@ func (q *Queries) GetStoreCategories(ctx context.Context, storeID uuid.UUID) ([]
 
 const insertStoreCategory = `-- name: InsertStoreCategory :exec
 INSERT INTO shoppinglist.store_categories (store_id, category_id, sort_order)
-SELECT $1, c.id, $2
-FROM shoppinglist.categories c
+SELECT
+    $1 AS store_id,
+    c.id AS category_id,
+    $2 AS sort_order
+FROM shoppinglist.categories AS c
 WHERE c.id = $3 AND c.family_id = $4
 `
 
@@ -141,7 +152,9 @@ func (q *Queries) InsertStoreCategory(ctx context.Context, arg InsertStoreCatego
 }
 
 const listStores = `-- name: ListStores :many
-SELECT id::text, name
+SELECT
+id::text,
+name
 FROM shoppinglist.stores
 WHERE user_id = $1
 ORDER BY name

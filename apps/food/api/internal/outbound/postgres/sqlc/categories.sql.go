@@ -13,9 +13,14 @@ import (
 
 const createCategory = `-- name: CreateCategory :one
 INSERT INTO shoppinglist.categories (id, family_id, name)
-VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3)
-ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-    WHERE categories.family_id = EXCLUDED.family_id
+VALUES
+    (
+        COALESCE($1::uuid, GEN_RANDOM_UUID()),
+        $2,
+        $3
+    )
+ON CONFLICT (id) DO UPDATE SET id = excluded.id
+    WHERE categories.family_id = excluded.family_id
 RETURNING id::text, name
 `
 
@@ -56,7 +61,9 @@ func (q *Queries) DeleteCategory(ctx context.Context, arg DeleteCategoryParams) 
 }
 
 const listCategories = `-- name: ListCategories :many
-SELECT id::text, name
+SELECT
+id::text,
+name
 FROM shoppinglist.categories
 WHERE family_id = $1
 ORDER BY name
