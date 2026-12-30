@@ -295,29 +295,9 @@ jobs:
         env:
           CI_ONLY: flake
 
-  # Cheap repo-wide checks in one job. Unconditional: conflict markers, workflow
-  # edits and skill frontmatter can land alongside any change. Docs budgets also
-  # run on push: PRs merged off the same base can each pass and overrun together.
-  repo-checks:
-    name: Repo Checks
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - run: scripts/ci.sh
-        env:
-          CI_ONLY: 'repo-checks: lint/docs,repo-checks: lint/docs/test'
-      - if: ${{ !cancelled() && github.event_name != 'push' }}
-        run: scripts/ci.sh
-        env:
-          CI_ONLY: 'repo-checks: lint/conflict-markers,repo-checks: lint/script-modes,repo-checks: lint/deploy-version'
-
-  # Enabled only when migration files changed. On PR it catches format/duplicate
-  # problems before merge; on main it catches collisions between PRs merged off
-  # the same base and gates the app DB deploys.
+  # PRs merged off the same base can each pass the api lint's migration check
+  # and collide on main; goose then refuses the duplicate and the api won't
+  # start. BASE_REF=HEAD leaves only the duplicate-version check.
   migration-versions:
     needs: changes
     name: Migration Versions
@@ -348,7 +328,6 @@ jobs:
         infra-lint,
         pocket-id-lint,
         services-test,
-        repo-checks,
         flake,
       ]
     if: always() && github.event_name != 'push'

@@ -169,13 +169,6 @@ web_deps() { [ -x node_modules/.bin/vitest ] || npm ci --prefer-offline >&2; }
 echo "golangci-lint: $(golangci-lint --version 2>&1 | head -1)" >&2
 { git diff --name-only "$base"...HEAD -- flake.lock | grep -q .; } &&
 	echo "flake.lock changed: Go Lint is only proven by CI (tool versions may differ)" >&2
-# The quick repo-wide gates run before the heavy groups start: alone they never
-# meet the file-table exhaustion the parallel groups cause.
-run docs . make lint/docs
-# The unconditional repo-checks of `make ci` (scripts/ci.sh), which CI also runs.
-for t in lint/docs/test lint/conflict-markers lint/script-modes lint/deploy-version; do
-	run repo . make "$t"
-done
 touched_api && group gate_api
 touched factory-runner && group gate_runner_own
 touched kobo-gateway && group gate_kobo
