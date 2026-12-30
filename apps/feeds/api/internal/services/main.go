@@ -32,6 +32,7 @@ func New(
 	mail Mail,
 	webURL string,
 	received ReceivedMail,
+	pushNotifier PushNotifier,
 ) *Services {
 	feedService := NewFeedService(
 		logger,
@@ -46,16 +47,19 @@ func New(
 		received,
 	)
 	feedService.emailPrefs = stores.Email
+	feedService.push = pushNotifier
+	email := NewDailyEmailService(
+		logger,
+		stores.Email,
+		feedService,
+		stores.Feeds,
+		mail,
+		webURL,
+	)
+	email.push = pushNotifier
 	return &Services{
 		Auth:  authService,
 		Feeds: feedService,
-		Email: NewDailyEmailService(
-			logger,
-			stores.Email,
-			feedService,
-			stores.Feeds,
-			mail,
-			webURL,
-		),
+		Email: email,
 	}
 }

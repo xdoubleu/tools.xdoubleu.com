@@ -20,6 +20,7 @@ import (
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 //go:embed migrations/*.sql
@@ -89,6 +90,10 @@ func NewInner(
 	)
 
 	repos := feedsdb.New(db)
+	var pushNotifier services.PushNotifier
+	if pushSvc := push.FromContext(ctx); pushSvc != nil {
+		pushNotifier = pushSvc
+	}
 	a.Services = services.New(
 		logger,
 		a.Background,
@@ -104,6 +109,7 @@ func NewInner(
 		mail,
 		cfg.WebURL,
 		resend.New(cfg.ResendAPIKey),
+		pushNotifier,
 	)
 	a.feedPollJob = jobs.NewFeedPollJob(a.Services.Feeds)
 	a.expiryJob = jobs.NewFeedExpiryJob(a.Services.Feeds)

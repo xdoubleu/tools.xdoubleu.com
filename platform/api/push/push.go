@@ -217,3 +217,16 @@ func isNotBase64URL(r rune) bool {
 		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=", r,
 	)
 }
+
+type serviceContextKey struct{}
+
+// WithService puts svc on ctx so an app can notify people with it.
+func WithService(ctx context.Context, svc *Service) context.Context {
+	return context.WithValue(ctx, serviceContextKey{}, svc)
+}
+
+// FromContext returns the push service of the process, or nil when push is off.
+func FromContext(ctx context.Context) *Service {
+	svc, _ := ctx.Value(serviceContextKey{}).(*Service)
+	return svc
+}

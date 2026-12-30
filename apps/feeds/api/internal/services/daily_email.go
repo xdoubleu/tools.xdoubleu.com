@@ -12,6 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/platform/api/connections"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 const (
@@ -29,6 +30,7 @@ type DailyEmailService struct {
 	feeds  feedsStore
 	mail   Mail
 	webURL string
+	push   PushNotifier
 }
 
 func NewDailyEmailService(
@@ -46,6 +48,7 @@ func NewDailyEmailService(
 		feeds:  feeds,
 		mail:   mail,
 		webURL: webURL,
+		push:   nil,
 	}
 }
 
@@ -142,8 +145,21 @@ func (s *DailyEmailService) sendOne(
 		titles[f.ID] = titleOrDefault(f.Title, f.URL)
 	}
 
+	title := fmt.Sprintf("Your top %d feed items today", len(unread))
+	if s.push != nil {
+		_, pushErr := s.push.Notify(ctx, userID, push.Notification{
+			Title: title,
+			Body:  "Your daily picks are ready.",
+			URL:   s.webURL,
+			Tag:   "feeds-daily",
+		})
+		if pushErr != nil {
+			s.logger.WarnContext(ctx, "daily email: push failed",
+				"userID", userID, "error", pushErr)
+		}
+	}
 	err = s.mail.Mail(ctx, userID,
-		fmt.Sprintf("Your top %d feed items today", len(unread)),
+		title,
 		s.dailyBody(unread, titles),
 	)
 	if errors.Is(err, connections.ErrNoMail) {

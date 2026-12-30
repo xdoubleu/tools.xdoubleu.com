@@ -115,13 +115,6 @@ func run(
 	}
 	defer db.Close()
 
-	app := start(ctx, logger, db)
-	if err = app.ApplyMigrations(ctx, db); err != nil {
-		return fmt.Errorf("migrations: %w", err)
-	}
-	if err = startJobs(ctx, app, db); err != nil {
-		return errors.Join(err, app.Shutdown(context.WithoutCancel(ctx)))
-	}
 	var pushSvc *push.Service
 	if set.push.Enabled() {
 		if err = push.Migrate(ctx, db); err != nil {
@@ -133,6 +126,14 @@ func run(
 			set.push.PublicKey,
 			logger,
 		)
+		ctx = push.WithService(ctx, pushSvc)
+	}
+	app := start(ctx, logger, db)
+	if err = app.ApplyMigrations(ctx, db); err != nil {
+		return fmt.Errorf("migrations: %w", err)
+	}
+	if err = startJobs(ctx, app, db); err != nil {
+		return errors.Join(err, app.Shutdown(context.WithoutCancel(ctx)))
 	}
 	api, err := apiHandler(name, app, pushSvc, logger)
 	if err != nil {

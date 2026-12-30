@@ -16,7 +16,7 @@ Add these repository secrets; never commit their values:
 Generate a pair once with a standard tool, for example
 `npx web-push generate-vapid-keys`, and keep the same pair for every app that
 turns push on. Set all three per app (`config/deploy.app.yml` currently passes
-them to Food, the pilot). When all three are empty push is off; a partial set
+them to Feeds, the pilot). When all three are empty push is off; a partial set
 fails startup.
 
 On the iPhone, open the app in Safari, use Share → Add to Home Screen, then open
@@ -33,6 +33,5 @@ that tap.
 - `web/public/push.js` runs the permission flow and posts the subscription
   through `platform/web/app/push.ts` to this package's API.
 - `platform/api/push` stores subscriptions per user and sends with VAPID.
-  Alerts and app notifications hook in later by calling `Service.Notify` with
-  the person's ID and a `Notification`; nothing sends app notifications yet
-  beyond the test button.
+  Feeds' daily email and problem-feed notifications also call `Service.Notify`
+  through `push.FromContext`; other apps and urgent alerts hook in the same way.

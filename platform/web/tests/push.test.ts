@@ -6,7 +6,7 @@ import { pagesOf } from './pages'
 
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
-const site = 'http://food.xdoubleu.com'
+const site = 'http://feeds.xdoubleu.com'
 const visitor: Record<string, string> = {
   'X-User-Id': 'u1',
   'X-User-Groups': 'recipes'
@@ -14,7 +14,7 @@ const visitor: Record<string, string> = {
 
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
-  handle = await pagesOf('food')
+  handle = await pagesOf('feeds')
 })
 
 afterAll(() => api.stop())
@@ -31,27 +31,33 @@ const post = (path: string, body: unknown) =>
   )
 
 describe('PWA manifest and push endpoints', () => {
-  it('serves an installable manifest for Food', async () => {
+  it('serves an installable manifest for Feeds', async () => {
     const res = await get('/manifest.webmanifest')
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/manifest+json')
     const text = await res.text()
-    expect(text).toContain('"name":"Food"')
+    expect(text).toContain('"name":"Feeds"')
     expect(text).toContain('"display":"standalone"')
-    expect(text).toContain('/icons/mealplans-192.png')
+    expect(text).toContain('/icons/feeds-192.png')
   })
 
   it('puts the home screen and manifest tags on every page', async () => {
-    api.answers['GET /food/item-names'] = []
-    const html = await (await get('/shoppinglist/settings')).text()
+    api.answers['GET /feeds/settings'] = { dailyEmail: true, problemEmail: true }
+    api.answers['GET /feeds/rules'] = []
+    api.answers['GET /feeds/suggestions/rules'] = []
+    api.answers['GET /feeds/subscriptions'] = []
+    const html = await (await get('/settings')).text()
     expect(html).toContain('rel="manifest" href="/manifest.webmanifest"')
-    expect(html).toContain('rel="apple-touch-icon" href="/icons/mealplans-apple.png"')
+    expect(html).toContain('rel="apple-touch-icon" href="/icons/feeds-apple.png"')
     expect(html).toContain('name="apple-mobile-web-app-capable"')
   })
 
-  it('adds the notifications opt-in on Food pages', async () => {
-    api.answers['GET /food/item-names'] = []
-    const html = await (await get('/shoppinglist/settings')).text()
+  it('adds the notifications opt-in on Feeds pages', async () => {
+    api.answers['GET /feeds/settings'] = { dailyEmail: true, problemEmail: true }
+    api.answers['GET /feeds/rules'] = []
+    api.answers['GET /feeds/suggestions/rules'] = []
+    api.answers['GET /feeds/subscriptions'] = []
+    const html = await (await get('/settings')).text()
     expect(html).toContain('data-push')
     expect(html).toContain('/push.js')
   })

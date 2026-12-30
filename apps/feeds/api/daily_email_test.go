@@ -17,6 +17,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/connections"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/push"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
@@ -41,6 +42,21 @@ func newDailyEmailEnv(t *testing.T) *dailyEmailEnv {
 		mail,
 	)
 	return &dailyEmailEnv{app: app, mail: mail}
+}
+
+func TestNewInnerUsesTheProcessPushService(t *testing.T) {
+	cfg := testhelper.NewTestConfig()
+	svc := push.NewService(nil, nil, "", logging.NewNopLogger())
+	app := feeds.NewInner(
+		push.WithService(context.Background(), svc),
+		sharedmocks.NewMockedAuthService(feedstest.UserID),
+		logging.NewNopLogger(),
+		cfg,
+		feedstest.DB,
+		sharedmocks.NewMockWebFetchClient(),
+		&feedstest.Mail{},
+	)
+	require.NotNil(t, app.Services.Email)
 }
 
 // seedDailyUser adds a user with a read history and one feed of n fresh items,

@@ -335,3 +335,11 @@ func TestWebPushSenderReportsStatus(t *testing.T) {
 	bad.P256dh = "not-a-key"
 	require.Error(t, sender.Send(t.Context(), bad, note("hi", "there")))
 }
+
+func TestServiceContextRoundTrip(t *testing.T) {
+	t.Parallel()
+	assert.Nil(t, push.FromContext(t.Context()))
+	svc := push.NewService(newFakeStore(), nil, "pub", logging.NewNopLogger())
+	ctx := push.WithService(t.Context(), svc)
+	assert.Same(t, svc, push.FromContext(ctx))
+}
