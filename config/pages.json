@@ -60,6 +60,10 @@
     "file": "apps/todos/web/routes/task.tsx"
   },
   {
+    "path": "/help",
+    "file": "apps/todos/web/routes/help.tsx"
+  },
+  {
     "path": "/",
     "file": "apps/family/web/routes/family.tsx"
   },

@@ -41,7 +41,7 @@ export function TaskList({ title, description, breadcrumb, path, data }: TaskLis
         </EmptyState>
       ) : (
         // Room below, so the notice never covers the last task.
-        <GroupedList aria-label={title} className={cn(notice && 'mb-20')}>
+        <GroupedList aria-label={title} data-todos-list className={cn(notice && 'mb-20')}>
           {tasks.map((task, i) => (
             <TaskItem
               key={task.id}
@@ -64,6 +64,7 @@ export function TaskList({ title, description, breadcrumb, path, data }: TaskLis
         />
       )}
       <script src="/keep-place.js" />
+      <script src="/todos-list.js" defer />
     </AppFrame>
   )
 }

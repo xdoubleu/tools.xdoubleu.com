@@ -1,4 +1,4 @@
-import { CalendarClock, Circle } from 'lucide-react'
+import { CalendarClock, Circle, CircleCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { GroupedListItem } from '@/components/ui/grouped-list'
@@ -38,14 +38,33 @@ export function TaskItem(props: TaskItemProps) {
   const { task, today, list, neighbour } = props
   const small = details(props)
   const overdue = task.dueDate !== undefined && task.dueDate < today
+  const canMoveToTomorrow = task.dueDate !== addDays(today, 1)
   return (
     // Without the script, the browser scrolls to an item: not to the very top of the screen.
-    <GroupedListItem id={`task-${task.id}`} className="scroll-mt-[40dvh] p-0">
+    <GroupedListItem
+      id={`task-${task.id}`}
+      data-task-row
+      className="relative scroll-mt-[40dvh] overflow-hidden p-0 aria-[current=true]:ring-2 aria-[current=true]:ring-inset aria-[current=true]:ring-accent"
+    >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 flex items-center justify-between text-sm font-medium text-white"
+      >
+        <span className="flex h-full flex-1 items-center gap-2 bg-success px-4">
+          <CheckIcon />
+          Done
+        </span>
+        <span className="flex h-full flex-1 items-center justify-end gap-2 bg-accent px-4">
+          Tomorrow
+          <CalendarClock className="size-4" />
+        </span>
+      </div>
       <form
         method="post"
         action={list}
         data-keep-place
-        className="flex min-w-0 flex-1 items-center gap-1 px-1"
+        data-swipe-content={canMoveToTomorrow ? 'both' : 'complete'}
+        className="relative flex min-w-0 flex-1 touch-pan-y items-center gap-1 bg-card px-1 transition-transform duration-settle ease-spring motion-reduce:transition-none"
       >
         <Input type="hidden" name="id" value={task.id} readOnly />
         <Input type="hidden" name="anchor" value={neighbour ? `task-${neighbour}` : ''} readOnly />
@@ -75,7 +94,7 @@ export function TaskItem(props: TaskItemProps) {
             {small && <span className="min-w-0 break-words">{small}</span>}
           </span>
         </Link>
-        {task.dueDate !== addDays(today, 1) && (
+        {canMoveToTomorrow && (
           <Button
             type="submit"
             name="intent"
@@ -91,4 +110,8 @@ export function TaskItem(props: TaskItemProps) {
       </form>
     </GroupedListItem>
   )
+}
+
+function CheckIcon() {
+  return <CircleCheck className="size-4" />
 }

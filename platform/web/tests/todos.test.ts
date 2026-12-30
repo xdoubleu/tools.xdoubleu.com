@@ -130,6 +130,28 @@ describe('a list of tasks', () => {
     expect(html).toMatch(/<a href="\/today" aria-current="page"/)
     expect(html).toMatch(/<link rel="icon" href="[^"]*todos\/web\/icon\.svg"/)
   })
+
+  it('has swipe markers and the list script, still with plain form buttons', async () => {
+    const html = await page('/today')
+    expect(html).toContain('data-task-row')
+    expect(html).toContain('data-swipe-content="both"')
+    expect(html).toContain('src="/todos-list.js"')
+    expect(html).toContain('Done')
+    expect(html).toContain('Tomorrow')
+  })
+
+  it('shows the keyboard shortcuts and swipe help on /help', async () => {
+    const res = await get('/help')
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(html).toMatch(/<h1[^>]*>Keyboard shortcuts<\/h1>/)
+    expect(html).toContain('Quick add task')
+    expect(html).toContain('g then u')
+    expect(html).toContain('Swipe a task right')
+    expect(html).toContain('Swipe a task left')
+    const lists = await page('/lists')
+    expect(lists).toContain('href="/help"')
+  })
 })
 
 describe('completing a task', () => {
