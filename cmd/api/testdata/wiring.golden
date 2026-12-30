@@ -3,7 +3,7 @@
 /.well-known/oauth-protected-resource/api/apps/mcp: 200, 200
 /.well-known/oauth-protected-resource/apps/mcp: 200, 200
 /apps/mcp: 401, 401
-/books/kobo/: 404, 404
+/books/kobo/: 401, 401
 /gateway/mcp: 403, 403
 GET /.well-known/oauth-authorization-server: 200, 200
 GET /.well-known/oauth-authorization-server/api: 200, 200
