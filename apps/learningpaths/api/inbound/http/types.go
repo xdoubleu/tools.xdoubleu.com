@@ -159,19 +159,6 @@ type Choice struct {
 	Title string `json:"title"`
 }
 
-// Todoist is the state of the visitor's reminders.
-type Todoist struct {
-	Available      bool   `json:"available"`
-	Connected      bool   `json:"connected"`
-	NeedsReconnect bool   `json:"needsReconnect"`
-	ConnectedAt    string `json:"connectedAt,omitempty"`
-}
-
-// Connect is where to go to connect Todoist.
-type Connect struct {
-	URL string `json:"url"`
-}
-
 func listFrom(paths []domain.LearningPath, hasMore bool) PathList {
 	out := PathList{Paths: make([]Summary, len(paths)), HasMore: hasMore}
 	for i, p := range paths {

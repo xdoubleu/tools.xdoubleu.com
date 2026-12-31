@@ -11,53 +11,6 @@ import (
 	"tools.xdoubleu.com/kit/api/database"
 )
 
-// pausedFixture is a path with one open item carrying a task in an existing
-// project.
-func pausedFixture(paused bool) *fakeLearningPathsStore {
-	taskID := "task-7"
-	item := nextItem("read ch1")
-	item.TodoistTaskID = &taskID
-	store := projectFixture(new("proj-1"), item)
-	store.lp.Paused = paused
-	return store
-}
-
-func TestSyncUser_PausedDeletesTasksAndKeepsProject(t *testing.T) {
-	store := pausedFixture(true)
-	svc, mock := newTestTodoistService(store)
-
-	require.NoError(t, svc.SyncUser(t.Context(), "user-1"))
-
-	assert.Equal(t, "task-7", mock.LastDeletedID)
-	assert.Equal(t, []string{""}, store.taskIDWrites)
-	assert.Empty(t, mock.LastContent)
-	assert.Zero(t, mock.CreatedProjects)
-}
-
-func TestSyncUser_ResumedRecreatesActiveTasks(t *testing.T) {
-	store := projectFixture(new("proj-1"), nextItem("read ch1"))
-	svc, mock := newTestTodoistService(store)
-
-	require.NoError(t, svc.SyncUser(t.Context(), "user-1"))
-
-	assert.Equal(t, "read ch1", mock.LastContent)
-	assert.Equal(t, "proj-1", mock.LastProjectID)
-}
-
-func TestSyncState_PausedHasNoActiveModule(t *testing.T) {
-	store := pausedFixture(true)
-	store.modules[0].Title = "M1"
-	svc, _ := newTestTodoistService(store)
-
-	state, err := svc.SyncState(t.Context(), "user-1", store.lp.ID)
-	require.NoError(t, err)
-
-	assert.True(t, state.Paused)
-	assert.Empty(t, state.ActiveModule)
-	// The item still carrying a task is reported until the next sync.
-	assert.Len(t, state.Items, 1)
-}
-
 func TestSetPaused_StoresFlag(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{lp: newFixture()}
@@ -90,16 +43,4 @@ func TestSetPaused_PropagatesErrors(t *testing.T) {
 			assert.ErrorIs(t, err, dbErr)
 		})
 	}
-}
-
-// TestSetPaused_PausingClearsTodoistTasks wires a connected Todoist so the
-// pause reaches SyncUser.
-func TestSetPaused_PausingClearsTodoistTasks(t *testing.T) {
-	store := pausedFixture(true)
-	todoistSvc, mock := newTestTodoistService(store)
-	svc := newTestService(store)
-	svc.todoist = todoistSvc
-
-	require.NoError(t, svc.SetPaused(t.Context(), store.lp.ID, "user-1", true))
-	assert.Equal(t, "task-7", mock.LastDeletedID)
 }

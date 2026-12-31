@@ -31,17 +31,16 @@ type Site = shareddomain.OAuthProvider
 // The services with one account for the whole platform, and those with one for
 // each person.
 const (
-	GitHub  = shareddomain.OAuthProviderGithub
-	Sentry  = shareddomain.OAuthProviderSentry
-	Todoist = shareddomain.OAuthProviderTodoist
-	Steam   = Site("steam")
+	GitHub = shareddomain.OAuthProviderGithub
+	Sentry = shareddomain.OAuthProviderSentry
+	Steam  = Site("steam")
 )
 
 // PlatformSites are the ones only an admin connects.
 func PlatformSites() []Site { return []Site{GitHub, Sentry} }
 
 // PersonalSites are the ones everybody connects for themselves.
-func PersonalSites() []Site { return []Site{Steam, Todoist} }
+func PersonalSites() []Site { return []Site{Steam} }
 
 // Key is whose account at which service.
 type Key struct {

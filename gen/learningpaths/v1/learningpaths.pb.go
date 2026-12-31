@@ -44,7 +44,7 @@ type Item struct {
 	// shelf) and becomes linked_book_id. Ignored when linked_book_id is set;
 	// never returned.
 	ExternalBook *ExternalBookRef `protobuf:"bytes,9,opt,name=external_book,json=externalBook,proto3" json:"external_book,omitempty"`
-	// due is the item's Todoist due string (e.g. "every day at 20:00"), used
+	// due is the item's reminder due string (e.g. "every day at 20:00"), used
 	// for its reminder task; empty leaves the task undated.
 	Due           string `protobuf:"bytes,10,opt,name=due,proto3" json:"due,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -604,11 +604,11 @@ type LearningPath struct {
 	UpdatedAt string      `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	Modules   []*Module   `protobuf:"bytes,8,rep,name=modules,proto3" json:"modules,omitempty"`
 	Resources []*Resource `protobuf:"bytes,9,rep,name=resources,proto3" json:"resources,omitempty"`
-	// reminder_schedules maps an item type (e.g. "read") to the Todoist due
-	// string (e.g. "every day at 20:00") of its reminder tasks; an item's own
-	// due overrides it.
+	// reminder_schedules maps an item type (e.g. "read") to the due string
+	// (e.g. "every day at 20:00") of its reminder tasks; an item's own due
+	// overrides it.
 	ReminderSchedules map[string]string `protobuf:"bytes,10,rep,name=reminder_schedules,json=reminderSchedules,proto3" json:"reminder_schedules,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// paused stops the path's Todoist reminders. Read-only: set it with
+	// paused stops the path's reminders. Read-only: set it with
 	// SetLearningPathPaused.
 	Paused bool `protobuf:"varint,11,opt,name=paused,proto3" json:"paused,omitempty"`
 	// Totals for list responses, which carry no modules.
@@ -1373,7 +1373,7 @@ func (*RecordItemProgressResponse) Descriptor() ([]byte, []int) {
 	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{19}
 }
 
-// SetLearningPathPaused pausing deletes the path's Todoist task, and resuming
+// SetLearningPathPaused pausing deletes the path's reminder task, and resuming
 // offers its next item again.
 type SetLearningPathPausedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1662,481 +1662,6 @@ func (x *GetLearningPathProgressResponse) GetModules() []*ModuleProgress {
 	return nil
 }
 
-// TodoistService connects a user's own Todoist account and sends single
-// items to it as tasks, one-way (completing a task never flips `completed`).
-type ConnectTodoistRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ConnectTodoistRequest) Reset() {
-	*x = ConnectTodoistRequest{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[25]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ConnectTodoistRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ConnectTodoistRequest) ProtoMessage() {}
-
-func (x *ConnectTodoistRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[25]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ConnectTodoistRequest.ProtoReflect.Descriptor instead.
-func (*ConnectTodoistRequest) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{25}
-}
-
-type ConnectTodoistResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Where to send the browser to start Todoist's OAuth2 flow; the callback
-	// is a plain HTTP route (routes.go).
-	AuthorizeUrl  string `protobuf:"bytes,1,opt,name=authorize_url,json=authorizeUrl,proto3" json:"authorize_url,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ConnectTodoistResponse) Reset() {
-	*x = ConnectTodoistResponse{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[26]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ConnectTodoistResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ConnectTodoistResponse) ProtoMessage() {}
-
-func (x *ConnectTodoistResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[26]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ConnectTodoistResponse.ProtoReflect.Descriptor instead.
-func (*ConnectTodoistResponse) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{26}
-}
-
-func (x *ConnectTodoistResponse) GetAuthorizeUrl() string {
-	if x != nil {
-		return x.AuthorizeUrl
-	}
-	return ""
-}
-
-type DisconnectTodoistRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DisconnectTodoistRequest) Reset() {
-	*x = DisconnectTodoistRequest{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[27]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DisconnectTodoistRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DisconnectTodoistRequest) ProtoMessage() {}
-
-func (x *DisconnectTodoistRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[27]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DisconnectTodoistRequest.ProtoReflect.Descriptor instead.
-func (*DisconnectTodoistRequest) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{27}
-}
-
-type DisconnectTodoistResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DisconnectTodoistResponse) Reset() {
-	*x = DisconnectTodoistResponse{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[28]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DisconnectTodoistResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DisconnectTodoistResponse) ProtoMessage() {}
-
-func (x *DisconnectTodoistResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[28]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DisconnectTodoistResponse.ProtoReflect.Descriptor instead.
-func (*DisconnectTodoistResponse) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{28}
-}
-
-type GetTodoistConnectionStatusRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetTodoistConnectionStatusRequest) Reset() {
-	*x = GetTodoistConnectionStatusRequest{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[29]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetTodoistConnectionStatusRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetTodoistConnectionStatusRequest) ProtoMessage() {}
-
-func (x *GetTodoistConnectionStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[29]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetTodoistConnectionStatusRequest.ProtoReflect.Descriptor instead.
-func (*GetTodoistConnectionStatusRequest) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{29}
-}
-
-type GetTodoistConnectionStatusResponse struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Connected bool                   `protobuf:"varint,1,opt,name=connected,proto3" json:"connected,omitempty"`
-	// connected_at is RFC3339, empty when not connected.
-	ConnectedAt string `protobuf:"bytes,2,opt,name=connected_at,json=connectedAt,proto3" json:"connected_at,omitempty"`
-	// needs_reconnect: connected, but authorized with fewer scopes than
-	// reminders need; reminders are paused until the user reconnects.
-	NeedsReconnect bool `protobuf:"varint,3,opt,name=needs_reconnect,json=needsReconnect,proto3" json:"needs_reconnect,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *GetTodoistConnectionStatusResponse) Reset() {
-	*x = GetTodoistConnectionStatusResponse{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetTodoistConnectionStatusResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetTodoistConnectionStatusResponse) ProtoMessage() {}
-
-func (x *GetTodoistConnectionStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetTodoistConnectionStatusResponse.ProtoReflect.Descriptor instead.
-func (*GetTodoistConnectionStatusResponse) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *GetTodoistConnectionStatusResponse) GetConnected() bool {
-	if x != nil {
-		return x.Connected
-	}
-	return false
-}
-
-func (x *GetTodoistConnectionStatusResponse) GetConnectedAt() string {
-	if x != nil {
-		return x.ConnectedAt
-	}
-	return ""
-}
-
-func (x *GetTodoistConnectionStatusResponse) GetNeedsReconnect() bool {
-	if x != nil {
-		return x.NeedsReconnect
-	}
-	return false
-}
-
-type GetTodoistSyncStateRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	LearningPathId string                 `protobuf:"bytes,1,opt,name=learning_path_id,json=learningPathId,proto3" json:"learning_path_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *GetTodoistSyncStateRequest) Reset() {
-	*x = GetTodoistSyncStateRequest{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetTodoistSyncStateRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetTodoistSyncStateRequest) ProtoMessage() {}
-
-func (x *GetTodoistSyncStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetTodoistSyncStateRequest.ProtoReflect.Descriptor instead.
-func (*GetTodoistSyncStateRequest) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *GetTodoistSyncStateRequest) GetLearningPathId() string {
-	if x != nil {
-		return x.LearningPathId
-	}
-	return ""
-}
-
-// TodoistItemState is one item's reminder state.
-type TodoistItemState struct {
-	state       protoimpl.MessageState `protogen:"open.v1"`
-	ItemId      string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
-	Description string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	Due         string                 `protobuf:"bytes,3,opt,name=due,proto3" json:"due,omitempty"`
-	Completed   bool                   `protobuf:"varint,4,opt,name=completed,proto3" json:"completed,omitempty"`
-	// todoist_task_id is empty when the item has no task.
-	TodoistTaskId string `protobuf:"bytes,5,opt,name=todoist_task_id,json=todoistTaskId,proto3" json:"todoist_task_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *TodoistItemState) Reset() {
-	*x = TodoistItemState{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[32]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *TodoistItemState) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*TodoistItemState) ProtoMessage() {}
-
-func (x *TodoistItemState) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[32]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use TodoistItemState.ProtoReflect.Descriptor instead.
-func (*TodoistItemState) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{32}
-}
-
-func (x *TodoistItemState) GetItemId() string {
-	if x != nil {
-		return x.ItemId
-	}
-	return ""
-}
-
-func (x *TodoistItemState) GetDescription() string {
-	if x != nil {
-		return x.Description
-	}
-	return ""
-}
-
-func (x *TodoistItemState) GetDue() string {
-	if x != nil {
-		return x.Due
-	}
-	return ""
-}
-
-func (x *TodoistItemState) GetCompleted() bool {
-	if x != nil {
-		return x.Completed
-	}
-	return false
-}
-
-func (x *TodoistItemState) GetTodoistTaskId() string {
-	if x != nil {
-		return x.TodoistTaskId
-	}
-	return ""
-}
-
-// GetTodoistSyncStateResponse is a path's Todoist state as stored, without
-// calling Todoist: items of the active module plus any other item with a task.
-type GetTodoistSyncStateResponse struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Connected      bool                   `protobuf:"varint,1,opt,name=connected,proto3" json:"connected,omitempty"`
-	NeedsReconnect bool                   `protobuf:"varint,2,opt,name=needs_reconnect,json=needsReconnect,proto3" json:"needs_reconnect,omitempty"`
-	RequestedScope string                 `protobuf:"bytes,3,opt,name=requested_scope,json=requestedScope,proto3" json:"requested_scope,omitempty"`
-	// todoist_project_id is the user's shared project, empty until the first
-	// successful sync.
-	TodoistProjectId string `protobuf:"bytes,4,opt,name=todoist_project_id,json=todoistProjectId,proto3" json:"todoist_project_id,omitempty"`
-	// active_module is empty when every module is complete or the path is
-	// paused.
-	ActiveModule  string              `protobuf:"bytes,5,opt,name=active_module,json=activeModule,proto3" json:"active_module,omitempty"`
-	Items         []*TodoistItemState `protobuf:"bytes,6,rep,name=items,proto3" json:"items,omitempty"`
-	Paused        bool                `protobuf:"varint,7,opt,name=paused,proto3" json:"paused,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetTodoistSyncStateResponse) Reset() {
-	*x = GetTodoistSyncStateResponse{}
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[33]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetTodoistSyncStateResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetTodoistSyncStateResponse) ProtoMessage() {}
-
-func (x *GetTodoistSyncStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_learningpaths_v1_learningpaths_proto_msgTypes[33]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetTodoistSyncStateResponse.ProtoReflect.Descriptor instead.
-func (*GetTodoistSyncStateResponse) Descriptor() ([]byte, []int) {
-	return file_learningpaths_v1_learningpaths_proto_rawDescGZIP(), []int{33}
-}
-
-func (x *GetTodoistSyncStateResponse) GetConnected() bool {
-	if x != nil {
-		return x.Connected
-	}
-	return false
-}
-
-func (x *GetTodoistSyncStateResponse) GetNeedsReconnect() bool {
-	if x != nil {
-		return x.NeedsReconnect
-	}
-	return false
-}
-
-func (x *GetTodoistSyncStateResponse) GetRequestedScope() string {
-	if x != nil {
-		return x.RequestedScope
-	}
-	return ""
-}
-
-func (x *GetTodoistSyncStateResponse) GetTodoistProjectId() string {
-	if x != nil {
-		return x.TodoistProjectId
-	}
-	return ""
-}
-
-func (x *GetTodoistSyncStateResponse) GetActiveModule() string {
-	if x != nil {
-		return x.ActiveModule
-	}
-	return ""
-}
-
-func (x *GetTodoistSyncStateResponse) GetItems() []*TodoistItemState {
-	if x != nil {
-		return x.Items
-	}
-	return nil
-}
-
-func (x *GetTodoistSyncStateResponse) GetPaused() bool {
-	if x != nil {
-		return x.Paused
-	}
-	return false
-}
-
 var File_learningpaths_v1_learningpaths_proto protoreflect.FileDescriptor
 
 const file_learningpaths_v1_learningpaths_proto_rawDesc = "" +
@@ -2283,33 +1808,7 @@ const file_learningpaths_v1_learningpaths_proto_rawDesc = "" +
 	"\vtotal_items\x18\x03 \x01(\x05R\n" +
 	"totalItems\x12'\n" +
 	"\x0fcompleted_items\x18\x04 \x01(\x05R\x0ecompletedItems\x12:\n" +
-	"\amodules\x18\x05 \x03(\v2 .learningpaths.v1.ModuleProgressR\amodules\"\x17\n" +
-	"\x15ConnectTodoistRequest\"=\n" +
-	"\x16ConnectTodoistResponse\x12#\n" +
-	"\rauthorize_url\x18\x01 \x01(\tR\fauthorizeUrl\"\x1a\n" +
-	"\x18DisconnectTodoistRequest\"\x1b\n" +
-	"\x19DisconnectTodoistResponse\"#\n" +
-	"!GetTodoistConnectionStatusRequest\"\x8e\x01\n" +
-	"\"GetTodoistConnectionStatusResponse\x12\x1c\n" +
-	"\tconnected\x18\x01 \x01(\bR\tconnected\x12!\n" +
-	"\fconnected_at\x18\x02 \x01(\tR\vconnectedAt\x12'\n" +
-	"\x0fneeds_reconnect\x18\x03 \x01(\bR\x0eneedsReconnect\"F\n" +
-	"\x1aGetTodoistSyncStateRequest\x12(\n" +
-	"\x10learning_path_id\x18\x01 \x01(\tR\x0elearningPathId\"\xa5\x01\n" +
-	"\x10TodoistItemState\x12\x17\n" +
-	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x10\n" +
-	"\x03due\x18\x03 \x01(\tR\x03due\x12\x1c\n" +
-	"\tcompleted\x18\x04 \x01(\bR\tcompleted\x12&\n" +
-	"\x0ftodoist_task_id\x18\x05 \x01(\tR\rtodoistTaskId\"\xb2\x02\n" +
-	"\x1bGetTodoistSyncStateResponse\x12\x1c\n" +
-	"\tconnected\x18\x01 \x01(\bR\tconnected\x12'\n" +
-	"\x0fneeds_reconnect\x18\x02 \x01(\bR\x0eneedsReconnect\x12'\n" +
-	"\x0frequested_scope\x18\x03 \x01(\tR\x0erequestedScope\x12,\n" +
-	"\x12todoist_project_id\x18\x04 \x01(\tR\x10todoistProjectId\x12#\n" +
-	"\ractive_module\x18\x05 \x01(\tR\factiveModule\x128\n" +
-	"\x05items\x18\x06 \x03(\v2\".learningpaths.v1.TodoistItemStateR\x05items\x12\x16\n" +
-	"\x06paused\x18\a \x01(\bR\x06paused2\xaa\a\n" +
+	"\amodules\x18\x05 \x03(\v2 .learningpaths.v1.ModuleProgressR\amodules2\xaa\a\n" +
 	"\x14LearningPathsService\x12l\n" +
 	"\x11ListLearningPaths\x12*.learningpaths.v1.ListLearningPathsRequest\x1a+.learningpaths.v1.ListLearningPathsResponse\x12f\n" +
 	"\x0fGetLearningPath\x12(.learningpaths.v1.GetLearningPathRequest\x1a).learningpaths.v1.GetLearningPathResponse\x12o\n" +
@@ -2318,12 +1817,7 @@ const file_learningpaths_v1_learningpaths_proto_rawDesc = "" +
 	"\x12DeleteLearningPath\x12+.learningpaths.v1.DeleteLearningPathRequest\x1a,.learningpaths.v1.DeleteLearningPathResponse\x12o\n" +
 	"\x12RecordItemProgress\x12+.learningpaths.v1.RecordItemProgressRequest\x1a,.learningpaths.v1.RecordItemProgressResponse\x12x\n" +
 	"\x15SetLearningPathPaused\x12..learningpaths.v1.SetLearningPathPausedRequest\x1a/.learningpaths.v1.SetLearningPathPausedResponse\x12~\n" +
-	"\x17GetLearningPathProgress\x120.learningpaths.v1.GetLearningPathProgressRequest\x1a1.learningpaths.v1.GetLearningPathProgressResponse2\xe1\x03\n" +
-	"\x0eTodoistService\x12c\n" +
-	"\x0eConnectTodoist\x12'.learningpaths.v1.ConnectTodoistRequest\x1a(.learningpaths.v1.ConnectTodoistResponse\x12l\n" +
-	"\x11DisconnectTodoist\x12*.learningpaths.v1.DisconnectTodoistRequest\x1a+.learningpaths.v1.DisconnectTodoistResponse\x12\x87\x01\n" +
-	"\x1aGetTodoistConnectionStatus\x123.learningpaths.v1.GetTodoistConnectionStatusRequest\x1a4.learningpaths.v1.GetTodoistConnectionStatusResponse\x12r\n" +
-	"\x13GetTodoistSyncState\x12,.learningpaths.v1.GetTodoistSyncStateRequest\x1a-.learningpaths.v1.GetTodoistSyncStateResponseB9Z7tools.xdoubleu.com/gen/learningpaths/v1;learningpathsv1b\x06proto3"
+	"\x17GetLearningPathProgress\x120.learningpaths.v1.GetLearningPathProgressRequest\x1a1.learningpaths.v1.GetLearningPathProgressResponseB9Z7tools.xdoubleu.com/gen/learningpaths/v1;learningpathsv1b\x06proto3"
 
 var (
 	file_learningpaths_v1_learningpaths_proto_rawDescOnce sync.Once
@@ -2337,45 +1831,36 @@ func file_learningpaths_v1_learningpaths_proto_rawDescGZIP() []byte {
 	return file_learningpaths_v1_learningpaths_proto_rawDescData
 }
 
-var file_learningpaths_v1_learningpaths_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_learningpaths_v1_learningpaths_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_learningpaths_v1_learningpaths_proto_goTypes = []any{
-	(*Item)(nil),                               // 0: learningpaths.v1.Item
-	(*ExternalBookRef)(nil),                    // 1: learningpaths.v1.ExternalBookRef
-	(*QuizQuestion)(nil),                       // 2: learningpaths.v1.QuizQuestion
-	(*Module)(nil),                             // 3: learningpaths.v1.Module
-	(*LinkedBook)(nil),                         // 4: learningpaths.v1.LinkedBook
-	(*LinkedFeedItem)(nil),                     // 5: learningpaths.v1.LinkedFeedItem
-	(*Resource)(nil),                           // 6: learningpaths.v1.Resource
-	(*LearningPath)(nil),                       // 7: learningpaths.v1.LearningPath
-	(*ListLearningPathsRequest)(nil),           // 8: learningpaths.v1.ListLearningPathsRequest
-	(*ListLearningPathsResponse)(nil),          // 9: learningpaths.v1.ListLearningPathsResponse
-	(*GetLearningPathRequest)(nil),             // 10: learningpaths.v1.GetLearningPathRequest
-	(*GetLearningPathResponse)(nil),            // 11: learningpaths.v1.GetLearningPathResponse
-	(*CreateLearningPathRequest)(nil),          // 12: learningpaths.v1.CreateLearningPathRequest
-	(*CreateLearningPathResponse)(nil),         // 13: learningpaths.v1.CreateLearningPathResponse
-	(*UpdateLearningPathRequest)(nil),          // 14: learningpaths.v1.UpdateLearningPathRequest
-	(*UpdateLearningPathResponse)(nil),         // 15: learningpaths.v1.UpdateLearningPathResponse
-	(*DeleteLearningPathRequest)(nil),          // 16: learningpaths.v1.DeleteLearningPathRequest
-	(*DeleteLearningPathResponse)(nil),         // 17: learningpaths.v1.DeleteLearningPathResponse
-	(*RecordItemProgressRequest)(nil),          // 18: learningpaths.v1.RecordItemProgressRequest
-	(*RecordItemProgressResponse)(nil),         // 19: learningpaths.v1.RecordItemProgressResponse
-	(*SetLearningPathPausedRequest)(nil),       // 20: learningpaths.v1.SetLearningPathPausedRequest
-	(*SetLearningPathPausedResponse)(nil),      // 21: learningpaths.v1.SetLearningPathPausedResponse
-	(*ModuleProgress)(nil),                     // 22: learningpaths.v1.ModuleProgress
-	(*GetLearningPathProgressRequest)(nil),     // 23: learningpaths.v1.GetLearningPathProgressRequest
-	(*GetLearningPathProgressResponse)(nil),    // 24: learningpaths.v1.GetLearningPathProgressResponse
-	(*ConnectTodoistRequest)(nil),              // 25: learningpaths.v1.ConnectTodoistRequest
-	(*ConnectTodoistResponse)(nil),             // 26: learningpaths.v1.ConnectTodoistResponse
-	(*DisconnectTodoistRequest)(nil),           // 27: learningpaths.v1.DisconnectTodoistRequest
-	(*DisconnectTodoistResponse)(nil),          // 28: learningpaths.v1.DisconnectTodoistResponse
-	(*GetTodoistConnectionStatusRequest)(nil),  // 29: learningpaths.v1.GetTodoistConnectionStatusRequest
-	(*GetTodoistConnectionStatusResponse)(nil), // 30: learningpaths.v1.GetTodoistConnectionStatusResponse
-	(*GetTodoistSyncStateRequest)(nil),         // 31: learningpaths.v1.GetTodoistSyncStateRequest
-	(*TodoistItemState)(nil),                   // 32: learningpaths.v1.TodoistItemState
-	(*GetTodoistSyncStateResponse)(nil),        // 33: learningpaths.v1.GetTodoistSyncStateResponse
-	nil,                                        // 34: learningpaths.v1.LearningPath.ReminderSchedulesEntry
-	nil,                                        // 35: learningpaths.v1.CreateLearningPathRequest.ReminderSchedulesEntry
-	nil,                                        // 36: learningpaths.v1.UpdateLearningPathRequest.ReminderSchedulesEntry
+	(*Item)(nil),                            // 0: learningpaths.v1.Item
+	(*ExternalBookRef)(nil),                 // 1: learningpaths.v1.ExternalBookRef
+	(*QuizQuestion)(nil),                    // 2: learningpaths.v1.QuizQuestion
+	(*Module)(nil),                          // 3: learningpaths.v1.Module
+	(*LinkedBook)(nil),                      // 4: learningpaths.v1.LinkedBook
+	(*LinkedFeedItem)(nil),                  // 5: learningpaths.v1.LinkedFeedItem
+	(*Resource)(nil),                        // 6: learningpaths.v1.Resource
+	(*LearningPath)(nil),                    // 7: learningpaths.v1.LearningPath
+	(*ListLearningPathsRequest)(nil),        // 8: learningpaths.v1.ListLearningPathsRequest
+	(*ListLearningPathsResponse)(nil),       // 9: learningpaths.v1.ListLearningPathsResponse
+	(*GetLearningPathRequest)(nil),          // 10: learningpaths.v1.GetLearningPathRequest
+	(*GetLearningPathResponse)(nil),         // 11: learningpaths.v1.GetLearningPathResponse
+	(*CreateLearningPathRequest)(nil),       // 12: learningpaths.v1.CreateLearningPathRequest
+	(*CreateLearningPathResponse)(nil),      // 13: learningpaths.v1.CreateLearningPathResponse
+	(*UpdateLearningPathRequest)(nil),       // 14: learningpaths.v1.UpdateLearningPathRequest
+	(*UpdateLearningPathResponse)(nil),      // 15: learningpaths.v1.UpdateLearningPathResponse
+	(*DeleteLearningPathRequest)(nil),       // 16: learningpaths.v1.DeleteLearningPathRequest
+	(*DeleteLearningPathResponse)(nil),      // 17: learningpaths.v1.DeleteLearningPathResponse
+	(*RecordItemProgressRequest)(nil),       // 18: learningpaths.v1.RecordItemProgressRequest
+	(*RecordItemProgressResponse)(nil),      // 19: learningpaths.v1.RecordItemProgressResponse
+	(*SetLearningPathPausedRequest)(nil),    // 20: learningpaths.v1.SetLearningPathPausedRequest
+	(*SetLearningPathPausedResponse)(nil),   // 21: learningpaths.v1.SetLearningPathPausedResponse
+	(*ModuleProgress)(nil),                  // 22: learningpaths.v1.ModuleProgress
+	(*GetLearningPathProgressRequest)(nil),  // 23: learningpaths.v1.GetLearningPathProgressRequest
+	(*GetLearningPathProgressResponse)(nil), // 24: learningpaths.v1.GetLearningPathProgressResponse
+	nil,                                     // 25: learningpaths.v1.LearningPath.ReminderSchedulesEntry
+	nil,                                     // 26: learningpaths.v1.CreateLearningPathRequest.ReminderSchedulesEntry
+	nil,                                     // 27: learningpaths.v1.UpdateLearningPathRequest.ReminderSchedulesEntry
 }
 var file_learningpaths_v1_learningpaths_proto_depIdxs = []int32{
 	4,  // 0: learningpaths.v1.Item.linked_book:type_name -> learningpaths.v1.LinkedBook
@@ -2386,49 +1871,40 @@ var file_learningpaths_v1_learningpaths_proto_depIdxs = []int32{
 	5,  // 5: learningpaths.v1.Resource.linked_feed_item:type_name -> learningpaths.v1.LinkedFeedItem
 	3,  // 6: learningpaths.v1.LearningPath.modules:type_name -> learningpaths.v1.Module
 	6,  // 7: learningpaths.v1.LearningPath.resources:type_name -> learningpaths.v1.Resource
-	34, // 8: learningpaths.v1.LearningPath.reminder_schedules:type_name -> learningpaths.v1.LearningPath.ReminderSchedulesEntry
+	25, // 8: learningpaths.v1.LearningPath.reminder_schedules:type_name -> learningpaths.v1.LearningPath.ReminderSchedulesEntry
 	7,  // 9: learningpaths.v1.ListLearningPathsResponse.learning_paths:type_name -> learningpaths.v1.LearningPath
 	7,  // 10: learningpaths.v1.GetLearningPathResponse.learning_path:type_name -> learningpaths.v1.LearningPath
 	3,  // 11: learningpaths.v1.CreateLearningPathRequest.modules:type_name -> learningpaths.v1.Module
 	6,  // 12: learningpaths.v1.CreateLearningPathRequest.resources:type_name -> learningpaths.v1.Resource
-	35, // 13: learningpaths.v1.CreateLearningPathRequest.reminder_schedules:type_name -> learningpaths.v1.CreateLearningPathRequest.ReminderSchedulesEntry
+	26, // 13: learningpaths.v1.CreateLearningPathRequest.reminder_schedules:type_name -> learningpaths.v1.CreateLearningPathRequest.ReminderSchedulesEntry
 	7,  // 14: learningpaths.v1.CreateLearningPathResponse.learning_path:type_name -> learningpaths.v1.LearningPath
 	3,  // 15: learningpaths.v1.UpdateLearningPathRequest.modules:type_name -> learningpaths.v1.Module
 	6,  // 16: learningpaths.v1.UpdateLearningPathRequest.resources:type_name -> learningpaths.v1.Resource
-	36, // 17: learningpaths.v1.UpdateLearningPathRequest.reminder_schedules:type_name -> learningpaths.v1.UpdateLearningPathRequest.ReminderSchedulesEntry
+	27, // 17: learningpaths.v1.UpdateLearningPathRequest.reminder_schedules:type_name -> learningpaths.v1.UpdateLearningPathRequest.ReminderSchedulesEntry
 	7,  // 18: learningpaths.v1.UpdateLearningPathResponse.learning_path:type_name -> learningpaths.v1.LearningPath
 	7,  // 19: learningpaths.v1.SetLearningPathPausedResponse.learning_path:type_name -> learningpaths.v1.LearningPath
 	22, // 20: learningpaths.v1.GetLearningPathProgressResponse.modules:type_name -> learningpaths.v1.ModuleProgress
-	32, // 21: learningpaths.v1.GetTodoistSyncStateResponse.items:type_name -> learningpaths.v1.TodoistItemState
-	8,  // 22: learningpaths.v1.LearningPathsService.ListLearningPaths:input_type -> learningpaths.v1.ListLearningPathsRequest
-	10, // 23: learningpaths.v1.LearningPathsService.GetLearningPath:input_type -> learningpaths.v1.GetLearningPathRequest
-	12, // 24: learningpaths.v1.LearningPathsService.CreateLearningPath:input_type -> learningpaths.v1.CreateLearningPathRequest
-	14, // 25: learningpaths.v1.LearningPathsService.UpdateLearningPath:input_type -> learningpaths.v1.UpdateLearningPathRequest
-	16, // 26: learningpaths.v1.LearningPathsService.DeleteLearningPath:input_type -> learningpaths.v1.DeleteLearningPathRequest
-	18, // 27: learningpaths.v1.LearningPathsService.RecordItemProgress:input_type -> learningpaths.v1.RecordItemProgressRequest
-	20, // 28: learningpaths.v1.LearningPathsService.SetLearningPathPaused:input_type -> learningpaths.v1.SetLearningPathPausedRequest
-	23, // 29: learningpaths.v1.LearningPathsService.GetLearningPathProgress:input_type -> learningpaths.v1.GetLearningPathProgressRequest
-	25, // 30: learningpaths.v1.TodoistService.ConnectTodoist:input_type -> learningpaths.v1.ConnectTodoistRequest
-	27, // 31: learningpaths.v1.TodoistService.DisconnectTodoist:input_type -> learningpaths.v1.DisconnectTodoistRequest
-	29, // 32: learningpaths.v1.TodoistService.GetTodoistConnectionStatus:input_type -> learningpaths.v1.GetTodoistConnectionStatusRequest
-	31, // 33: learningpaths.v1.TodoistService.GetTodoistSyncState:input_type -> learningpaths.v1.GetTodoistSyncStateRequest
-	9,  // 34: learningpaths.v1.LearningPathsService.ListLearningPaths:output_type -> learningpaths.v1.ListLearningPathsResponse
-	11, // 35: learningpaths.v1.LearningPathsService.GetLearningPath:output_type -> learningpaths.v1.GetLearningPathResponse
-	13, // 36: learningpaths.v1.LearningPathsService.CreateLearningPath:output_type -> learningpaths.v1.CreateLearningPathResponse
-	15, // 37: learningpaths.v1.LearningPathsService.UpdateLearningPath:output_type -> learningpaths.v1.UpdateLearningPathResponse
-	17, // 38: learningpaths.v1.LearningPathsService.DeleteLearningPath:output_type -> learningpaths.v1.DeleteLearningPathResponse
-	19, // 39: learningpaths.v1.LearningPathsService.RecordItemProgress:output_type -> learningpaths.v1.RecordItemProgressResponse
-	21, // 40: learningpaths.v1.LearningPathsService.SetLearningPathPaused:output_type -> learningpaths.v1.SetLearningPathPausedResponse
-	24, // 41: learningpaths.v1.LearningPathsService.GetLearningPathProgress:output_type -> learningpaths.v1.GetLearningPathProgressResponse
-	26, // 42: learningpaths.v1.TodoistService.ConnectTodoist:output_type -> learningpaths.v1.ConnectTodoistResponse
-	28, // 43: learningpaths.v1.TodoistService.DisconnectTodoist:output_type -> learningpaths.v1.DisconnectTodoistResponse
-	30, // 44: learningpaths.v1.TodoistService.GetTodoistConnectionStatus:output_type -> learningpaths.v1.GetTodoistConnectionStatusResponse
-	33, // 45: learningpaths.v1.TodoistService.GetTodoistSyncState:output_type -> learningpaths.v1.GetTodoistSyncStateResponse
-	34, // [34:46] is the sub-list for method output_type
-	22, // [22:34] is the sub-list for method input_type
-	22, // [22:22] is the sub-list for extension type_name
-	22, // [22:22] is the sub-list for extension extendee
-	0,  // [0:22] is the sub-list for field type_name
+	8,  // 21: learningpaths.v1.LearningPathsService.ListLearningPaths:input_type -> learningpaths.v1.ListLearningPathsRequest
+	10, // 22: learningpaths.v1.LearningPathsService.GetLearningPath:input_type -> learningpaths.v1.GetLearningPathRequest
+	12, // 23: learningpaths.v1.LearningPathsService.CreateLearningPath:input_type -> learningpaths.v1.CreateLearningPathRequest
+	14, // 24: learningpaths.v1.LearningPathsService.UpdateLearningPath:input_type -> learningpaths.v1.UpdateLearningPathRequest
+	16, // 25: learningpaths.v1.LearningPathsService.DeleteLearningPath:input_type -> learningpaths.v1.DeleteLearningPathRequest
+	18, // 26: learningpaths.v1.LearningPathsService.RecordItemProgress:input_type -> learningpaths.v1.RecordItemProgressRequest
+	20, // 27: learningpaths.v1.LearningPathsService.SetLearningPathPaused:input_type -> learningpaths.v1.SetLearningPathPausedRequest
+	23, // 28: learningpaths.v1.LearningPathsService.GetLearningPathProgress:input_type -> learningpaths.v1.GetLearningPathProgressRequest
+	9,  // 29: learningpaths.v1.LearningPathsService.ListLearningPaths:output_type -> learningpaths.v1.ListLearningPathsResponse
+	11, // 30: learningpaths.v1.LearningPathsService.GetLearningPath:output_type -> learningpaths.v1.GetLearningPathResponse
+	13, // 31: learningpaths.v1.LearningPathsService.CreateLearningPath:output_type -> learningpaths.v1.CreateLearningPathResponse
+	15, // 32: learningpaths.v1.LearningPathsService.UpdateLearningPath:output_type -> learningpaths.v1.UpdateLearningPathResponse
+	17, // 33: learningpaths.v1.LearningPathsService.DeleteLearningPath:output_type -> learningpaths.v1.DeleteLearningPathResponse
+	19, // 34: learningpaths.v1.LearningPathsService.RecordItemProgress:output_type -> learningpaths.v1.RecordItemProgressResponse
+	21, // 35: learningpaths.v1.LearningPathsService.SetLearningPathPaused:output_type -> learningpaths.v1.SetLearningPathPausedResponse
+	24, // 36: learningpaths.v1.LearningPathsService.GetLearningPathProgress:output_type -> learningpaths.v1.GetLearningPathProgressResponse
+	29, // [29:37] is the sub-list for method output_type
+	21, // [21:29] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_learningpaths_v1_learningpaths_proto_init() }
@@ -2444,9 +1920,9 @@ func file_learningpaths_v1_learningpaths_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_learningpaths_v1_learningpaths_proto_rawDesc), len(file_learningpaths_v1_learningpaths_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   37,
+			NumMessages:   28,
 			NumExtensions: 0,
-			NumServices:   2,
+			NumServices:   1,
 		},
 		GoTypes:           file_learningpaths_v1_learningpaths_proto_goTypes,
 		DependencyIndexes: file_learningpaths_v1_learningpaths_proto_depIdxs,

@@ -287,3 +287,43 @@ func TestTodosRecurrence(t *testing.T) {
 		assert.Equal(t, want, todosRecurrence(in), in)
 	}
 }
+
+func TestPathNextItemHelpers(t *testing.T) {
+	paused := pathPlan{
+		lp: &domain.LearningPath{Paused: true},
+		modules: []domain.Module{{Items: []domain.Item{
+			{ID: uuid.New(), Type: "read", Description: "x"},
+		}}},
+	}
+	assert.Nil(t, pathNextItem(paused))
+
+	done := pathPlan{
+		lp: &domain.LearningPath{},
+		modules: []domain.Module{{Items: []domain.Item{
+			{ID: uuid.New(), Type: "read", Description: "x", Completed: true},
+		}}},
+	}
+	assert.Nil(t, pathNextItem(done))
+
+	later := domain.Item{ID: uuid.New(), Type: "do", Description: "later"}
+	bookStarted := domain.Item{
+		ID: uuid.New(), Type: "read", Description: "started",
+		LinkedBook: &domain.LinkedBook{ProgressPercent: 20},
+	}
+	bookFurthest := domain.Item{
+		ID: uuid.New(), Type: "read", Description: "furthest",
+		LinkedBook: &domain.LinkedBook{ProgressPercent: 70},
+	}
+	plan := pathPlan{
+		lp: &domain.LearningPath{},
+		modules: []domain.Module{
+			{Items: []domain.Item{{ID: uuid.New(), Completed: true}}},
+			{Items: []domain.Item{bookStarted, bookFurthest, later}},
+		},
+	}
+	next := pathNextItem(plan)
+	require.NotNil(t, next)
+	assert.Equal(t, bookFurthest.ID, next.ID)
+	assert.Equal(t, 70, bookProgress(*next))
+	assert.Zero(t, bookProgress(later))
+}

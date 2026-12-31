@@ -332,10 +332,10 @@ export default function LearningPathForm({
 
       {scheduleTypes(modules, reminderSchedules).length > 0 && (
         <div className="space-y-1.5">
-          <Label id="learningpath-reminders">Todoist reminders</Label>
+          <Label id="learningpath-reminders">Reminders</Label>
           <p className="text-xs text-muted">
-            How often each item type&apos;s reminder recurs, as a Todoist due date (e.g.
-            &ldquo;every day at 20:00&rdquo;). Leave blank for undated reminders.
+            How often each item type&apos;s reminder recurs (e.g. &ldquo;every day at 20:00&rdquo;).
+            Leave blank for undated reminders.
           </p>
           <div role="group" aria-labelledby="learningpath-reminders" className="space-y-2">
             {scheduleTypes(modules, reminderSchedules).map((type) => (

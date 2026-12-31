@@ -18,9 +18,6 @@ type OAuthProvider string
 const (
 	OAuthProviderGithub OAuthProvider = "github"
 	OAuthProviderSentry OAuthProvider = "sentry"
-	// OAuthProviderTodoist is stored per user in learningpaths.oauth_connections;
-	// it exists so that repository can reuse oauthconn.
-	OAuthProviderTodoist OAuthProvider = "todoist"
 )
 
 // OAuthConnection is a provider connection's admin-facing status; it never

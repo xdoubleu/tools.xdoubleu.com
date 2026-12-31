@@ -66,8 +66,6 @@ func (c configStore) Get(
 			return nil, nil, err
 		}
 		raw = encoded
-	case domain.OAuthProviderTodoist:
-		return nil, nil, database.ErrResourceNotFound
 	}
 	//nolint:exhaustruct //only Provider and Config matter to the clients
 	return nil, &domain.OAuthConnection{Provider: provider, Config: raw}, nil

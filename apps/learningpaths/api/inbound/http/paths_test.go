@@ -4,7 +4,6 @@ package http_test
 import (
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -200,28 +199,4 @@ func TestABrokenBooksIsNotShownToTheVisitor(t *testing.T) {
 
 	books.err = errors.New("down")
 	assert.Equal(t, broken, c.status(get, "/books", nil))
-}
-
-func TestTodoist(t *testing.T) {
-	alone := serve(t, newUser(), elsewhere{})
-	assert.Equal(t, lphttp.Todoist{
-		Available: false, Connected: false, NeedsReconnect: false, ConnectedAt: "",
-	}, alone.todoist())
-	assert.Equal(t, unavailable, alone.status(post, "/todoist/connection", nil))
-	assert.Equal(t, unavailable, alone.status(del, "/todoist/connection", nil))
-
-	at := time.Date(2029, 12, 27, 23, 30, 0, 0, time.UTC)
-	todoist := &account{status: connectedSince(at), err: nil, synced: 0}
-	c := serve(t, newUser(), elsewhere{todoist: todoist})
-	assert.Equal(t, "2029-12-27T23:30:00Z", c.todoist().ConnectedAt)
-	c.add(path("Go"))
-	assert.Equal(t, 1, todoist.synced)
-	assert.Equal(t, "https://todoist.test/ok",
-		want[lphttp.Connect](c, ok, post, "/todoist/connection", nil).URL)
-	assert.Equal(t, gone, c.status(del, "/todoist/connection", nil))
-	assert.False(t, c.todoist().Connected)
-
-	todoist.err = errors.New("down")
-	assert.Equal(t, broken, c.status(get, "/todoist", nil))
-	assert.Equal(t, broken, c.status(del, "/todoist/connection", nil))
 }

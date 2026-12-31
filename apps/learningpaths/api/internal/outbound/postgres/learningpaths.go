@@ -3,12 +3,8 @@ package postgres
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres/sqlc"
@@ -19,30 +15,6 @@ import (
 
 type LearningPathsRepository struct {
 	db postgres.DB
-}
-
-func textPtr(t pgtype.Text) *string {
-	if !t.Valid {
-		return nil
-	}
-	s := t.String
-	return &s
-}
-
-func timestamptzPtr(t pgtype.Timestamptz) *time.Time {
-	if !t.Valid {
-		return nil
-	}
-	v := t.Time
-	return &v
-}
-
-func toTimestamptz(t *time.Time) pgtype.Timestamptz {
-	if t == nil {
-		return pgtype.Timestamptz{} //nolint:exhaustruct // zero value is NULL
-	}
-	//nolint:exhaustruct // infinity not used
-	return pgtype.Timestamptz{Time: *t, Valid: true}
 }
 
 // ListForUser returns a page of the user's learning paths, top-level fields
@@ -95,15 +67,14 @@ func (r *LearningPathsRepository) GetByID(
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	lp := domain.LearningPath{ //nolint:exhaustruct // top-level fields only
-		ID:               row.ID,
-		UserID:           row.UserID,
-		Title:            row.Title,
-		Goal:             row.Goal,
-		Routine:          row.Routine,
-		CreatedAt:        row.CreatedAt.Time,
-		UpdatedAt:        row.UpdatedAt.Time,
-		TodoistSectionID: textPtr(row.TodoistSectionID),
-		Paused:           row.Paused,
+		ID:        row.ID,
+		UserID:    row.UserID,
+		Title:     row.Title,
+		Goal:      row.Goal,
+		Routine:   row.Routine,
+		CreatedAt: row.CreatedAt.Time,
+		UpdatedAt: row.UpdatedAt.Time,
+		Paused:    row.Paused,
 	}
 	if err = json.Unmarshal(row.ReminderSchedules, &lp.ReminderSchedules); err != nil {
 		return nil, err
@@ -111,8 +82,7 @@ func (r *LearningPathsRepository) GetByID(
 	return &lp, nil
 }
 
-// ListForSync returns all of userID's paths, top-level fields with their
-// Todoist state, oldest first.
+// ListForSync returns all of userID's paths, top-level fields, oldest first.
 func (r *LearningPathsRepository) ListForSync(
 	ctx context.Context, userID string,
 ) ([]domain.LearningPath, error) {
@@ -125,15 +95,14 @@ func (r *LearningPathsRepository) ListForSync(
 	for _, row := range rows {
 		//nolint:exhaustruct // top-level fields only
 		lp := domain.LearningPath{
-			ID:               row.ID,
-			UserID:           row.UserID,
-			Title:            row.Title,
-			Goal:             row.Goal,
-			Routine:          row.Routine,
-			CreatedAt:        row.CreatedAt.Time,
-			UpdatedAt:        row.UpdatedAt.Time,
-			TodoistSectionID: textPtr(row.TodoistSectionID),
-			Paused:           row.Paused,
+			ID:        row.ID,
+			UserID:    row.UserID,
+			Title:     row.Title,
+			Goal:      row.Goal,
+			Routine:   row.Routine,
+			CreatedAt: row.CreatedAt.Time,
+			UpdatedAt: row.UpdatedAt.Time,
+			Paused:    row.Paused,
 		}
 		if err = json.Unmarshal(row.ReminderSchedules, &lp.ReminderSchedules); err != nil {
 			return nil, err
@@ -209,7 +178,7 @@ func (r *LearningPathsRepository) Delete(
 // ReplaceModules reconciles a path's modules and items in place: each row is
 // matched by the content the client round-trips (title for modules, type and
 // description for items), falling back to position, so an edit keeps the IDs —
-// and with them recorded progress, Todoist task ids and book links. New rows
+// and with them recorded progress and book links. New rows
 // are inserted; rows with no incoming match are deleted (items cascade). A
 // matched item's completed flag is never overwritten: progress belongs to
 // RecordItemProgress.
@@ -415,15 +384,14 @@ func (r *LearningPathsRepository) getItemsForPath(
 	result := map[uuid.UUID][]domain.Item{}
 	for _, row := range rows {
 		item := domain.Item{ //nolint:exhaustruct // resolved fields left nil
-			ID:            row.ID,
-			ModuleID:      row.ModuleID,
-			Type:          row.Type,
-			Description:   row.Description,
-			SortOrder:     int(row.SortOrder),
-			Completed:     row.Completed,
-			LinkedBookID:  row.LinkedBookID,
-			TodoistTaskID: textPtr(row.TodoistTaskID),
-			Due:           row.Due,
+			ID:           row.ID,
+			ModuleID:     row.ModuleID,
+			Type:         row.Type,
+			Description:  row.Description,
+			SortOrder:    int(row.SortOrder),
+			Completed:    row.Completed,
+			LinkedBookID: row.LinkedBookID,
+			Due:          row.Due,
 		}
 		result[item.ModuleID] = append(result[item.ModuleID], item)
 	}
@@ -547,50 +515,6 @@ func (r *LearningPathsRepository) GetPathIDForItem(
 		return uuid.UUID{}, postgres.PgxErrorToHTTPError(err)
 	}
 	return pathID, nil
-}
-
-// SetItemTodoistTaskID stores/clears the Todoist task id for an item.
-func (r *LearningPathsRepository) SetItemTodoistTaskID(
-	ctx context.Context, itemID uuid.UUID, taskID string,
-) error {
-	err := sqlc.New(r.db).SetItemTodoistTaskID(ctx, sqlc.SetItemTodoistTaskIDParams{
-		TodoistTaskID: pgtype.Text{String: taskID, Valid: true},
-		ID:            itemID,
-	})
-	return postgres.PgxErrorToHTTPError(err)
-}
-
-// SetTodoistSectionID stores/clears a path's section in the user's project.
-func (r *LearningPathsRepository) SetTodoistSectionID(
-	ctx context.Context, pathID uuid.UUID, sectionID string,
-) error {
-	err := sqlc.New(r.db).SetTodoistSectionID(ctx, sqlc.SetTodoistSectionIDParams{
-		Column1: sectionID,
-		ID:      pathID,
-	})
-	return postgres.PgxErrorToHTTPError(err)
-}
-
-// GetUserTodoistProjectID returns userID's shared project id, or "" if none.
-func (r *LearningPathsRepository) GetUserTodoistProjectID(
-	ctx context.Context, userID string,
-) (string, error) {
-	projectID, err := sqlc.New(r.db).GetUserTodoistProjectID(ctx, userID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return projectID, postgres.PgxErrorToHTTPError(err)
-}
-
-// SetUserTodoistProjectID stores userID's shared project id.
-func (r *LearningPathsRepository) SetUserTodoistProjectID(
-	ctx context.Context, userID, projectID string,
-) error {
-	err := sqlc.New(r.db).SetUserTodoistProjectID(
-		ctx,
-		sqlc.SetUserTodoistProjectIDParams{UserID: userID, ProjectID: projectID},
-	)
-	return postgres.PgxErrorToHTTPError(err)
 }
 
 // ListSyncUserIDs returns every user with at least one learning path.

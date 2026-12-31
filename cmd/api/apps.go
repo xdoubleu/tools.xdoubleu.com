@@ -13,7 +13,6 @@ import (
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
-	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/auth"
@@ -61,7 +60,6 @@ func NewApps(
 	db postgres.DB,
 	notifications *notifications.Service,
 	familyRepo *family.Repository,
-	authSealer *crypto.Sealer,
 ) (*Platform, *Apps, *feeds.Feeds) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
@@ -86,7 +84,7 @@ func NewApps(
 	// learningpaths has no schema dependencies, and now has its own address; the
 	// tools here read its own database.
 	learningpathsApp := newMovedLearningPaths(
-		ctx, authService, logger, cfg, db, authSealer, booksApp, feedsApp,
+		ctx, authService, logger, cfg, db, booksApp, feedsApp,
 	)
 	apps.addApp(learningpathsApp)
 	// movies has no schema dependencies.

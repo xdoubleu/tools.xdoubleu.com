@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 )
 
@@ -274,36 +273,4 @@ func parseOptionalUUID(s *string) *uuid.UUID {
 		return nil
 	}
 	return &id
-}
-
-// TodoistSyncState maps a path's stored Todoist state to the wire response.
-func TodoistSyncState(
-	state *services.SyncState,
-) *learningpathsv1.GetTodoistSyncStateResponse {
-	items := make([]*learningpathsv1.TodoistItemState, len(state.Items))
-	for i, it := range state.Items {
-		items[i] = &learningpathsv1.TodoistItemState{
-			ItemId:        it.ID.String(),
-			Description:   it.Description,
-			Due:           it.Due,
-			Completed:     it.Completed,
-			TodoistTaskId: derefString(it.TodoistTaskID),
-		}
-	}
-	return &learningpathsv1.GetTodoistSyncStateResponse{
-		Connected:        state.Status.Connected,
-		NeedsReconnect:   state.Status.NeedsReconnect,
-		RequestedScope:   state.Status.RequestedScope,
-		TodoistProjectId: state.ProjectID,
-		ActiveModule:     state.ActiveModule,
-		Items:            items,
-		Paused:           state.Paused,
-	}
-}
-
-func derefString(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }

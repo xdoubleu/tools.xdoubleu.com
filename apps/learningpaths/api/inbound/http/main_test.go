@@ -125,11 +125,6 @@ func (c client) read(id string) lphttp.Path {
 	return want[lphttp.Path](c, ok, get, "/paths/"+id, nil)
 }
 
-func (c client) todoist() lphttp.Todoist {
-	c.t.Helper()
-	return want[lphttp.Todoist](c, ok, get, "/todoist", nil)
-}
-
 func path(title string, modules ...body) body {
 	return body{
 		"title": title, "goal": "", "routine": "",

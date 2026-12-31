@@ -12,13 +12,10 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/oauth2"
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
@@ -45,29 +42,24 @@ func New(
 ) (*learningpaths.LearningPaths, postgres.DB) {
 	cfg := Config()
 	db := testhelper.ConnectTestDB(cfg.DBDsn)
-	sealer, err := crypto.New(cfg.EncryptionKey)
-	if err != nil {
-		panic(err)
-	}
 	app := learningpaths.New(
 		context.Background(),
 		sharedmocks.NewMockedAuthService(UserID),
 		logging.NewNopLogger(),
 		cfg,
 		db,
-		sealer,
 		books,
 		feeds,
 	)
 
 	// Drop the schema so the rewritten migration is applied from scratch.
-	if _, err = db.Exec(
+	if _, err := db.Exec(
 		context.Background(),
 		"DROP SCHEMA IF EXISTS learningpaths CASCADE",
 	); err != nil {
 		panic(err)
 	}
-	if err = app.ApplyMigrations(context.Background(), db); err != nil {
+	if err := app.ApplyMigrations(context.Background(), db); err != nil {
 		panic(err)
 	}
 	return app, db
@@ -78,13 +70,6 @@ func NewClient(
 	handler http.Handler,
 ) learningpathsv1connect.LearningPathsServiceClient {
 	return learningpathsv1connect.NewLearningPathsServiceClient(serve(handler))
-}
-
-// NewTodoistClient serves handler and returns a Todoist client for it.
-func NewTodoistClient(
-	handler http.Handler,
-) learningpathsv1connect.TodoistServiceClient {
-	return learningpathsv1connect.NewTodoistServiceClient(serve(handler))
 }
 
 func serve(handler http.Handler) *connect.Client {
@@ -134,21 +119,4 @@ func SeedPath(t *testing.T, db postgres.DB, owner string) (uuid.UUID, uuid.UUID)
 		moduleID,
 	).Scan(&itemID))
 	return pathID, itemID
-}
-
-// SeedTodoistConnection connects UserID to Todoist with requestedScope.
-func SeedTodoistConnection(t *testing.T, db postgres.DB, requestedScope string) {
-	t.Helper()
-	testSealer, err := crypto.New(Config().EncryptionKey)
-	require.NoError(t, err)
-	repo := lpdb.New(db, testSealer).OAuthConnections
-
-	//nolint:exhaustruct //other fields unused by this test
-	tok := &oauth2.Token{AccessToken: "seeded-access-token"}
-	require.NoError(t, repo.Upsert(
-		t.Context(), UserID, shareddomain.OAuthProviderTodoist, tok, requestedScope,
-	))
-	t.Cleanup(func() {
-		_ = repo.Delete(t.Context(), UserID, shareddomain.OAuthProviderTodoist)
-	})
 }

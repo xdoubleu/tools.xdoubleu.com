@@ -15,7 +15,6 @@ export const swrKeys = {
 
   learningPaths: '/learningpaths',
   learningPath: (id: string) => `/learningpaths/${id}`,
-  todoistConnection: '/learningpaths/todoist-connection',
 
   tasteBacklog: (shared = false) => `/taste/backlog${shared ? '/shared' : ''}`,
   tasteShows: '/taste/shows',

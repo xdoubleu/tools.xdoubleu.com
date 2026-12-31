@@ -60,8 +60,6 @@ func Env() map[string]string {
 		"GITHUB_CLIENT_SECRET":    "github-secret",
 		"SENTRY_CLIENT_ID":        "sentry-id",
 		"SENTRY_CLIENT_SECRET":    "sentry-secret",
-		"TODOIST_CLIENT_ID":       "todoist-id",
-		"TODOIST_CLIENT_SECRET":   "todoist-secret",
 		"POCKET_ID_ADDRESS":       "http://pocket-id",
 		"POCKET_ID_URL":           "http://pocket-id",
 		"POCKET_ID_CLIENT_SECRET": "client-secret",

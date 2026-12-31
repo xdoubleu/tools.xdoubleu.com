@@ -9,14 +9,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/todoist/todoisttest"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/logging"
 	iapp "tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/oauthconn"
 )
 
 // fakeLearningPathsStore is an in-memory LearningPathsStore.
@@ -46,11 +43,10 @@ type fakeLearningPathsStore struct {
 	resources []domain.Resource
 
 	// SyncPath fixtures: modules is returned by GetModules; getPathID is the
-	// path a GetPathIDForItem returns; taskIDWrites records SetItemTodoistTaskID.
+	// path a GetPathIDForItem returns.
 	modules      []domain.Module
 	getPathID    uuid.UUID
 	getPathIDErr error
-	taskIDWrites []string
 
 	// pausedWrites records SetPaused, which fails with setPausedErr.
 	pausedWrites []bool
@@ -62,11 +58,6 @@ type fakeLearningPathsStore struct {
 	modulesByPath map[uuid.UUID][]domain.Module
 	listErr       error
 	syncUserIDs   []string
-	// userProjectID is the shared project; its writes and SetTodoistSectionID
-	// are recorded.
-	userProjectID     string
-	userProjectWrites []string
-	sectionIDWrites   []string
 }
 
 func (f *fakeLearningPathsStore) ListForUser(
@@ -118,27 +109,6 @@ func (f *fakeLearningPathsStore) ListForSync(
 		out[i] = *lp
 	}
 	return out, nil
-}
-
-func (f *fakeLearningPathsStore) SetTodoistSectionID(
-	_ context.Context, _ uuid.UUID, sectionID string,
-) error {
-	f.sectionIDWrites = append(f.sectionIDWrites, sectionID)
-	return nil
-}
-
-func (f *fakeLearningPathsStore) GetUserTodoistProjectID(
-	_ context.Context, _ string,
-) (string, error) {
-	return f.userProjectID, nil
-}
-
-func (f *fakeLearningPathsStore) SetUserTodoistProjectID(
-	_ context.Context, _, projectID string,
-) error {
-	f.userProjectID = projectID
-	f.userProjectWrites = append(f.userProjectWrites, projectID)
-	return nil
 }
 
 func (f *fakeLearningPathsStore) GetResources(
@@ -226,13 +196,6 @@ func (f *fakeLearningPathsStore) GetPathIDForItem(
 	return f.getPathID, nil
 }
 
-func (f *fakeLearningPathsStore) SetItemTodoistTaskID(
-	_ context.Context, _ uuid.UUID, taskID string,
-) error {
-	f.taskIDWrites = append(f.taskIDWrites, taskID)
-	return nil
-}
-
 func (f *fakeLearningPathsStore) SetPaused(
 	_ context.Context, _ uuid.UUID, _ string, paused bool,
 ) error {
@@ -249,23 +212,13 @@ func newFixture() *domain.LearningPath {
 }
 
 // newTestService builds a service with no books/feeds lookup; these tests use
-// no linked resources (resource_links_test.go covers those). The Todoist
-// service is a real one with a mock client and a not-connected fake store, so
-// Create/RecordItemProgress can call SyncUser harmlessly against the fake.
+// no linked resources (resource_links_test.go covers those). Reminders use a
+// nil Todos client, so Create/RecordItemProgress call SyncUser harmlessly.
 func newTestService(store LearningPathsStore) *LearningPathService {
-	//nolint:exhaustruct //endpoint URLs, not credentials
-	conf := &oauth2.Config{ClientID: "id", ClientSecret: "secret"}
-	todoistSvc := NewTodoistService(
-		&fakeConnections{connected: false}, //nolint:exhaustruct // statusErr unused
-		store,
-		conf,
-		oauthconn.NewStateStore(), testVendor())
-	todoistSvc.newClient = func(oauthconn.TokenFunc) TodoistClient {
-		return todoisttest.NewMockTodoistClient("task-x")
-	}
+	reminders := NewTodosReminders(store, nil, logging.NewNopLogger())
 	//nolint:exhaustruct //books/feeds intentionally nil, see doc comment above
 	return &LearningPathService{
-		logger: logging.NewNopLogger(), repo: store, todoist: todoistSvc,
+		logger: logging.NewNopLogger(), repo: store, reminders: reminders,
 	}
 }
 
@@ -550,8 +503,8 @@ func TestRecordItemProgress_PropagatesGetItemError(t *testing.T) {
 	assert.ErrorIs(t, err, getItemErr)
 }
 
-// TestRecordItemProgress_NoSyncWhenIncomplete: only a completion flips the
-// Todoist pipeline, so GetPathIDForItem is not consulted for un-completing.
+// TestRecordItemProgress_NoSyncWhenIncomplete: only a completion reconciles
+// reminders, so GetPathIDForItem is not consulted for un-completing.
 func TestRecordItemProgress_NoSyncWhenIncomplete(t *testing.T) {
 	//nolint:exhaustruct //unset fields are the fixture defaults
 	store := &fakeLearningPathsStore{

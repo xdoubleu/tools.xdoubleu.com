@@ -24,17 +24,13 @@ type LearningPath struct {
 	UpdatedAt time.Time
 	Modules   []Module
 	Resources []Resource
-	// ReminderSchedules maps a normalized item type to the Todoist due string
-	// of its reminder tasks.
+	// ReminderSchedules maps a normalized item type to the due string of its
+	// reminder tasks.
 	ReminderSchedules map[string]string
-	// Paused stops the path's Todoist reminders; plan and progress are kept.
+	// Paused stops the path's reminders; plan and progress are kept.
 	Paused bool
 	// Totals loaded by ListForUser, which leaves Modules empty.
 	ModuleCount, ItemCount, CompletedItemCount int32
-
-	// TodoistSectionID is the path's section in the user's shared project.
-	// Never sent over the wire.
-	TodoistSectionID *string
 }
 
 type Module struct {
@@ -60,8 +56,8 @@ type Item struct {
 	Description string
 	SortOrder   int
 	Completed   bool
-	// Due is the item's Todoist due string (e.g. "every day at 20:00"),
-	// overriding the path's schedule for its type.
+	// Due is the item's due string (e.g. "every day at 20:00"), overriding
+	// the path's schedule for its type.
 	Due string
 	// LinkedBookID pins a book-linked item; its Completed is derived on read.
 	LinkedBookID *uuid.UUID
@@ -73,10 +69,6 @@ type Item struct {
 	// LinkedBook is resolved by LearningPathService.Get when the link still
 	// resolves for the caller, else nil. Never persisted.
 	LinkedBook *LinkedBook
-
-	// TodoistTaskID is the id of the item's task in Todoist while its module
-	// is active; empty/nil means no task is expected. Never sent over the wire.
-	TodoistTaskID *string
 
 	// TodosTaskID is the item's task id in Todos while its module is active.
 	// It is filled while syncing and never persisted or sent over the wire.
@@ -120,7 +112,7 @@ type LinkedFeedItem struct {
 	Bookmarked bool
 }
 
-// ItemForTask is an item plus its path's title, for building a Todoist task.
+// ItemForTask is an item plus its path's title.
 type ItemForTask struct {
 	Item      Item
 	PathTitle string

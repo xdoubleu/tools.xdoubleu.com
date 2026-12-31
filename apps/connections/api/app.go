@@ -1,5 +1,5 @@
 // Package connections keeps the accounts at other services, such as GitHub and
-// Todoist. People connect them here; an app asks for the token when it needs one.
+// Steam. People connect them here; an app asks for the token when it needs one.
 // It also sends the apps' mail.
 package connections
 

@@ -6,7 +6,6 @@ import (
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/cmd/wiring"
-	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
@@ -22,13 +21,12 @@ func newMovedLearningPaths(
 	logger *slog.Logger,
 	cfg config.Config,
 	db postgres.DB,
-	sealer *crypto.Sealer,
 	booksApp wiring.BookSource,
 	feedsApp wiring.FeedSource,
 ) movedApp {
 	app := learningpaths.New(
 		ctx, authService, logger, cfg,
-		ownDB(logger, cfg.LearningPathsDBDsn, db), sealer,
+		ownDB(logger, cfg.LearningPathsDBDsn, db),
 		wiring.LearningBooks(booksApp), wiring.LearningFeeds(feedsApp),
 	)
 	return movedApp{

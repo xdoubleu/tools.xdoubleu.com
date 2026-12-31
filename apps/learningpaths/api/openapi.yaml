@@ -34,14 +34,6 @@ components:
       required:
         - completed
       type: object
-    Connect:
-      additionalProperties: false
-      properties:
-        url:
-          type: string
-      required:
-        - url
-      type: object
     Created:
       additionalProperties: false
       properties:
@@ -419,22 +411,6 @@ components:
         - itemCount
         - completedItemCount
       type: object
-    Todoist:
-      additionalProperties: false
-      properties:
-        available:
-          type: boolean
-        connected:
-          type: boolean
-        connectedAt:
-          type: string
-        needsReconnect:
-          type: boolean
-      required:
-        - available
-        - connected
-        - needsReconnect
-      type: object
 info:
   title: Learning paths
   version: "1"
@@ -714,49 +690,3 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put paths by ID paused
-  /todoist:
-    get:
-      operationId: get-todoist
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Todoist"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get todoist
-  /todoist/connection:
-    delete:
-      operationId: delete-todoist-connection
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete todoist connection
-    post:
-      operationId: post-todoist-connection
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Connect"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post todoist connection

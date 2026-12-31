@@ -200,10 +200,6 @@ env:
     - KEY_FROM_LEARNINGPATHS:LEARNINGPATHS_FEEDS_KEY
     <% end %>
     <% if app == "learningpaths" %>
-    # Seals the per-user Todoist tokens; the same key as the old server.
-    - ENCRYPTION_KEY
-    - TODOIST_OAUTH_CLIENT_ID
-    - TODOIST_OAUTH_CLIENT_SECRET
     # The apps Learning paths asks on the visitor's behalf.
     - TODOS_KEY:LEARNINGPATHS_TODOS_KEY
     - BOOKS_KEY:LEARNINGPATHS_BOOKS_KEY
