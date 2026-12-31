@@ -500,6 +500,35 @@ func (q *Queries) InsertItem(ctx context.Context, arg InsertItemParams) error {
 	return err
 }
 
+const insertItems = `-- name: InsertItems :exec
+INSERT INTO feeds.items
+	(feed_id, guid, title, source_url, content_html, published_at,
+	 ingest_error, categories, filtered_at, filtered_rule_id)
+SELECT
+	(e ->> 'feed_id')::uuid AS feed_id,
+	e ->> 'guid' AS guid,
+	e ->> 'title' AS title,
+	e ->> 'source_url' AS source_url,
+	e ->> 'html' AS content_html,
+	coalesce(
+		(e ->> 'published_at')::timestamptz, now()
+	) AS published_at,
+	e ->> 'ingest_error' AS ingest_error,
+	array(
+		SELECT jsonb_array_elements_text(e -> 'categories')
+	) AS categories,
+	(e ->> 'filtered_at')::timestamptz AS filtered_at,
+	(e ->> 'filtered_rule_id')::uuid AS filtered_rule_id
+FROM jsonb_array_elements($1::jsonb) AS t (e)
+ON CONFLICT (feed_id, guid) DO UPDATE SET
+	read_at = NULL
+`
+
+func (q *Queries) InsertItems(ctx context.Context, items []byte) error {
+	_, err := q.db.Exec(ctx, insertItems, items)
+	return err
+}
+
 const itemsPerDay = `-- name: ItemsPerDay :many
 SELECT
 date_trunc('day', i.created_at)::timestamptz AS day,

@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -11,35 +12,35 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
+func webhookFromValues(
+	id, ownerUserID, projectID, name string,
+	createdAt time.Time,
+) domain.Webhook {
+	return domain.Webhook{
+		ID: id, OwnerUserID: ownerUserID, ProjectID: projectID,
+		Name: name, CreatedAt: createdAt,
+	}
+}
+
 func (r *Repository) ListWebhooks(
 	ctx context.Context,
 	userID string,
 	projectID uuid.NullUUID,
 ) ([]domain.Webhook, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id::text, owner_user_id, project_id::text, name, created_at
-		FROM todos.webhooks
-		WHERE owner_user_id = $1
-			AND ($2::uuid IS NULL OR project_id = $2)
-		ORDER BY created_at, id`,
-		userID, projectID,
-	)
+	rows, err := sqlc.New(r.db).ListWebhooks(ctx, sqlc.ListWebhooksParams{
+		Owner: userID, ProjectID: optionalID(projectID),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	var result []domain.Webhook
-	for rows.Next() {
-		var w domain.Webhook
-		if err = rows.Scan(
-			&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		result = append(result, w)
+	for _, row := range rows {
+		result = append(result, webhookFromValues(
+			row.ID, row.OwnerUserID, row.ProjectID, row.Name,
+			row.CreatedAt.Time,
+		))
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // CreateWebhook inserts a hook in a project the caller owns.
@@ -49,21 +50,16 @@ func (r *Repository) CreateWebhook(
 	projectID uuid.UUID,
 	name string,
 ) (domain.Webhook, error) {
-	var w domain.Webhook
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO todos.webhooks (
-			id, owner_user_id, project_id, name
-		)
-		SELECT gen_random_uuid(), $1, p.id, $3
-		FROM todos.projects p
-		WHERE p.id = $2 AND p.owner_user_id = $1
-		RETURNING id::text, owner_user_id, project_id::text, name, created_at`,
-		userID, projectID, name,
-	).Scan(&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt)
+	row, err := sqlc.New(r.db).CreateWebhook(ctx, sqlc.CreateWebhookParams{
+		Owner: userID, Name: name, ProjectID: projectID,
+	})
 	if err != nil {
 		return domain.Webhook{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return w, nil
+	return webhookFromValues(
+		row.ID, row.OwnerUserID, row.ProjectID, row.Name,
+		row.CreatedAt.Time,
+	), nil
 }
 
 func (r *Repository) UpdateWebhook(
@@ -72,18 +68,16 @@ func (r *Repository) UpdateWebhook(
 	id uuid.UUID,
 	name string,
 ) (domain.Webhook, error) {
-	var w domain.Webhook
-	err := r.db.QueryRow(ctx, `
-		UPDATE todos.webhooks
-		SET name = $3
-		WHERE id = $1 AND owner_user_id = $2
-		RETURNING id::text, owner_user_id, project_id::text, name, created_at`,
-		id, userID, name,
-	).Scan(&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt)
+	row, err := sqlc.New(r.db).UpdateWebhook(ctx, sqlc.UpdateWebhookParams{
+		Name: name, ID: id, Owner: userID,
+	})
 	if err != nil {
 		return domain.Webhook{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return w, nil
+	return webhookFromValues(
+		row.ID, row.OwnerUserID, row.ProjectID, row.Name,
+		row.CreatedAt.Time,
+	), nil
 }
 
 func (r *Repository) DeleteWebhook(
@@ -91,15 +85,13 @@ func (r *Repository) DeleteWebhook(
 	userID string,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM todos.webhooks
-		WHERE id = $1 AND owner_user_id = $2`,
-		id, userID,
-	)
+	done, err := sqlc.New(r.db).DeleteWebhook(ctx, sqlc.DeleteWebhookParams{
+		ID: id, Owner: userID,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -111,17 +103,16 @@ func (r *Repository) GetWebhook(
 	userID string,
 	id uuid.UUID,
 ) (domain.Webhook, error) {
-	var w domain.Webhook
-	err := r.db.QueryRow(ctx, `
-		SELECT id::text, owner_user_id, project_id::text, name, created_at
-		FROM todos.webhooks
-		WHERE id = $1 AND owner_user_id = $2`,
-		id, userID,
-	).Scan(&w.ID, &w.OwnerUserID, &w.ProjectID, &w.Name, &w.CreatedAt)
+	row, err := sqlc.New(r.db).GetWebhook(ctx, sqlc.GetWebhookParams{
+		ID: id, Owner: userID,
+	})
 	if err != nil {
 		return domain.Webhook{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return w, nil
+	return webhookFromValues(
+		row.ID, row.OwnerUserID, row.ProjectID, row.Name,
+		row.CreatedAt.Time,
+	), nil
 }
 
 func (r *Repository) FindWebhookTask(

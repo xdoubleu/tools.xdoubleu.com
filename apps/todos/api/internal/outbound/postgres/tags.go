@@ -6,51 +6,28 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
-)
-
-// tagTable names a table shaped like projects and labels; it is never user input.
-type tagTable string
-
-const (
-	projectsTable tagTable = "todos.projects"
-	labelsTable   tagTable = "todos.labels"
 )
 
 func (r *Repository) ListProjects(
 	ctx context.Context,
 	caller domain.Caller,
 ) ([]domain.Project, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT p.id::text, p.name, p.color
-		FROM todos.projects AS p
-		WHERE (
-			p.owner_user_id = $1
-			OR $2::boolean
-			OR EXISTS (
-				SELECT 1 FROM todos.project_shares AS ps
-				WHERE ps.project_id = p.id
-					AND ps.group_name = ANY($3::text[])
-			)
-		)
-		ORDER BY lower(p.name), p.created_at`,
-		caller.UserID, caller.Admin, caller.Groups,
-	)
+	rows, err := sqlc.New(r.db).ListProjects(ctx, sqlc.ListProjectsParams{
+		Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	var result []domain.Project
-	for rows.Next() {
-		var t domain.Tag
-		if err = rows.Scan(&t.ID, &t.Name, &t.Color); err != nil {
-			return nil, err
-		}
-		result = append(result, t)
+	for _, row := range rows {
+		result = append(result, domain.Project{
+			ID: row.PID, Name: row.Name, Color: row.Color,
+		})
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 // GetProject reads one project the caller can use.
@@ -59,26 +36,13 @@ func (r *Repository) GetProject(
 	caller domain.Caller,
 	id uuid.UUID,
 ) (domain.Project, error) {
-	var t domain.Tag
-	err := r.db.QueryRow(ctx, `
-		SELECT p.id::text, p.name, p.color
-		FROM todos.projects AS p
-		WHERE p.id = $1
-			AND (
-				p.owner_user_id = $2
-				OR $3::boolean
-				OR EXISTS (
-					SELECT 1 FROM todos.project_shares AS ps
-					WHERE ps.project_id = p.id
-						AND ps.group_name = ANY($4::text[])
-				)
-			)`,
-		id, caller.UserID, caller.Admin, caller.Groups,
-	).Scan(&t.ID, &t.Name, &t.Color)
+	row, err := sqlc.New(r.db).GetProject(ctx, sqlc.GetProjectParams{
+		ID: id, Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return t, nil
+	return domain.Project{ID: row.PID, Name: row.Name, Color: row.Color}, nil
 }
 
 func (r *Repository) CreateProject(
@@ -87,7 +51,13 @@ func (r *Repository) CreateProject(
 	id uuid.NullUUID,
 	name, color string,
 ) (domain.Project, error) {
-	return r.createTag(ctx, projectsTable, caller.UserID, id, name, color)
+	row, err := sqlc.New(r.db).CreateProject(ctx, sqlc.CreateProjectParams{
+		NewID: optionalID(id), Owner: caller.UserID, Name: name, Color: color,
+	})
+	if err != nil {
+		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return domain.Project{ID: row.ID, Name: row.Name, Color: row.Color}, nil
 }
 
 func (r *Repository) UpdateProject(
@@ -96,27 +66,14 @@ func (r *Repository) UpdateProject(
 	id uuid.UUID,
 	name, color string,
 ) (domain.Project, error) {
-	var t domain.Tag
-	err := r.db.QueryRow(ctx, `
-		UPDATE todos.projects AS p
-		SET name = $3, color = $4
-		WHERE p.id = $1
-			AND (
-				p.owner_user_id = $2
-				OR $5::boolean
-				OR EXISTS (
-					SELECT 1 FROM todos.project_shares AS ps
-					WHERE ps.project_id = p.id
-						AND ps.group_name = ANY($6::text[])
-				)
-			)
-		RETURNING p.id::text, p.name, p.color`,
-		id, caller.UserID, name, color, caller.Admin, caller.Groups,
-	).Scan(&t.ID, &t.Name, &t.Color)
+	row, err := sqlc.New(r.db).UpdateProject(ctx, sqlc.UpdateProjectParams{
+		Name: name, Color: color, ID: id,
+		Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return t, nil
+	return domain.Project{ID: row.PID, Name: row.Name, Color: row.Color}, nil
 }
 
 // DeleteProject removes the project; its tasks fall back to the Inbox.
@@ -125,24 +82,13 @@ func (r *Repository) DeleteProject(
 	caller domain.Caller,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM todos.projects AS p
-		WHERE p.id = $1
-			AND (
-				p.owner_user_id = $2
-				OR $3::boolean
-				OR EXISTS (
-					SELECT 1 FROM todos.project_shares AS ps
-					WHERE ps.project_id = p.id
-						AND ps.group_name = ANY($4::text[])
-				)
-			)`,
-		id, caller.UserID, caller.Admin, caller.Groups,
-	)
+	done, err := sqlc.New(r.db).DeleteProject(ctx, sqlc.DeleteProjectParams{
+		ID: id, Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -152,7 +98,17 @@ func (r *Repository) ListLabels(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Label, error) {
-	return r.listTags(ctx, labelsTable, userID)
+	rows, err := sqlc.New(r.db).ListLabels(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	var result []domain.Label
+	for _, row := range rows {
+		result = append(result, domain.Label{
+			ID: row.ID, Name: row.Name, Color: row.Color,
+		})
+	}
+	return result, nil
 }
 
 func (r *Repository) CreateLabel(
@@ -161,7 +117,13 @@ func (r *Repository) CreateLabel(
 	id uuid.NullUUID,
 	name, color string,
 ) (domain.Label, error) {
-	return r.createTag(ctx, labelsTable, userID, id, name, color)
+	row, err := sqlc.New(r.db).CreateLabel(ctx, sqlc.CreateLabelParams{
+		NewID: optionalID(id), Owner: userID, Name: name, Color: color,
+	})
+	if err != nil {
+		return domain.Label{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return domain.Label{ID: row.ID, Name: row.Name, Color: row.Color}, nil
 }
 
 func (r *Repository) UpdateLabel(
@@ -170,7 +132,13 @@ func (r *Repository) UpdateLabel(
 	id uuid.UUID,
 	name, color string,
 ) (domain.Label, error) {
-	return r.updateTag(ctx, labelsTable, userID, id, name, color)
+	row, err := sqlc.New(r.db).UpdateLabel(ctx, sqlc.UpdateLabelParams{
+		Name: name, Color: color, ID: id, Owner: userID,
+	})
+	if err != nil {
+		return domain.Label{}, postgres.PgxErrorToHTTPError(err)
+	}
+	return domain.Label{ID: row.LID, Name: row.Name, Color: row.Color}, nil
 }
 
 func (r *Repository) DeleteLabel(
@@ -178,96 +146,13 @@ func (r *Repository) DeleteLabel(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return r.deleteTag(ctx, labelsTable, userID, id)
-}
-
-func (r *Repository) listTags(
-	ctx context.Context,
-	table tagTable,
-	userID string,
-) ([]domain.Tag, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id::text, name, color
-		FROM `+string(table)+`
-		WHERE owner_user_id = $1
-		ORDER BY lower(name), created_at`,
-		userID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var result []domain.Tag
-	for rows.Next() {
-		var t domain.Tag
-		if err = rows.Scan(&t.ID, &t.Name, &t.Color); err != nil {
-			return nil, err
-		}
-		result = append(result, t)
-	}
-	return result, rows.Err()
-}
-
-// createTag inserts a row; a valid id makes repeats idempotent.
-func (r *Repository) createTag(
-	ctx context.Context,
-	table tagTable,
-	userID string,
-	id uuid.NullUUID,
-	name, color string,
-) (domain.Tag, error) {
-	var t domain.Tag
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO `+string(table)+` AS t (id, owner_user_id, name, color)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4)
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE t.owner_user_id = EXCLUDED.owner_user_id
-		RETURNING id::text, name, color`,
-		id, userID, name, color,
-	).Scan(&t.ID, &t.Name, &t.Color)
-	if err != nil {
-		return domain.Tag{}, postgres.PgxErrorToHTTPError(err)
-	}
-	return t, nil
-}
-
-func (r *Repository) updateTag(
-	ctx context.Context,
-	table tagTable,
-	userID string,
-	id uuid.UUID,
-	name, color string,
-) (domain.Tag, error) {
-	var t domain.Tag
-	err := r.db.QueryRow(ctx, `
-		UPDATE `+string(table)+`
-		SET name = $3, color = $4
-		WHERE id = $1 AND owner_user_id = $2
-		RETURNING id::text, name, color`,
-		id, userID, name, color,
-	).Scan(&t.ID, &t.Name, &t.Color)
-	if err != nil {
-		return domain.Tag{}, postgres.PgxErrorToHTTPError(err)
-	}
-	return t, nil
-}
-
-func (r *Repository) deleteTag(
-	ctx context.Context,
-	table tagTable,
-	userID string,
-	id uuid.UUID,
-) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM `+string(table)+`
-		WHERE id = $1 AND owner_user_id = $2`,
-		id, userID,
-	)
+	done, err := sqlc.New(r.db).DeleteLabel(ctx, sqlc.DeleteLabelParams{
+		ID: id, Owner: userID,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil

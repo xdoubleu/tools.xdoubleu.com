@@ -3,8 +3,6 @@ package postgres
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -161,51 +159,43 @@ func (repo *ItemsRepository) InsertMany(
 	return nil
 }
 
+// insertItemPayload is one row of InsertItems' JSON payload.
+type insertItemPayload struct {
+	FeedID         uuid.UUID  `json:"feed_id"`
+	GUID           string     `json:"guid"`
+	Title          string     `json:"title"`
+	SourceURL      string     `json:"source_url"`
+	ContentHTML    string     `json:"html"`
+	PublishedAt    *time.Time `json:"published_at"`
+	IngestError    *string    `json:"ingest_error"`
+	Categories     []string   `json:"categories"`
+	FilteredAt     *time.Time `json:"filtered_at"`
+	FilteredRuleID *uuid.UUID `json:"filtered_rule_id"`
+}
+
 func (repo *ItemsRepository) insertChunk(
 	ctx context.Context,
 	items []domain.Item,
 ) error {
-	const (
-		cols         = 10
-		publishedCol = 6 // position of published_at in the column list
-	)
-	var sb strings.Builder
-	sb.WriteString(`
-		INSERT INTO feeds.items
-			(feed_id, guid, title, source_url, content_html, published_at,
-			 ingest_error, categories, filtered_at, filtered_rule_id)
-		VALUES `)
-	args := make([]any, 0, len(items)*cols)
+	payload := make([]insertItemPayload, len(items))
 	for i, item := range items {
 		var publishedAt *time.Time
 		if !item.PublishedAt.IsZero() {
 			publishedAt = &item.PublishedAt
 		}
-		if i > 0 {
-			sb.WriteString(", ")
+		payload[i] = insertItemPayload{
+			FeedID: item.FeedID, GUID: item.GUID, Title: item.Title,
+			SourceURL: item.SourceURL, ContentHTML: item.ContentHTML,
+			PublishedAt: publishedAt, IngestError: item.IngestError,
+			Categories: nonNilCategories(item.Categories),
+			FilteredAt: item.FilteredAt, FilteredRuleID: item.FilteredRuleID,
 		}
-		sb.WriteByte('(')
-		for c := 1; c <= cols; c++ {
-			if c > 1 {
-				sb.WriteString(", ")
-			}
-			p := i*cols + c
-			if c == publishedCol {
-				fmt.Fprintf(&sb, "COALESCE($%d, now())", p)
-			} else {
-				fmt.Fprintf(&sb, "$%d", p)
-			}
-		}
-		sb.WriteByte(')')
-		args = append(args,
-			item.FeedID, item.GUID, item.Title, item.SourceURL, item.ContentHTML,
-			publishedAt, item.IngestError, nonNilCategories(item.Categories),
-			item.FilteredAt, item.FilteredRuleID)
 	}
-	sb.WriteString(`
-		ON CONFLICT (feed_id, guid) DO UPDATE SET
-			read_at = NULL`)
-	_, err := repo.db.Exec(ctx, sb.String(), args...)
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	err = sqlc.New(repo.db).InsertItems(ctx, encoded)
 	return postgres.PgxErrorToHTTPError(err)
 }
 

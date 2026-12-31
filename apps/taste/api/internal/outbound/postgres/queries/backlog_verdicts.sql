@@ -23,3 +23,43 @@ SET scope = excluded.scope, domain = excluded.domain,
 UPDATE taste.backlog_verdicts
 SET dismissed = TRUE, verdict = 'keep'
 WHERE subject = $1 AND app = $2 AND item_id = $3;
+
+-- name: ListBacklogVerdicts :many
+SELECT
+subject,
+scope,
+domain,
+app,
+item_id,
+title,
+verdict,
+reason,
+       confidence,
+profile_hash,
+dismissed,
+scored_at,
+removed_at
+FROM taste.backlog_verdicts
+WHERE subject = sqlc.arg('subject')::text AND removed_at IS NULL
+ORDER BY app, item_id;
+
+-- name: FeedbackBacklogVerdicts :many
+SELECT
+subject,
+scope,
+domain,
+app,
+item_id,
+title,
+verdict,
+reason,
+       confidence,
+profile_hash,
+dismissed,
+scored_at,
+removed_at
+FROM taste.backlog_verdicts
+WHERE subject = sqlc.arg('subject')::text
+  AND (dismissed OR removed_at IS NOT NULL) AND title <> ''
+ORDER BY COALESCE(removed_at, scored_at) DESC, app, item_id ASC
+LIMIT NULLIF(sqlc.arg('limit')::int, 0);

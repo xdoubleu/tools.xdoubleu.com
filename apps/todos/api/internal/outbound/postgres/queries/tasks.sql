@@ -297,3 +297,55 @@ FROM todos.tasks AS t
 WHERE t.owner_user_id = sqlc.arg('owner')::text
 	AND t.webhook_id = sqlc.arg('webhook_id')::uuid
 	AND t.external_id = sqlc.arg('external_id')::text;
+
+-- name: UpdateSubtask :one
+UPDATE todos.subtasks AS s
+SET title = sqlc.arg('title')::text, done = sqlc.arg('done')::boolean
+WHERE s.id = sqlc.arg('id')::uuid
+	AND EXISTS (
+		SELECT 1
+		FROM todos.tasks AS t
+		LEFT JOIN todos.projects AS p ON t.project_id = p.id
+		WHERE t.id = s.task_id
+			AND (
+				t.owner_user_id = sqlc.arg('owner')::text
+				OR (
+					p.id IS NOT NULL
+					AND (
+						p.owner_user_id = sqlc.arg('owner')::text
+						OR sqlc.arg('admin')::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+						)
+					)
+				)
+			)
+	)
+RETURNING s.id::text, s.title, s.done;
+
+-- name: DeleteSubtask :execrows
+DELETE FROM todos.subtasks AS s
+WHERE s.id = sqlc.arg('id')::uuid
+	AND EXISTS (
+		SELECT 1
+		FROM todos.tasks AS t
+		LEFT JOIN todos.projects AS p ON t.project_id = p.id
+		WHERE t.id = s.task_id
+			AND (
+				t.owner_user_id = sqlc.arg('owner')::text
+				OR (
+					p.id IS NOT NULL
+					AND (
+						p.owner_user_id = sqlc.arg('owner')::text
+						OR sqlc.arg('admin')::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+						)
+					)
+				)
+			)
+	);

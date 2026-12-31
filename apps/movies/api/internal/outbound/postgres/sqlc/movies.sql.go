@@ -207,6 +207,187 @@ func (q *Queries) GetEntry(ctx context.Context, arg GetEntryParams) (GetEntryRow
 	return i, err
 }
 
+const listEntries = `-- name: ListEntries :many
+SELECT
+    ut.id,
+    ut.user_id,
+    ut.status,
+    ut.rating,
+    ut.watched_at,
+    ut.added_at,
+    ut.updated_at,
+    t.id AS title_id,
+    t.media_type,
+    t.tmdb_id,
+    t.title,
+    t.original_title,
+    t.release_date,
+    t.poster_path,
+    t.genres,
+    t.runtime,
+    t.season_count,
+    (
+        ut.status = 'watched' AND EXISTS (
+            SELECT 1
+            FROM movies.seasons AS s
+            WHERE s.title_id = ut.title_id
+                AND s.season_number > 0
+                AND s.air_date <= current_date
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM movies.user_seasons AS us
+                    WHERE us.user_title_id = ut.id
+                        AND us.season_number = s.season_number
+                        AND cardinality(us.watched_at) > 0
+                )
+        )
+    )::boolean AS has_new_season,
+    exists(
+        SELECT 1
+        FROM movies.title_providers AS tp
+        INNER JOIN movies.user_settings AS us ON us.user_id = ut.user_id
+        WHERE tp.title_id = ut.title_id
+            AND tp.offer_type IN ('flatrate', 'free', 'ads')
+            AND tp.provider_id = any(us.provider_ids)
+    )::boolean AS on_my_services
+FROM movies.user_titles AS ut
+INNER JOIN movies.titles AS t ON ut.title_id = t.id
+WHERE ut.user_id = $1::text
+    AND ($2::text = '' OR ut.status = $2::text)
+    AND (
+        $3::text = ''
+        OR t.media_type = $3::text
+    )
+    AND (
+        NOT $4::boolean
+        OR (
+            ut.status = 'watched' AND EXISTS (
+                SELECT 1
+                FROM movies.seasons AS s
+                WHERE s.title_id = ut.title_id
+                    AND s.season_number > 0
+                    AND s.air_date <= current_date
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM movies.user_seasons AS us
+                        WHERE us.user_title_id = ut.id
+                            AND us.season_number = s.season_number
+                            AND cardinality(us.watched_at) > 0
+                    )
+            )
+        )
+    )
+    AND (
+        NOT $5::boolean
+        OR EXISTS (
+            SELECT 1
+            FROM movies.title_providers AS tp
+            INNER JOIN movies.user_settings AS us ON us.user_id = ut.user_id
+            WHERE tp.title_id = ut.title_id
+                AND tp.offer_type IN ('flatrate', 'free', 'ads')
+                AND tp.provider_id = any(us.provider_ids)
+        )
+    )
+    AND (
+        $6::text = ''
+        OR strpos(lower(t.title), lower($6::text)) > 0
+    )
+ORDER BY
+    CASE WHEN $7::text = 'title' THEN lower(t.title) END ASC,
+    CASE WHEN $7::text = 'release' THEN t.release_date END
+        DESC NULLS LAST,
+    CASE WHEN $7::text = 'rating' THEN ut.rating END
+        DESC NULLS LAST,
+    CASE WHEN $7::text = 'rating' THEN ut.added_at END DESC,
+    CASE WHEN $7::text = 'added' THEN ut.added_at END DESC,
+    ut.id ASC
+LIMIT $8::int OFFSET $9::int
+`
+
+type ListEntriesParams struct {
+	UserID       string
+	Status       string
+	MediaType    string
+	NewSeason    bool
+	OnMyServices bool
+	Search       string
+	Sort         string
+	Limit        int32
+	Offset       int32
+}
+
+type ListEntriesRow struct {
+	ID            uuid.UUID
+	UserID        string
+	Status        string
+	Rating        pgtype.Int2
+	WatchedAt     []pgtype.Timestamptz
+	AddedAt       pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	TitleID       uuid.UUID
+	MediaType     string
+	TmdbID        int64
+	Title         string
+	OriginalTitle string
+	ReleaseDate   pgtype.Date
+	PosterPath    string
+	Genres        []string
+	Runtime       pgtype.Int4
+	SeasonCount   pgtype.Int4
+	HasNewSeason  bool
+	OnMyServices  bool
+}
+
+func (q *Queries) ListEntries(ctx context.Context, arg ListEntriesParams) ([]ListEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listEntries,
+		arg.UserID,
+		arg.Status,
+		arg.MediaType,
+		arg.NewSeason,
+		arg.OnMyServices,
+		arg.Search,
+		arg.Sort,
+		arg.Limit,
+		arg.Offset,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEntriesRow{}
+	for rows.Next() {
+		var i ListEntriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Status,
+			&i.Rating,
+			&i.WatchedAt,
+			&i.AddedAt,
+			&i.UpdatedAt,
+			&i.TitleID,
+			&i.MediaType,
+			&i.TmdbID,
+			&i.Title,
+			&i.OriginalTitle,
+			&i.ReleaseDate,
+			&i.PosterPath,
+			&i.Genres,
+			&i.Runtime,
+			&i.SeasonCount,
+			&i.HasNewSeason,
+			&i.OnMyServices,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setRating = `-- name: SetRating :execrows
 UPDATE movies.user_titles
 SET rating = $3, updated_at = now()

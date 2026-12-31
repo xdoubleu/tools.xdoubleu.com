@@ -167,6 +167,52 @@ func (q *Queries) DeleteRemovedTaskLabels(ctx context.Context, arg DeleteRemoved
 	return err
 }
 
+const deleteSubtask = `-- name: DeleteSubtask :execrows
+DELETE FROM todos.subtasks AS s
+WHERE s.id = $1::uuid
+	AND EXISTS (
+		SELECT 1
+		FROM todos.tasks AS t
+		LEFT JOIN todos.projects AS p ON t.project_id = p.id
+		WHERE t.id = s.task_id
+			AND (
+				t.owner_user_id = $2::text
+				OR (
+					p.id IS NOT NULL
+					AND (
+						p.owner_user_id = $2::text
+						OR $3::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY($4::text[])
+						)
+					)
+				)
+			)
+	)
+`
+
+type DeleteSubtaskParams struct {
+	ID     uuid.UUID
+	Owner  string
+	Admin  bool
+	Groups []string
+}
+
+func (q *Queries) DeleteSubtask(ctx context.Context, arg DeleteSubtaskParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSubtask,
+		arg.ID,
+		arg.Owner,
+		arg.Admin,
+		arg.Groups,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteTask = `-- name: DeleteTask :execrows
 DELETE FROM todos.tasks AS t
 WHERE t.id = $1::uuid
@@ -682,6 +728,63 @@ func (q *Queries) TaskSubtasks(ctx context.Context, taskIds []uuid.UUID) ([]Task
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateSubtask = `-- name: UpdateSubtask :one
+UPDATE todos.subtasks AS s
+SET title = $1::text, done = $2::boolean
+WHERE s.id = $3::uuid
+	AND EXISTS (
+		SELECT 1
+		FROM todos.tasks AS t
+		LEFT JOIN todos.projects AS p ON t.project_id = p.id
+		WHERE t.id = s.task_id
+			AND (
+				t.owner_user_id = $4::text
+				OR (
+					p.id IS NOT NULL
+					AND (
+						p.owner_user_id = $4::text
+						OR $5::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY($6::text[])
+						)
+					)
+				)
+			)
+	)
+RETURNING s.id::text, s.title, s.done
+`
+
+type UpdateSubtaskParams struct {
+	Title  string
+	Done   bool
+	ID     uuid.UUID
+	Owner  string
+	Admin  bool
+	Groups []string
+}
+
+type UpdateSubtaskRow struct {
+	SID   string
+	Title string
+	Done  bool
+}
+
+func (q *Queries) UpdateSubtask(ctx context.Context, arg UpdateSubtaskParams) (UpdateSubtaskRow, error) {
+	row := q.db.QueryRow(ctx, updateSubtask,
+		arg.Title,
+		arg.Done,
+		arg.ID,
+		arg.Owner,
+		arg.Admin,
+		arg.Groups,
+	)
+	var i UpdateSubtaskRow
+	err := row.Scan(&i.SID, &i.Title, &i.Done)
+	return i, err
 }
 
 const updateTask = `-- name: UpdateTask :execrows

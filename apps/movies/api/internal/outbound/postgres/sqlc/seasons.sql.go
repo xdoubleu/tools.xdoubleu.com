@@ -30,6 +30,22 @@ func (q *Queries) DeleteSeasonWatch(ctx context.Context, arg DeleteSeasonWatchPa
 	return err
 }
 
+const deleteSeasons = `-- name: DeleteSeasons :exec
+DELETE FROM movies.seasons
+WHERE title_id = $1::uuid
+    AND season_number <> all($2::int[])
+`
+
+type DeleteSeasonsParams struct {
+	TitleID       uuid.UUID
+	SeasonNumbers []int32
+}
+
+func (q *Queries) DeleteSeasons(ctx context.Context, arg DeleteSeasonsParams) error {
+	_, err := q.db.Exec(ctx, deleteSeasons, arg.TitleID, arg.SeasonNumbers)
+	return err
+}
+
 const listSeasons = `-- name: ListSeasons :many
 SELECT
     s.season_number,
@@ -173,4 +189,39 @@ func (q *Queries) SetWatchedAt(ctx context.Context, arg SetWatchedAtParams) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const upsertSeason = `-- name: UpsertSeason :exec
+INSERT INTO movies.seasons
+    (title_id, season_number, name, air_date, episode_count)
+VALUES (
+    $1::uuid,
+    $2::int,
+    $3::text,
+    $4::date,
+    $5::int
+)
+ON CONFLICT (title_id, season_number) DO UPDATE SET
+    name = excluded.name,
+    air_date = excluded.air_date,
+    episode_count = excluded.episode_count
+`
+
+type UpsertSeasonParams struct {
+	TitleID      uuid.UUID
+	SeasonNumber int32
+	Name         string
+	AirDate      pgtype.Date
+	EpisodeCount int32
+}
+
+func (q *Queries) UpsertSeason(ctx context.Context, arg UpsertSeasonParams) error {
+	_, err := q.db.Exec(ctx, upsertSeason,
+		arg.TitleID,
+		arg.SeasonNumber,
+		arg.Name,
+		arg.AirDate,
+		arg.EpisodeCount,
+	)
+	return err
 }

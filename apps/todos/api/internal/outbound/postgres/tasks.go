@@ -372,39 +372,14 @@ func (r *Repository) UpdateSubtask(
 	title string,
 	done bool,
 ) (domain.Subtask, error) {
-	var s domain.Subtask
-	err := r.db.QueryRow(ctx, `
-		UPDATE todos.subtasks AS s
-		SET title = $2, done = $3
-		WHERE s.id = $1
-			AND EXISTS (
-				SELECT 1
-				FROM todos.tasks AS t
-				LEFT JOIN todos.projects AS p ON t.project_id = p.id
-				WHERE t.id = s.task_id
-					AND (
-						t.owner_user_id = $4
-						OR (
-							p.id IS NOT NULL
-							AND (
-								p.owner_user_id = $4
-								OR $5::boolean
-								OR EXISTS (
-									SELECT 1 FROM todos.project_shares AS ps
-									WHERE ps.project_id = p.id
-										AND ps.group_name = ANY($6::text[])
-								)
-							)
-						)
-					)
-			)
-		RETURNING s.id::text, s.title, s.done`,
-		id, title, done, caller.UserID, caller.Admin, caller.Groups,
-	).Scan(&s.ID, &s.Title, &s.Done)
+	row, err := sqlc.New(r.db).UpdateSubtask(ctx, sqlc.UpdateSubtaskParams{
+		Title: title, Done: done, ID: id,
+		Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return domain.Subtask{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return domain.Subtask{ID: row.SID, Title: row.Title, Done: row.Done}, nil
 }
 
 func (r *Repository) DeleteSubtask(
@@ -412,36 +387,13 @@ func (r *Repository) DeleteSubtask(
 	caller domain.Caller,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM todos.subtasks AS s
-		WHERE s.id = $1
-			AND EXISTS (
-				SELECT 1
-				FROM todos.tasks AS t
-				LEFT JOIN todos.projects AS p ON t.project_id = p.id
-				WHERE t.id = s.task_id
-					AND (
-						t.owner_user_id = $2
-						OR (
-							p.id IS NOT NULL
-							AND (
-								p.owner_user_id = $2
-								OR $3::boolean
-								OR EXISTS (
-									SELECT 1 FROM todos.project_shares AS ps
-									WHERE ps.project_id = p.id
-										AND ps.group_name = ANY($4::text[])
-								)
-							)
-						)
-					)
-			)`,
-		id, caller.UserID, caller.Admin, caller.Groups,
-	)
+	done, err := sqlc.New(r.db).DeleteSubtask(ctx, sqlc.DeleteSubtaskParams{
+		ID: id, Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil

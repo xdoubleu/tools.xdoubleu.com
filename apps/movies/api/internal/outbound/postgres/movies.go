@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres/sqlc"
@@ -15,59 +14,6 @@ import (
 
 type MoviesRepository struct {
 	db postgres.DB
-}
-
-// hasNewSeason is a watched series with an aired, unticked counted season.
-const hasNewSeason = `(ut.status = 'watched' AND EXISTS (
-	SELECT 1 FROM movies.seasons s
-	WHERE s.title_id = ut.title_id AND s.season_number > 0
-		AND s.air_date <= current_date
-		AND NOT EXISTS (
-			SELECT 1 FROM movies.user_seasons us
-			WHERE us.user_title_id = ut.id
-				AND us.season_number = s.season_number
-				AND cardinality(us.watched_at) > 0
-		)
-))`
-
-// onMyServices is a stream, free or ad-supported offer on a service the user
-// picked; rent and buy don't count.
-const onMyServices = `EXISTS (
-	SELECT 1 FROM movies.title_providers tp
-	JOIN movies.user_settings us ON us.user_id = ut.user_id
-	WHERE tp.title_id = ut.title_id
-		AND tp.offer_type IN ('flatrate', 'free', 'ads')
-		AND tp.provider_id = ANY(us.provider_ids)
-)`
-
-// entryColumns excludes t.overview, which only GetEntry reads.
-const entryColumns = `ut.id, ut.user_id, ut.status, ` + hasNewSeason + `,
-	` + onMyServices + `, ut.rating, ut.watched_at, ut.added_at, ut.updated_at,
-	t.id, t.media_type, t.tmdb_id, t.title, t.original_title, t.release_date,
-	t.poster_path, t.genres, t.runtime, t.season_count`
-
-//nolint:gochecknoglobals // fixed lookup of whitelisted ORDER BY clauses
-var orderBy = map[string]string{
-	domain.SortAdded:   "ut.added_at DESC, ut.id",
-	domain.SortTitle:   "lower(t.title), ut.id",
-	domain.SortRelease: "t.release_date DESC NULLS LAST, ut.id",
-	domain.SortRating:  "ut.rating DESC NULLS LAST, ut.added_at DESC, ut.id",
-}
-
-func scanEntry(row pgx.Row, extra ...any) (*domain.Entry, error) {
-	var e domain.Entry
-	dest := []any{
-		&e.ID, &e.UserID, &e.Status, &e.HasNewSeason, &e.OnMyServices, &e.Rating,
-		&e.WatchedAt,
-		&e.AddedAt, &e.UpdatedAt,
-		&e.Title.ID, &e.Title.MediaType, &e.Title.TMDBID, &e.Title.Title,
-		&e.Title.OriginalTitle, &e.Title.ReleaseDate, &e.Title.PosterPath,
-		&e.Title.Genres, &e.Title.Runtime, &e.Title.SeasonCount,
-	}
-	if err := row.Scan(append(dest, extra...)...); err != nil {
-		return nil, err
-	}
-	return &e, nil
 }
 
 // UpsertTitle inserts or refreshes a catalog row and returns its ID.
@@ -188,47 +134,51 @@ func (r *MoviesRepository) GetEntry(
 	}, nil
 }
 
+func entryFromListRow(row sqlc.ListEntriesRow) domain.Entry {
+	return domain.Entry{
+		ID: row.ID, UserID: row.UserID, Status: row.Status,
+		HasNewSeason: row.HasNewSeason, OnMyServices: row.OnMyServices,
+		Rating: int2Ptr(row.Rating), WatchedAt: timesOf(row.WatchedAt),
+		AddedAt: row.AddedAt.Time, UpdatedAt: row.UpdatedAt.Time,
+		Title: domain.Title{
+			ID: row.TitleID, MediaType: row.MediaType, TMDBID: row.TmdbID,
+			Title: row.Title, OriginalTitle: row.OriginalTitle,
+			ReleaseDate: datePtr(row.ReleaseDate), PosterPath: row.PosterPath,
+			Genres:  row.Genres,
+			Runtime: intPtr(row.Runtime), SeasonCount: intPtr(row.SeasonCount),
+			Overview: "", WatchLink: "", ProvidersFetched: false,
+		},
+		Seasons: nil, Providers: nil,
+	}
+}
+
 func (r *MoviesRepository) ListEntries(
 	ctx context.Context,
 	userID string,
 	f domain.ListFilter,
 ) ([]domain.Entry, bool, error) {
 	safeLimit, sqlLimit := pagination.Clamp(f.Limit)
-	order, ok := orderBy[f.Sort]
-	if !ok {
-		order = orderBy[domain.SortAdded]
+	sort := domain.SortAdded
+	switch f.Sort {
+	case domain.SortAdded, domain.SortTitle,
+		domain.SortRelease, domain.SortRating:
+		sort = f.Sort
 	}
 
-	rows, err := r.db.Query(ctx, `
-		SELECT `+entryColumns+`
-		FROM movies.user_titles ut
-		JOIN movies.titles t ON t.id = ut.title_id
-		WHERE ut.user_id = $1
-			AND ($2 = '' OR ut.status = $2)
-			AND ($3 = '' OR t.media_type = $3)
-			AND (NOT $6 OR `+hasNewSeason+`)
-			AND (NOT $7 OR `+onMyServices+`)
-			AND ($8 = '' OR strpos(lower(t.title), lower($8)) > 0)
-		ORDER BY `+order+`
-		LIMIT $4 OFFSET $5`,
-		userID, f.Status, f.MediaType, sqlLimit, f.Offset, f.NewSeason,
-		f.OnMyServices, f.Search,
-	)
+	rows, err := sqlc.New(r.db).ListEntries(ctx, sqlc.ListEntriesParams{
+		UserID: userID, Status: f.Status, MediaType: f.MediaType,
+		NewSeason: f.NewSeason, OnMyServices: f.OnMyServices,
+		Search: f.Search, Sort: sort,
+		Limit:  int32(sqlLimit), //nolint:gosec // pagination clamps the limit
+		Offset: f.Offset,
+	})
 	if err != nil {
 		return nil, false, err
 	}
-	defer rows.Close()
 
 	var result []domain.Entry
-	for rows.Next() {
-		e, scanErr := scanEntry(rows)
-		if scanErr != nil {
-			return nil, false, scanErr
-		}
-		result = append(result, *e)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, false, err
+	for _, row := range rows {
+		result = append(result, entryFromListRow(row))
 	}
 
 	page, hasMore := pagination.Split(result, safeLimit)

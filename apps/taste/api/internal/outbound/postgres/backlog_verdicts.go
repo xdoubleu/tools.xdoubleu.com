@@ -22,7 +22,22 @@ func (r *BacklogVerdictsRepository) List(
 	ctx context.Context,
 	subject string,
 ) ([]domain.BacklogVerdict, error) {
-	return r.query(ctx, "removed_at IS NULL", subject, 0)
+	rows, err := sqlc.New(r.db).ListBacklogVerdicts(ctx, subject)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	var out []domain.BacklogVerdict
+	for _, row := range rows {
+		out = append(out, domain.BacklogVerdict{
+			Subject: row.Subject, Scope: row.Scope, Domain: row.Domain,
+			App: row.App, ItemID: row.ItemID, Title: row.Title,
+			Verdict: row.Verdict, Reason: row.Reason,
+			Confidence: int(row.Confidence), ProfileHash: row.ProfileHash,
+			Dismissed: row.Dismissed, ScoredAt: row.ScoredAt,
+			RemovedAt: row.RemovedAt,
+		})
+	}
+	return out, nil
 }
 
 // Feedback returns the newest verdicts of subject's kept items and of items
@@ -32,43 +47,27 @@ func (r *BacklogVerdictsRepository) Feedback(
 	subject string,
 	limit int,
 ) ([]domain.BacklogVerdict, error) {
-	return r.query(ctx, "(dismissed OR removed_at IS NOT NULL) AND title <> ''",
-		subject, limit)
-}
-
-// query reads subject's verdicts matching where, newest first when limited.
-// The filter and order vary with the caller, so this query stays in Go.
-func (r *BacklogVerdictsRepository) query(
-	ctx context.Context,
-	where, subject string,
-	limit int,
-) ([]domain.BacklogVerdict, error) {
-	order := "app, item_id"
-	if limit > 0 {
-		order = "COALESCE(removed_at, scored_at) DESC, app, item_id"
-	}
-	rows, err := r.db.Query(ctx, `
-		SELECT subject, scope, domain, app, item_id, title, verdict, reason,
-		       confidence, profile_hash, dismissed, scored_at, removed_at
-		FROM taste.backlog_verdicts WHERE subject = $1 AND `+where+`
-		ORDER BY `+order+` LIMIT NULLIF($2, 0)`, subject, limit)
+	rows, err := sqlc.New(r.db).FeedbackBacklogVerdicts(
+		ctx, sqlc.FeedbackBacklogVerdictsParams{
+			Subject: subject,
+			Limit:   int32(limit), //nolint:gosec // small caller limit
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 	var out []domain.BacklogVerdict
-	for rows.Next() {
-		var v domain.BacklogVerdict
-		if err = rows.Scan(
-			&v.Subject, &v.Scope, &v.Domain, &v.App, &v.ItemID, &v.Title, &v.Verdict,
-			&v.Reason, &v.Confidence, &v.ProfileHash, &v.Dismissed, &v.ScoredAt,
-			&v.RemovedAt,
-		); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		out = append(out, v)
+	for _, row := range rows {
+		out = append(out, domain.BacklogVerdict{
+			Subject: row.Subject, Scope: row.Scope, Domain: row.Domain,
+			App: row.App, ItemID: row.ItemID, Title: row.Title,
+			Verdict: row.Verdict, Reason: row.Reason,
+			Confidence: int(row.Confidence), ProfileHash: row.ProfileHash,
+			Dismissed: row.Dismissed, ScoredAt: row.ScoredAt,
+			RemovedAt: row.RemovedAt,
+		})
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return out, nil
 }
 
 // MarkRemoved records that verdicts' items left their app's backlog at at.
