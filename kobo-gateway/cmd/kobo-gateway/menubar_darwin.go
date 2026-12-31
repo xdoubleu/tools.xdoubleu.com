@@ -15,15 +15,12 @@ import (
 	_ "embed"
 	"fmt"
 	"os"
-	"os/exec"
 	"runtime"
 	"runtime/cgo"
-	"syscall"
 	"time"
 	"unsafe"
 
 	"tools.xdoubleu.com/kobo-gateway/internal/kobogateway"
-	"tools.xdoubleu.com/selfupdate/appbundle"
 	"tools.xdoubleu.com/selfupdate/notification"
 )
 
@@ -110,10 +107,11 @@ func goAppDidFinishLaunching() {
 		<-stop
 
 		if restarting {
-			// terminate: never returns to serve()'s restart tail, so exec here.
-			if err := execUpdatedBinary(); err != nil {
-				fmt.Fprintln(os.Stderr, err)
-			}
+			// End the run loop so serve() can relaunch the updated binary, instead
+			// of terminating the process before it gets there.
+			C.kgStop()
+
+			return
 		}
 
 		C.kgTerminate()
@@ -155,28 +153,6 @@ func goRunHandle(handle C.uintptr_t) {
 	if fn, ok := h.Value().(func()); ok {
 		fn()
 	}
-}
-
-// execUpdatedBinary relaunches the updated binary. In a .app bundle it uses
-// `open -n`: an in-place syscall.Exec bypasses LaunchServices, breaking
-// NSStatusItem and notifications. A dev binary falls back to syscall.Exec.
-// Duplicates serve()'s restart tail on purpose: this file is excluded from
-// coverage, so sharing would churn main.go's patch coverage.
-func execUpdatedBinary() error {
-	executable, err := os.Executable()
-	if err != nil {
-		return fmt.Errorf("could not resolve executable to restart: %w", err)
-	}
-
-	if appDir := appbundle.Path(executable); appDir != "" {
-		fmt.Fprintln(os.Stdout, "updated, relaunching app bundle…")
-
-		return exec.CommandContext(context.Background(), "open", "-n", appDir).Start()
-	}
-
-	fmt.Fprintln(os.Stdout, "updated, restarting into the new binary…")
-
-	return syscall.Exec(executable, os.Args, os.Environ())
 }
 
 // buildStatusItem replaces the status item and restores lastKoboEvent. Must

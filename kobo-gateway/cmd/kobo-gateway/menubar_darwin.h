@@ -25,6 +25,7 @@ void kgOpenURL(const char *url);
 
 // Any thread.
 void kgDispatchMain(uintptr_t handle);
+void kgStop(void);
 void kgTerminate(void);
 
 // Go callbacks (//export in menubar_darwin.go), called on the main thread.

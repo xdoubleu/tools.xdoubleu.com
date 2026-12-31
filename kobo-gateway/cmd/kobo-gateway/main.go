@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -20,6 +21,7 @@ import (
 	"github.com/getsentry/sentry-go"
 
 	"tools.xdoubleu.com/kobo-gateway/internal/kobogateway"
+	"tools.xdoubleu.com/selfupdate/appbundle"
 )
 
 //nolint:gochecknoglobals //Release is set at build time via -ldflags.
@@ -308,8 +310,30 @@ func serve(
 		return fmt.Errorf("could not resolve executable to restart: %w", err)
 	}
 
+	return restartUpdated(executable, stdout, launchAppBundle, syscall.Exec)
+}
+
+// restartUpdated starts the updated binary once: an app bundle goes through
+// LaunchServices (`open -n`) so its status item and notifications keep working,
+// while a bare binary re-execs in place. One path per binary kind keeps a second
+// instance from racing for the port.
+func restartUpdated(
+	executable string,
+	stdout io.Writer,
+	launchApp func(string) error,
+	execSelf func(string, []string, []string) error,
+) error {
+	if appDir := appbundle.Path(executable); appDir != "" {
+		fmt.Fprintln(stdout, "updated, relaunching app bundle…")
+
+		return launchApp(appDir)
+	}
+
 	fmt.Fprintln(stdout, "updated, restarting into the new binary…")
 
-	//nolint:gosec //re-execs our own path as reported by os.Executable
-	return syscall.Exec(executable, os.Args, os.Environ())
+	return execSelf(executable, os.Args, os.Environ())
+}
+
+func launchAppBundle(appDir string) error {
+	return exec.CommandContext(context.Background(), "open", "-n", appDir).Start()
 }
