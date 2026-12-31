@@ -82,19 +82,20 @@ func TestLists(t *testing.T) {
 		"labelIds": []string{label.ID},
 	}).ID
 	later := c.create(body{"title": "later", "dueDate": day(3)}).ID
+	recurring := c.create(body{"title": "recurring", "recur": "every day"}).ID
 	finished := c.create(body{"title": "finished"}).ID
 	c.setDone(finished, true)
 
 	for query, ids := range map[string][]string{
-		"":                               {today, overdue, later, inbox},
-		"?view=open":                     {today, overdue, later, inbox},
-		"?view=inbox":                    {today, later, inbox},
-		"?view=today":                    {today, overdue},
+		"":                               {today, overdue, later, inbox, recurring},
+		"?view=open":                     {today, overdue, later, inbox, recurring},
+		"?view=inbox":                    {today, later, inbox, recurring},
+		"?view=today":                    {today, overdue, recurring},
 		"?view=upcoming":                 {later},
 		"?view=done":                     {finished},
 		"?projectId=" + project.ID:       {overdue},
 		"?labelId=" + label.ID:           {today},
-		"?view=today&today=" + day(3):    {today, overdue, later},
+		"?view=today&today=" + day(3):    {today, overdue, later, recurring},
 		"?view=upcoming&today=" + day(3): {},
 	} {
 		assert.Equal(t, ids, c.list(query), query)

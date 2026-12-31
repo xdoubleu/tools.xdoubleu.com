@@ -231,6 +231,7 @@ func TestListTasks_Views(t *testing.T) {
 		Title: "today", DueDate: date(0), Priority: 4, LabelIds: []string{lab.Label.Id},
 	})
 	later := create(&todosv1.CreateTaskRequest{Title: "later", DueDate: date(3)})
+	recurring := create(&todosv1.CreateTaskRequest{Title: "recurring", Recur: "every day"})
 	finished := create(&todosv1.CreateTaskRequest{Title: "finished"})
 	_, err = c.SetTaskDone(ctx, &todosv1.SetTaskDoneRequest{Id: finished, Done: true})
 	require.NoError(t, err)
@@ -246,11 +247,12 @@ func TestListTasks_Views(t *testing.T) {
 	}
 
 	assert.Equal(t,
-		[]string{today, overdue, later, inbox}, ids(&todosv1.ListTasksRequest{}))
+		[]string{today, overdue, later, inbox, recurring},
+		ids(&todosv1.ListTasksRequest{}))
 	assert.ElementsMatch(t,
-		[]string{inbox, today, later},
+		[]string{inbox, today, later, recurring},
 		ids(&todosv1.ListTasksRequest{View: todosv1.TaskView_TASK_VIEW_INBOX}))
-	assert.Equal(t, []string{today, overdue},
+	assert.Equal(t, []string{today, overdue, recurring},
 		ids(&todosv1.ListTasksRequest{View: todosv1.TaskView_TASK_VIEW_TODAY}))
 	assert.Equal(t, []string{later},
 		ids(&todosv1.ListTasksRequest{View: todosv1.TaskView_TASK_VIEW_UPCOMING}))
@@ -262,7 +264,7 @@ func TestListTasks_Views(t *testing.T) {
 		ids(&todosv1.ListTasksRequest{LabelId: lab.Label.Id}))
 
 	// The caller's local date moves the Today/Upcoming boundary.
-	assert.ElementsMatch(t, []string{today, overdue, later},
+	assert.ElementsMatch(t, []string{today, overdue, later, recurring},
 		ids(&todosv1.ListTasksRequest{
 			View: todosv1.TaskView_TASK_VIEW_TODAY, Today: date(3),
 		}))
