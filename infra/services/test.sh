@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 base=${1:-HEAD}
-./scripts/test_open_webui_network.sh
+./scripts/test_app_networks.sh
 
 id=http://pocket-id.test:1411
 # Pocket ID accepts a plain-HTTP callback only on .localhost; sign_in maps it.
@@ -198,4 +198,7 @@ sys.exit(1)
 APP
 [ "$(sign_in open-webui-new "$owui_net" "$net-open-webui-new")" = admin ] ||
 	fail "sign-in after leaving the app network"
+
+echo "==> app network topology"
+scripts/test_app_network_topology.sh "$webui"
 echo ok

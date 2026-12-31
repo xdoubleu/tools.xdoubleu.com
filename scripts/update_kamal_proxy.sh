@@ -39,7 +39,7 @@ main() {
   on_host "docker pull ${image%:*}:$required" >&2
   bundle exec kamal proxy reboot -y -c "$config"
   # A recreated proxy starts on kamal only; Open WebUI's network needs it too.
-  "$ROOT_DIR/scripts/open_webui_network.sh" attach-proxy "deploy@${KAMAL_SERVER_IP:?}"
+  "$ROOT_DIR/scripts/app_networks.sh" attach-proxy "deploy@${KAMAL_SERVER_IP:?}"
 }
 
 main "$@"

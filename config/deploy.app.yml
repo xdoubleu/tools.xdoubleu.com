@@ -20,6 +20,10 @@ servers:
       security-opt: no-new-privileges
       pids-limit: 512
       network-alias: <%= app %>
+      # Starts on both so Kamal's health check runs on kamal; the post-app-boot
+      # hook gives it its alias here and on its pair networks, then leaves kamal.
+      network:
+        - app-<%= app %>
 
 ssh:
   user: deploy

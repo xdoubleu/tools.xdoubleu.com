@@ -27,6 +27,46 @@ services:
       open-webui:
         aliases:
           - open-webui-db
+      # Each app network reaches it by its service name `postgres`.
+      app-alerts:
+        aliases:
+          - postgres
+      app-books:
+        aliases:
+          - postgres
+      app-connections:
+        aliases:
+          - postgres
+      app-family:
+        aliases:
+          - postgres
+      app-feeds:
+        aliases:
+          - postgres
+      app-food:
+        aliases:
+          - postgres
+      app-games:
+        aliases:
+          - postgres
+      app-learningpaths:
+        aliases:
+          - postgres
+      app-movies:
+        aliases:
+          - postgres
+      app-polls:
+        aliases:
+          - postgres
+      app-taste:
+        aliases:
+          - postgres
+      app-todos:
+        aliases:
+          - postgres
+      app-trains:
+        aliases:
+          - postgres
 
 volumes:
   postgres_data:
@@ -38,4 +78,43 @@ networks:
     external: true
   # Created by main.tf; shared only by Postgres and Open WebUI.
   open-webui:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-alerts:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-books:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-connections:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-family:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-feeds:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-food:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-games:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-learningpaths:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-movies:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-polls:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-taste:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-todos:
+    external: true
+  # Created by main.tf; each app's own network.
+  app-trains:
     external: true

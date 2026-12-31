@@ -18,7 +18,7 @@ cat > "$WORK/bin/ssh" <<'SH'
 #!/usr/bin/env bash
 [ "$1" = deploy@192.0.2.1 ] || exit 2
 case $2 in
-  "docker network inspect open-webui >/dev/null") true ;;
+  "docker network inspect open-webui >/dev/null 2>&1") true ;;
   "docker inspect --format '{{json .NetworkSettings.Networks}}' kamal-proxy")
     if [ -f "$NETWORK_STATE" ]; then echo '{"kamal":{},"open-webui":{}}'; else echo '{"kamal":{}}'; fi ;;
   "docker network connect open-webui kamal-proxy")

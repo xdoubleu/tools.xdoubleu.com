@@ -1,7 +1,11 @@
 package gateway_test
 
 import (
+	"encoding/json"
 	"os"
+	"regexp"
+	"sort"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,6 +19,294 @@ func TestPeopleConfirmTheirAddress(t *testing.T) {
 	deploy, err := os.ReadFile("../../../config/deploy.pocket-id.yml")
 	require.NoError(t, err)
 	assert.Regexp(t, `(?m)^    EMAIL_VERIFICATION: required$`, string(deploy))
+}
+
+type appNetworks struct {
+	Apps             []string   `json:"apps"`
+	Pairs            [][]string `json:"pairs"`
+	PocketIDApps     []string   `json:"pocket_id_apps"`
+	MetricsApps      []string   `json:"metrics_apps"`
+	LegacyAPIApps    []string   `json:"legacy_api_apps"`
+	AppServicePrefix string     `json:"app_service_prefix"`
+	GatewayService   string     `json:"gateway_service"`
+	PocketIDService  string     `json:"pocket_id_service"`
+	OpenWebUIService string     `json:"open_webui_service"`
+	LegacyAPIService string     `json:"legacy_api_service"`
+	ProxyContainer   string     `json:"proxy_container"`
+	PostgresName     string     `json:"postgres_container"`
+	PostgresAlias    string     `json:"postgres_alias"`
+	OpenWebUINetwork string     `json:"open_webui_network"`
+	OpenWebUIAlias   string     `json:"open_webui_postgres_alias"`
+	KamalNetwork     string     `json:"kamal_network"`
+}
+
+func pairName(a, b string) string {
+	if a > b {
+		a, b = b, a
+	}
+	return "pair-" + a + "-" + b
+}
+
+func readManifest(t *testing.T) appNetworks {
+	t.Helper()
+	raw, err := os.ReadFile("../../../config/app-networks.json")
+	require.NoError(t, err)
+	var m appNetworks
+	require.NoError(t, json.Unmarshal(raw, &m))
+	return m
+}
+
+func appSetOf(m appNetworks) map[string]bool {
+	set := map[string]bool{}
+	for _, app := range m.Apps {
+		set[app] = true
+	}
+	return set
+}
+
+func checkManifestPairs(t *testing.T, m appNetworks) map[string]bool {
+	t.Helper()
+	pairs := map[string]bool{}
+	for _, p := range m.Pairs {
+		require.Len(t, p, 2)
+		a, b := p[0], p[1]
+		assert.True(t, appSetOf(m)[a], "pair app %q is unknown", a)
+		assert.True(t, appSetOf(m)[b], "pair app %q is unknown", b)
+		assert.Less(t, a, b, "pair must be sorted: %v", p)
+		name := pairName(a, b)
+		assert.False(t, pairs[name], "duplicate pair network %s", name)
+		pairs[name] = true
+	}
+	return pairs
+}
+
+func checkManifestApps(t *testing.T, m appNetworks) {
+	t.Helper()
+	var keys map[string]int
+	raw, err := os.ReadFile("../../../config/app-keys.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &keys))
+	var apps []string
+	for app := range keys {
+		apps = append(apps, app)
+	}
+	sort.Strings(apps)
+	sort.Strings(m.Apps)
+	assert.Equal(t, apps, m.Apps, "every app in app-keys.json has its own network")
+}
+
+func checkManifestLists(t *testing.T, m appNetworks) {
+	t.Helper()
+	appSet := appSetOf(m)
+	for _, app := range m.PocketIDApps {
+		assert.True(t, appSet[app], "pocket_id_apps has unknown app %q", app)
+	}
+	for _, app := range m.MetricsApps {
+		assert.True(t, appSet[app], "metrics_apps has unknown app %q", app)
+	}
+	for _, app := range m.LegacyAPIApps {
+		assert.True(t, appSet[app], "legacy_api_apps has unknown app %q", app)
+	}
+}
+
+var (
+	condApp   = regexp.MustCompile(`^<% if app == "([a-z]+)" %>$`)
+	condList  = regexp.MustCompile(`^<% if %w\[([^\]]+)\]\.include\?\(app\) %>$`)
+	erbEnd    = regexp.MustCompile(`^<% end %>$`)
+	addressRe = regexp.MustCompile(
+		`^([A-Z][A-Z0-9_]*)_ADDRESS:\s+http://([a-z0-9-]+):\d+$`)
+	keyFromRe = regexp.MustCompile(`- KEY_FROM_([A-Z]+):`)
+)
+
+type erbScope struct {
+	active map[string]bool
+	stack  []map[string]bool
+}
+
+func (s *erbScope) line(
+	t *testing.T, line string, m appNetworks,
+	hasPair func(string, string) bool,
+	sourcesFor map[string]map[string]bool,
+) {
+	t.Helper()
+	switch {
+	case condApp.MatchString(line):
+		s.stack = append(s.stack, s.active)
+		s.active = map[string]bool{condApp.FindStringSubmatch(line)[1]: true}
+	case condList.MatchString(line):
+		s.stack = append(s.stack, s.active)
+		s.active = map[string]bool{}
+		for _, app := range strings.Fields(condList.FindStringSubmatch(line)[1]) {
+			s.active[app] = true
+		}
+	case erbEnd.MatchString(line):
+		require.NotEmpty(t, s.stack, "unbalanced ERB end")
+		s.active = s.stack[len(s.stack)-1]
+		s.stack = s.stack[:len(s.stack)-1]
+	case addressRe.MatchString(line):
+		match := addressRe.FindStringSubmatch(line)
+		s.checkAddress(t, match[1], match[2], appSetOf(m), hasPair, sourcesFor)
+	case keyFromRe.MatchString(line):
+		match := keyFromRe.FindStringSubmatch(line)
+		s.checkKeyFrom(t, match[1], m, hasPair)
+	}
+}
+
+func (s *erbScope) checkAddress(
+	t *testing.T, env, target string, appSet map[string]bool,
+	hasPair func(string, string) bool, sourcesFor map[string]map[string]bool,
+) {
+	t.Helper()
+	if env == "POCKET_ID" {
+		for app := range s.active {
+			if sourcesFor["POCKET_ID"] == nil {
+				sourcesFor["POCKET_ID"] = map[string]bool{}
+			}
+			sourcesFor["POCKET_ID"][app] = true
+		}
+		return
+	}
+	assert.True(t, appSet[target], "%s points at unknown app %q", env, target)
+	for app := range s.active {
+		assert.True(t, hasPair(app, target),
+			"%s on %s needs %s", env, app, pairName(app, target))
+	}
+}
+
+func (s *erbScope) checkKeyFrom(
+	t *testing.T, source string, m appNetworks,
+	hasPair func(string, string) bool,
+) {
+	t.Helper()
+	source = strings.ToLower(source)
+	upper := strings.ToUpper(source)
+	assert.True(t, appSetOf(m)[source], "KEY_FROM_%s is not an app", upper)
+	for app := range s.active {
+		assert.True(t, hasPair(app, source),
+			"%s gets KEY_FROM_%s without %s", app, upper, pairName(app, source))
+	}
+}
+
+func checkDeployAppTemplate(t *testing.T, m appNetworks, pairs map[string]bool) {
+	t.Helper()
+	hasPair := func(a, b string) bool { return pairs[pairName(a, b)] }
+	deployRaw, err := os.ReadFile("../../../config/deploy.app.yml")
+	require.NoError(t, err)
+	deploy := string(deployRaw)
+	assert.Regexp(t, `(?m)^        - app-<%= app %>$`, deploy)
+
+	scope := erbScope{active: appSetOf(m)} //nolint:exhaustruct // stack starts empty
+	sourcesFor := map[string]map[string]bool{}
+	for _, line := range strings.Split(deploy, "\n") {
+		scope.line(t, strings.TrimSpace(line), m, hasPair, sourcesFor)
+	}
+	require.Empty(t, scope.stack, "unclosed ERB if")
+	var pocketID []string
+	for app := range sourcesFor["POCKET_ID"] {
+		pocketID = append(pocketID, app)
+	}
+	sort.Strings(pocketID)
+	sort.Strings(m.PocketIDApps)
+	assert.Equal(t, pocketID, m.PocketIDApps)
+}
+
+func checkAccessPolicy(t *testing.T, m appNetworks, pairs map[string]bool) {
+	t.Helper()
+	var policy map[string]struct {
+		Needs []string `json:"needs"`
+	}
+	raw, err := os.ReadFile("../../../platform/api/access/apps.json")
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &policy))
+	appSet := appSetOf(m)
+	for app, entry := range policy {
+		if !appSet[app] {
+			continue
+		}
+		for _, need := range entry.Needs {
+			if appSet[need] {
+				assert.True(t, pairs[pairName(app, need)], "%s needs %s in apps.json", app, need)
+			}
+		}
+	}
+}
+
+func checkLegacyAPIAndFiles(t *testing.T, m appNetworks) {
+	t.Helper()
+	apiRaw, err := os.ReadFile("../../../config/deploy.api.yml")
+	require.NoError(t, err)
+	assert.Contains(t, string(apiRaw), "TODOS_ADDRESS: http://todos:8002")
+	assert.Contains(t, m.LegacyAPIApps, "todos")
+	assert.Contains(t, m.LegacyAPIApps, "family")
+
+	hookRaw, err := os.ReadFile("../../../.kamal/hooks/post-app-boot")
+	require.NoError(t, err)
+	assert.Contains(t, string(hookRaw), "scripts/app_networks.sh")
+	hook, err := os.Stat("../../../.kamal/hooks/post-app-boot")
+	require.NoError(t, err)
+	assert.NotZero(t, hook.Mode()&0o111)
+	mainTF, err := os.ReadFile("../../../infra/main.tf")
+	require.NoError(t, err)
+	assert.Contains(t, string(mainTF), "config/app-networks.json")
+}
+
+// The app networks come from config/app-networks.json, so every app and every
+// allowed call has a network and every infrastructure attachment is listed.
+func TestAppNetworksManifest(t *testing.T) {
+	m := readManifest(t)
+	assert.Equal(t, "tools-xdoubleu-com-", m.AppServicePrefix)
+	assert.Equal(t, "kamal", m.KamalNetwork)
+	checkManifestApps(t, m)
+	pairs := checkManifestPairs(t, m)
+	checkManifestLists(t, m)
+	checkDeployAppTemplate(t, m, pairs)
+	checkAccessPolicy(t, m, pairs)
+	checkLegacyAPIAndFiles(t, m)
+}
+
+func TestPostgresAndPrometheusNetworks(t *testing.T) {
+	m := readManifest(t)
+
+	var postgres struct {
+		Services map[string]struct {
+			Networks map[string]struct {
+				Aliases []string `yaml:"aliases"`
+			} `yaml:"networks"`
+		} `yaml:"services"`
+		Networks map[string]struct {
+			External bool `yaml:"external"`
+		} `yaml:"networks"`
+	}
+	raw, err := os.ReadFile("../../../infra/postgres-compose.yml")
+	require.NoError(t, err)
+	require.NoError(t, yaml.Unmarshal(raw, &postgres))
+	pg := postgres.Services["postgres"].Networks
+	assert.Contains(t, pg, "kamal")
+	assert.Contains(t, pg["open-webui"].Aliases, m.OpenWebUIAlias)
+	for _, app := range m.Apps {
+		net := "app-" + app
+		require.Contains(t, pg, net, "Postgres needs %s", net)
+		assert.Contains(t, pg[net].Aliases, m.PostgresAlias, "%s alias", net)
+		assert.True(t, postgres.Networks[net].External, "%s external", net)
+	}
+	assert.True(t, postgres.Networks["open-webui"].External)
+
+	var prometheus struct {
+		Services map[string]struct {
+			Networks []string `yaml:"networks"`
+		} `yaml:"services"`
+		Networks map[string]struct {
+			External bool `yaml:"external"`
+		} `yaml:"networks"`
+	}
+	raw, err = os.ReadFile("../../../infra/prometheus-compose.yml")
+	require.NoError(t, err)
+	require.NoError(t, yaml.Unmarshal(raw, &prometheus))
+	for _, app := range m.MetricsApps {
+		net := "app-" + app
+		require.Contains(t, prometheus.Services["prometheus"].Networks, net)
+		assert.True(t, prometheus.Networks[net].External)
+	}
 }
 
 // Open WebUI starts on both networks so Kamal can health-check it on kamal, then
@@ -33,29 +325,9 @@ func TestOpenWebUIHasItsOwnNetwork(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal(raw, &deploy))
 	assert.Equal(t, []any{"open-webui"}, deploy.Servers.Web.Options["network"])
 
-	var compose struct {
-		Services map[string]struct {
-			Networks map[string]struct {
-				Aliases []string `yaml:"aliases"`
-			} `yaml:"networks"`
-		} `yaml:"services"`
-		Networks map[string]any `yaml:"networks"`
-	}
-	raw, err = os.ReadFile("../../../infra/postgres-compose.yml")
-	require.NoError(t, err)
-	require.NoError(t, yaml.Unmarshal(raw, &compose))
-	postgres := compose.Services["postgres"]
-	assert.Contains(t, postgres.Networks, "kamal")
-	assert.Contains(t, postgres.Networks["open-webui"].Aliases, "open-webui-db")
-	assert.Contains(t, compose.Networks, "open-webui")
-
 	workflow, err := os.ReadFile("../../../.github/workflows/deploy-apps.yml")
 	require.NoError(t, err)
 	assert.Contains(t, string(workflow),
 		"OPEN_WEBUI_DB_DSN: postgresql://open_webui:${{ secrets.OPEN_WEBUI_DB_PASSWORD }}"+
 			"@open-webui-db:5432/open_webui")
-
-	hook, err := os.Stat("../../../.kamal/hooks/post-app-boot")
-	require.NoError(t, err)
-	assert.NotZero(t, hook.Mode()&0o111)
 }

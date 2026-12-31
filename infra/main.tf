@@ -150,6 +150,43 @@ resource "null_resource" "open_webui_network" {
   }
 }
 
+locals {
+  app_networks = jsondecode(file("${path.module}/../config/app-networks.json"))
+  app_network_names = concat(
+    [for app in local.app_networks.apps : "app-${app}"],
+    [for pair in local.app_networks.pairs : "pair-${pair[0]}-${pair[1]}"],
+  )
+  # One /24 each from a private range outside Docker's default pools.
+  app_network_subnets = [
+    for i, name in local.app_network_names :
+    "${name} ${cidrsubnet("10.210.0.0/16", 8, i)}"
+  ]
+}
+
+# Every app's own network and every allowed app-pair network. Pair networks
+# hold only the two apps that may call each other.
+resource "null_resource" "app_networks" {
+  depends_on = [null_resource.harden]
+
+  triggers = {
+    networks_hash = sha256(join("\n", local.app_network_subnets))
+  }
+
+  connection {
+    type  = "ssh"
+    host  = var.server_ip
+    user  = "deploy"
+    agent = true
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      for entry in local.app_network_subnets :
+      "set -- ${entry}; docker network inspect $1 >/dev/null 2>&1 || docker network create --subnet $2 $1"
+    ]
+  }
+}
+
 # Uploads the script/env for the timer harden.sh enables, kept here so edits
 # don't change harden.sh's trigger hash.
 resource "null_resource" "release_upgrade_check" {
@@ -197,7 +234,7 @@ resource "null_resource" "release_upgrade_check" {
 
 # Runs as `deploy` (in the docker group via harden.sh).
 resource "null_resource" "postgres" {
-  depends_on = [null_resource.harden, null_resource.kamal_network, null_resource.open_webui_network]
+  depends_on = [null_resource.harden, null_resource.kamal_network, null_resource.open_webui_network, null_resource.app_networks]
 
   triggers = {
     compose_hash  = filesha256("${path.module}/postgres-compose.yml")
@@ -281,7 +318,7 @@ locals {
 # Prometheus + postgres_exporter; reuses random_password.postgres for
 # postgres_exporter's DATA_SOURCE_NAME.
 resource "null_resource" "prometheus" {
-  depends_on = [null_resource.harden, null_resource.kamal_network, null_resource.monitoring_network, null_resource.postgres]
+  depends_on = [null_resource.harden, null_resource.kamal_network, null_resource.monitoring_network, null_resource.postgres, null_resource.app_networks]
 
   triggers = {
     compose_hash  = filesha256("${path.module}/prometheus-compose.yml")
