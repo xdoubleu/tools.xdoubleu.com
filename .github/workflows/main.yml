@@ -167,9 +167,10 @@ jobs:
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
-      github.event_name == 'push' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       needs.ci-pass.result == 'success' &&
-      contains(needs.changes.outputs.apps, '"books"')
+      (contains(needs.changes.outputs.apps, '"books"') ||
+      github.event_name == 'workflow_dispatch')
     name: Publish Kobo Gateway release
     runs-on: ubuntu-latest
     permissions:
@@ -177,7 +178,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: kobo-gateway-*
+          name: kobo-gateway-dist
           path: release-artifacts
       - name: Publish release assets
         env:
@@ -186,7 +187,7 @@ jobs:
           set -euo pipefail
           tag="kobo-gateway-${GITHUB_SHA}"
           mkdir -p assets
-          dist=release-artifacts/kobo-gateway-dist
+          dist=release-artifacts
           cp "$dist/kobo-gateway.dmg" assets/kobo-gateway.dmg
           cp "$dist/feed/appcast.xml" assets/appcast.xml
           cp "$dist"/feed/KoboGateway-*.zip assets/

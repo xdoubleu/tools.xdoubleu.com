@@ -21,6 +21,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # BUILD, the Sparkle version, is the number of commits; a shallow
+          # clone would make every release version 1 and hide updates.
+          fetch-depth: 0
       - name: Test kobo-gateway (Swift)
         working-directory: './apps/books/kobo-gateway'
         run: make test
