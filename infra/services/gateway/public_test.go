@@ -76,6 +76,22 @@ func TestEveryAppForgetsItsOwnSession(t *testing.T) {
 	assert.Len(t, second, apps)
 }
 
+// Renewing a session needs a refresh token that Pocket ID lets outlive its own
+// session, which it only does when the app asks for offline_access.
+func TestEveryAppCanRenewItsSession(t *testing.T) {
+	config := binds(t)
+	apps := 0
+	for _, r := range config[0].Listeners[0].Routes {
+		oidc, ok := r.Policies["oidc"].(map[string]any)
+		if !ok {
+			continue
+		}
+		apps++
+		assert.Contains(t, oidc["scopes"], "offline_access", r.Name)
+	}
+	assert.Equal(t, len(config[1].Listeners), apps)
+}
+
 // Whoever adds a page that needs no account has to add it here too.
 func TestWhatNeedsNoAccount(t *testing.T) {
 	public := map[string][]string{}

@@ -32,8 +32,8 @@ type browser struct {
 }
 
 type page struct {
-	status    int
-	url, body string
+	status              int
+	url, location, body string
 }
 
 func (s *stack) visitor(t *testing.T, header http.Header) *browser {
@@ -89,8 +89,20 @@ func (b *browser) do(t *testing.T, method, address string, form url.Values) page
 	body, err := io.ReadAll(res.Body)
 	require.NoError(t, err)
 	return page{
-		status: res.StatusCode, url: res.Request.URL.String(), body: string(body),
+		status: res.StatusCode, url: res.Request.URL.String(),
+		location: res.Header.Get("Location"), body: string(body),
 	}
+}
+
+// notFollowing keeps the cookies and stops at the first answer.
+func (b *browser) notFollowing() *browser {
+	copied := *b
+	client := *b.client
+	client.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+	copied.client = &client
+	return &copied
 }
 
 // inside says whether Polls showed the page.

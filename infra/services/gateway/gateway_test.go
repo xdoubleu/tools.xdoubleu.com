@@ -42,8 +42,7 @@ func TestGateway(t *testing.T) {
 	// The order matters: later ones take access away.
 	t.Run("programs", s.testPrograms)
 	t.Run("only people in the group", func(t *testing.T) {
-		outsider := s.signedIn(t, s.outsider)
-		assert.False(t, outsider.get(t, list).inside())
+		assert.False(t, s.signedIn(t, s.outsider).get(t, list).inside())
 		visitor := s.visitor(t, nil)
 		assert.True(t, visitor.get(t, list).asksToSignIn())
 		visitor.asksEverywhere(t)
@@ -98,6 +97,7 @@ func TestGateway(t *testing.T) {
 		owner.expire(t, s.sessionKey)
 		owner.create(t)
 	})
+	t.Run("renewing a session works after Pocket ID forgets it", s.testRenewal)
 	t.Run("signing out in the app", func(t *testing.T) {
 		member := s.signedIn(t, s.member)
 		require.True(t, member.get(t, list).inside())
@@ -132,6 +132,23 @@ func TestGateway(t *testing.T) {
 	t.Run("without Pocket ID only the links work", func(t *testing.T) {
 		s.testWithoutPocketID(t, link)
 	})
+}
+
+func (s *stack) testRenewal(t *testing.T) {
+	t.Helper()
+	member := s.signedIn(t, s.member)
+	require.True(t, member.get(t, list).inside())
+	// offline_access keeps the refresh token valid after the Pocket ID session ends.
+	sessionIDs := s.sessions(t, s.member)
+	require.NotEmpty(t, sessionIDs)
+	for _, id := range sessionIDs {
+		s.admin(t, http.MethodDelete, "users/"+s.member+"/sessions/"+id, nil)
+	}
+	member.expire(t, s.sessionKey)
+	got := member.notFollowing().get(t, list)
+	assert.Equal(t, http.StatusSeeOther, got.status, got.location)
+	assert.Equal(t, "/", got.location)
+	assert.True(t, member.get(t, list).asksToSignIn())
 }
 
 func (s *stack) testKeyPerApp(t *testing.T) {
