@@ -37,7 +37,7 @@ Cache Rules are all checked and the last match wins, so the second rule, matchin
 
 The app icons Pocket ID stores come from the `?v=<hash>` addresses in `infra/pocket-id/main.tf`: a changed icon is a new address, so Pocket ID downloads it again. Pocket ID's admin UI also adds a query to a changed logo or background, which misses the edge cache at once; after OpenTofu changes an icon, the old `/api/clients/<id>/logo` can stay at the edge for up to 15 minutes.
 
-To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>/logo` twice each; the second answer has `cf-cache-status: HIT`. `/` and `/authorize` answer `DYNAMIC` or `BYPASS`. Change an app's `icon.svg` and apply OpenTofu: the new icon shows on the sign-in page within 15 minutes, or at once when changed in Pocket ID's admin UI.
+To check: `curl -s -o /dev/null -D -` (a GET, not `-I`, which sends HEAD and does not match the rule's method condition) on `/api/application-assets/background` and `/api/clients/<id>/logo` twice each; the second answer has `cf-cache-status: HIT`. `/` and `/authorize` answer `DYNAMIC` or `BYPASS`. Change an app's `icon.svg` and apply OpenTofu: the new icon shows on the sign-in page within 15 minutes, or at once when changed in Pocket ID's admin UI.
 
 ## Signing in
 
