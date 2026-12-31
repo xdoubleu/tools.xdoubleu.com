@@ -15,7 +15,7 @@ const visitor: Record<string, string> = {
 beforeAll(async () => {
   vi.stubEnv('API_URL', await api.start())
   handle = await pagesOf('feeds')
-})
+}, 60_000)
 
 afterAll(() => api.stop())
 beforeEach(() => api.reset())

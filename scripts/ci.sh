@@ -235,7 +235,7 @@ check infra-lint infra tofu . make lint/infra
 check pocket-id-lint pocket_id tofu . make lint/pocket-id
 check flake flake nix . make flake/build
 # A workflow edit sets the flake flag too.
-check lint/workflows flake actionlint . make lint/workflows
+check lint/workflows workflows actionlint . make lint/workflows
 
 # Scans the commits in the diff vs the base; allowlist in .gitleaks.toml.
 check secret-scan always gitleaks . ./scripts/scan_secrets.sh "$base"
