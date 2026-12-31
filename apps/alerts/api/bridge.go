@@ -48,7 +48,7 @@ func (a *Alerts) pushUrgent(
 	}
 	_, err := a.push.NotifyAll(ctx, push.Notification{
 		Title: "Urgent: " + title,
-		Body:  slackText(event),
+		Body:  alertText(event),
 		URL:   webURL,
 		Tag:   "alert-" + event.Fingerprint,
 	})
@@ -78,26 +78,14 @@ func (a *Alerts) processEvent(
 	}
 	results := []string{}
 	errs := []string{}
-	if rule.Destination == domain.DestinationBoard ||
-		rule.Destination == domain.DestinationBoth {
-		result, sendErr := a.deliverTodos(ctx, rule, event)
-		if sendErr != nil {
-			errs = append(errs, sendErr.Error())
-		} else {
-			results = append(results, result)
-		}
-	}
-	if rule.Destination == domain.DestinationSlack ||
-		rule.Destination == domain.DestinationBoth {
-		result, sendErr := a.deliverSlack(ctx, event)
-		if sendErr != nil {
-			errs = append(errs, sendErr.Error())
-		} else {
-			results = append(results, result)
-		}
-	}
-	if pushed, sendErr := a.pushUrgent(ctx, event); sendErr != nil {
+	result, sendErr := a.deliverTodos(ctx, rule, event)
+	if sendErr != nil {
 		errs = append(errs, sendErr.Error())
+	} else {
+		results = append(results, result)
+	}
+	if pushed, pushErr := a.pushUrgent(ctx, event); pushErr != nil {
+		errs = append(errs, pushErr.Error())
 	} else if pushed {
 		results = append(results, "push")
 	}

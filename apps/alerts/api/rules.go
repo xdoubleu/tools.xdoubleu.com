@@ -22,7 +22,7 @@ type Rule struct {
 	MatchSource   string    `json:"matchSource"`
 	MatchRule     string    `json:"matchRule"`
 	MatchSeverity string    `json:"matchSeverity"`
-	Destination   string    `json:"destination"           enum:"board,slack,both"`
+	Destination   string    `json:"destination"           enum:"board"`
 	TodosHookID   string    `json:"todosHookId,omitempty"`
 	Section       string    `json:"section"`
 	Labels        []string  `json:"labels"                                        nullable:"false"`
@@ -38,7 +38,7 @@ type RuleFields struct {
 	MatchSource   string   `json:"matchSource,omitempty"`
 	MatchRule     string   `json:"matchRule,omitempty"`
 	MatchSeverity string   `json:"matchSeverity,omitempty"`
-	Destination   string   `json:"destination"             enum:"board,slack,both"`
+	Destination   string   `json:"destination"             enum:"board"`
 	TodosHookID   string   `json:"todosHookId,omitempty"`
 	Section       string   `json:"section,omitempty"`
 	Labels        []string `json:"labels,omitempty"                                nullable:"false"`

@@ -16,8 +16,6 @@ const DELETE_RULE = 'DELETE /rules/r1'
 const ADD_HOOK = 'POST /todos-hooks'
 const SAVE_HOOK = 'PUT /todos-hooks/h1'
 const DELETE_HOOK = 'DELETE /todos-hooks/h1'
-const SETTINGS = 'GET /settings'
-const SAVE_SETTINGS = 'PUT /settings'
 const START_INGEST = 'POST /settings/ingest-key'
 const FINISH_INGEST = 'POST /settings/ingest-key/finish'
 const DELIVERIES = 'GET /deliveries?limit=100'
@@ -36,7 +34,7 @@ const rule = {
   matchSource: 'prometheus',
   matchRule: 'HighErrorRate',
   matchSeverity: 'critical',
-  destination: 'both',
+  destination: 'board',
   todosHookId: 'h1',
   section: 'Ops',
   labels: ['payments', 'urgent'],
@@ -55,7 +53,7 @@ const delivery = {
   summary: 'Checkout failing',
   sourceUrl: 'https://grafana.example.com/alert/1',
   labels: { team: 'payments' },
-  destination: 'both',
+  destination: 'board',
   status: 'sent',
   error: '',
   result: 'Created task TODO-1'
@@ -93,8 +91,6 @@ beforeEach(() => {
     [ADD_HOOK]: { ...hook, id: 'h2' },
     [SAVE_HOOK]: hook,
     [DELETE_HOOK]: undefined,
-    [SETTINGS]: { slackConfigured: true },
-    [SAVE_SETTINGS]: { slackConfigured: true },
     [START_INGEST]: { url: 'https://id.example/authorize?state=s' },
     [FINISH_INGEST]: { token: 'key-123' },
     [DELIVERIES]: [
@@ -106,7 +102,7 @@ beforeEach(() => {
         status: 'failed',
         summary: 'Disk full',
         sourceUrl: '',
-        error: 'Slack returned 500',
+        error: 'Todos hook returned 500',
         result: ''
       }
     ]
@@ -120,7 +116,7 @@ describe('alert rules', () => {
     expect(html).toContain('Payments down')
     expect(html).toContain('Enabled')
     expect(html).toContain('Source: prometheus · Rule: HighErrorRate · Severity: critical')
-    expect(html).toContain('Destination: Todos board and Slack')
+    expect(html).toContain('Destination: Todos board')
     expect(html).toContain('Hook: Ops tasks')
     expect(html).toContain('Section: Ops')
     expect(html).toContain('Priority: P1 · Urgent')
@@ -171,12 +167,12 @@ describe('alert rules', () => {
     await post('/', {
       intent: 'add',
       name: 'Paused rule',
-      destination: 'slack'
+      destination: 'board'
     })
     expect(sent(ADD_RULE)[0]).toEqual({
       name: 'Paused rule',
       enabled: false,
-      destination: 'slack',
+      destination: 'board',
       labels: [],
       priority: 0
     })
@@ -191,7 +187,7 @@ describe('alert rules', () => {
       matchSource: '',
       matchRule: '',
       matchSeverity: '',
-      destination: 'slack',
+      destination: 'board',
       todosHookId: '',
       section: '',
       labels: 'a, b',
@@ -201,7 +197,7 @@ describe('alert rules', () => {
       {
         name: 'Payments',
         enabled: true,
-        destination: 'slack',
+        destination: 'board',
         labels: ['a', 'b'],
         priority: 2
       }
@@ -231,11 +227,11 @@ describe('alert rules', () => {
 
   it('shows disabled rules without optional details', async () => {
     api.answers[RULES] = [
-      { ...rule, enabled: false, todosHookId: '', section: '', labels: [], destination: 'slack' }
+      { ...rule, enabled: false, todosHookId: '', section: '', labels: [], destination: 'board' }
     ]
     const html = await page('/')
     expect(html).toContain('Disabled')
-    expect(html).toContain('Destination: Slack')
+    expect(html).toContain('Destination: Todos board')
     expect(html).not.toContain('Hook:')
     expect(html).not.toContain('Section:')
     expect(html).not.toContain('Labels:')
@@ -335,7 +331,7 @@ describe('deliveries', () => {
     expect(html).toContain('prometheus')
     expect(html).toContain('Rule: HighErrorRate')
     expect(html).toContain('Severity: critical')
-    expect(html).toContain('Destination: both')
+    expect(html).toContain('Destination: board')
     expect(html).toContain('>Sent</span>')
     expect(html).toContain('Result: Created task TODO-1')
     expect(html).toContain('href="https://grafana.example.com/alert/1"')
@@ -345,12 +341,12 @@ describe('deliveries', () => {
 
   it('shows failed and ignored deliveries and an empty state', async () => {
     api.answers[DELIVERIES] = [
-      { ...delivery, id: 'd2', status: 'failed', error: 'Slack returned 500', result: '' },
+      { ...delivery, id: 'd2', status: 'failed', error: 'Todos hook returned 500', result: '' },
       { ...delivery, id: 'd3', status: 'ignored', result: '', sourceUrl: '' }
     ]
     const html = await page('/deliveries')
     expect(html).toContain('>Failed</span>')
-    expect(html).toContain('Error: Slack returned 500')
+    expect(html).toContain('Error: Todos hook returned 500')
     expect(html).toContain('>Ignored</span>')
     api.answers[DELIVERIES] = []
     expect(await page('/deliveries')).toContain('No deliveries yet.')
@@ -358,49 +354,11 @@ describe('deliveries', () => {
 })
 
 describe('settings', () => {
-  it('shows Slack status and how to create an ingest key', async () => {
+  it('shows how to create an ingest key', async () => {
     const html = await page('/settings')
-    expect(html).toContain('Configured')
-    expect(html).toContain('Remove webhook')
     expect(html).toContain('Create ingest key')
     expect(html).toContain('personal ingest key from Pocket ID')
     expect(html).not.toContain(`${site}/ingest/alertmanager`)
-    expect(api.calls.some((c) => c.what === SETTINGS)).toBe(true)
-  })
-
-  it('shows not configured when Slack has no webhook', async () => {
-    api.answers[SETTINGS] = { slackConfigured: false }
-    const html = await page('/settings')
-    expect(html).toContain('Not configured')
-    expect(html).not.toContain('Remove webhook')
-  })
-
-  it('saves and clears the Slack webhook', async () => {
-    const saved = await post('/settings', {
-      intent: 'save',
-      slackWebhookUrl: ' https://hooks.slack.com/services/T/B/X '
-    })
-    expect(sent(SAVE_SETTINGS)).toEqual([
-      { slackWebhookUrl: 'https://hooks.slack.com/services/T/B/X' }
-    ])
-    expect(leadsTo(saved)).toBe('/settings?saved=slack')
-    expect(await page('/settings?saved=slack')).toContain('Slack webhook saved.')
-
-    const cleared = await post('/settings', { intent: 'clear' })
-    expect(sent(SAVE_SETTINGS)[1]).toEqual({ slackWebhookUrl: '' })
-    expect(leadsTo(cleared)).toBe('/settings?saved=cleared')
-  })
-
-  it('says why a webhook was refused, keeping what was typed', async () => {
-    api.failures[SAVE_SETTINGS] = 422
-    const res = await post('/settings', {
-      intent: 'save',
-      slackWebhookUrl: 'http://insecure.example/hook'
-    })
-    expect(res.status).toBe(400)
-    const html = await res.text()
-    expect(html).toContain('Could not save the Slack webhook. It must be an https:// address.')
-    expect(html).toContain('value="http://insecure.example/hook"')
   })
 })
 

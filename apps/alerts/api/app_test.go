@@ -39,13 +39,6 @@ func TestNewUsesTheProcessPushService(t *testing.T) {
 	assert.Equal(t, "alerts", a.GetName())
 }
 
-func TestItDoesNotStartWithoutAKeyToSealWith(t *testing.T) {
-	for _, key := range []string{"", "not base64!", "c2hvcnQ="} {
-		_, err := alerts.ReadSettings(func(string) string { return key })
-		require.ErrorContains(t, err, "ENCRYPTION_KEY")
-	}
-}
-
 func TestItsKeysDoNotFollowARedirect(t *testing.T) {
 	env := alertstest.Env()
 	set, err := alerts.ReadSettings(func(name string) string { return env[name] })
@@ -55,7 +48,7 @@ func TestItsKeysDoNotFollowARedirect(t *testing.T) {
 }
 
 const truncateAlertsTables = `TRUNCATE alerts.rules, alerts.todos_hooks,
-	alerts.deliveries, alerts.settings`
+	alerts.deliveries`
 
 func TestStartEnsuresFactoryBoardHook(t *testing.T) {
 	ctx := context.Background()

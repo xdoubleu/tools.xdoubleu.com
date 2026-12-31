@@ -20,10 +20,3 @@ type ConnectionsAccount struct {
 	ConnectedBy  string
 	ConnectedAt  pgtype.Timestamptz
 }
-
-type ConnectionsChannel struct {
-	Topic     string
-	ChannelID string
-	ChosenBy  string
-	ChosenAt  pgtype.Timestamptz
-}

@@ -125,7 +125,6 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
           APPS_KEY: ${{ secrets.APPS_KEY }}
-          ALERTS_ENCRYPTION_KEY: ${{ secrets.ALERTS_ENCRYPTION_KEY }}
           ALERTS_GITHUB_REPO: ${{ vars.ALERTS_GITHUB_REPO }}
           ALERTS_SENTRY_ORG: ${{ vars.ALERTS_SENTRY_ORG }}
           ALERTS_SENTRY_PROJECTS: ${{ vars.ALERTS_SENTRY_PROJECTS }}

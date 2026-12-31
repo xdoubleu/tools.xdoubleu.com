@@ -19,7 +19,7 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Handler answers for the accounts and the messages.
+// Handler answers for the accounts and the mail.
 type Handler struct {
 	accounts      *services.Accounts
 	notifications *services.Notifications
@@ -38,11 +38,8 @@ func New(
 		rest.Status{Err: domain.ErrNotSetUp, Status: http.StatusConflict},
 		rest.Status{Err: domain.ErrSignIn, Status: http.StatusUnprocessableEntity},
 		rest.Status{Err: domain.ErrUnavailable, Status: http.StatusServiceUnavailable},
-		rest.Status{Err: domain.ErrNoTopic, Status: http.StatusNotFound},
 		rest.Status{Err: domain.ErrNoMail, Status: http.StatusNotFound},
 		rest.Status{Err: domain.ErrMaySend, Status: http.StatusForbidden},
-		rest.Status{Err: domain.ErrNoChannel, Status: http.StatusConflict},
-		rest.Status{Err: domain.ErrNotInvited, Status: http.StatusConflict},
 	)
 	return &Handler{accounts: accounts, notifications: notifications, errors: errors}
 }

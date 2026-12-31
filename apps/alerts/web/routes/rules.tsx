@@ -140,7 +140,7 @@ export default function RulesPage() {
       <title>Alert rules</title>
       <PageHeader
         title="Rules"
-        description="Route incoming alerts to Todos tasks, Slack, or both."
+        description="Route incoming alerts to Todos tasks."
       />
       <SettingsSections>
         <SettingsSection title="Alert rules">

@@ -161,8 +161,6 @@ components:
         destination:
           enum:
             - board
-            - slack
-            - both
           type: string
         enabled:
           type: boolean
@@ -201,8 +199,6 @@ components:
         destination:
           enum:
             - board
-            - slack
-            - both
           type: string
         enabled:
           type: boolean
@@ -250,8 +246,6 @@ components:
         destination:
           enum:
             - board
-            - slack
-            - both
           type: string
         enabled:
           type: boolean
@@ -277,22 +271,6 @@ components:
       required:
         - name
         - destination
-      type: object
-    SettingsView:
-      additionalProperties: false
-      properties:
-        slackConfigured:
-          type: boolean
-      required:
-        - slackConfigured
-      type: object
-    SlackWebhookInputBody:
-      additionalProperties: false
-      properties:
-        slackWebhookUrl:
-          type: string
-      required:
-        - slackWebhookUrl
       type: object
     TodoHook:
       additionalProperties: false
@@ -434,45 +412,6 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put rules by ID
-  /settings:
-    get:
-      operationId: get-settings
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SettingsView"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get settings
-    put:
-      operationId: put-settings
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SlackWebhookInputBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SettingsView"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put settings
   /settings/ingest-key:
     post:
       operationId: post-settings-ingest-key

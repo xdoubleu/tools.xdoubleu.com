@@ -100,10 +100,6 @@
     "file": "apps/connections/web/routes/callback.ts"
   },
   {
-    "path": "/slack/events",
-    "file": "apps/connections/web/routes/slack-events.ts"
-  },
-  {
     "path": "/",
     "file": "apps/games/web/routes/library.tsx"
   },
