@@ -55,19 +55,20 @@ func (i *Internet) RoundTrip(r *http.Request) (*http.Response, error) {
 func Env() map[string]string {
 	return map[string]string{
 		// 32 zeros.
-		"ENCRYPTION_KEY":        "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
-		"GITHUB_CLIENT_ID":      "github-id",
-		"GITHUB_CLIENT_SECRET":  "github-secret",
-		"SENTRY_CLIENT_ID":      "sentry-id",
-		"SENTRY_CLIENT_SECRET":  "sentry-secret",
-		"TODOIST_CLIENT_ID":     "todoist-id",
-		"TODOIST_CLIENT_SECRET": "todoist-secret",
-		"POCKET_ID_ADDRESS":     "http://pocket-id",
-		"POCKET_ID_READ_KEY":    "read-key",
-		"SLACK_BOT_TOKEN":       "slack-token",
-		"SLACK_SIGNING_SECRET":  "slack-secret",
-		"RESEND_API_KEY":        "mail-key",
-		"EMAIL_FROM":            "apps@example.com",
+		"ENCRYPTION_KEY":          "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
+		"GITHUB_CLIENT_ID":        "github-id",
+		"GITHUB_CLIENT_SECRET":    "github-secret",
+		"SENTRY_CLIENT_ID":        "sentry-id",
+		"SENTRY_CLIENT_SECRET":    "sentry-secret",
+		"TODOIST_CLIENT_ID":       "todoist-id",
+		"TODOIST_CLIENT_SECRET":   "todoist-secret",
+		"POCKET_ID_ADDRESS":       "http://pocket-id",
+		"POCKET_ID_URL":           "http://pocket-id",
+		"POCKET_ID_CLIENT_SECRET": "client-secret",
+		"SLACK_BOT_TOKEN":         "slack-token",
+		"SLACK_SIGNING_SECRET":    "slack-secret",
+		"RESEND_API_KEY":          "mail-key",
+		"EMAIL_FROM":              "apps@example.com",
 	}
 }
 

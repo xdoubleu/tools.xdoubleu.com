@@ -16,21 +16,30 @@ import (
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
 	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/platform/api/identity/pocketidapi"
 )
 
 const maxAnswer = 1 << 20
 
-var errNoKey = errors.New("no address or key for Pocket ID")
-
 // People are those in Pocket ID.
 type People struct {
-	address, key string
-	client       *http.Client
+	address string
+	tokens  *pocketidapi.Source
+	client  *http.Client
 }
 
-// New returns the people at address. Without a key it knows nobody.
-func New(address, key string, client *http.Client) *People {
-	return &People{address: address, key: key, client: client}
+// New returns the people at address, using its own Pocket ID client. Without
+// credentials it knows nobody.
+func New(
+	address, resource, clientID, clientSecret string, client *http.Client,
+) *People {
+	return &People{
+		address: address,
+		tokens: pocketidapi.NewTokenSource(
+			address, resource, clientID, clientSecret, client,
+		),
+		client: client,
+	}
 }
 
 type user struct {
@@ -100,26 +109,49 @@ func (p *People) ByEmail(ctx context.Context, email string) (domain.Person, erro
 // get reads what is at path under the users into out, and reports whether there
 // is anything.
 func (p *People) get(ctx context.Context, path string, out any) (bool, error) {
-	if p.address == "" || p.key == "" {
-		return false, errNoKey
+	token, err := p.tokens.Token(ctx)
+	if err != nil {
+		return false, err
 	}
+	found, refused, err := p.fetch(ctx, path, token, out)
+	if !refused {
+		return found, err
+	}
+	// A token Pocket ID no longer accepts is replaced once.
+	p.tokens.Forget(token)
+	token, err = p.tokens.Token(ctx)
+	if err != nil {
+		return false, err
+	}
+	found, _, err = p.fetch(ctx, path, token, out)
+	return found, err
+}
+
+// fetch reads what is at path under the users into out, and reports whether
+// there is anything and whether Pocket ID refused the token.
+func (p *People) fetch(
+	ctx context.Context, path, token string, out any,
+) (bool, bool, error) {
 	req, err := http.NewRequestWithContext(
 		ctx, http.MethodGet, p.address+"/api/admin/users"+path, nil,
 	)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
-	req.Header.Set("X-Api-Key", p.key)
+	req.Header.Set("Authorization", "Bearer "+token)
 	res, err := p.client.Do(req)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode == http.StatusNotFound {
-		return false, nil
+		return false, false, nil
+	}
+	if res.StatusCode == http.StatusUnauthorized {
+		return false, true, fmt.Errorf("pocket id answered %d", res.StatusCode)
 	}
 	if res.StatusCode != http.StatusOK {
-		return false, fmt.Errorf("pocket id answered %d", res.StatusCode)
+		return false, false, fmt.Errorf("pocket id answered %d", res.StatusCode)
 	}
-	return true, json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(out)
+	return true, false, json.NewDecoder(io.LimitReader(res.Body, maxAnswer)).Decode(out)
 }
