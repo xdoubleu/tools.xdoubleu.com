@@ -27,10 +27,10 @@ Pocket ID's sign-in page loads its background, logo, font and app icons from pat
 **Rules → Cache Rules → Create rule**, both with **When incoming requests match → Custom filter expression**:
 
 1. `id.xdoubleu.com assets`:
-   `http.host eq "id.xdoubleu.com" and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or http.request.uri.path matches "^/api/clients/[^/]+/logo$")`
+   `http.host eq "id.xdoubleu.com" and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or (starts_with(http.request.uri.path, "/api/clients/") and ends_with(http.request.uri.path, "/logo")))`
    **Then**: **Cache eligibility → Eligible for cache**, **Edge TTL → Use cache-control header if present, bypass cache if not**. Leave the rest alone.
 2. `id.xdoubleu.com everything else`, placed after it:
-   `http.host eq "id.xdoubleu.com" and not (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or http.request.uri.path matches "^/api/clients/[^/]+/logo$")`
+   `http.host eq "id.xdoubleu.com" and not (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or (starts_with(http.request.uri.path, "/api/clients/") and ends_with(http.request.uri.path, "/logo")))`
    **Then**: **Cache eligibility → Bypass cache**.
 
 Cache Rules are all checked and the last match wins, so the second rule, matching only what the first does not, keeps HTML, `/authorize`, `/oidc/...` and the rest of `/api/...` uncached. Pocket ID sends `Cache-Control: public, max-age=900` on its images, so the edge answers `HIT` for 15 minutes.
