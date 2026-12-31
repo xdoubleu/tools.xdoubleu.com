@@ -52,7 +52,8 @@ locals {
 
   # groups: who may sign in; null is everyone with an account.
   # secret: signs in with a client secret, as the gateway does; else with PKCE only.
-  # Not here: `opentofu`, the client this signs in with.
+  # Not here: clients made by hand with access to Pocket ID's own API
+  # (`opentofu`, `connections-api`, `gateway-api`); only an admin can change them.
   clients = {
     tools = {
       name     = "Tools (legacy)"
@@ -245,7 +246,7 @@ locals {
     [
       for c in data.pocketid_clients.existing.clients : "client ${c.name}"
       # Programs register themselves with a metadata document; those don't count.
-      if c.client_type == "standard" && c.id != "opentofu" &&
+      if c.client_type == "standard" && !contains(["opentofu", "connections-api", "gateway-api"], c.id) &&
       !contains([for e in local.existing_clients : try(e.id, "")], c.id)
     ],
   )
