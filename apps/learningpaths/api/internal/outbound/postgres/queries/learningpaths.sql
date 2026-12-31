@@ -30,7 +30,6 @@ goal,
 routine,
 created_at,
 updated_at,
-	todoist_section_id,
 reminder_schedules,
 paused
 FROM learningpaths.learning_paths
@@ -45,7 +44,6 @@ goal,
 routine,
 created_at,
 updated_at,
-	todoist_section_id,
 reminder_schedules,
 paused
 FROM learningpaths.learning_paths
@@ -119,7 +117,6 @@ i.description,
 i.sort_order,
 i.completed,
 	i.linked_book_id,
-i.todoist_task_id,
 i.due
 FROM learningpaths.items AS i
 INNER JOIN learningpaths.modules AS m ON i.module_id = m.id
@@ -181,24 +178,6 @@ FROM learningpaths.items AS i
 INNER JOIN learningpaths.modules AS m ON i.module_id = m.id
 INNER JOIN learningpaths.learning_paths AS lp ON m.learning_path_id = lp.id
 WHERE i.id = $1 AND lp.user_id = $2;
-
--- name: SetItemTodoistTaskID :exec
-UPDATE learningpaths.items SET todoist_task_id = $1
-WHERE id = $2;
-
--- name: SetTodoistSectionID :exec
-UPDATE learningpaths.learning_paths
-SET todoist_section_id = NULLIF($1, '')
-WHERE id = $2;
-
--- name: GetUserTodoistProjectID :one
-SELECT project_id FROM learningpaths.todoist_projects
-WHERE user_id = $1;
-
--- name: SetUserTodoistProjectID :exec
-INSERT INTO learningpaths.todoist_projects (user_id, project_id)
-VALUES ($1, $2)
-ON CONFLICT (user_id) DO UPDATE SET project_id = excluded.project_id;
 
 -- name: SetPaused :exec
 UPDATE learningpaths.learning_paths

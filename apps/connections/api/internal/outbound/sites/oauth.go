@@ -101,9 +101,3 @@ func cancelAtGitHub(token string, app *oauth2.Config) (string, string, any) {
 		"https://api.github.com/applications/" + url.PathEscape(app.ClientID) + "/token",
 		map[string]string{"access_token": token}
 }
-
-// cancelAtTodoist: https://developer.todoist.com/api/v1/ (Revoke Token).
-func cancelAtTodoist(token string, _ *oauth2.Config) (string, string, any) {
-	return http.MethodPost, "https://api.todoist.com/api/v1/revoke",
-		map[string]string{"token": token, "token_type_hint": "access_token"}
-}

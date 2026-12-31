@@ -13,7 +13,7 @@ import (
 func TestListSyncUserIDs(t *testing.T) {
 	owner := "sync-users-owner-" + t.Name()
 	learningpathstest.SeedPath(t, testDB, owner)
-	repo := lpdb.New(testDB, nil).LearningPaths
+	repo := lpdb.New(testDB).LearningPaths
 	ids, err := repo.ListSyncUserIDs(t.Context())
 	require.NoError(t, err)
 	assert.Contains(t, ids, owner)

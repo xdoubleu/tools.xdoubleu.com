@@ -39,12 +39,8 @@ type LearningPathsStore interface {
 	GetPathIDForItem(
 		ctx context.Context, itemID uuid.UUID, userID string,
 	) (uuid.UUID, error)
-	SetItemTodoistTaskID(ctx context.Context, itemID uuid.UUID, taskID string) error
 	ListForSync(ctx context.Context, userID string) ([]domain.LearningPath, error)
 	ListSyncUserIDs(ctx context.Context) ([]string, error)
-	SetTodoistSectionID(ctx context.Context, pathID uuid.UUID, sectionID string) error
-	GetUserTodoistProjectID(ctx context.Context, userID string) (string, error)
-	SetUserTodoistProjectID(ctx context.Context, userID, projectID string) error
 	SetPaused(ctx context.Context, id uuid.UUID, userID string, paused bool) error
 }
 
@@ -82,11 +78,11 @@ type Reminders interface {
 }
 
 type LearningPathService struct {
-	logger  *slog.Logger
-	repo    LearningPathsStore
-	books   BookLookup
-	feeds   FeedItemLookup
-	todoist Reminders
+	logger    *slog.Logger
+	repo      LearningPathsStore
+	books     BookLookup
+	feeds     FeedItemLookup
+	reminders Reminders
 }
 
 // NewLearningPathService returns the rules of learning paths.
@@ -98,23 +94,23 @@ func NewLearningPathService(
 	reminders Reminders,
 ) *LearningPathService {
 	return &LearningPathService{
-		logger:  logger,
-		repo:    store,
-		books:   books,
-		feeds:   feeds,
-		todoist: reminders,
+		logger:    logger,
+		repo:      store,
+		books:     books,
+		feeds:     feeds,
+		reminders: reminders,
 	}
 }
 
-// logTodoistErr logs a failed best-effort Todoist call at Error level (so it
+// logReminderErr logs a failed best-effort reminder call at Error level (so it
 // reaches Sentry) without failing the request that triggered it.
-func (s *LearningPathService) logTodoistErr(
+func (s *LearningPathService) logReminderErr(
 	ctx context.Context, op, userID string, pathID uuid.UUID, err error,
 ) {
 	if err == nil {
 		return
 	}
-	s.logger.ErrorContext(ctx, "learningpaths: todoist "+op+" failed",
+	s.logger.ErrorContext(ctx, "learningpaths: reminders "+op+" failed",
 		"userID", userID, "pathID", pathID, "error", err)
 }
 
@@ -285,9 +281,9 @@ func (s *LearningPathService) Create(
 	created.Modules = lp.Modules
 	created.Resources = lp.Resources
 
-	// Todoist is a best-effort reminder outbox: a failure here must not fail
-	// creating the path, and an absent connection is a graceful no-op.
-	s.logTodoistErr(ctx, "sync", userID, created.ID, s.todoist.SyncUser(ctx, userID))
+	// Reminders are best-effort: a failure here must not fail creating the
+	// path.
+	s.logReminderErr(ctx, "sync", userID, created.ID, s.reminders.SyncUser(ctx, userID))
 	return created, nil
 }
 
@@ -313,10 +309,10 @@ func (s *LearningPathService) Update(
 
 	// Replacing modules reinserts every item, so their tasks would orphan:
 	// clear them first and let the sync below recreate the next item's.
-	// Best-effort, like every Todoist call.
+	// Best-effort, like every reminder call.
 	if oldModules, modErr := s.repo.GetModules(ctx, lp.ID); modErr == nil {
-		s.logTodoistErr(ctx, "clear", userID, lp.ID,
-			s.todoist.ClearTasks(ctx, userID, oldModules))
+		s.logReminderErr(ctx, "clear", userID, lp.ID,
+			s.reminders.ClearTasks(ctx, userID, oldModules))
 	}
 
 	lp.UserID = existing.UserID
@@ -330,7 +326,7 @@ func (s *LearningPathService) Update(
 	if err = s.repo.ReplaceResources(ctx, lp.ID, lp.Resources); err != nil {
 		return err
 	}
-	s.logTodoistErr(ctx, "sync", userID, lp.ID, s.todoist.SyncUser(ctx, userID))
+	s.logReminderErr(ctx, "sync", userID, lp.ID, s.reminders.SyncUser(ctx, userID))
 	return nil
 }
 
@@ -380,23 +376,23 @@ func (s *LearningPathService) Delete(
 	if existing.UserID != userID {
 		return database.ErrResourceNotFound
 	}
-	// Best-effort, like every Todoist call.
+	// Best-effort, like every reminder call.
 	if modules, modErr := s.repo.GetModules(ctx, id); modErr == nil {
-		s.logTodoistErr(ctx, "delete", userID, id,
-			s.todoist.DeletePath(ctx, userID, existing, modules))
+		s.logReminderErr(ctx, "delete", userID, id,
+			s.reminders.DeletePath(ctx, userID, existing, modules))
 	}
 	if err = s.repo.Delete(ctx, id, userID); err != nil {
 		return err
 	}
 	// The freed item types may unblock another path's next item.
-	s.logTodoistErr(ctx, "sync", userID, id, s.todoist.SyncUser(ctx, userID))
+	s.logReminderErr(ctx, "sync", userID, id, s.reminders.SyncUser(ctx, userID))
 	return nil
 }
 
 // RecordItemProgress toggles a non-book-linked item's completion; ownership is
 // enforced in the repository query. Book-linked items derive completion from
 // the book and can't be toggled — returning ErrResourceNotFound-equivalent
-// would mislead, so reject with a 400. Todoist is then reconciled, since the
+// would mislead, so reject with a 400. Reminders are then reconciled, since the
 // toggle moves the path's next item.
 func (s *LearningPathService) RecordItemProgress(
 	ctx context.Context,
@@ -421,11 +417,11 @@ func (s *LearningPathService) RecordItemProgress(
 	if err != nil {
 		return err
 	}
-	s.logTodoistErr(ctx, "sync", userID, pathID, s.todoist.SyncUser(ctx, userID))
+	s.logReminderErr(ctx, "sync", userID, pathID, s.reminders.SyncUser(ctx, userID))
 	return nil
 }
 
-// SetPaused pauses or resumes userID's path, then reconciles Todoist: pausing
+// SetPaused pauses or resumes userID's path, then reconciles reminders: pausing
 // removes the path's task, resuming offers its next item again.
 func (s *LearningPathService) SetPaused(
 	ctx context.Context,
@@ -443,7 +439,7 @@ func (s *LearningPathService) SetPaused(
 	if err = s.repo.SetPaused(ctx, id, userID, paused); err != nil {
 		return err
 	}
-	s.logTodoistErr(ctx, "sync", userID, id, s.todoist.SyncUser(ctx, userID))
+	s.logReminderErr(ctx, "sync", userID, id, s.reminders.SyncUser(ctx, userID))
 	return nil
 }
 

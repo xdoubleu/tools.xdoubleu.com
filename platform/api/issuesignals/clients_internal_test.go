@@ -31,7 +31,6 @@ func TestConfigStoreMapsOwnScope(t *testing.T) {
 
 	for _, provider := range []domain.OAuthProvider{
 		domain.OAuthProviderGithub, domain.OAuthProviderSentry,
-		domain.OAuthProviderTodoist,
 	} {
 		//nolint:exhaustruct //empty scope is the point
 		_, _, err = (configStore{}).Get(t.Context(), provider)

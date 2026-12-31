@@ -7,7 +7,6 @@ let handle: (request: Request) => Promise<Response>
 const site = 'http://localhost'
 const PERSONAL = 'GET /personal'
 const PLATFORM = 'GET /platform'
-const todoist = { site: 'todoist', setUp: true, connectedAt: '2030-01-05T18:00:00Z' }
 const steam = { site: 'steam', setUp: true }
 const github = { site: 'github', setUp: true }
 const sentry = { site: 'sentry', setUp: false }
@@ -26,14 +25,12 @@ afterAll(() => api.stop())
 
 beforeEach(() => {
   api.reset()
-  api.answers = { [PERSONAL]: [steam, todoist], [PLATFORM]: [github, sentry] }
+  api.answers = { [PERSONAL]: [steam], [PLATFORM]: [github, sentry] }
 })
 
 describe('the page', () => {
   it('shows each service with its state and one button, without a script', async () => {
     const page = await html('/')
-    expect(page).toContain('aria-label="Disconnect Todoist"')
-    expect(page).toContain('Connected on')
     expect(page).toContain('aria-label="Connect Steam"')
     expect(page).toContain('aria-label="Connect GitHub"')
     expect(page).toContain('It has not been set up yet.')
@@ -41,14 +38,14 @@ describe('the page', () => {
   })
 
   it.each([
-    ['someone who is no admin', PLATFORM, 'Todoist', 'GitHub'],
-    ['an admin without such an app', PERSONAL, 'GitHub', 'Todoist']
+    ['someone who is no admin', PLATFORM, 'Steam', 'GitHub'],
+    ['an admin without such an app', PERSONAL, 'GitHub', 'Steam']
   ])('shows %s only their part', async (_who, refused, shown, hidden) => {
     api.failures = { [refused]: 403 }
     const res = await get('/')
     expect(res.status).toBe(200)
     const page = await res.text()
-    expect(page).toContain(`Connect ${shown}`.replace('Connect Todoist', 'Disconnect Todoist'))
+    expect(page).toContain(`Connect ${shown}`)
     expect(page).not.toContain(`onnect ${hidden}`)
   })
 
@@ -71,7 +68,7 @@ describe('the page', () => {
     const policy = (await get('/')).headers.get('Content-Security-Policy')
     const forms = policy?.split('; ').find((rule) => rule.startsWith('form-action'))
     expect(forms).toBe(
-      "form-action 'self' https://github.com https://sentry.io https://steamcommunity.com https://app.todoist.com https://id.xdoubleu.com"
+      "form-action 'self' https://github.com https://sentry.io https://steamcommunity.com https://id.xdoubleu.com"
     )
     expect(policy).toContain("default-src 'self'")
   })
@@ -117,10 +114,10 @@ describe('connecting', () => {
   })
 
   it('passes on what the service sent along, and takes it out of the address', async () => {
-    const res = await get('/callback/todoist?code=c&state=s')
-    expect(res.headers.get('location')).toBe('/?connected=todoist')
+    const res = await get('/callback/steam?code=c&state=s')
+    expect(res.headers.get('location')).toBe('/?connected=steam')
     expect(api.calls[0]).toMatchObject({
-      what: 'PUT /personal/todoist',
+      what: 'PUT /personal/steam',
       body: { query: 'code=c&state=s' }
     })
   })
@@ -133,14 +130,14 @@ describe('connecting', () => {
 })
 
 describe('disconnecting', () => {
-  const DELETE = 'DELETE /personal/todoist'
-  const disconnect = () => post({ site: 'todoist', intent: 'disconnect' })
+  const DELETE = 'DELETE /personal/steam'
+  const disconnect = () => post({ site: 'steam', intent: 'disconnect' })
 
   it('says when the service still lists the permission', async () => {
     api.answers[DELETE] = { cancelled: true }
     expect((await disconnect()).headers.get('location')).toBe('/')
     api.answers[DELETE] = { cancelled: false }
-    expect((await disconnect()).headers.get('location')).toBe('/?left=todoist')
+    expect((await disconnect()).headers.get('location')).toBe('/?left=steam')
   })
 
   it('is fine with one that is already gone', async () => {

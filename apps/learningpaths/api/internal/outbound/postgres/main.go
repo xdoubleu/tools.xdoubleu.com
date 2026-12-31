@@ -1,21 +1,16 @@
 package postgres
 
 import (
-	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
 type Repositories struct {
-	LearningPaths    *LearningPathsRepository
-	OAuthConnections *OAuthConnectionsRepository
+	LearningPaths *LearningPathsRepository
 }
 
-// New wires this app's lpdb. sealer encrypts Todoist tokens; when nil
-// (ENCRYPTION_KEY unset), token reads and writes return
-// ErrEncryptionNotConfigured.
-func New(db postgres.DB, sealer *crypto.Sealer) *Repositories {
+// New wires this app's lpdb.
+func New(db postgres.DB) *Repositories {
 	return &Repositories{
-		LearningPaths:    &LearningPathsRepository{db: db},
-		OAuthConnections: NewOAuthConnectionsRepository(db, sealer),
+		LearningPaths: &LearningPathsRepository{db: db},
 	}
 }

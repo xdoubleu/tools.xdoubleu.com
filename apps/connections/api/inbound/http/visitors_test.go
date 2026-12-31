@@ -12,43 +12,50 @@ import (
 
 const lasting = `{"access_token":"token-1","token_type":"bearer"}`
 
+// connectsSteam signs p in with Steam, which needs no token exchange.
+func (w world) connectsSteam(p person) {
+	w.t.Helper()
+	w.answers(steamCheck, ok, valid)
+	to, state := w.starts(p, steamPath)
+	require.Equal(w.t, noContent, w.finishes(p, steamPath, fromSteam(to, state)))
+}
+
 func TestWhoMayDoWhat(t *testing.T) {
 	const (
-		steam   = "/personal/steam"
-		todoist = "/personal/todoist"
-		github  = "/platform/github"
+		steam  = "/personal/steam"
+		github = "/platform/github"
 	)
 	w := newWorld(t)
 	for name, tt := range map[string]struct {
-		who                                               person
-		personal, steam, todoist, platform, github, other int
+		who                                      person
+		personal, steam, platform, github, other int
 	}{
 		"nobody": {
 			person{"", "games,factory_admin"},
-			unknown, unknown, unknown, unknown, unknown, unknown,
+			unknown, unknown, unknown, unknown, unknown,
 		},
 		"without any app": {
-			someone(""), refused, refused, refused, refused, refused, refused,
+			someone(""), refused, refused, refused, refused, refused,
 		},
 		"with an app that needs no connection": {
-			someone("polls"), refused, refused, refused, refused, refused, refused,
-		},
-		"with Games": {
-			someone("games"), ok, ok, refused, refused, refused, notFound,
+			someone("polls"), refused, refused, refused, refused, refused,
 		},
 		"with Learning paths": {
-			someone("polls,learningpaths"), ok, refused, ok, refused, refused, notFound,
+			someone("polls,learningpaths"), refused, refused, refused, refused, refused,
+		},
+		"with Games": {
+			someone("games"), ok, ok, refused, refused, notFound,
 		},
 		// Using the factory is not managing its accounts.
 		"with the factory": {
-			someone("factory"), ok, refused, refused, refused, refused, notFound,
+			someone("factory"), ok, refused, refused, refused, notFound,
 		},
 		"who manages the factory": {
-			someone("factory,factory_admin"), ok, refused, refused, ok, ok, notFound,
+			someone("factory,factory_admin"), ok, refused, ok, ok, notFound,
 		},
 		// Who manages an app may also use it, so one group does the same as both.
 		"who has only the group of who manages it": {
-			someone("factory_admin"), ok, refused, refused, ok, ok, notFound,
+			someone("factory_admin"), ok, refused, ok, ok, notFound,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -59,9 +66,7 @@ func TestWhoMayDoWhat(t *testing.T) {
 			assert.Equal(t, tt.personal, status(http.MethodGet, "/personal"))
 			assert.Equal(t, tt.platform, status(http.MethodGet, "/platform"))
 			assert.Equal(t, tt.other, status(http.MethodPost, "/personal/github/sign-in"))
-			for path, want := range map[string]int{
-				steam: tt.steam, todoist: tt.todoist, github: tt.github,
-			} {
+			for path, want := range map[string]int{steam: tt.steam, github: tt.github} {
 				assert.Equal(t, want, status(http.MethodPost, path+"/sign-in"), path)
 				finish, disconnect := want, want
 				if want == ok {
@@ -82,46 +87,40 @@ func TestWhoMayDoWhat(t *testing.T) {
 
 func TestSomeoneSeesOnlyTheirOwn(t *testing.T) {
 	w := newWorld(t)
-	me, other := someone("games,learningpaths"), someone("learningpaths")
-	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	me, other := someone("games"), someone("games")
+	w.connectsSteam(me)
 
 	mine := w.sees(me, "/personal")
-	assert.Len(t, mine, 2)
-	assert.NotNil(t, mine["todoist"].ConnectedAt)
-	assert.Nil(t, mine["steam"].ConnectedAt)
+	assert.Len(t, mine, 1)
+	assert.NotNil(t, mine["steam"].ConnectedAt)
 
 	theirs := w.sees(other, "/personal")
 	assert.Len(t, theirs, 1)
-	assert.Nil(t, theirs["todoist"].ConnectedAt)
-	status, _ := w.send(other, http.MethodDelete, "/personal/todoist", "")
+	assert.Nil(t, theirs["steam"].ConnectedAt)
+	status, _ := w.send(other, http.MethodDelete, "/personal/steam", "")
 	assert.Equal(t, notFound, status)
-	assert.NotNil(t, w.sees(me, "/personal")["todoist"].ConnectedAt)
+	assert.NotNil(t, w.sees(me, "/personal")["steam"].ConnectedAt)
 
 	_, body := w.send(me, http.MethodGet, "/personal", "")
-	assert.NotContains(t, body, "token-1")
+	assert.NotContains(t, body, steamID)
 }
 
 func TestWhereSomeoneSignsIn(t *testing.T) {
 	w := newWorld(t)
-	me, admin := someone("learningpaths"), someone("factory_admin")
+	admin := someone("factory_admin")
 	for path, want := range map[string]struct {
-		who                   person
 		at, app, back, scopes string
 	}{
-		"/personal/todoist": {
-			me, "app.todoist.com", "todoist-id", "/callback/todoist",
-			"data:read_write,data:delete,project:delete",
-		},
 		"/platform/github": {
-			admin, "github.com", "github-id", "/callback/github",
+			"github.com", "github-id", "/callback/github",
 			"repo security_events read:project",
 		},
 		"/platform/sentry": {
-			admin, "sentry.io", "sentry-id", "/callback/sentry",
+			"sentry.io", "sentry-id", "/callback/sentry",
 			"org:read project:read event:read event:write",
 		},
 	} {
-		to, _ := w.starts(want.who, path)
+		to, _ := w.starts(admin, path)
 		assert.Equal(t, want.at, to.Host)
 		assert.Equal(t, want.app, to.Query().Get("client_id"))
 		assert.Equal(t, want.scopes, to.Query().Get("scope"))
@@ -131,41 +130,41 @@ func TestWhereSomeoneSignsIn(t *testing.T) {
 }
 
 func TestAnAnswerCountsOnceAndOnlyForWhoStarted(t *testing.T) {
-	const path = "/personal/todoist"
+	const path = "/platform/github"
 	w := newWorld(t)
-	w.answers(todoistToken, ok, lasting)
-	me, other := someone("games,learningpaths"), someone("learningpaths")
+	w.answers(githubToken, ok, lasting)
+	admin, other := someone("factory_admin"), someone("factory_admin")
 	with := func(state string) url.Values {
 		return url.Values{"state": {state}, "code": {"c"}}
 	}
 
-	assert.Equal(t, invalid, w.finishes(me, path, with("")))
-	assert.Equal(t, invalid, w.finishes(me, path, with("made up")))
-	_, state := w.starts(me, path)
+	assert.Equal(t, invalid, w.finishes(admin, path, with("")))
+	assert.Equal(t, invalid, w.finishes(admin, path, with("made up")))
+	_, state := w.starts(admin, path)
 	assert.Equal(t, invalid, w.finishes(other, path, with(state)))
-	assert.Equal(t, invalid, w.finishes(me, path, with(state)), "used up")
-	_, state = w.starts(me, "/personal/steam")
-	assert.Equal(t, invalid, w.finishes(me, path, with(state)), "of another service")
+	assert.Equal(t, invalid, w.finishes(admin, path, with(state)), "used up")
+	_, state = w.starts(admin, "/platform/sentry")
+	assert.Equal(t, invalid, w.finishes(admin, path, with(state)), "of another service")
 	// Whoever says no comes back without a code.
-	_, state = w.starts(me, path)
-	assert.Equal(t, invalid, w.finishes(me, path,
+	_, state = w.starts(admin, path)
+	assert.Equal(t, invalid, w.finishes(admin, path,
 		url.Values{"state": {state}, "error": {"access_denied"}}))
-	assert.Empty(t, w.asked(todoistToken))
+	assert.Empty(t, w.asked(githubToken))
 
-	_, state = w.starts(me, path)
-	assert.Equal(t, noContent, w.finishes(me, path, with(state)))
-	assert.Equal(t, invalid, w.finishes(me, path, with(state)), "used")
+	_, state = w.starts(admin, path)
+	assert.Equal(t, noContent, w.finishes(admin, path, with(state)))
+	assert.Equal(t, invalid, w.finishes(admin, path, with(state)), "used")
 
-	w.answers(todoistToken, http.StatusBadRequest, `{"error":"invalid_grant"}`)
+	w.answers(githubToken, http.StatusBadRequest, `{"error":"invalid_grant"}`)
 	_, state = w.starts(other, path)
 	assert.Equal(t, invalid, w.finishes(other, path, with(state)))
-	status, _ := w.send(me, http.MethodPut, path, `{"query":"%zz"}`)
+	status, _ := w.send(admin, http.MethodPut, path, `{"query":"%zz"}`)
 	assert.Equal(t, invalid, status)
 }
 
 func TestTokensAreSealed(t *testing.T) {
 	w := newWorld(t)
-	w.connects(someone("learningpaths"), "/personal/todoist", todoistToken,
+	w.connects(someone("factory_admin"), "/platform/github", githubToken,
 		`{"access_token":"secret-a","refresh_token":"secret-r","expires_in":3600}`)
 	var row string
 	require.NoError(t, testDB.QueryRow(context.Background(), `
@@ -201,11 +200,8 @@ func TestAServiceThatIsNotSetUp(t *testing.T) {
 }
 
 func TestDisconnectingCountsRightAwayAndCancelsAtTheService(t *testing.T) {
-	const (
-		cancelTodoist = "POST api.todoist.com/api/v1/revoke"
-		cancelGitHub  = "DELETE api.github.com/applications/github-id/token"
-	)
-	me, admin := someone("learningpaths"), someone("factory_admin")
+	const cancelGitHub = "DELETE api.github.com/applications/github-id/token"
+	admin := someone("factory_admin")
 	for name, tt := range map[string]struct {
 		who              person
 		path, token, app string
@@ -213,10 +209,6 @@ func TestDisconnectingCountsRightAwayAndCancelsAtTheService(t *testing.T) {
 		status           int
 		cancelled        bool
 	}{
-		"Todoist": {
-			me, "/personal/todoist", todoistToken, "todoist-id", cancelTodoist,
-			`{"token":"token-1","token_type_hint":"access_token"}`, ok, true,
-		},
 		"GitHub": {
 			admin, "/platform/github", githubToken, "github-id", cancelGitHub,
 			`{"access_token":"token-1"}`, noContent, true,
@@ -231,7 +223,6 @@ func TestDisconnectingCountsRightAwayAndCancelsAtTheService(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newWorld(t)
-			w.inPocketID(me, false, "learningpaths")
 			w.connects(tt.who, tt.path, tt.token, lasting)
 			w.answers(tt.cancel, tt.status, "")
 			assert.Equal(t, tt.cancelled, w.disconnects(tt.who, tt.path).Cancelled)

@@ -56,9 +56,6 @@ func ReadSettings(env func(string) string) (Settings, error) {
 			domain.Sentry: {
 				ID: env("SENTRY_CLIENT_ID"), Secret: env("SENTRY_CLIENT_SECRET"),
 			},
-			domain.Todoist: {
-				ID: env("TODOIST_CLIENT_ID"), Secret: env("TODOIST_CLIENT_SECRET"),
-			},
 		},
 		pocketIDAddress:      env("POCKET_ID_ADDRESS"),
 		pocketIDResource:     pocketIDResource,

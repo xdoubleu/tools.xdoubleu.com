@@ -21,7 +21,7 @@ const mcpCreatePathDescription = "Creates a new learning path: a title, a goal "
 	"correct_answer_index. Suggest whole books only — never a partial-book " +
 	"checkpoint; link each book item via linked_book_id (owned) or " +
 	"external_book (from books_search_external; added to the To Learn shelf). " +
-	"Set reminder_schedules, one Todoist due string per item type, matching " +
+	"Set reminder_schedules, one reminder due string per item type, matching " +
 	"the routine (read daily, do on set weekdays, checkpoint weekly). " +
 	"Modules, items, and resources are created in the order given and keep " +
 	"that order. Always confirm the " +
@@ -37,7 +37,7 @@ const mcpUpdatePathDescription = "Wholesale-replaces a learning path's " +
 	"Read the current path first with learningpaths_get_path and pass the " +
 	"complete desired tree. Suggest whole books only — never a partial-book " +
 	"checkpoint; link books via linked_book_id or external_book. Resyncs the " +
-	"user's Todoist reminders. Mutating."
+	"user's Todos reminders. Mutating."
 
 // mcpRecordProgressDescription is the description for
 // learningpaths_record_progress.
@@ -80,7 +80,7 @@ Everything operates only on the calling user's own paths (scoped server-side).
     title        string   required
     goal         string   optional  (what the learner can do afterward)
     routine      string   optional  (freeform cadence, e.g. "daily morning")
-    reminder_schedules  map  optional  (item type -> Todoist due string, e.g.
+    reminder_schedules  map  optional  (item type -> reminder due string, e.g.
                                 {"read": "every day at 20:00"})
     modules[]    ordered
       title      string   required
@@ -92,7 +92,7 @@ Everything operates only on the calling user's own paths (scoped server-side).
         type            string  optional (freeform verb: read / do / checkpoint …)
         description     string  required
         completed       bool    optional
-        due             string  optional (Todoist due string overriding
+        due             string  optional (reminder due string overriding
                                 reminder_schedules for this item)
         linked_book_id  string  optional (a library book id; this item then
                                 auto-completes at 100% read — no manual toggle)
@@ -144,18 +144,17 @@ Everything operates only on the calling user's own paths (scoped server-side).
   completes the checkpoint (and thus the module). A module without a quiz
   still completes on its items.
 - Suggest whole books only — never a partial-book checkpoint.
-- Reminders: when Todoist is connected, each path's next incomplete item (a
-  book already being read in the active module goes first) becomes a task
-  in its section of the user's "Learning paths" project, due per
-  reminder_schedules[type] unless the item sets its own due. Only one
-  task per item type is open across all paths (one book at a time), so
-  order items so each next step stands alone, and keep item types consistent
-  (read, do, checkpoint) since they decide the balancing. Derive
-  reminder_schedules from the routine: read/study recurring daily ("every
-  day at 20:00"), do on the routine's practice days ("every wed at 19:00"),
-  checkpoint on its review day ("every sun at 18:00"). Confirm times with
-  the user. A paused path (paused=true) has no reminders until the user
-  resumes it on the web.
+- Reminders: each path's next incomplete item (a book already being read
+  in the active module goes first) becomes a task in the user's "Learning
+  paths" Todos project, due per reminder_schedules[type] unless the item
+  sets its own due. Only one task per item type is open across all paths
+  (one book at a time), so order items so each next step stands alone, and
+  keep item types consistent (read, do, checkpoint) since they decide the
+  balancing. Derive reminder_schedules from the routine: read/study
+  recurring daily ("every day at 20:00"), do on the routine's practice days
+  ("every wed at 19:00"), checkpoint on its review day ("every sun at
+  18:00"). Confirm times with the user. A paused path (paused=true) has no
+  reminders until the user resumes it on the web.
 - Resource curation: link a real books library entry or feeds item when one
   matches, else a freeform URL/description.
 
@@ -167,8 +166,8 @@ Everything operates only on the calling user's own paths (scoped server-side).
   only for structural changes.
 - update_path replaces: pass the full title/goal/routine AND the full
   modules/resources arrays read from get_path, or you'll drop what you omit.
-- update_path deletes the path's Todoist tasks and resyncs the user's, except
-  on a paused path, which it leaves paused.
+- update_path replaces the path's Todos reminder tasks and resyncs the
+  user's, except on a paused path, which it leaves paused.
 - Scoping is automatic: these tools can only touch the calling user's own
   paths.
 `

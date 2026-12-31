@@ -41,16 +41,6 @@ const SITES = new Map<string, Site>([
       manage: 'https://steamcommunity.com'
     }
   ],
-  [
-    'todoist',
-    {
-      name: 'Todoist',
-      owner: 'personal',
-      use: 'Learning paths adds your reminders with it.',
-      signIn: 'https://app.todoist.com',
-      manage: 'https://app.todoist.com/app/settings/integrations'
-    }
-  ]
 ])
 
 export const siteOf = (id: string | null | undefined) => SITES.get(id ?? '')

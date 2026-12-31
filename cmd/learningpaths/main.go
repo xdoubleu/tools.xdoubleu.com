@@ -22,20 +22,16 @@ func main() {
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
 			//nolint:exhaustruct // the standalone app needs only its own settings
 			cfg := config.Config{
-				Env:                      config.ProdEnv,
-				APIURL:                   webURL,
-				WebURL:                   webURL,
-				EncryptionKey:            os.Getenv("ENCRYPTION_KEY"),
-				TodoistOAuthClientID:     os.Getenv("TODOIST_OAUTH_CLIENT_ID"),
-				TodoistOAuthClientSecret: os.Getenv("TODOIST_OAUTH_CLIENT_SECRET"),
-				TodosAddress:             os.Getenv("TODOS_ADDRESS"),
-				LearningPathsTodosKey:    os.Getenv("TODOS_KEY"),
-				BooksAddress:             os.Getenv("BOOKS_ADDRESS"),
-				LearningPathsBooksKey:    os.Getenv("BOOKS_KEY"),
-				FeedsAddress:             os.Getenv("FEEDS_ADDRESS"),
-				LearningPathsFeedsKey:    os.Getenv("FEEDS_KEY"),
+				Env:                   config.ProdEnv,
+				APIURL:                webURL,
+				WebURL:                webURL,
+				TodosAddress:          os.Getenv("TODOS_ADDRESS"),
+				LearningPathsTodosKey: os.Getenv("TODOS_KEY"),
+				BooksAddress:          os.Getenv("BOOKS_ADDRESS"),
+				LearningPathsBooksKey: os.Getenv("BOOKS_KEY"),
+				FeedsAddress:          os.Getenv("FEEDS_ADDRESS"),
+				LearningPathsFeedsKey: os.Getenv("FEEDS_KEY"),
 			}
-			//nolint:exhaustruct // Todoist is wired by NewStandalone
 			elsewhere := learningpaths.Elsewhere{
 				Books: learningpaths.HTTPBooks(booksclient.NewClient(
 					cfg.BooksAddress, cfg.LearningPathsBooksKey,

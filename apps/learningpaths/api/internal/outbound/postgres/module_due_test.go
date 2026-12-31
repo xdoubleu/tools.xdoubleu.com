@@ -9,13 +9,10 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
-	"tools.xdoubleu.com/kit/api/crypto"
 )
 
 func TestReplaceModules_KeepsDue(t *testing.T) {
-	testSealer, err := crypto.New(testCfg.EncryptionKey)
-	require.NoError(t, err)
-	repo := lpdb.New(testDB, testSealer).LearningPaths
+	repo := lpdb.New(testDB).LearningPaths
 	ctx := t.Context()
 
 	pathID, _ := learningpathstest.SeedPath(t, testDB, "module-due-user")

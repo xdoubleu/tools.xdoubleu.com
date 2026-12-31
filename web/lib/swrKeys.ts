@@ -16,7 +16,6 @@ export const swrKeys = {
 
   learningPaths: '/learningpaths',
   learningPath: (id: string) => `/learningpaths/${id}`,
-  todoistConnection: '/learningpaths/todoist-connection',
 
   factoryTasks: '/factory/tasks',
   factoryRepos: '/factory/repos',

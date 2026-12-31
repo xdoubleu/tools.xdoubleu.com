@@ -187,7 +187,6 @@ MCP trains_search_stations: trains
 MCP trains_search_journeys: trains
 MCP trains_get_journey_detail: trains
 MCP trains_get_irail_diagnostic: trains
-MCP learningpaths_get_todoist_status: learningpaths
 MCP learningpaths_list_paths: learningpaths
 MCP learningpaths_get_path: learningpaths
 MCP learningpaths_get_progress: learningpaths

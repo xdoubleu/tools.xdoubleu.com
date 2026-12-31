@@ -65,7 +65,8 @@ func TestOnlyAListedAppMayAskForAConnection(t *testing.T) {
 	assert.False(t, MayAskFor("polls", "github"))
 	assert.False(t, MayAskFor("unknown", "github"))
 	assert.False(t, MayAskFor("factory", ""))
-	assert.Equal(t, []string{"learningpaths"}, Connecting("todoist"))
+	assert.Equal(t, []string{"games"}, Connecting("steam"))
+	assert.Empty(t, Connecting("todoist"))
 	assert.Empty(t, Connecting("unknown"))
 
 	// One without the other would give an app a key for nothing, or no key.
@@ -95,7 +96,7 @@ func TestSendingGivesAKeyButOpensNoPage(t *testing.T) {
 	assert.False(t, MaySend("polls", "mail"))
 	assert.False(t, MaySend("unknown", ""))
 	assert.Equal(t, []string{
-		"alerts", "factory", "family", "feeds", "games", "learningpaths", "taste",
+		"alerts", "factory", "family", "feeds", "games", "taste",
 	}, AskersOf("connections"))
 	assert.Equal(t, []string{"learningpaths"}, AskersOf("todos"))
 	assert.NotContains(t, Of("connections").Through, "feeds")

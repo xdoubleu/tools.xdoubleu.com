@@ -14,7 +14,6 @@ import (
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
 	"tools.xdoubleu.com/cmd/wiring"
-	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
@@ -44,11 +43,6 @@ func TestMain(m *testing.M) {
 	auth := sharedmocks.NewMockedAuthService(userID)
 	logger := logging.NewNopLogger()
 
-	testSealer, err := crypto.New(testCfg.EncryptionKey)
-	if err != nil {
-		panic(err)
-	}
-
 	testBooks = books.NewInner(
 		context.Background(),
 		auth,
@@ -65,7 +59,7 @@ func TestMain(m *testing.M) {
 			PublicAPIBaseURL: "",
 		},
 	)
-	if err = testBooks.ApplyMigrations(context.Background(), postgresDB); err != nil {
+	if err := testBooks.ApplyMigrations(context.Background(), postgresDB); err != nil {
 		panic(err)
 	}
 
@@ -78,7 +72,7 @@ func TestMain(m *testing.M) {
 		sharedmocks.NewMockWebFetchClient(),
 		nil,
 	)
-	if err = testFeeds.ApplyMigrations(context.Background(), postgresDB); err != nil {
+	if err := testFeeds.ApplyMigrations(context.Background(), postgresDB); err != nil {
 		panic(err)
 	}
 
@@ -88,20 +82,19 @@ func TestMain(m *testing.M) {
 		logger,
 		testCfg,
 		postgresDB,
-		testSealer,
 		wiring.LearningBooks(testBooks),
 		wiring.LearningFeeds(testFeeds),
 	)
 
 	// Drop the schema so the rewritten migration is applied from scratch.
-	if _, err = postgresDB.Exec(
+	if _, err := postgresDB.Exec(
 		context.Background(),
 		"DROP SCHEMA IF EXISTS learningpaths CASCADE",
 	); err != nil {
 		panic(err)
 	}
 
-	if err = testApp.ApplyMigrations(context.Background(), postgresDB); err != nil {
+	if err := testApp.ApplyMigrations(context.Background(), postgresDB); err != nil {
 		panic(err)
 	}
 

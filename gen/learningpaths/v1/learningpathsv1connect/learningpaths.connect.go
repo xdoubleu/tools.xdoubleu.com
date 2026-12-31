@@ -14,8 +14,6 @@ import (
 const (
 	// LearningPathsServiceName is the fully-qualified name of the LearningPathsService service.
 	LearningPathsServiceName = "learningpaths.v1.LearningPathsService"
-	// TodoistServiceName is the fully-qualified name of the TodoistService service.
-	TodoistServiceName = "learningpaths.v1.TodoistService"
 )
 
 // These constants are the procedure names of the RPCs defined in this package. They're exposed at
@@ -50,18 +48,6 @@ const (
 	// LearningPathsServiceGetLearningPathProgressProcedure is the procedure name of the
 	// LearningPathsService's GetLearningPathProgress RPC.
 	LearningPathsServiceGetLearningPathProgressProcedure = "/learningpaths.v1.LearningPathsService/GetLearningPathProgress"
-	// TodoistServiceConnectTodoistProcedure is the procedure name of the TodoistService's
-	// ConnectTodoist RPC.
-	TodoistServiceConnectTodoistProcedure = "/learningpaths.v1.TodoistService/ConnectTodoist"
-	// TodoistServiceDisconnectTodoistProcedure is the procedure name of the TodoistService's
-	// DisconnectTodoist RPC.
-	TodoistServiceDisconnectTodoistProcedure = "/learningpaths.v1.TodoistService/DisconnectTodoist"
-	// TodoistServiceGetTodoistConnectionStatusProcedure is the procedure name of the TodoistService's
-	// GetTodoistConnectionStatus RPC.
-	TodoistServiceGetTodoistConnectionStatusProcedure = "/learningpaths.v1.TodoistService/GetTodoistConnectionStatus"
-	// TodoistServiceGetTodoistSyncStateProcedure is the procedure name of the TodoistService's
-	// GetTodoistSyncState RPC.
-	TodoistServiceGetTodoistSyncStateProcedure = "/learningpaths.v1.TodoistService/GetTodoistSyncState"
 )
 
 var (
@@ -365,176 +351,6 @@ func (h learningPathsServiceHandler) getLearningPathProgress(ctx context.Context
 		return err
 	}
 	res, err := h.svc.GetLearningPathProgress(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-var (
-	todoistServiceConnectTodoistSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_learningpaths_v1_learningpaths_proto.Services().ByName("TodoistService").Methods().ByName("ConnectTodoist"),
-			Procedure:  TodoistServiceConnectTodoistProcedure,
-		}
-	})
-	todoistServiceDisconnectTodoistSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_learningpaths_v1_learningpaths_proto.Services().ByName("TodoistService").Methods().ByName("DisconnectTodoist"),
-			Procedure:  TodoistServiceDisconnectTodoistProcedure,
-		}
-	})
-	todoistServiceGetTodoistConnectionStatusSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_learningpaths_v1_learningpaths_proto.Services().ByName("TodoistService").Methods().ByName("GetTodoistConnectionStatus"),
-			Procedure:  TodoistServiceGetTodoistConnectionStatusProcedure,
-		}
-	})
-	todoistServiceGetTodoistSyncStateSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_learningpaths_v1_learningpaths_proto.Services().ByName("TodoistService").Methods().ByName("GetTodoistSyncState"),
-			Procedure:  TodoistServiceGetTodoistSyncStateProcedure,
-		}
-	})
-)
-
-// TodoistServiceClient is a client for the learningpaths.v1.TodoistService service.
-type TodoistServiceClient interface {
-	ConnectTodoist(context.Context, *v1.ConnectTodoistRequest) (*v1.ConnectTodoistResponse, error)
-	DisconnectTodoist(context.Context, *v1.DisconnectTodoistRequest) (*v1.DisconnectTodoistResponse, error)
-	GetTodoistConnectionStatus(context.Context, *v1.GetTodoistConnectionStatusRequest) (*v1.GetTodoistConnectionStatusResponse, error)
-	GetTodoistSyncState(context.Context, *v1.GetTodoistSyncStateRequest) (*v1.GetTodoistSyncStateResponse, error)
-}
-
-// NewTodoistServiceClient constructs a client for the learningpaths.v1.TodoistService service.
-// Multiple service clients may share a single connect.Client.
-func NewTodoistServiceClient(client *connect.Client) TodoistServiceClient {
-	return &todoistServiceClient{client: client}
-}
-
-// TodoistServiceHandler is an implementation of the learningpaths.v1.TodoistService service.
-type TodoistServiceHandler interface {
-	ConnectTodoist(context.Context, *v1.ConnectTodoistRequest) (*v1.ConnectTodoistResponse, error)
-	DisconnectTodoist(context.Context, *v1.DisconnectTodoistRequest) (*v1.DisconnectTodoistResponse, error)
-	GetTodoistConnectionStatus(context.Context, *v1.GetTodoistConnectionStatusRequest) (*v1.GetTodoistConnectionStatusResponse, error)
-	GetTodoistSyncState(context.Context, *v1.GetTodoistSyncStateRequest) (*v1.GetTodoistSyncStateResponse, error)
-}
-
-// RegisterTodoistServiceHandler registers svc as the learningpaths.v1.TodoistService implementation
-// on server.
-func RegisterTodoistServiceHandler(server *connect.Server, svc TodoistServiceHandler) {
-	adapter := todoistServiceHandler{svc: svc}
-	server.Register(
-		connect.Method{Spec: todoistServiceConnectTodoistSpec(), Handler: adapter.connectTodoist},
-		connect.Method{Spec: todoistServiceDisconnectTodoistSpec(), Handler: adapter.disconnectTodoist},
-		connect.Method{Spec: todoistServiceGetTodoistConnectionStatusSpec(), Handler: adapter.getTodoistConnectionStatus},
-		connect.Method{Spec: todoistServiceGetTodoistSyncStateSpec(), Handler: adapter.getTodoistSyncState},
-	)
-}
-
-// UnimplementedTodoistServiceHandler returns CodeUnimplemented from all methods.
-type UnimplementedTodoistServiceHandler struct{}
-
-func (UnimplementedTodoistServiceHandler) ConnectTodoist(context.Context, *v1.ConnectTodoistRequest) (*v1.ConnectTodoistResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "learningpaths.v1.TodoistService.ConnectTodoist is not implemented")
-}
-
-func (UnimplementedTodoistServiceHandler) DisconnectTodoist(context.Context, *v1.DisconnectTodoistRequest) (*v1.DisconnectTodoistResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "learningpaths.v1.TodoistService.DisconnectTodoist is not implemented")
-}
-
-func (UnimplementedTodoistServiceHandler) GetTodoistConnectionStatus(context.Context, *v1.GetTodoistConnectionStatusRequest) (*v1.GetTodoistConnectionStatusResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "learningpaths.v1.TodoistService.GetTodoistConnectionStatus is not implemented")
-}
-
-func (UnimplementedTodoistServiceHandler) GetTodoistSyncState(context.Context, *v1.GetTodoistSyncStateRequest) (*v1.GetTodoistSyncStateResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "learningpaths.v1.TodoistService.GetTodoistSyncState is not implemented")
-}
-
-type todoistServiceClient struct {
-	client *connect.Client
-}
-
-func (c *todoistServiceClient) ConnectTodoist(ctx context.Context, req *v1.ConnectTodoistRequest) (*v1.ConnectTodoistResponse, error) {
-	var res v1.ConnectTodoistResponse
-	if err := c.client.CallUnary(ctx, todoistServiceConnectTodoistSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *todoistServiceClient) DisconnectTodoist(ctx context.Context, req *v1.DisconnectTodoistRequest) (*v1.DisconnectTodoistResponse, error) {
-	var res v1.DisconnectTodoistResponse
-	if err := c.client.CallUnary(ctx, todoistServiceDisconnectTodoistSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *todoistServiceClient) GetTodoistConnectionStatus(ctx context.Context, req *v1.GetTodoistConnectionStatusRequest) (*v1.GetTodoistConnectionStatusResponse, error) {
-	var res v1.GetTodoistConnectionStatusResponse
-	if err := c.client.CallUnary(ctx, todoistServiceGetTodoistConnectionStatusSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *todoistServiceClient) GetTodoistSyncState(ctx context.Context, req *v1.GetTodoistSyncStateRequest) (*v1.GetTodoistSyncStateResponse, error) {
-	var res v1.GetTodoistSyncStateResponse
-	if err := c.client.CallUnary(ctx, todoistServiceGetTodoistSyncStateSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-type todoistServiceHandler struct{ svc TodoistServiceHandler }
-
-func (h todoistServiceHandler) connectTodoist(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.ConnectTodoistRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.ConnectTodoist(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h todoistServiceHandler) disconnectTodoist(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.DisconnectTodoistRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.DisconnectTodoist(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h todoistServiceHandler) getTodoistConnectionStatus(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.GetTodoistConnectionStatusRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.GetTodoistConnectionStatus(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h todoistServiceHandler) getTodoistSyncState(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.GetTodoistSyncStateRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.GetTodoistSyncState(ctx, &req)
 	if err != nil {
 		return err
 	}

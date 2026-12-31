@@ -34,7 +34,6 @@ const (
 	invalid    = http.StatusUnprocessableEntity
 	outOfOrder = http.StatusServiceUnavailable
 
-	todoistToken  = "POST api.todoist.com/oauth/access_token"
 	githubToken   = "POST github.com/login/oauth/access_token"
 	sentryToken   = "POST sentry.io/oauth/token/"
 	steamCheck    = "POST steamcommunity.com/openid/login"

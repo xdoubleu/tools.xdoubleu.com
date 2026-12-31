@@ -10,15 +10,14 @@ import (
 )
 
 type LearningpathsItem struct {
-	ID            uuid.UUID
-	ModuleID      uuid.UUID
-	Type          string
-	Description   string
-	SortOrder     int32
-	Completed     bool
-	LinkedBookID  *uuid.UUID
-	TodoistTaskID pgtype.Text
-	Due           string
+	ID           uuid.UUID
+	ModuleID     uuid.UUID
+	Type         string
+	Description  string
+	SortOrder    int32
+	Completed    bool
+	LinkedBookID *uuid.UUID
+	Due          string
 }
 
 type LearningpathsLearningPath struct {
@@ -29,10 +28,8 @@ type LearningpathsLearningPath struct {
 	Routine           string
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
-	TodoistProjectID  pgtype.Text
 	ReminderSchedules []byte
 	Paused            bool
-	TodoistSectionID  pgtype.Text
 }
 
 type LearningpathsModule struct {
@@ -43,17 +40,6 @@ type LearningpathsModule struct {
 	Quiz           []byte
 }
 
-type LearningpathsOauthConnection struct {
-	UserID         string
-	Provider       string
-	AccessToken    []byte
-	RefreshToken   []byte
-	ExpiresAt      pgtype.Timestamptz
-	ConnectedAt    pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
-	RequestedScope pgtype.Text
-}
-
 type LearningpathsResource struct {
 	ID               uuid.UUID
 	LearningPathID   uuid.UUID
@@ -61,9 +47,4 @@ type LearningpathsResource struct {
 	SortOrder        int32
 	LinkedBookID     *uuid.UUID
 	LinkedFeedItemID *uuid.UUID
-}
-
-type LearningpathsTodoistProject struct {
-	UserID    string
-	ProjectID string
 }

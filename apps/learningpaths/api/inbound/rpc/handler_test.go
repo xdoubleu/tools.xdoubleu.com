@@ -16,7 +16,6 @@ import (
 
 func TestHandlers_Unauthenticated(t *testing.T) {
 	h := lpconnect.NewHandler(nil)
-	th := lpconnect.NewTodoistHandler(nil)
 	ctx := context.Background()
 
 	calls := map[string]func() error{
@@ -64,28 +63,6 @@ func TestHandlers_Unauthenticated(t *testing.T) {
 		"progress": func() error {
 			_, err := h.GetLearningPathProgress(
 				ctx, &learningpathsv1.GetLearningPathProgressRequest{},
-			)
-			return err
-		},
-		"todoist connect": func() error {
-			_, err := th.ConnectTodoist(ctx, &learningpathsv1.ConnectTodoistRequest{})
-			return err
-		},
-		"todoist disconnect": func() error {
-			_, err := th.DisconnectTodoist(
-				ctx, &learningpathsv1.DisconnectTodoistRequest{},
-			)
-			return err
-		},
-		"todoist status": func() error {
-			_, err := th.GetTodoistConnectionStatus(
-				ctx, &learningpathsv1.GetTodoistConnectionStatusRequest{},
-			)
-			return err
-		},
-		"todoist sync state": func() error {
-			_, err := th.GetTodoistSyncState(
-				ctx, &learningpathsv1.GetTodoistSyncStateRequest{},
 			)
 			return err
 		},

@@ -604,7 +604,7 @@ func NewApplication(
 	var feedsApp *feeds.Feeds
 	app.platform, app.apps, feedsApp = NewApps(
 		ctx, app.auth, logger, config, spanDB, notificationsSvc, appUsersRepo,
-		familyRepo, authSealer, sentryClient,
+		familyRepo, sentryClient,
 	)
 	app.feedsApp = feedsApp
 	app.weeklyDigestJob = newWeeklyDigestJob(

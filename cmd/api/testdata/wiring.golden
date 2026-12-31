@@ -199,7 +199,6 @@ get_usage_stats
 learningpaths_create_path
 learningpaths_get_path
 learningpaths_get_progress
-learningpaths_get_todoist_status
 learningpaths_list_paths
 learningpaths_record_progress
 learningpaths_update_path

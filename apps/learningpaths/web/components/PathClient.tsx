@@ -8,7 +8,6 @@ import {
   useSetLearningPathPaused
 } from '../hooks/useLearningPaths'
 import type { DeleteLearningPathInput } from '../hooks/useLearningPaths'
-import { useTodoistConnection } from '../hooks/useTodoistConnection'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -30,7 +29,6 @@ export default function PathClient({ id }: PathClientProps) {
   const deleteLearningPath = useDeleteLearningPath()
   const recordItemProgress = useRecordItemProgress()
   const setLearningPathPaused = useSetLearningPathPaused()
-  const { data: todoistStatus } = useTodoistConnection()
   const router = useRouter()
 
   const [deleteConfirm, setDeleteConfirm] = useState(false)
@@ -75,11 +73,6 @@ export default function PathClient({ id }: PathClientProps) {
           subtitle={learningPath.goal || undefined}
           actions={
             <>
-              {(!todoistStatus?.connected || todoistStatus.needsReconnect) && (
-                <PageHeaderLink href="/settings">
-                  {todoistStatus?.needsReconnect ? 'Reconnect Todoist' : 'Connect Todoist'}
-                </PageHeaderLink>
-              )}
               <Button variant="secondary" onClick={handleTogglePaused} disabled={pausing}>
                 {learningPath.paused ? 'Resume' : 'Pause'}
               </Button>
@@ -113,18 +106,10 @@ export default function PathClient({ id }: PathClientProps) {
           {learningPath.routine && (
             <p className="text-sm text-muted mb-4">Routine: {learningPath.routine}</p>
           )}
-          {learningPath.paused ? (
+          {learningPath.paused && (
             <p className="text-sm text-muted mb-4">
-              This path is paused, so it has no Todoist reminders. Resume it to get them again.
+              This path is paused, so it has no reminders. Resume it to get them again.
             </p>
-          ) : (
-            todoistStatus?.connected && (
-              <p className="text-sm text-muted mb-4">
-                {todoistStatus.needsReconnect
-                  ? 'Todoist reminders are paused until you reconnect Todoist.'
-                  : 'This path’s next step appears in your “Learning paths” Todoist project once no other path has a step of the same type open.'}
-              </p>
-            )
           )}
           {totalItems > 0 && (
             <div className="mb-6 space-y-1">

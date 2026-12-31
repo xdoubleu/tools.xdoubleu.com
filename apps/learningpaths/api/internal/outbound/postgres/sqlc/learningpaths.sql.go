@@ -100,7 +100,6 @@ goal,
 routine,
 created_at,
 updated_at,
-	todoist_section_id,
 reminder_schedules,
 paused
 FROM learningpaths.learning_paths
@@ -115,7 +114,6 @@ type GetByIDRow struct {
 	Routine           string
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
-	TodoistSectionID  pgtype.Text
 	ReminderSchedules []byte
 	Paused            bool
 }
@@ -131,7 +129,6 @@ func (q *Queries) GetByID(ctx context.Context, id uuid.UUID) (GetByIDRow, error)
 		&i.Routine,
 		&i.CreatedAt,
 		&i.UpdatedAt,
-		&i.TodoistSectionID,
 		&i.ReminderSchedules,
 		&i.Paused,
 	)
@@ -207,18 +204,6 @@ func (q *Queries) GetPathIDForItem(ctx context.Context, arg GetPathIDForItemPara
 	var learning_path_id uuid.UUID
 	err := row.Scan(&learning_path_id)
 	return learning_path_id, err
-}
-
-const getUserTodoistProjectID = `-- name: GetUserTodoistProjectID :one
-SELECT project_id FROM learningpaths.todoist_projects
-WHERE user_id = $1
-`
-
-func (q *Queries) GetUserTodoistProjectID(ctx context.Context, userID string) (string, error) {
-	row := q.db.QueryRow(ctx, getUserTodoistProjectID, userID)
-	var project_id string
-	err := row.Scan(&project_id)
-	return project_id, err
 }
 
 const insertItem = `-- name: InsertItem :one
@@ -316,7 +301,6 @@ goal,
 routine,
 created_at,
 updated_at,
-	todoist_section_id,
 reminder_schedules,
 paused
 FROM learningpaths.learning_paths
@@ -332,7 +316,6 @@ type ListForSyncRow struct {
 	Routine           string
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
-	TodoistSectionID  pgtype.Text
 	ReminderSchedules []byte
 	Paused            bool
 }
@@ -354,7 +337,6 @@ func (q *Queries) ListForSync(ctx context.Context, userID string) ([]ListForSync
 			&i.Routine,
 			&i.CreatedAt,
 			&i.UpdatedAt,
-			&i.TodoistSectionID,
 			&i.ReminderSchedules,
 			&i.Paused,
 		); err != nil {
@@ -453,7 +435,6 @@ i.description,
 i.sort_order,
 i.completed,
 	i.linked_book_id,
-i.todoist_task_id,
 i.due
 FROM learningpaths.items AS i
 INNER JOIN learningpaths.modules AS m ON i.module_id = m.id
@@ -478,7 +459,6 @@ func (q *Queries) ListItemsForPath(ctx context.Context, learningPathID uuid.UUID
 			&i.SortOrder,
 			&i.Completed,
 			&i.LinkedBookID,
-			&i.TodoistTaskID,
 			&i.Due,
 		); err != nil {
 			return nil, err
@@ -595,21 +575,6 @@ func (q *Queries) RecordItemProgress(ctx context.Context, arg RecordItemProgress
 	return result.RowsAffected(), nil
 }
 
-const setItemTodoistTaskID = `-- name: SetItemTodoistTaskID :exec
-UPDATE learningpaths.items SET todoist_task_id = $1
-WHERE id = $2
-`
-
-type SetItemTodoistTaskIDParams struct {
-	TodoistTaskID pgtype.Text
-	ID            uuid.UUID
-}
-
-func (q *Queries) SetItemTodoistTaskID(ctx context.Context, arg SetItemTodoistTaskIDParams) error {
-	_, err := q.db.Exec(ctx, setItemTodoistTaskID, arg.TodoistTaskID, arg.ID)
-	return err
-}
-
 const setPaused = `-- name: SetPaused :exec
 UPDATE learningpaths.learning_paths
 SET paused = $3, updated_at = NOW()
@@ -624,38 +589,6 @@ type SetPausedParams struct {
 
 func (q *Queries) SetPaused(ctx context.Context, arg SetPausedParams) error {
 	_, err := q.db.Exec(ctx, setPaused, arg.ID, arg.UserID, arg.Paused)
-	return err
-}
-
-const setTodoistSectionID = `-- name: SetTodoistSectionID :exec
-UPDATE learningpaths.learning_paths
-SET todoist_section_id = NULLIF($1, '')
-WHERE id = $2
-`
-
-type SetTodoistSectionIDParams struct {
-	Column1 any
-	ID      uuid.UUID
-}
-
-func (q *Queries) SetTodoistSectionID(ctx context.Context, arg SetTodoistSectionIDParams) error {
-	_, err := q.db.Exec(ctx, setTodoistSectionID, arg.Column1, arg.ID)
-	return err
-}
-
-const setUserTodoistProjectID = `-- name: SetUserTodoistProjectID :exec
-INSERT INTO learningpaths.todoist_projects (user_id, project_id)
-VALUES ($1, $2)
-ON CONFLICT (user_id) DO UPDATE SET project_id = excluded.project_id
-`
-
-type SetUserTodoistProjectIDParams struct {
-	UserID    string
-	ProjectID string
-}
-
-func (q *Queries) SetUserTodoistProjectID(ctx context.Context, arg SetUserTodoistProjectIDParams) error {
-	_, err := q.db.Exec(ctx, setUserTodoistProjectID, arg.UserID, arg.ProjectID)
 	return err
 }
 
