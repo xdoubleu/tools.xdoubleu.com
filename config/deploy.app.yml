@@ -148,11 +148,11 @@ env:
     <% if app == "books" %>
     - KEY_FROM_TASTE:TASTE_BOOKS_KEY
     - HARDCOVER_API_KEY
-    # Where the files of books are.
-    - R2_ACCOUNT_ID
-    - R2_ACCESS_KEY_ID
-    - R2_SECRET_ACCESS_KEY
-    - R2_BUCKET
+    # Where the files of books are, in their own bucket.
+    - BOOKS_R2_ACCOUNT_ID
+    - BOOKS_R2_ACCESS_KEY_ID
+    - BOOKS_R2_SECRET_ACCESS_KEY
+    - BOOKS_R2_BUCKET
     <% end %>
     <% if app == "todos" %>
     # Checks the system board's inbound hook.

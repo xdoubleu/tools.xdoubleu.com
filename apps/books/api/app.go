@@ -64,7 +64,8 @@ func New(
 		cfg.R2SecretKey == "" || cfg.R2Bucket == "" {
 		logger.Warn(
 			"R2 object store is not fully configured — book file uploads will fail;" +
-				" set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET",
+				" set BOOKS_R2_ACCOUNT_ID, BOOKS_R2_ACCESS_KEY_ID," +
+				" BOOKS_R2_SECRET_ACCESS_KEY, BOOKS_R2_BUCKET",
 		)
 	}
 
