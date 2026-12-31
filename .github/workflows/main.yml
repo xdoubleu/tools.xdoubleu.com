@@ -448,6 +448,13 @@ jobs:
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
           tofu_version: v1.13.13
+      # Temporary: remove once the state in infra-state is verified.
+      - name: Copy OpenTofu state to the new bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
+          TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
+        run: ../../scripts/copy_infra_state.sh
       - name: tofu init
         env:
           TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
@@ -541,6 +548,15 @@ jobs:
           for name in ALERTS_ALERTMANAGER_URL FACTORY_SLACK_WEBHOOK_URL; do
             [ -n "${!name}" ] || { echo "::error::The GitHub secret $name is missing, so alerts would not arrive."; exit 1; }
           done
+
+      # Temporary: remove once the state in infra-state is verified.
+      - name: Copy OpenTofu state to the new bucket
+        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
+          TF_STATE_R2_ENDPOINT: ${{ secrets.TF_STATE_R2_ENDPOINT }}
+        run: ../scripts/copy_infra_state.sh
 
       # endpoints.s3 embeds the Cloudflare account ID (see infra/backend.hcl.example).
       # Retried: provider zips download from GitHub releases, which fail transiently.
