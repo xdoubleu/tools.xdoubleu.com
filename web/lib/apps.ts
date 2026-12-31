@@ -2,7 +2,6 @@ import {
   CalendarDays,
   ChefHat,
   Clapperboard,
-  Factory,
   Gamepad2,
   GraduationCap,
   ListTodo,
@@ -209,24 +208,6 @@ export const APPS: AppEntry[] = [
     group: 'Admin',
     icon: Plug,
     adminOnly: true
-  },
-  {
-    id: 'factory',
-    label: 'Factory',
-    href: '/factory',
-    description: 'Task board for the software factory.',
-    sections: [
-      { label: 'Board', href: '/factory' },
-      { label: 'Monitoring', href: '/factory/monitoring' },
-      {
-        label: 'Config',
-        href: '/factory/runners',
-        also: ['/factory/routines', '/factory/repos']
-      }
-    ],
-    group: 'Admin',
-    icon: Factory,
-    adminOnly: true
   }
 ]
 
@@ -307,10 +288,3 @@ export function resolvePins(user: AppViewer): AppEntry[] {
   const open = pinnableApps(user)
   return [...new Set(user.tabPins ?? [])].flatMap((id) => open.filter((a) => a.id === id))
 }
-
-/** Pages under the factory's Config tab, switched by `FactoryConfigNav`. */
-export const FACTORY_CONFIG_PAGES = [
-  { label: 'Runner', href: '/factory/runners' },
-  { label: 'Routines', href: '/factory/routines' },
-  { label: 'Repos', href: '/factory/repos' }
-]

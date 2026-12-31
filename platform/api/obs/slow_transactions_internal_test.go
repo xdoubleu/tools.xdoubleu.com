@@ -9,7 +9,7 @@ import (
 	"tools.xdoubleu.com/platform/api/sentryapi"
 )
 
-func TestProtoSlowTransactionsDropsRunnerLongPolls(t *testing.T) {
+func TestProtoSlowTransactionsSortsSlowestFirst(t *testing.T) {
 	t.Parallel()
 
 	stat := func(name string, p95 float64) sentryapi.TransactionStat {
@@ -18,11 +18,11 @@ func TestProtoSlowTransactionsDropsRunnerLongPolls(t *testing.T) {
 		}
 	}
 	got := protoSlowTransactions([]sentryapi.TransactionStat{
-		stat("POST /factory.v1.RunnerService/ClaimJob", 20003),
-		stat("POST /factory.v1.RunnerService/Heartbeat", 20001),
 		stat("GET /games/api/progress", 900),
+		stat("GET /books/api/library", 2000),
 	})
 
-	require.Len(t, got, 1)
-	assert.Equal(t, "GET /games/api/progress", got[0].GetTransaction())
+	require.Len(t, got, 2)
+	assert.Equal(t, "GET /books/api/library", got[0].GetTransaction())
+	assert.Equal(t, "GET /games/api/progress", got[1].GetTransaction())
 }

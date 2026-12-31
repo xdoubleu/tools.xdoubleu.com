@@ -10,30 +10,24 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	factory "tools.xdoubleu.com/apps/factory/api"
-	"tools.xdoubleu.com/apps/factory/api/outbound/githubapp"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	taste "tools.xdoubleu.com/apps/taste/api"
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/notifications"
-	"tools.xdoubleu.com/platform/api/sentryapi"
 )
 
 type Apps []App
 
-// Platform holds the services every deployment needs, such as the factory
-// board. They sit outside Apps: their migrations run first and stay fatal.
+// Platform holds the services every deployment needs. They sit outside Apps:
+// their migrations run first and stay fatal.
 type Platform []App
 
 type App interface {
@@ -66,10 +60,8 @@ func NewApps(
 	cfg config.Config,
 	db postgres.DB,
 	notifications *notifications.Service,
-	appUsersRepo *account.AppUsersRepository,
 	familyRepo *family.Repository,
 	authSealer *crypto.Sealer,
-	sentryClient sentryapi.Client,
 ) (*Platform, *Apps, *feeds.Feeds) {
 	var platform Platform = []App{}
 	var apps Apps = []App{}
@@ -102,30 +94,6 @@ func NewApps(
 	apps.addApp(moviesApp)
 	// todos has no schema dependencies.
 	apps.addApp(newMovedTodos(ctx, authService, logger, cfg, db))
-
-	// factory is platform: no schema dependencies, and it imports no app
-	// (depguard).
-	var factoryOpts []factory.Option
-	if stepUp, ok := authService.(factory.StepUp); ok {
-		factoryOpts = append(factoryOpts, factory.WithStepUp(stepUp))
-	}
-	if invalidator, ok := authService.(interface{ InvalidateUserCache() }); ok {
-		jobAccounts := agentaccounts.NewStore(
-			db, invalidator.InvalidateUserCache, mcptools.ObservabilityGrant,
-		)
-		factoryOpts = append(factoryOpts, factory.WithJobAccounts(jobAccounts))
-	}
-	factoryOpts = append(factoryOpts, factoryGitHubOptions(cfg, logger)...)
-	factoryOpts = append(factoryOpts,
-		factory.WithSentry(sentryClient),
-		factory.WithGitHubWebhookSecret(cfg.FactoryGitHubWebhookSecret),
-		factory.WithAlertTrigger(cfg.FactoryAlertWebhookSecret),
-		factory.WithSentryHook(cfg.SentryHookSecret),
-		factory.WithSlackBot(cfg.FactorySlackBotToken, cfg.FactorySlackChannel),
-		factory.WithSlack(cfg.FactorySlackWebhookURL, cfg.WebURL),
-		reporterMailOption(appUsersRepo, notifications))
-	factoryApp := factory.New(ctx, authService, logger, cfg, db, factoryOpts...)
-	platform = append(platform, factoryApp)
 
 	// taste reads every media app through its exported ListConsumption, so it
 	// follows them. It also owns the favourite shows, whose migrations keep the
@@ -268,20 +236,6 @@ func (apps *Apps) addApp(app App) {
 	*apps = append(*apps, app)
 }
 
-// factoryGitHubOptions lets jobs push when the factory GitHub App is set up. Unset,
-// there is nothing to do; half set, or a key that doesn't parse, it says so and
-// leaves pushing off rather than refusing to start.
-func factoryGitHubOptions(cfg config.Config, logger *slog.Logger) []factory.Option {
-	gh, err := githubapp.New(cfg.FactoryGitHubAppID, cfg.FactoryGitHubAppKey)
-	if err == nil {
-		return []factory.Option{factory.WithGitHub(gh)}
-	}
-	if cfg.FactoryGitHubAppID != "" || cfg.FactoryGitHubAppKey != "" {
-		logger.Warn("factory GitHub App is not usable; jobs will not push", "error", err)
-	}
-	return nil
-}
-
 // Start runs the platform services' jobs for the role.
 func (p *Platform) Start(role string) error { return (*Apps)(p).Start(role) }
 
@@ -316,33 +270,4 @@ func joinServices(platform Platform, apps Apps) []App {
 	all = append(all, platform...)
 
 	return append(all, apps...)
-}
-
-type userByID interface {
-	GetByID(ctx context.Context, id string) (*domain.User, error)
-}
-
-type mailQueue interface {
-	EnqueueTo(to, subject, body string, onResult notifications.OnResult)
-}
-
-// reporterMailOption emails the user who reported a problem when its task is Done.
-func reporterMailOption(users userByID, queue mailQueue) factory.Option {
-	return factory.WithReporterMail(reporterEmail(users), reporterSend(queue))
-}
-
-func reporterEmail(
-	users userByID,
-) func(ctx context.Context, userID string) (string, error) {
-	return func(ctx context.Context, userID string) (string, error) {
-		u, err := users.GetByID(ctx, userID)
-		if err != nil {
-			return "", err
-		}
-		return u.Email, nil
-	}
-}
-
-func reporterSend(queue mailQueue) func(to, subject, body string) {
-	return func(to, subject, body string) { queue.EnqueueTo(to, subject, body, nil) }
 }

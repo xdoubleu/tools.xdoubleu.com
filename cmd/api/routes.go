@@ -10,26 +10,20 @@ import (
 	mcpauth "github.com/modelcontextprotocol/go-sdk/auth"
 
 	"tools.xdoubleu.com/gen/auth/v1/authv1connect"
-	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/communication/httptools"
-	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/identity/adapters"
-	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
-	accountsconnect "tools.xdoubleu.com/platform/api/identity/agentaccounts/connect"
 	"tools.xdoubleu.com/platform/api/identity/oauth2as"
 	oauth2http "tools.xdoubleu.com/platform/api/identity/oauth2as/http"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
-	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/middleware"
 	"tools.xdoubleu.com/platform/api/obs"
 	"tools.xdoubleu.com/platform/api/observability"
-	"tools.xdoubleu.com/platform/api/slack"
 )
 
 // maxRequestBodyBytes bounds every request body, e.g. inbound newsletter
@@ -51,13 +45,6 @@ func (app *Application) mux() *http.ServeMux {
 	return mux
 }
 
-// agentAccounts are the accounts unattended agents sign in with.
-func (app *Application) agentAccounts() *agentaccounts.Store {
-	return agentaccounts.NewStore(
-		app.db, app.auth.InvalidateUserCache, mcptools.ObservabilityGrant,
-	)
-}
-
 // ownRoutes adds the platform's own pages, behind the same gate as the apps, and
 // returns them.
 func (app *Application) ownRoutes(mux *http.ServeMux) []gate.Route {
@@ -70,18 +57,6 @@ func (app *Application) ownRoutes(mux *http.ServeMux) []gate.Route {
 
 func (app *Application) platformPages(r *gate.Router) {
 	account.Register(r, app.accountDeps())
-	var notifier agentaccounts.Notifier
-	if send := app.slackNotify(); send != nil {
-		notifier = adapters.SlackNotifier{Send: send}
-	}
-	accountsconnect.Register(r,
-		agentaccounts.NewService(
-			app.agentAccounts(),
-			adapters.StepUp{Auth: app.auth},
-			family.NewFamilyRepository(app.db),
-			notifier,
-		),
-	)
 	obs.Register(r, app.obsDeps())
 }
 
@@ -97,8 +72,6 @@ func (app *Application) connectionPages(r *gate.Router) {
 // serviceRoutes adds what has no person's session to check: signing in, tokens
 // for programs, discovery and health.
 func (app *Application) serviceRoutes(mux *http.ServeMux) {
-	agents := app.agentAccounts()
-
 	// MCP behind OAuth 2.1 Bearer auth. The protected-resource metadata is public
 	// for discovery.
 	appsPRM := mcpauth.ProtectedResourceMetadataHandler(
@@ -121,8 +94,6 @@ func (app *Application) serviceRoutes(mux *http.ServeMux) {
 		adapters.Sessions{Sessions: app.auth, Users: app.appUsersRepo},
 	)
 	authz := oauth2as.NewAuthorizer(
-		adapters.Delegations{Store: agents},
-		adapters.Users{Repo: app.appUsersRepo},
 		app.oauth2as.Store,
 		app.config.OAuthHMACSecret,
 		oauth2as.SystemClock{},
@@ -139,7 +110,7 @@ func (app *Application) serviceRoutes(mux *http.ServeMux) {
 		"POST "+oauth2as.TokenPath,
 		oauth2http.TokenHandler(
 			app.oauth2as.Provider,
-			oauth2as.NewMachineSubjects(agents.ClientSubject),
+			oauth2as.NewMachineSubjects(nil),
 			app.logger,
 		),
 	)
@@ -225,15 +196,12 @@ func (app *Application) middleware() alice.Chain {
 }
 
 // isLongRequest marks the routes that legitimately outlast
-// httptools.RequestBudget: MCP tool calls wait on external APIs, the runner's
-// Heartbeat and ClaimJob are held open for 20 seconds, and the MFA routes
-// hash ten recovery codes with bcrypt.
+// httptools.RequestBudget: MCP tool calls wait on external APIs, and the MFA
+// routes hash ten recovery codes with bcrypt.
 func isLongRequest(r *http.Request) bool {
 	return r.URL.Path == appsMCPPath ||
 		r.URL.Path == authv1connect.AuthServiceMFAEnrollVerifyProcedure ||
-		r.URL.Path == authv1connect.AuthServiceRegenerateRecoveryCodesProcedure ||
-		r.URL.Path == factoryv1connect.RunnerServiceHeartbeatProcedure ||
-		r.URL.Path == factoryv1connect.RunnerServiceClaimJobProcedure
+		r.URL.Path == authv1connect.AuthServiceRegenerateRecoveryCodesProcedure
 }
 
 func (app *Application) domainMiddleware(next http.Handler) http.Handler {
@@ -270,13 +238,4 @@ func (app *Application) domainMiddleware(next http.Handler) http.Handler {
 
 		next.ServeHTTP(w, r)
 	})
-}
-
-// slackNotify posts to the factory's Slack webhook, or is nil when none is set.
-func (app *Application) slackNotify() func(ctx context.Context, text string) {
-	sender := slack.New(app.config.FactorySlackWebhookURL, app.logger)
-	if sender == nil {
-		return nil
-	}
-	return sender.Notify
 }

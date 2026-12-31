@@ -7,13 +7,6 @@
   },
   "books": { "users": "books", "admins": "books_admin" },
   "connections": { "admins": "factory_admin" },
-  "factory": {
-    "users": "factory",
-    "admins": "factory_admin",
-    "needs": ["connections"],
-    "connections": ["github", "sentry"],
-    "sends": ["agents"]
-  },
   "family": { "sends": ["mail"] },
   "feeds": { "users": "feeds", "admins": "feeds_admin", "sends": ["mail"] },
   "food": { "users": "food", "needs": ["family"] },

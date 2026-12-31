@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: fetch_doc_budgets.sh REV DIR. Puts the xdoubleu/skills plugin holding
 # the doc-budgets scripts at REV (plugins/core, or plugins/doc-budgets before the
-# plugins were merged) into DIR. With WARDCASE_PROXY set (a factory job, whose only network is
+# plugins were merged) into DIR. With WARDCASE_PROXY set (a job whose only network is
 # the egress proxy) it takes GitHub's tarball of REV through the proxy's
 # read-only /nixsrc/ route; otherwise it clones from GitHub.
 set -euo pipefail

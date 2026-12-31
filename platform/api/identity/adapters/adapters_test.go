@@ -9,63 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/identity/adapters"
-	"tools.xdoubleu.com/platform/api/identity/agentaccounts"
 )
-
-type factorChecker struct{ err error }
-
-func (f factorChecker) VerifyCurrentFactor(context.Context, string, string) error {
-	return f.err
-}
-
-func TestStepUpTranslatesAuthErrorsAndKeepsTheirMessage(t *testing.T) {
-	ctx := context.Background()
-
-	err := adapters.StepUp{Auth: factorChecker{err: auth.ErrTooManyAttempts}}.
-		VerifyCurrentFactor(ctx, "t", "1")
-	require.ErrorIs(t, err, agentaccounts.ErrTooManyAttempts)
-	require.ErrorIs(t, err, auth.ErrTooManyAttempts)
-	assert.Equal(t, auth.ErrTooManyAttempts.Error(), err.Error())
-	assert.NotErrorIs(t, err, agentaccounts.ErrWrongCredential)
-
-	err = adapters.StepUp{Auth: factorChecker{err: auth.ErrWrongCredential}}.
-		VerifyCurrentFactor(ctx, "t", "1")
-	assert.ErrorIs(t, err, agentaccounts.ErrWrongCredential)
-	assert.ErrorIs(t, err, auth.ErrWrongCredential)
-
-	other := errors.New("db down")
-	err = adapters.StepUp{
-		Auth: factorChecker{err: other},
-	}.VerifyCurrentFactor(
-		ctx,
-		"t",
-		"1",
-	)
-	assert.Equal(t, other, err)
-
-	assert.NoError(
-		t,
-		adapters.StepUp{Auth: factorChecker{}}.VerifyCurrentFactor(ctx, "t", "1"),
-	)
-}
-
-func TestSlackNotifierEscapesTheName(t *testing.T) {
-	var posted []string
-	n := adapters.SlackNotifier{
-		Send: func(_ context.Context, text string) { posted = append(posted, text) },
-	}
-
-	n.Created(context.Background(), "<!channel> bot")
-	n.JoinedFamily(context.Background(), "a & b")
-
-	assert.Equal(t, []string{
-		":key: An agent account was created: &lt;!channel&gt; bot",
-		":family: An agent account joined a family: a &amp; b",
-	}, posted)
-}
 
 type userReader struct {
 	user *domain.User
@@ -81,25 +27,6 @@ func dbUser(role domain.Role) *domain.User {
 		ID: "u1", Email: "db@example.com", DisplayName: "DB Name", Role: role,
 		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
 	}
-}
-
-func TestUsersProfileReportsTheRoleAsIsAdmin(t *testing.T) {
-	got, err := adapters.Users{Repo: userReader{user: dbUser(domain.RoleAdmin)}}.
-		Profile(context.Background(), "u1")
-	require.NoError(t, err)
-	assert.Equal(t, "u1", got.ID)
-	assert.Equal(t, "db@example.com", got.Email)
-	assert.Equal(t, "DB Name", got.DisplayName)
-	assert.True(t, got.IsAdmin)
-
-	got, err = adapters.Users{Repo: userReader{user: dbUser(domain.RoleAgent)}}.
-		Profile(context.Background(), "u1")
-	require.NoError(t, err)
-	assert.False(t, got.IsAdmin)
-
-	_, err = adapters.Users{Repo: userReader{err: errors.New("gone")}}.
-		Profile(context.Background(), "u1")
-	assert.Error(t, err)
 }
 
 type sessionReader struct {
@@ -153,13 +80,6 @@ func TestSessionsRefuseAnInvalidSession(t *testing.T) {
 	}
 
 	_, err := sessions.SessionUser(context.Background(), "tok")
-
-	assert.Error(t, err)
-}
-
-func TestDelegateRefusesAMalformedAccountID(t *testing.T) {
-	_, err := adapters.Delegations{Store: nil}.
-		Delegate(context.Background(), "not-a-uuid", "c1", "human:a")
 
 	assert.Error(t, err)
 }

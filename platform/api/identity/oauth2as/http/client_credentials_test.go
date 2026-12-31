@@ -19,34 +19,10 @@ import (
 	oauth2http "tools.xdoubleu.com/platform/api/identity/oauth2as/http"
 )
 
-const routinesTestSecret = "routines-test-client-secret-0123456789"
+const machineTestSecret = "machine-test-client-secret-0123456789"
 
 func clientCredentialsForm() url.Values {
 	return url.Values{"grant_type": {"client_credentials"}}
-}
-
-func TestClientCredentials_RoutinesClient_ActsAsServiceUser(t *testing.T) {
-	srv := newOAuth2asTestServer(t)
-	ctx := context.Background()
-	require.NoError(t, oauth2as.EnsureRoutinesClientSecret(
-		ctx, srv.db, routinesTestSecret, nil,
-	))
-
-	resp, tok := srv.exchangeOIDCToken(t, clientCredentialsForm(),
-		[2]string{oauth2as.RoutinesClientID, routinesTestSecret})
-	require.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.Empty(t, tok.RefreshToken)
-
-	subject, err := oauth2as.NewTokenResolver(srv.provider).
-		ResolveAccessToken(ctx, tok.AccessToken)
-	require.NoError(t, err)
-	assert.Equal(t, oauth2as.RoutinesServiceUserID, subject)
-
-	t.Run("wrong secret is rejected", func(t *testing.T) {
-		wrong, _ := srv.exchangeOIDCToken(t, clientCredentialsForm(),
-			[2]string{oauth2as.RoutinesClientID, "wrong-secret"})
-		assert.Equal(t, http.StatusUnauthorized, wrong.StatusCode)
-	})
 }
 
 // TestClientCredentials_OtherClientsRefused: only a client registered with the
@@ -73,7 +49,7 @@ func TestClientCredentials_OtherClientsRefused(t *testing.T) {
 	t.Run("confidential client without a machine identity", func(t *testing.T) {
 		const id = "unmapped-machine-client"
 		hash, err := bcrypt.GenerateFromPassword(
-			[]byte(routinesTestSecret), bcrypt.MinCost,
+			[]byte(machineTestSecret), bcrypt.MinCost,
 		)
 		require.NoError(t, err)
 		_, err = srv.db.Exec(ctx, `
@@ -87,7 +63,7 @@ func TestClientCredentials_OtherClientsRefused(t *testing.T) {
 		})
 
 		resp, _ := srv.exchangeOIDCToken(t, clientCredentialsForm(),
-			[2]string{id, routinesTestSecret})
+			[2]string{id, machineTestSecret})
 		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	})
 }
@@ -131,7 +107,7 @@ func postClientCredentials(
 // insertMachineClient adds a confidential client_credentials client.
 func insertMachineClient(t *testing.T, srv *oauth2asTestServer, id string) {
 	t.Helper()
-	hash, err := bcrypt.GenerateFromPassword([]byte(routinesTestSecret), bcrypt.MinCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(machineTestSecret), bcrypt.MinCost)
 	require.NoError(t, err)
 	_, err = srv.db.Exec(context.Background(), `
 		INSERT INTO auth.oauth2_clients (id, secret_hash, grant_types, public)
@@ -153,7 +129,7 @@ func TestClientCredentials_LookedUpClientActsAsItsSubject(t *testing.T) {
 	}
 	ts := tokenServer(t, srv, lookup)
 
-	status, token := postClientCredentials(t, ts, id, routinesTestSecret)
+	status, token := postClientCredentials(t, ts, id, machineTestSecret)
 	require.Equal(t, http.StatusOK, status)
 	subject, err := oauth2as.NewTokenResolver(srv.provider).
 		ResolveAccessToken(context.Background(), token)
@@ -169,38 +145,9 @@ func TestClientCredentials_LookupErrorIsAServerError(t *testing.T) {
 		return "", false, errors.New("database unavailable")
 	})
 
-	status, token := postClientCredentials(t, ts, id, routinesTestSecret)
+	status, token := postClientCredentials(t, ts, id, machineTestSecret)
 	assert.Equal(t, http.StatusInternalServerError, status)
 	assert.Empty(t, token)
-}
-
-func TestMachineSubjects(t *testing.T) {
-	ctx := context.Background()
-	calls := 0
-	lookup := func(_ context.Context, clientID string) (string, bool, error) {
-		calls++
-		return "agent-user", clientID == "agent-1", nil
-	}
-
-	subjects := oauth2as.NewMachineSubjects(lookup)
-	subject, ok, err := subjects(ctx, oauth2as.RoutinesClientID)
-	require.NoError(t, err)
-	assert.True(t, ok)
-	assert.Equal(t, oauth2as.RoutinesServiceUserID, subject)
-	assert.Zero(t, calls, "the routines client never reaches the lookup")
-
-	subject, ok, err = subjects(ctx, "agent-1")
-	require.NoError(t, err)
-	assert.True(t, ok)
-	assert.Equal(t, "agent-user", subject)
-
-	_, ok, err = subjects(ctx, "someone-else")
-	require.NoError(t, err)
-	assert.False(t, ok || calls != 2)
-
-	_, ok, err = oauth2as.NewMachineSubjects(nil)(ctx, "agent-1")
-	require.NoError(t, err)
-	assert.False(t, ok, "without a lookup only routines has an identity")
 }
 
 func TestClientCredentials_RotatedSecretWorksUntilItExpires(t *testing.T) {
@@ -226,12 +173,12 @@ func TestClientCredentials_RotatedSecretWorksUntilItExpires(t *testing.T) {
 	setPrevious("now() + interval '1 hour'")
 	status, _ := postClientCredentials(t, ts, id, oldSecret)
 	assert.Equal(t, http.StatusOK, status, "the old secret works inside the window")
-	status, _ = postClientCredentials(t, ts, id, routinesTestSecret)
+	status, _ = postClientCredentials(t, ts, id, machineTestSecret)
 	assert.Equal(t, http.StatusOK, status, "the current secret works too")
 
 	setPrevious("now() - interval '1 second'")
 	status, _ = postClientCredentials(t, ts, id, oldSecret)
 	assert.Equal(t, http.StatusUnauthorized, status, "the old secret is rejected after")
-	status, _ = postClientCredentials(t, ts, id, routinesTestSecret)
+	status, _ = postClientCredentials(t, ts, id, machineTestSecret)
 	assert.Equal(t, http.StatusOK, status)
 }

@@ -22,14 +22,14 @@ import (
 )
 
 // TestProgramsCanAskForWhatExists: mcp.json offers reading and changing an app exactly
-// when the app has tools for it. Not the factory, which is left out on purpose.
+// when the app has tools for it.
 func TestProgramsCanAskForWhatExists(t *testing.T) {
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	want := map[string][]string{}
 	for _, app := range testApp.services() {
 		provider, ok := app.(MCPToolProvider)
-		if !ok || app.GetName() == "factory" {
+		if !ok {
 			continue
 		}
 		tools := mcptools.NewTools(srv, access.Of(app.GetName()))
@@ -115,7 +115,7 @@ func TestMCPThroughTheGateway(t *testing.T) {
 		Endpoint: server.URL + address,
 		HTTPClient: &http.Client{Transport: gatewaySays{
 			"X-Gateway-Key": key, "X-User-Id": subject,
-			"X-User-Groups": "todos,factory", "X-User-Scopes": "openid todos:read",
+			"X-User-Groups": "todos,food", "X-User-Scopes": "openid todos:read",
 		}},
 	}, nil)
 	require.NoError(t, err)
@@ -135,7 +135,7 @@ func TestMCPThroughTheGateway(t *testing.T) {
 	}
 	assert.True(t, call("todos_list_projects", nil))
 	assert.False(t, call("todos_add_task", map[string]any{"text": "Buy milk"}))
-	assert.False(t, call("factory_list_tasks", nil))
+	assert.False(t, call("food_list_recipes", nil))
 
 	// Without a key in the settings nobody gets in, whatever they send.
 	testApp.config.MCPGatewayKey = ""

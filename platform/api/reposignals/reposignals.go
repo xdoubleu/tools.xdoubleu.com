@@ -1,6 +1,5 @@
-// Package reposignals carries each registered repo's monitoring settings from
-// the factory's repo config to the observability signals, without either
-// importing the other.
+// Package reposignals carries each registered repo's monitoring settings to
+// the observability signals.
 package reposignals
 
 import (

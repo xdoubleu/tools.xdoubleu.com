@@ -8,7 +8,6 @@ export const swrKeys = {
   passkeys: '/auth/passkeys',
   pocketIdLink: '/auth/pocket-id',
   userManagementUsers: '/user-management/users',
-  userManagementAgents: '/user-management/agents',
   monitoringOAuthConnections: '/monitoring/oauth-connections',
   family: '/family',
   // Not under /api: kamal-proxy routes that to the Go service.
@@ -17,14 +16,6 @@ export const swrKeys = {
   learningPaths: '/learningpaths',
   learningPath: (id: string) => `/learningpaths/${id}`,
   todoistConnection: '/learningpaths/todoist-connection',
-
-  factoryTasks: '/factory/tasks',
-  factoryRepos: '/factory/repos',
-  factoryRunners: '/factory/runners',
-  factoryRoutines: '/factory/routines',
-  factoryMonitoring: '/factory/monitoring',
-  factoryTask: (id: string) => ['/factory/task', id] as const,
-  factoryJobEvents: (jobId: string) => ['/factory/job-events', jobId] as const,
 
   tasteBacklog: (shared = false) => `/taste/backlog${shared ? '/shared' : ''}`,
   tasteShows: '/taste/shows',

@@ -21,8 +21,8 @@ type alertsArgs struct {
 }
 
 // registerAlertsMCPTool registers get_alerts. The alert rules live in
-// Prometheus and Alertmanager delivers them to the factory, so the rules
-// endpoint is the same state the factory acts on. Proxies Prometheus's JSON.
+// Prometheus and Alertmanager delivers them to the Alerts bridge. Proxies
+// Prometheus's JSON.
 func registerAlertsMCPTool(srv *mcp.Server, deps *Deps) {
 	//nolint:exhaustruct // name/description are the only fields tools need
 	mcp.AddTool(srv, &mcp.Tool{
@@ -31,7 +31,7 @@ func registerAlertsMCPTool(srv *mcp.Server, deps *Deps) {
 			"(inactive/pending/firing) with their labels (severity, routine), " +
 			"annotations (summary, description) and active instances " +
 			"(activeAt = since when), from Prometheus's /api/v1/rules. These " +
-			"are the alerts Alertmanager delivers to the factory. Pass " +
+			"are the alerts Alertmanager delivers to Alerts. Pass " +
 			"rule_name to check one rule (\"is alert X firing?\") instead of " +
 			"pulling every rule. Returns Prometheus's raw API JSON " +
 			"({\"status\":\"success\",\"data\":{\"groups\":[...]}}), " +

@@ -16,7 +16,7 @@ const SITES = new Map<string, Site>([
     {
       name: 'GitHub',
       owner: 'platform',
-      use: 'The factory uses it for the repository.',
+      use: 'Alerts uses it for repositories.',
       signIn: 'https://github.com',
       manage: 'https://github.com/settings/applications'
     }
@@ -26,7 +26,7 @@ const SITES = new Map<string, Site>([
     {
       name: 'Sentry',
       owner: 'platform',
-      use: 'The factory reads errors with it.',
+      use: 'Alerts reads errors with it.',
       signIn: 'https://sentry.io',
       manage: 'https://sentry.io/settings/account/authorizations/'
     }

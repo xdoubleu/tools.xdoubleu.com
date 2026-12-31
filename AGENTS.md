@@ -12,7 +12,6 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests).
 - `platform/proto/` and `apps/<app>/proto/` — the remaining protos; the app contract is the Go HTTP routes and their generated OpenAPI and web types.
 - `kobo-gateway/` — the macOS menu-bar helper for Kobo devices; `selfupdate/` updates it.
-- `apps/factory/` — legacy factory app, on its way out; the board lives in Todos' Factory project.
 - `.agents/repo.json` — board MCP tool names, labels, gates and ops settings; `.agents/wardcase.toml` narrows the session plugins.
 
 Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit>/` before planning.

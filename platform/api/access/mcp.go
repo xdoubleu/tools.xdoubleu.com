@@ -6,8 +6,8 @@ import (
 	"slices"
 )
 
-// What a person can allow a program per app. An app that isn't in mcp.json, such as
-// the factory, can't be reached through the MCP address.
+// What a person can allow a program per app. An app that isn't in mcp.json
+// can't be reached through the MCP address.
 //
 //go:embed mcp.json
 var mcpJSON []byte

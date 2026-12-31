@@ -12,12 +12,11 @@ type ConsentFormProps = {
   requestQuery: string
   consentToken: string
   clientName: string
-  canDelegate: boolean
 }
 vi.mock('@/app/oauth/consent/ConsentForm', () => ({
   default: (props: ConsentFormProps) => (
     <div data-testid="form">
-      {`${props.requestQuery}|${props.consentToken}|${props.clientName}|${props.canDelegate}`}
+      {`${props.requestQuery}|${props.consentToken}|${props.clientName}`}
     </div>
   )
 }))
@@ -85,14 +84,13 @@ describe('ConsentPage', () => {
       clientId: 'c1',
       clientName: 'Claude CLI',
       scope: 'openid',
-      consentToken: 'tok',
-      canDelegate: true
+      consentToken: 'tok'
     })
     renderPage()
 
     await waitFor(() =>
       expect(screen.getByTestId('form')).toHaveTextContent(
-        'client_id=c1&scope=openid&state=s1|tok|Claude CLI|true'
+        'client_id=c1&scope=openid&state=s1|tok|Claude CLI'
       )
     )
   })

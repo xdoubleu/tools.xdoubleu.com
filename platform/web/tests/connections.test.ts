@@ -147,7 +147,7 @@ describe('Slack channels', () => {
 
   it('shows an admin each type of message with its channel', async () => {
     const page = await html('/')
-    expect(page).toContain('aria-label="Channel for Factory and agents"')
+    expect(page).toContain('aria-label="Channel for Agents"')
     expect(page).toContain('<option value="C1" selected="">#agents</option>')
     expect(page).toContain('<option value="C2">#noise</option>')
     expect(page).not.toContain('not in this list any more')

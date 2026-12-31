@@ -212,7 +212,7 @@ func (n *Notifications) Choose(
 // About says what a topic is.
 func About(topic domain.Topic) string {
 	if topic == domain.Agents {
-		return "Messages from the factory and its agents"
+		return "Messages for agents"
 	}
 	return "Messages from the apps"
 }

@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Card } from '@/components/ui/card'
 import { PageContainer } from '@/components/ui/page-container'
-import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
+import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import {
   Table,
@@ -209,10 +209,7 @@ export default function UserManagementClient() {
 
   return (
     <PageContainer size="wide">
-      <PageHeader
-        title="User management"
-        actions={<PageHeaderLink href="/user-management/agents">Agents</PageHeaderLink>}
-      />
+      <PageHeader title="User management" />
 
       {/* Mobile-first card-per-row view; the 9-column table would force a
           wide sideways scroll below `sm`. */}

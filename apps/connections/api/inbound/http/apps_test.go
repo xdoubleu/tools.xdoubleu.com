@@ -26,10 +26,10 @@ func TestAnAppGetsOnlyWhatIsListed(t *testing.T) {
 	me := someone("learningpaths,games")
 	w.connects(me, "/personal/todoist", todoistToken, lasting)
 	w.connects(someone("factory_admin"), "/platform/github", githubToken, lasting)
-	w.inPocketID(me, false, "learningpaths", "games", "factory", "food")
+	w.inPocketID(me, false, "learningpaths", "games", "alerts", "food")
 
 	assert.Equal(t, "token-1", w.gets("learningpaths", todoistOf(me)))
-	assert.Equal(t, "token-1", w.gets("factory", "/platform/github/token"))
+	assert.Equal(t, "token-1", w.gets("alerts", "/platform/github/token"))
 	assert.Equal(t, "token-1", w.gets("alerts", "/platform/github/token"))
 	assert.Equal(t, notFound, w.askStatus("alerts", "/platform/sentry/token"))
 
@@ -39,15 +39,15 @@ func TestAnAppGetsOnlyWhatIsListed(t *testing.T) {
 		want int
 	}{
 		{"games", todoistOf(me), refused},
-		{"factory", todoistOf(me), refused},
+		{"alerts", todoistOf(me), refused},
 		{"food", todoistOf(me), refused},
 		{"", todoistOf(me), refused},
 		{"learningpaths", "/platform/github/token", refused},
 		{"games", "/platform/github/token", refused},
-		{"factory", "/platform/sentry/token", notFound},
-		{"factory", "/platform/todoist/token", notFound},
-		{"factory", "/people/" + me.id + "/github/token", notFound},
-		{"factory", "/platform/unknown/token", notFound},
+		{"alerts", "/platform/sentry/token", notFound},
+		{"alerts", "/platform/todoist/token", notFound},
+		{"alerts", "/people/" + me.id + "/github/token", notFound},
+		{"alerts", "/platform/unknown/token", notFound},
 		{"alerts", todoistOf(me), refused},
 		{"alerts", "/platform/todoist/token", notFound},
 		{"alerts", "/platform/unknown/token", notFound},
@@ -210,7 +210,7 @@ func TestAnAccountWithTooFewRightsHasToBeConnectedAgain(t *testing.T) {
 		"UPDATE connections.accounts SET scopes = 'repo'")
 	require.NoError(t, err)
 	assert.Nil(t, w.sees(admin, "/platform")["github"].ConnectedAt)
-	status, _ := w.ask("factory", "/platform/github/token")
+	status, _ := w.ask("alerts", "/platform/github/token")
 	assert.Equal(t, notFound, status)
 }
 
@@ -222,7 +222,7 @@ func TestAnotherKey(t *testing.T) {
 	_, err := testDB.Exec(context.Background(),
 		"UPDATE connections.accounts SET access_token = 'x'")
 	require.NoError(t, err)
-	status, body := w.ask("factory", "/platform/github/token")
+	status, body := w.ask("alerts", "/platform/github/token")
 	assert.Equal(t, http.StatusInternalServerError, status)
 	assert.NotContains(t, body, "decrypt")
 	assert.False(t, w.disconnects(admin, "/platform/github").Cancelled)

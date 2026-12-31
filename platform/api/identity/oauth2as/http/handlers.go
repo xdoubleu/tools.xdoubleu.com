@@ -19,16 +19,11 @@ import (
 // SessionUserResolver resolves the web session's user from its cookie.
 type SessionUserResolver func(r *nethttp.Request) (user oauth2as.ResolvedUser, ok bool)
 
-// AgentAccountParam names the agent account an admin delegates the client to.
-const AgentAccountParam = "agent_account_id"
-
 // AuthorizeHandler serves /oauth2/authorize. A GET, or a request without a
 // decision, redirects to the web consent page, unless the signed-in user's
 // remembered grant for the client covers the requested scopes. A POST with
 // consent=deny returns access_denied; consent=allow completes only with the
-// consent token that page obtained for this user and request. An admin's
-// approval with AgentAccountParam authorizes the client as that agent account
-// instead.
+// consent token that page obtained for this user and request.
 func AuthorizeHandler(
 	provider fosite.Provider,
 	webURL string,
@@ -110,23 +105,15 @@ func (d authorizeDeps) complete(
 	}
 
 	clientID := ar.GetClient().GetID()
-	accountID := r.URL.Query().Get(AgentAccountParam)
-	subject, err := d.authz.Subject(ctx, user, clientID, accountID)
-	if err != nil {
-		err = delegationError(err)
-		logOAuthError(ctx, logger, endpointAuthorize, ar, err)
-		provider.WriteAuthorizeError(ctx, w, ar, err)
-		return
-	}
 
 	grantRequestedScopes(ar)
 
 	if !remembered {
-		d.authz.Remember(ctx, user.ID, clientID, ar.GetGrantedScopes(), accountID)
+		d.authz.Remember(ctx, user.ID, clientID, ar.GetGrantedScopes())
 	}
 
 	session := oauth2as.NewAuthorizeSession(
-		subject, d.signingKeyID, ar.GetGrantedScopes(),
+		user, d.signingKeyID, ar.GetGrantedScopes(),
 	)
 	resp, err := provider.NewAuthorizeResponse(ctx, ar, session)
 	if err != nil {
@@ -156,7 +143,6 @@ func (d authorizeDeps) rememberedGrant(r *nethttp.Request) bool {
 	grantRequestedScopes(ar)
 	return d.authz.Remembered(
 		r.Context(), user.ID, ar.GetClient().GetID(), ar.GetGrantedScopes(),
-		r.URL.Query().Get(AgentAccountParam),
 	)
 }
 
@@ -176,20 +162,6 @@ func grantRequestedScopes(ar fosite.AuthorizeRequester) {
 		ar.GrantScope(scope)
 	}
 	oauth2as.GrantOfflineAccess(ar)
-}
-
-// delegationError maps an Authorizer.Subject failure to an OAuth error.
-func delegationError(err error) error {
-	switch {
-	case errors.Is(err, oauth2as.ErrDelegationForbidden):
-		return fosite.ErrAccessDenied.WithHint(
-			"Only an admin can delegate to an agent account.",
-		)
-	case errors.Is(err, oauth2as.ErrDelegationFailed):
-		return fosite.ErrInvalidRequest.
-			WithHint("The agent account can't be delegated to.").WithWrap(err)
-	}
-	return fosite.ErrServerError.WithWrap(err)
 }
 
 // locationAsJSON replies to the redirect fosite writes with a 200 and
@@ -325,7 +297,7 @@ func RegisterHandler(store *oauth2as.Store, logger *slog.Logger) nethttp.Handler
 
 // ConsentInfoHandler serves GET /oauth2/consent-info: the pending request's
 // client name and the scope approval will grant, plus, for a signed-in caller,
-// the consent token that approving requires and whether they may delegate.
+// the consent token that approving requires.
 func ConsentInfoHandler(
 	store *oauth2as.Store,
 	authz *oauth2as.Authorizer,
@@ -352,7 +324,6 @@ func ConsentInfoHandler(
 		}
 		if user, ok := resolveUser(r); ok {
 			info["consent_token"] = authz.NewConsentToken(user.ID, r.URL.Query())
-			info["can_delegate"] = user.IsAdmin
 		}
 
 		w.Header().Set("Content-Type", "application/json")

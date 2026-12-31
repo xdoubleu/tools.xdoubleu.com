@@ -78,15 +78,6 @@ describe('sections', () => {
         { label: 'Stats', href: '/games/stats' },
         { label: 'Library', href: '/games/library' }
       ],
-      factory: [
-        { label: 'Board', href: '/factory' },
-        { label: 'Monitoring', href: '/factory/monitoring' },
-        {
-          label: 'Config',
-          href: '/factory/runners',
-          also: ['/factory/routines', '/factory/repos']
-        }
-      ],
       movies: [
         { label: 'Backlog', href: '/movies' },
         { label: 'Stats', href: '/movies/stats' }
@@ -193,8 +184,8 @@ describe('resolvePins', () => {
   })
 
   it('lets an admin pin an admin app', () => {
-    const user = { role: 'admin', tabPins: ['factory'], tabPinsCustomised: true }
-    expect(ids(resolvePins(user))).toEqual(['factory'])
+    const user = { role: 'admin', tabPins: ['connections'], tabPinsCustomised: true }
+    expect(ids(resolvePins(user))).toEqual(['connections'])
   })
 })
 
