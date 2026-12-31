@@ -74,6 +74,10 @@ func TestAPersonHasToBeInTheAppNow(t *testing.T) {
 	w.inPocketID(me, false, "learningpaths")
 	assert.Equal(t, ok, status())
 	assert.Equal(t, "Bearer access-1", w.asked(at)[0].Header.Get("Authorization"))
+	user, pass, authed := w.asked(pocketIDToken)[0].BasicAuth()
+	assert.True(t, authed)
+	assert.Equal(t, "connections-api", user)
+	assert.Equal(t, "client-secret", pass)
 	assert.Empty(t, w.asked(at)[0].Header.Get("X-Api-Key"))
 	assert.Len(t, w.asked(pocketIDToken), 1, "the token is kept")
 	assert.Equal(t, ok, status())
@@ -95,14 +99,12 @@ func TestAPersonHasToBeInTheAppNow(t *testing.T) {
 }
 
 func TestWithoutCredentialsForPocketIDNoAppGetsAPersonsToken(t *testing.T) {
-	for _, missing := range []string{"POCKET_ID_CLIENT_ID", "POCKET_ID_CLIENT_SECRET"} {
-		w := newWorld(t, missing)
-		me := someone("learningpaths")
-		w.connects(me, "/personal/todoist", todoistToken, lasting)
-		w.inPocketID(me, false, "learningpaths")
-		status, _ := w.ask("learningpaths", todoistOf(me))
-		assert.Equal(t, outOfOrder, status, missing)
-	}
+	w := newWorld(t, "POCKET_ID_CLIENT_SECRET")
+	me := someone("learningpaths")
+	w.connects(me, "/personal/todoist", todoistToken, lasting)
+	w.inPocketID(me, false, "learningpaths")
+	status, _ := w.ask("learningpaths", todoistOf(me))
+	assert.Equal(t, outOfOrder, status)
 }
 
 func TestWhenPocketIDGivesNoTokenNoAppGetsAPersonsToken(t *testing.T) {

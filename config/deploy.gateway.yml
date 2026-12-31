@@ -47,6 +47,8 @@ env:
     POCKET_ID_URL: https://id.xdoubleu.com
     # Straight to Pocket ID, for the second step's admin checks.
     POCKET_ID_ADDRESS: pocket-id:1411
+    # The sidecar that adds its Pocket ID client token to admin reads.
+    POCKET_ID_PROXY_ADDRESS: pocket-id-proxy:8080
     POCKET_ID_HOST: id.xdoubleu.com
     OPEN_WEBUI_HOST: ai.xdoubleu.com
     LEGACY_TOOLS_HOST: tools.xdoubleu.com
@@ -99,8 +101,6 @@ env:
     - ORIGIN_KEY_PEM
     # Encrypts the sign-in cookies; replacing it asks everyone to sign in again.
     - OIDC_COOKIE_SECRET:GATEWAY_COOKIE_SECRET
-    # A Pocket ID API key that can only read people and their groups.
-    - POCKET_ID_READ_KEY
     - POLLS_CLIENT_SECRET
     - POLLS_GATEWAY_KEY
     - TRAINS_CLIENT_SECRET

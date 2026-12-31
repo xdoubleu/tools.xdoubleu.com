@@ -46,6 +46,10 @@ func ReadSettings(env func(string) string) (Settings, error) {
 	if pocketIDResource != "" {
 		pocketIDResource += "/api"
 	}
+	pocketIDClientID := env("POCKET_ID_CLIENT_ID")
+	if pocketIDClientID == "" {
+		pocketIDClientID = "connections-api"
+	}
 	return Settings{
 		address: "https://connections.xdoubleu.com",
 		sealer:  sealer,
@@ -62,7 +66,7 @@ func ReadSettings(env func(string) string) (Settings, error) {
 		},
 		pocketIDAddress:      env("POCKET_ID_ADDRESS"),
 		pocketIDResource:     pocketIDResource,
-		pocketIDClientID:     env("POCKET_ID_CLIENT_ID"),
+		pocketIDClientID:     pocketIDClientID,
 		pocketIDClientSecret: env("POCKET_ID_CLIENT_SECRET"),
 		slackToken:           env("SLACK_BOT_TOKEN"),
 		slackSecret:          env("SLACK_SIGNING_SECRET"),

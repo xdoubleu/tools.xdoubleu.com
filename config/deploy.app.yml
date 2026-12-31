@@ -62,6 +62,7 @@ env:
     <% if app == "connections" %>
     POCKET_ID_URL: https://id.xdoubleu.com
     POCKET_ID_ADDRESS: http://pocket-id:1411
+    POCKET_ID_CLIENT_ID: connections-api
     <% end %>
     <% if %w[food books todos alerts].include?(app) %>
     POCKET_ID_URL: https://id.xdoubleu.com
@@ -109,7 +110,6 @@ env:
     # Seals the tokens it keeps. Without the same key they can't be read again.
     - ENCRYPTION_KEY:CONNECTIONS_ENCRYPTION_KEY
     # Its own Pocket ID client; it can only read people.
-    - POCKET_ID_CLIENT_ID:CONNECTIONS_POCKET_ID_CLIENT_ID
     - POCKET_ID_CLIENT_SECRET:CONNECTIONS_POCKET_ID_CLIENT_SECRET
     - RESEND_API_KEY
     - EMAIL_FROM
