@@ -360,7 +360,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: polls
           clientSecret: "${POLLS_CLIENT_SECRET}"
           redirectURI: "${POLLS_URL}/oauth/callback"
@@ -381,7 +387,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: trains
           clientSecret: "${TRAINS_CLIENT_SECRET}"
           redirectURI: "${TRAINS_URL}/oauth/callback"
@@ -401,7 +413,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: todos
           clientSecret: "${TODOS_CLIENT_SECRET}"
           redirectURI: "${TODOS_URL}/oauth/callback"
@@ -421,7 +439,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: family
           clientSecret: "${FAMILY_CLIENT_SECRET}"
           redirectURI: "${FAMILY_URL}/oauth/callback"
@@ -441,7 +465,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: connections
           clientSecret: "${CONNECTIONS_CLIENT_SECRET}"
           redirectURI: "${CONNECTIONS_URL}/oauth/callback"
@@ -461,7 +491,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: games
           clientSecret: "${GAMES_CLIENT_SECRET}"
           redirectURI: "${GAMES_URL}/oauth/callback"
@@ -481,7 +517,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: movies
           clientSecret: "${MOVIES_CLIENT_SECRET}"
           redirectURI: "${MOVIES_URL}/oauth/callback"
@@ -501,7 +543,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: food
           clientSecret: "${FOOD_CLIENT_SECRET}"
           redirectURI: "${FOOD_URL}/oauth/callback"
@@ -521,7 +569,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: feeds
           clientSecret: "${FEEDS_CLIENT_SECRET}"
           redirectURI: "${FEEDS_URL}/oauth/callback"
@@ -541,7 +595,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: books
           clientSecret: "${BOOKS_CLIENT_SECRET}"
           redirectURI: "${BOOKS_URL}/oauth/callback"
@@ -561,7 +621,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: alerts
           clientSecret: "${ALERTS_CLIENT_SECRET}"
           redirectURI: "${ALERTS_URL}/oauth/callback"
@@ -581,7 +647,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: learningpaths
           clientSecret: "${LEARNINGPATHS_CLIENT_SECRET}"
           redirectURI: "${LEARNINGPATHS_URL}/oauth/callback"
@@ -601,7 +673,13 @@ binds:
       matches: [{path: {pathPrefix: /}}]
       policies:
         oidc:
+          # Issuer stays public for ID token validation, but the gateway fetches
+          # signing keys and exchanges codes with Pocket ID internally, so startup
+          # never depends on its own public id.xdoubleu.com route.
           issuer: "${POCKET_ID_URL}"
+          authorizationEndpoint: "${POCKET_ID_URL}/authorize"
+          tokenEndpoint: "http://${POCKET_ID_ADDRESS}/api/oidc/token"
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           clientId: taste
           clientSecret: "${TASTE_CLIENT_SECRET}"
           redirectURI: "${TASTE_URL}/oauth/callback"
@@ -643,6 +721,8 @@ binds:
       policies:
         mcpAuthentication:
           issuer: "${POCKET_ID_URL}"
+          # Keys come from Pocket ID internally; issuer stays public for token validation.
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
           audiences: ["${MCP_URL}"]
           resourceMetadata:
             resource: "${MCP_URL}"

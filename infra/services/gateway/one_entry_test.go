@@ -279,3 +279,49 @@ func TestKamalProxyIsInternal(t *testing.T) {
 	assert.Contains(t, string(cutover), "kamal proxy reboot")
 	assert.Contains(t, string(cutover), "attach-proxy")
 }
+
+// Every OIDC app and MCP validates tokens as the public issuer, but fetches keys
+// and exchanges codes with Pocket ID internally, so startup never waits for the
+// gateway's own public id.xdoubleu.com route.
+func TestOIDCAndMCPSkipPublicIssuerAtStartup(t *testing.T) {
+	cfg, env := gatewayConfig(t)
+	assert.Equal(t, "https://id.xdoubleu.com", env["POCKET_ID_URL"])
+	assert.Equal(t, "pocket-id:1411", env["POCKET_ID_ADDRESS"])
+	internal := "http://" + env["POCKET_ID_ADDRESS"]
+	apps := 0
+	for _, bind := range cfg.Binds {
+		if bind.Port != 443 {
+			continue
+		}
+		for _, listener := range bind.Listeners {
+			for _, route := range listener.Routes {
+				oidc, ok := route.Policies["oidc"].(map[string]any)
+				if !ok {
+					continue
+				}
+				apps++
+				assert.Equal(t, env["POCKET_ID_URL"], oidc["issuer"], route.Name)
+				assert.Equal(t, env["POCKET_ID_URL"]+"/authorize",
+					oidc["authorizationEndpoint"], route.Name)
+				assert.Equal(t, internal+"/api/oidc/token",
+					oidc["tokenEndpoint"], route.Name)
+				jwks, ok := oidc["jwks"].(map[string]any)
+				require.True(t, ok, route.Name)
+				assert.Equal(t, internal+"/.well-known/jwks.json", jwks["url"], route.Name)
+				assert.NotContains(t, oidc, "discovery", route.Name)
+			}
+			if listener.Name == "mcp" {
+				for _, route := range listener.Routes {
+					auth, ok := route.Policies["mcpAuthentication"].(map[string]any)
+					require.True(t, ok, route.Name)
+					assert.Equal(t, env["POCKET_ID_URL"], auth["issuer"], route.Name)
+					jwks, ok := auth["jwks"].(map[string]any)
+					require.True(t, ok, route.Name)
+					assert.Equal(t, internal+"/.well-known/jwks.json",
+						jwks["url"], route.Name)
+				}
+			}
+		}
+	}
+	assert.Equal(t, 13, apps)
+}
