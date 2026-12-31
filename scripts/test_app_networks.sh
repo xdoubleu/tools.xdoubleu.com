@@ -100,6 +100,15 @@ if m:
             print(cid)
     sys.exit(0)
 
+m = re.fullmatch(r"docker stop (.+)", cmd)
+if m:
+    log("stop " + m.group(1))
+    for cid in m.group(1).split():
+        if cid in containers:
+            containers[cid]["running"] = False
+    save()
+    sys.exit(0)
+
 print("unexpected ssh command: " + cmd, file=sys.stderr)
 sys.exit(2)
 PY
@@ -153,7 +162,7 @@ check() {
     FAIL_CONNECT_SUBSTR=${FAIL_CONNECT_SUBSTR:-} \
     FAIL_DISCONNECT_SUBSTR=${FAIL_DISCONNECT_SUBSTR:-} \
     NOOP_DISCONNECT_SUBSTR=${NOOP_DISCONNECT_SUBSTR:-} \
-    "$SCRIPT" post-app-boot > "$WORK/log" 2>&1 || status=fail
+    "$SCRIPT" "${SUB:-post-app-boot}" > "$WORK/log" 2>&1 || status=fail
   if [ "$status" = "$2" ] && [ "$(calls)" = "$3" ]; then
     printf 'PASS: %s\n' "$name"
   else
@@ -170,6 +179,7 @@ check "food boot attaches infra and its pair, then leaves kamal" ok "connect ope
 connect app-food gateway-1
 connect --alias postgres app-food postgres-postgres-1
 connect --alias pocket-id app-food pocket-id-1
+connect app-food kamal-proxy
 disconnect app-food app-food-1
 connect --alias food app-food app-food-1
 connect --alias food pair-family-food app-food-1
@@ -181,6 +191,7 @@ disconnect kamal app-food-1"
 reset
 write_state '
 s["containers"]["kamal-proxy"]["networks"]["open-webui"] = []
+s["containers"]["kamal-proxy"]["networks"]["app-food"] = []
 s["containers"]["gateway-1"]["networks"]["app-food"] = []
 s["containers"]["postgres-postgres-1"]["networks"]["app-food"] = ["postgres"]
 s["containers"]["pocket-id-1"]["networks"]["app-food"] = ["pocket-id"]
@@ -245,7 +256,8 @@ s["containers"]["pocket-id-1"]["networks"]["app-food"] = ["pocket-id"]
 s["containers"]["app-food-1"]["networks"] = {"app-food": [], "kamal": ["food"]}
 '
 SERVICE=tools-xdoubleu-com-food
-FAIL_CONNECT_SUBSTR="pair-family-food app-food-1" check "a failed pair attach keeps food on kamal" fail "disconnect app-food app-food-1
+FAIL_CONNECT_SUBSTR="pair-family-food app-food-1" check "a failed pair attach keeps food on kamal" fail "connect app-food kamal-proxy
+disconnect app-food app-food-1
 connect --alias food app-food app-food-1
 connect --alias food pair-family-food app-food-1"
 python3 - "$STATE" <<'PY' || { echo "FAIL: food left kamal after pair failure"; fail=1; }
@@ -263,7 +275,8 @@ s["containers"]["pocket-id-1"]["networks"]["app-food"] = ["pocket-id"]
 s["containers"]["app-food-1"]["networks"] = {"app-food": ["food"], "pair-family-food": ["food"], "kamal": ["food"]}
 '
 SERVICE=tools-xdoubleu-com-food
-FAIL_DISCONNECT_SUBSTR="disconnect kamal app-food-1" check "a failed kamal disconnect fails the deploy" fail "disconnect kamal app-food-1"
+FAIL_DISCONNECT_SUBSTR="disconnect kamal app-food-1" check "a failed kamal disconnect fails the deploy" fail "connect app-food kamal-proxy
+disconnect kamal app-food-1"
 [ "$(nets_of app-food-1)" = "app-food kamal pair-family-food" ] || { echo "FAIL: unexpected networks after failed disconnect"; fail=1; }
 
 reset
@@ -275,7 +288,8 @@ s["containers"]["pocket-id-1"]["networks"]["app-food"] = ["pocket-id"]
 s["containers"]["app-food-1"]["networks"] = {"app-food": ["food"], "pair-family-food": ["food"], "kamal": ["food"]}
 '
 SERVICE=tools-xdoubleu-com-food
-NOOP_DISCONNECT_SUBSTR="disconnect kamal app-food-1" check "a kamal disconnect that did nothing fails the deploy" fail "disconnect kamal app-food-1"
+NOOP_DISCONNECT_SUBSTR="disconnect kamal app-food-1" check "a kamal disconnect that did nothing fails the deploy" fail "connect app-food kamal-proxy
+disconnect kamal app-food-1"
 
 reset
 write_state '
@@ -304,6 +318,7 @@ check "a missing pair network is created before food joins it" ok "connect open-
 connect app-food gateway-1
 connect --alias postgres app-food postgres-postgres-1
 connect --alias pocket-id app-food pocket-id-1
+connect app-food kamal-proxy
 disconnect app-food app-food-1
 connect --alias food app-food app-food-1
 create pair-family-food
@@ -324,5 +339,30 @@ SERVICE=open-webui check "a missing Postgres fails before Open WebUI leaves kama
 reset
 SERVICE=some-other-service
 check "an unknown service only checks kamal-proxy" ok "connect open-webui kamal-proxy"
+
+# attach-proxy connects the rebuild proxy to Open WebUI and every app network.
+reset
+apps_list=$(jq -r '.apps[] | "connect app-\(.) kamal-proxy"' config/app-networks.json)
+PATH="$WORK/bin:$PATH" STATE="$STATE" KAMAL_HOSTS=192.0.2.1 KAMAL_SERVICE=   "$SCRIPT" attach-proxy deploy@192.0.2.1 > "$WORK/log" 2>&1 || fail=1
+expected="connect open-webui kamal-proxy
+$apps_list"
+if [ "$(calls)" = "$expected" ]; then
+  printf 'PASS: %s\n' "attach-proxy joins Open WebUI and every app network"
+else
+  printf 'FAIL: %s\n' "attach-proxy joins Open WebUI and every app network"
+  echo "calls:"; calls >&2
+  fail=1
+fi
+
+# pre-app-boot stops a running gateway before Kamal starts its replacement.
+reset
+SERVICE=gateway SUB=pre-app-boot
+check "gateway pre-app-boot stops the old container" ok "stop gateway-1"
+[ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["containers"]["gateway-1"].get("running"))' "$STATE")" = False ] ||
+  { echo "FAIL: gateway still running"; fail=1; }
+
+reset
+SERVICE=tools-xdoubleu-com-food SUB=pre-app-boot
+check "other services' pre-app-boot touches nothing" ok ""
 
 exit "$fail"

@@ -18,11 +18,22 @@ cat > "$WORK/bin/ssh" <<'SH'
 #!/usr/bin/env bash
 [ "$1" = deploy@192.0.2.1 ] || exit 2
 case $2 in
-  "docker network inspect open-webui >/dev/null 2>&1") true ;;
+  "docker network inspect "*) true ;;
+  "docker network connect "*)
+    echo "$2" >> "$CALLS"
+    net=${2#docker network connect }
+    net=${net% kamal-proxy}
+    echo "$net" >> "$NETWORK_STATE" ;;
   "docker inspect --format '{{json .NetworkSettings.Networks}}' kamal-proxy")
-    if [ -f "$NETWORK_STATE" ]; then echo '{"kamal":{},"open-webui":{}}'; else echo '{"kamal":{}}'; fi ;;
-  "docker network connect open-webui kamal-proxy")
-    echo "$2" >> "$CALLS"; touch "$NETWORK_STATE" ;;
+    python3 - "$NETWORK_STATE" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+nets = {"kamal": {}}
+if os.path.exists(path):
+    nets.update({n: {} for n in open(path).read().split()})
+print(json.dumps(nets))
+PY
+    ;;
   "docker inspect "*) [ "$IMAGE" != unreachable ] || exit 255; echo "$IMAGE" ;;
   "docker pull "*) echo "$2" >> "$CALLS"; [ -z "$PULL_FAILS" ] ;;
   *) exit 2 ;;
@@ -50,9 +61,14 @@ check() {
 }
 
 P=basecamp/kamal-proxy
-check "older proxy: pull, reboot, attach Open WebUI's network" v0.10.5 "$P:v0.9.2" ok "docker pull $P:v0.10.5
+ATTACH="docker network connect open-webui kamal-proxy"
+while IFS= read -r app; do
+  ATTACH+="
+docker network connect app-$app kamal-proxy"
+done < <(jq -r '.apps[]' config/app-networks.json)
+check "older proxy: pull, reboot, attach Open WebUI and app networks" v0.10.5 "$P:v0.9.2" ok "docker pull $P:v0.10.5
 $REBOOT
-docker network connect open-webui kamal-proxy"
+$ATTACH"
 check "same version: untouched" v0.10.5 "$P:v0.10.5" ok ""
 check "newer proxy, compared numerically: untouched" v0.9.2 "$P:v0.10.5" ok ""
 check "no proxy container: left to kamal deploy" v0.10.5 "" ok ""

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The gateway publishes a fixed public port, so its old container must stop
+# before Kamal starts its replacement.
+exec "$(cd "$(dirname "$0")/../.." && pwd)/scripts/app_networks.sh" pre-app-boot

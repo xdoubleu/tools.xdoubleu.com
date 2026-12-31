@@ -2,6 +2,7 @@ package gateway_test
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -26,8 +27,8 @@ import (
 )
 
 const (
-	mcpHost = "mcp.localhost"
-	mcpURL  = "http://" + mcpHost
+	mcpHost = "mcp.xdoubleu.com"
+	mcpURL  = "https://" + mcpHost
 	program = "program"
 	// Where the program wants people back; nothing listens there.
 	programURL = "http://localhost:9/callback"
@@ -184,7 +185,10 @@ func (p asProgram) RoundTrip(r *http.Request) (*http.Response, error) {
 	if p.token != "" {
 		r.Header.Set("Authorization", "Bearer "+p.token)
 	}
-	return http.DefaultTransport.RoundTrip(r)
+	transport := &http.Transport{TLSClientConfig: &tls.Config{
+		InsecureSkipVerify: true, ServerName: mcpHost,
+	}}
+	return transport.RoundTrip(r)
 }
 
 func (s *stack) status(t *testing.T, token string) (int, http.Header) {

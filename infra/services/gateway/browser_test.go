@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -28,7 +30,8 @@ type browser struct {
 	jar    http.CookieJar
 	header http.Header
 	// send says where a host is really found.
-	send map[string]string
+	send     map[string]string
+	certPool *x509.CertPool
 }
 
 type page struct {
@@ -40,11 +43,20 @@ func (s *stack) visitor(t *testing.T, header http.Header) *browser {
 	t.Helper()
 	jar, err := cookiejar.New(nil)
 	require.NoError(t, err)
-	b := &browser{client: nil, jar: jar, header: header, send: map[string]string{
-		pocketIDHost: s.pocketID, gatewayHost: s.gateway,
-		"family.localhost:80": s.gateway, "connections.localhost:80": s.gateway,
-		"books.localhost:80": s.gateway, "food.localhost:80": s.gateway,
-	}}
+	b := &browser{
+		client: nil, jar: jar, header: header, certPool: s.certPool,
+		send: map[string]string{
+			pocketIDHost: s.pocketID, gatewayHost: s.gateway,
+			"trains.xdoubleu.com:443": s.gateway, "todos.xdoubleu.com:443": s.gateway,
+			"family.xdoubleu.com:443": s.gateway, "connections.xdoubleu.com:443": s.gateway,
+			"games.xdoubleu.com:443": s.gateway, "movies.xdoubleu.com:443": s.gateway,
+			"books.xdoubleu.com:443": s.gateway, "food.xdoubleu.com:443": s.gateway,
+			"feeds.xdoubleu.com:443": s.gateway, "alerts.xdoubleu.com:443": s.gateway,
+			"learningpaths.xdoubleu.com:443": s.gateway, "taste.xdoubleu.com:443": s.gateway,
+			"id.xdoubleu.com:443": s.gateway, "ai.xdoubleu.com:443": s.gateway,
+			"tools.xdoubleu.com:443": s.gateway, "mcp.xdoubleu.com:443": s.gateway,
+		},
+	}
 
 	b.client = &http.Client{Jar: jar, Transport: b, Timeout: startTimeout}
 	return b
@@ -55,6 +67,7 @@ func (b *browser) RoundTrip(r *http.Request) (*http.Response, error) {
 	//nolint:exhaustruct // the defaults are fine
 	transport := &http.Transport{
 		DisableKeepAlives: true,
+		TLSClientConfig:   &tls.Config{RootCAs: b.certPool},
 		DialContext: func(ctx context.Context, _, host string) (net.Conn, error) {
 			//nolint:exhaustruct // the defaults are fine
 			return (&net.Dialer{}).DialContext(ctx, "tcp", b.send[host])

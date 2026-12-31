@@ -1,8 +1,8 @@
 # Kamal config for the api service; Kamal evaluates it as ERB. The server IP
 # and registry user come from the environment (Secrets, since the repo is
 # public); CI supplies them, export them for a manual deploy.
-# api is the root service on the shared kamal-proxy: it serves the built web app
-# and the API.
+# api is the legacy server on the internal kamal-proxy: it serves the built web
+# app, the API, MCP tools, and tools.xdoubleu.com while it is retired.
 # Postgres is Tofu-managed (infra/postgres-compose.yml), bound to 127.0.0.1
 # and reached over the external `kamal` Docker network as host `postgres`.
 
@@ -66,14 +66,12 @@ builder:
   arch:
     - amd64
 
+# Internal only: agentgateway terminates public TLS and forwards tools.xdoubleu.com
+# here (the old server's pass-through while it is live).
 proxy:
   host: tools.xdoubleu.com
-  # A Cloudflare Origin CA certificate, not Let's Encrypt: Cloudflare (Full
-  # strict) is the only client, and autocert renewal silently stopped behind it.
-  # kamal-proxy serves the root path service's certificate for the whole host.
-  ssl:
-    certificate_pem: ORIGIN_CERT_PEM
-    private_key_pem: ORIGIN_KEY_PEM
+  # agentgateway is the only client, and passes Cloudflare's headers on.
+  forward_headers: true
   app_port: 8000
   # No path_prefix: every path reaches the api, which serves web's files and
   # strips /api itself (kamal_proxy_shim.go) because /.well-known/* must arrive
@@ -82,6 +80,8 @@ proxy:
     path: /health
     interval: 10
     timeout: 5
+  run:
+    publish: false
 
 # Docker's default json-file driver never rotates; unbounded container logs
 # fill the VPS disk.

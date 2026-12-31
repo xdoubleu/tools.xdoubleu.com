@@ -304,6 +304,12 @@ networks_of topo-proxy | grep -qw open-webui ||
 	fail "kamal-proxy is not on open-webui"
 can_connect topo-proxy topo-open-webui 8080 ||
 	fail "kamal-proxy cannot reach Open WebUI"
+for app in "${apps[@]}"; do
+	networks_of topo-proxy | grep -qw "app-$app" ||
+		fail "kamal-proxy is not on app-$app"
+	can_http topo-proxy "http://$app:8000/healthz" ||
+		fail "kamal-proxy cannot reach $app"
+done
 for app in "${metrics_apps[@]}"; do
 	can_http topo-prometheus "http://$app:8003/metrics" ||
 		fail "Prometheus cannot scrape $app"
@@ -338,6 +344,14 @@ start_py topo-proxy "" 8080 --network kamal
 run_hook tools-xdoubleu-com-polls
 networks_of topo-proxy | grep -qw open-webui ||
 	fail "recreated kamal-proxy did not join open-webui"
+networks_of topo-proxy | grep -qw app-polls ||
+	fail "recreated kamal-proxy did not join app-polls"
+PATH="$fakebin:$PATH" APP_NETWORKS_MANIFEST="$test_manifest" \
+	scripts/app_networks.sh attach-proxy local
+for app in "${apps[@]}"; do
+	networks_of topo-proxy | grep -qw "app-$app" ||
+		fail "attach-proxy did not join kamal-proxy to app-$app"
+done
 docker rm -f topo-postgres >/dev/null
 start_postgres --network kamal
 for app in "${apps[@]}"; do

@@ -129,10 +129,10 @@ func (l *ipLimiter) sweep(now time.Time) {
 	l.lastSweep = now
 }
 
-// ClientIP is the request's client address. Behind kamal-proxy (a private or
-// loopback peer) it is the right-most X-Forwarded-For hop, which the proxy
-// appended; earlier hops are client-supplied. A public peer's header is
-// ignored.
+// ClientIP is the request's client address. Behind private or loopback proxies
+// (agentgateway and kamal-proxy) X-Forwarded-For ends in the private hops those
+// proxies appended; the right-most public hop is the visitor, and a public
+// peer's header is ignored.
 func ClientIP(r *http.Request) (string, error) {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -144,8 +144,11 @@ func ClientIP(r *http.Request) (string, error) {
 	}
 
 	hops := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
-	last := strings.TrimSpace(hops[len(hops)-1])
-	if forwarded, parseErr := netip.ParseAddr(last); parseErr == nil {
+	for i := len(hops) - 1; i >= 0; i-- {
+		forwarded, parseErr := netip.ParseAddr(strings.TrimSpace(hops[i]))
+		if parseErr != nil || forwarded.IsPrivate() || forwarded.IsLoopback() {
+			continue
+		}
 		return forwarded.String(), nil
 	}
 	return host, nil

@@ -30,6 +30,7 @@ func random(t *testing.T) string {
 	return hex.EncodeToString(raw)
 }
 
+//nolint:funlen // one end-to-end walk through the gateway
 func TestGateway(t *testing.T) {
 	if os.Getenv("GATEWAY_TEST") == "" {
 		t.Skip("needs Docker: GATEWAY_TEST=1")
@@ -64,8 +65,8 @@ func TestGateway(t *testing.T) {
 				"X-User-Id": {s.owner}, "X-User-Groups": {"polls"},
 				"X-Gateway-Key": {"another-app"},
 			})
-			direct.send = map[string]string{gatewayHost: address}
-			assert.Equal(t, http.StatusForbidden, direct.get(t, list).status)
+			direct.send = map[string]string{secondStepHost: address}
+			assert.Equal(t, http.StatusForbidden, direct.get(t, pollsHTTPURL+"/").status)
 		}
 	})
 	t.Run("the key of Polls opens no other app", s.testKeyPerApp)
@@ -85,6 +86,9 @@ func TestGateway(t *testing.T) {
 		assert.Equal(t, pollsURL+"/healthz", health.url)
 		assert.Equal(t, http.StatusOK, health.status)
 	})
+	t.Run("Pocket ID signs in without the gateway", s.testPocketIDPassThrough)
+	t.Run("Open WebUI passes uploads and streams", s.testOpenWebUIPassThrough)
+	t.Run("the old tools keep their redirects", s.testLegacyToolsPassThrough)
 	t.Run("the limit on votes is per visitor", func(t *testing.T) {
 		busy := s.visitor(t, http.Header{"X-Forwarded-For": {"203.0.113.1"}})
 		assert.Eventually(t, func() bool {
@@ -161,8 +165,8 @@ func (s *stack) testKeyPerApp(t *testing.T) {
 			"X-User-Session": {"x"}, "X-Gateway-Key": {s.pollsKey},
 		}
 		direct := s.visitor(t, as)
-		direct.send = map[string]string{app + ".localhost:80": s.secondStep}
-		got := direct.get(t, "http://"+app+".localhost/")
+		direct.send = map[string]string{app + ".xdoubleu.com:80": s.secondStep}
+		got := direct.get(t, "http://"+app+".xdoubleu.com/")
 		assert.Equal(t, http.StatusForbidden, got.status, app)
 	}
 }
