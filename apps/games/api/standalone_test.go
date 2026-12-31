@@ -13,6 +13,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -22,6 +23,7 @@ func TestStandaloneStartsItsJobs(t *testing.T) {
 		Games: games.New(t.Context(), nil, logging.NewNopLogger(), testCfg, testDB),
 	}
 
+	require.NoError(t, jobqueue.CreateTable(t.Context(), testDB))
 	require.NoError(t, app.Start())
 	require.Error(t, app.Start(), "the jobs were there already")
 }

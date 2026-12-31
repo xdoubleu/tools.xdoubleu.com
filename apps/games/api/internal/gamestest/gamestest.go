@@ -19,7 +19,6 @@ import (
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/jobqueue"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -87,9 +86,6 @@ func Setup() Fixture {
 		SteamAccounts{Names: nil, Err: nil},
 	)
 	if err := app.ApplyMigrations(ctx, db); err != nil {
-		panic(err)
-	}
-	if err := jobqueue.CreateTable(ctx, db); err != nil {
 		panic(err)
 	}
 	return Fixture{App: app, Cfg: cfg, DB: db}
