@@ -83,10 +83,23 @@ begin
 		raise exception 'the Todos Factory board hook is not seeded';
 	end if;
 	if exists (
-		select from todos.tasks
-		where owner_user_id = board_owner or project_id = board_project
+		select from todos.tasks as t
+		join factory.tasks as f on f.id = t.id
 	) then
-		raise exception 'the Todos Factory board already has tasks';
+		raise exception 'a legacy factory card UUID already exists in Todos';
+	end if;
+	if exists (
+		select from todos.tasks as t
+		join factory.tasks as f on f.id::text = t.external_id
+		where t.webhook_id = board_hook
+	) then
+		raise exception 'a legacy factory card externalId already exists in Todos';
+	end if;
+	if exists (
+		select from todos.comments as c
+		join factory.task_comments as f on f.id = c.id
+	) then
+		raise exception 'a legacy factory comment UUID already exists in Todos';
 	end if;
 
 	for r in
@@ -428,19 +441,26 @@ begin
 		where c.task_id = r.id;
 	end loop;
 
-	if (select count(*) from todos.tasks where owner_user_id = board_owner)
-		<> (select count(*) from factory.tasks) then
+	if (
+		select count(*) from todos.tasks as t
+		join factory.tasks as f on f.id = t.id
+		where t.owner_user_id = board_owner
+			and t.project_id = board_project
+	) <> (select count(*) from factory.tasks) then
 		raise exception 'task count differs after migrating the factory board';
 	end if;
-	if (select count(*) from todos.comments
-		where owner_user_id = board_owner)
-		<> (select count(*) from factory.task_comments) then
+	if (
+		select count(*) from todos.comments as c
+		join factory.task_comments as f on f.id = c.id
+		where c.owner_user_id = board_owner and c.task_id = f.task_id
+	) <> (select count(*) from factory.task_comments) then
 		raise exception
 			'comment count differs after migrating the factory board';
 	end if;
 	if (
 		select count(*) from todos.task_labels as tl
 		join todos.tasks as t on t.id = tl.task_id
+		join factory.tasks as f on f.id = t.id
 		where t.owner_user_id = board_owner
 	) <> (
 		select count(*) from (

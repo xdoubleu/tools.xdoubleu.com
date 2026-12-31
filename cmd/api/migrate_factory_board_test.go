@@ -448,15 +448,98 @@ func TestMigrateFactoryBoard_FailsClearlyWithoutLegacySchema(t *testing.T) {
 		"SELECT count(*)::text FROM pg_namespace WHERE nspname = 'factory'"))
 }
 
+func TestMigrateFactoryBoard_KeepsExistingBoardTasks(t *testing.T) {
+	m := newFactoryBoardMove(t)
+	m.seed(t)
+	// The alerts bridge may already have created cards on the new board.
+	exec1(t, m.own, `
+		INSERT INTO todos.labels (id, owner_user_id, name) VALUES (
+			'f2222222-2222-4222-8222-222222222222', 'system:factory', 'Bug'
+		);
+		INSERT INTO todos.tasks (
+			id, owner_user_id, project_id, title, description, section_id,
+			webhook_id, external_id
+		) VALUES (
+			'f1111111-1111-4111-8111-111111111111', 'system:factory',
+			'f0000000-0000-4000-8000-000000000001', 'Alert task',
+			'Alert body', 'f0000000-0000-4000-8000-000000000101',
+			'f0000000-0000-4000-8000-000000000201', 'alert-1'
+		);
+		INSERT INTO todos.task_labels (task_id, label_id) VALUES (
+			'f1111111-1111-4111-8111-111111111111',
+			'f2222222-2222-4222-8222-222222222222'
+		);
+		INSERT INTO todos.comments (id, owner_user_id, task_id, author, body)
+		VALUES (
+			'f3333333-3333-4333-8333-333333333333', 'system:factory',
+			'f1111111-1111-4111-8111-111111111111', 'Alerts', 'Alert comment'
+		)`)
+
+	out := m.mustRun(t)
+	assert.Contains(t, out, "factory board migrated")
+
+	assert.Equal(t, []string{"12"}, column(t, m.own,
+		"SELECT count(*)::text FROM todos.tasks WHERE owner_user_id = 'system:factory'"))
+	assert.Equal(t, []string{"4"}, column(t, m.own,
+		"SELECT count(*)::text FROM todos.comments WHERE owner_user_id = 'system:factory'"))
+	// The existing "Bug" label is reused for the legacy "bug" label instead of
+	// creating a case-insensitive duplicate.
+	assert.Equal(t, []string{"4"}, column(t, m.own,
+		"SELECT count(*)::text FROM todos.labels WHERE owner_user_id = 'system:factory'"))
+	assert.Equal(t, []string{"5"}, column(t, m.own, `
+		SELECT count(*)::text FROM todos.task_labels AS tl
+		JOIN todos.tasks AS t ON t.id = tl.task_id
+		WHERE t.owner_user_id = 'system:factory'`))
+
+	// The existing alerts card, comment and label link are untouched.
+	assert.Equal(t, []string{
+		"f1111111-1111-4111-8111-111111111111|Alert task|Alert body|" +
+			"Backlog|alert-1|f0000000-0000-4000-8000-000000000201",
+	}, column(t, m.own, `
+		SELECT concat_ws('|', t.id::text, t.title, t.description, s.name,
+			t.external_id, t.webhook_id::text)
+		FROM todos.tasks AS t
+		JOIN todos.sections AS s ON s.id = t.section_id
+		WHERE t.id = 'f1111111-1111-4111-8111-111111111111'`))
+	assert.Equal(t, []string{"f3333333-3333-4333-8333-333333333333"},
+		column(t, m.own, `
+			SELECT id::text FROM todos.comments
+			WHERE task_id = 'f1111111-1111-4111-8111-111111111111'`))
+	assert.Equal(t, []string{"f2222222-2222-4222-8222-222222222222"},
+		column(t, m.own, `
+			SELECT label_id::text FROM todos.task_labels
+			WHERE task_id = '11111111-1111-4111-8111-111111111111'
+				AND label_id = 'f2222222-2222-4222-8222-222222222222'`))
+
+	// Legacy cards still get new Todos numbers after the existing card's.
+	numbers := column(t, m.own, `
+		SELECT string_agg(number::text, ',' ORDER BY number)
+		FROM todos.tasks WHERE owner_user_id = 'system:factory'`)
+	assert.Equal(t, []string{"1,2,3,4,5,6,7,8,9,10,11,12"}, numbers)
+	assert.Equal(t, []string{"1"}, column(t, m.own, `
+		SELECT number::text FROM todos.tasks
+		WHERE id = 'f1111111-1111-4111-8111-111111111111'`))
+	assert.Equal(t, []string{"2"}, column(t, m.own, `
+		SELECT number::text FROM todos.tasks
+		WHERE id = '11111111-1111-4111-8111-111111111111'`))
+
+	// Rerunning after the migration is still a no-op.
+	out = m.mustRun(t)
+	assert.Contains(t, out, "migrated before")
+	assert.Equal(t, []string{"12"}, column(t, m.own,
+		"SELECT count(*)::text FROM todos.tasks WHERE owner_user_id = 'system:factory'"))
+}
+
 func TestMigrateFactoryBoard_RollsBackOnFailure(t *testing.T) {
 	m := newFactoryBoardMove(t)
 	m.seed(t)
-	// An existing board card makes the transform refuse after the dump has run.
+	// Reusing a legacy card UUID makes the transform refuse after the dump has
+	// run.
 	exec1(t, m.own, `
 		INSERT INTO todos.tasks (
 			id, owner_user_id, project_id, title, section_id
 		) VALUES (
-			'f1111111-1111-4111-8111-111111111111', 'system:factory',
+			'11111111-1111-4111-8111-111111111111', 'system:factory',
 			'f0000000-0000-4000-8000-000000000001', 'Already there',
 			'f0000000-0000-4000-8000-000000000101'
 		)`)
@@ -464,7 +547,7 @@ func TestMigrateFactoryBoard_RollsBackOnFailure(t *testing.T) {
 	out, err := m.run(t)
 
 	require.Error(t, err, out)
-	assert.Contains(t, out, "already has tasks")
+	assert.Contains(t, out, "legacy factory card UUID already exists")
 	assert.NotContains(t, out, "Something broke.")
 	assert.Equal(t, []string{"1"}, column(t, m.own,
 		"SELECT count(*)::text FROM todos.tasks"))
