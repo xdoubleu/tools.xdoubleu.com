@@ -39,7 +39,10 @@ type Connections struct {
 func New(
 	ctx context.Context, logger *slog.Logger, set Settings, db postgres.DB,
 ) *Connections {
-	people := pocketid.New(set.pocketIDAddress, set.pocketIDKey, set.Client)
+	people := pocketid.New(
+		set.pocketIDAddress, set.pocketIDResource,
+		set.pocketIDClientID, set.pocketIDClientSecret, set.Client,
+	)
 	accounts := services.New(
 		connectionsdb.New(db, set.sealer),
 		sites.All(set.address, set.registered, set.Client),

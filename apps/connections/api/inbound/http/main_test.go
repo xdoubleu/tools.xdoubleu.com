@@ -34,11 +34,14 @@ const (
 	invalid    = http.StatusUnprocessableEntity
 	outOfOrder = http.StatusServiceUnavailable
 
-	todoistToken = "POST api.todoist.com/oauth/access_token"
-	githubToken  = "POST github.com/login/oauth/access_token"
-	sentryToken  = "POST sentry.io/oauth/token/"
-	steamCheck   = "POST steamcommunity.com/openid/login"
+	todoistToken  = "POST api.todoist.com/oauth/access_token"
+	githubToken   = "POST github.com/login/oauth/access_token"
+	sentryToken   = "POST sentry.io/oauth/token/"
+	steamCheck    = "POST steamcommunity.com/openid/login"
+	pocketIDToken = "POST pocket-id/api/oidc/token"
 )
+
+const pocketIDTokenAnswer = `{"access_token":"access-1","expires_in":3600}`
 
 //nolint:gochecknoglobals //needed for tests
 var testDB postgres.DB
@@ -68,9 +71,11 @@ func newWorld(t *testing.T, without ...string) world {
 	internet := &connectionstest.Internet{
 		Answers: map[string]func(connectionstest.Request) (int, string){},
 	}
-	return world{
+	w := world{
 		t: t, app: connectionstest.New(testDB, env, internet), internet: internet,
 	}
+	w.answers(pocketIDToken, ok, pocketIDTokenAnswer)
+	return w
 }
 
 func (w world) answers(what string, status int, body string) {

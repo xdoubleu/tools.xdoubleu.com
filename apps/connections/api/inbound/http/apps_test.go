@@ -73,7 +73,11 @@ func TestAPersonHasToBeInTheAppNow(t *testing.T) {
 
 	w.inPocketID(me, false, "learningpaths")
 	assert.Equal(t, ok, status())
-	assert.Equal(t, "read-key", w.asked(at)[0].Header.Get("X-Api-Key"))
+	assert.Equal(t, "Bearer access-1", w.asked(at)[0].Header.Get("Authorization"))
+	assert.Empty(t, w.asked(at)[0].Header.Get("X-Api-Key"))
+	assert.Len(t, w.asked(pocketIDToken), 1, "the token is kept")
+	assert.Equal(t, ok, status())
+	assert.Len(t, w.asked(pocketIDToken), 1)
 	w.inPocketID(me, false, "games", "learningpaths_admin")
 	assert.Equal(t, notFound, status(), "left the group")
 	w.inPocketID(me, true, "learningpaths")
@@ -90,8 +94,20 @@ func TestAPersonHasToBeInTheAppNow(t *testing.T) {
 	assert.Equal(t, outOfOrder, status())
 }
 
-func TestWithoutAKeyForPocketIDNoAppGetsAPersonsToken(t *testing.T) {
-	w := newWorld(t, "POCKET_ID_READ_KEY")
+func TestWithoutCredentialsForPocketIDNoAppGetsAPersonsToken(t *testing.T) {
+	for _, missing := range []string{"POCKET_ID_CLIENT_ID", "POCKET_ID_CLIENT_SECRET"} {
+		w := newWorld(t, missing)
+		me := someone("learningpaths")
+		w.connects(me, "/personal/todoist", todoistToken, lasting)
+		w.inPocketID(me, false, "learningpaths")
+		status, _ := w.ask("learningpaths", todoistOf(me))
+		assert.Equal(t, outOfOrder, status, missing)
+	}
+}
+
+func TestWhenPocketIDGivesNoTokenNoAppGetsAPersonsToken(t *testing.T) {
+	w := newWorld(t)
+	w.answers(pocketIDToken, http.StatusUnauthorized, "")
 	me := someone("learningpaths")
 	w.connects(me, "/personal/todoist", todoistToken, lasting)
 	w.inPocketID(me, false, "learningpaths")
