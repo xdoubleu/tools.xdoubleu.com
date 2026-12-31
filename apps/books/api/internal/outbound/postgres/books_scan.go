@@ -3,7 +3,7 @@ package postgres
 import (
 	"encoding/json"
 	"fmt"
-	"math"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -45,13 +45,14 @@ func pgInt(v *int) (pgtype.Int4, error) {
 	if v == nil {
 		return pgtype.Int4{}, nil //nolint:exhaustruct // null value
 	}
-	if *v < math.MinInt32 || *v > math.MaxInt32 {
+	n, err := strconv.ParseInt(strconv.Itoa(*v), 10, 32)
+	if err != nil {
 		return pgtype.Int4{}, fmt.Errorf(
-			"integer %d is outside the int32 range", *v,
+			"integer %d is outside the int32 range: %w", *v, err,
 		)
 	}
 	return pgtype.Int4{
-		Int32: int32(*v), Valid: true,
+		Int32: int32(n), Valid: true,
 	}, nil
 }
 
