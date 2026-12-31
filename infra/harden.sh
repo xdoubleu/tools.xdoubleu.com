@@ -49,9 +49,10 @@ fi
 ufw allow 22/tcp
 ufw allow 80/tcp
 ufw allow 443/tcp
-# A hacked container must not get to try SSH: all of Docker's own address ranges. In
-# front, as ufw stops at the first rule that fits; here, as the first place must exist.
-for range in 172.16.0.0/12 192.168.0.0/16; do
+# A hacked container must not get to try SSH: all of Docker's own address ranges,
+# including the app networks' 10.210.0.0/16. In front, as ufw stops at the first
+# rule that fits; here, as the first place must exist.
+for range in 172.16.0.0/12 192.168.0.0/16 10.210.0.0/16; do
   ufw insert 1 deny from "$range" to any port 22 proto tcp
 done
 ufw --force enable

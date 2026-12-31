@@ -88,7 +88,7 @@ jobs:
           ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
           WEBUI_SECRET_KEY: ${{ secrets.WEBUI_SECRET_KEY }}
           DB_PASSWORD: ${{ secrets.OPEN_WEBUI_DB_PASSWORD }}
-          OPEN_WEBUI_DB_DSN: postgresql://open_webui:${{ secrets.OPEN_WEBUI_DB_PASSWORD }}@postgres:5432/open_webui
+          OPEN_WEBUI_DB_DSN: postgresql://open_webui:${{ secrets.OPEN_WEBUI_DB_PASSWORD }}@open-webui-db:5432/open_webui
           SERVICES_R2_ENDPOINT: ${{ secrets.SERVICES_R2_ENDPOINT }}
           OPEN_WEBUI_R2_ACCESS_KEY_ID: ${{ secrets.OPEN_WEBUI_R2_ACCESS_KEY_ID }}
           OPEN_WEBUI_R2_SECRET_ACCESS_KEY: ${{ secrets.OPEN_WEBUI_R2_SECRET_ACCESS_KEY }}

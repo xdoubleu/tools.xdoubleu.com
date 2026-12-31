@@ -26,6 +26,9 @@ services:
       - monitoring
       # The apps' containers: Prometheus scrapes Alerts' metrics over it.
       - kamal
+      # Only Alerts' own app network: it scrapes alerts:8003 there without
+      # exposing the monitoring network to any app.
+      - app-alerts
 
   alertmanager:
     # Delivers firing rules (alerts.yml) to the Alerts bridge
@@ -91,6 +94,9 @@ networks:
     external: true
   # Pre-created (infra/README.md); external because Kamal also uses it.
   kamal:
+    external: true
+  # Alerts' own app network (config/app-networks.json).
+  app-alerts:
     external: true
 
 volumes:

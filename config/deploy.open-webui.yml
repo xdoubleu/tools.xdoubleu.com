@@ -16,6 +16,10 @@ servers:
       cap-drop: ALL
       security-opt: no-new-privileges
       pids-limit: 512
+      # Kamal starts it on kamal too; the post-app-boot hook takes it off once
+      # healthy, leaving it only on the network shared with Postgres.
+      network:
+        - open-webui
 
 ssh:
   user: deploy

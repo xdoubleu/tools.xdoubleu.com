@@ -18,6 +18,11 @@ cat > "$WORK/bin/ssh" <<'SH'
 #!/usr/bin/env bash
 [ "$1" = deploy@192.0.2.1 ] || exit 2
 case $2 in
+  "docker network inspect open-webui >/dev/null 2>&1") true ;;
+  "docker inspect --format '{{json .NetworkSettings.Networks}}' kamal-proxy")
+    if [ -f "$NETWORK_STATE" ]; then echo '{"kamal":{},"open-webui":{}}'; else echo '{"kamal":{}}'; fi ;;
+  "docker network connect open-webui kamal-proxy")
+    echo "$2" >> "$CALLS"; touch "$NETWORK_STATE" ;;
   "docker inspect "*) [ "$IMAGE" != unreachable ] || exit 255; echo "$IMAGE" ;;
   "docker pull "*) echo "$2" >> "$CALLS"; [ -z "$PULL_FAILS" ] ;;
   *) exit 2 ;;
@@ -32,8 +37,9 @@ REBOOT='exec kamal proxy reboot -y -c config/deploy.api.yml'
 check() {
   local name=$1 status=ok
   : > "$WORK/calls"
-  PATH="$WORK/bin:$PATH" CALLS="$WORK/calls" REQUIRED=$2 IMAGE=$3 PULL_FAILS=${PULL_FAILS:-} \
-    KAMAL_SERVER_IP=192.0.2.1 "$SCRIPT" config/deploy.api.yml > "$WORK/log" 2>&1 || status=fail
+  rm -f "$WORK/network"
+  PATH="$WORK/bin:$PATH" CALLS="$WORK/calls" NETWORK_STATE="$WORK/network" REQUIRED=$2 IMAGE=$3 \
+    PULL_FAILS=${PULL_FAILS:-} KAMAL_SERVER_IP=192.0.2.1 "$SCRIPT" config/deploy.api.yml > "$WORK/log" 2>&1 || status=fail
   if [ "$status" = "$4" ] && [ "$(cat "$WORK/calls")" = "$5" ]; then
     printf 'PASS: %s\n' "$name"
   else
@@ -44,8 +50,9 @@ check() {
 }
 
 P=basecamp/kamal-proxy
-check "older proxy: pull, then reboot" v0.10.5 "$P:v0.9.2" ok "docker pull $P:v0.10.5
-$REBOOT"
+check "older proxy: pull, reboot, attach Open WebUI's network" v0.10.5 "$P:v0.9.2" ok "docker pull $P:v0.10.5
+$REBOOT
+docker network connect open-webui kamal-proxy"
 check "same version: untouched" v0.10.5 "$P:v0.10.5" ok ""
 check "newer proxy, compared numerically: untouched" v0.9.2 "$P:v0.10.5" ok ""
 check "no proxy container: left to kamal deploy" v0.10.5 "" ok ""
