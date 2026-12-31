@@ -17,6 +17,10 @@ func (repo *BooksRepository) UpsertBookBySourceURL(
 	ctx context.Context,
 	book domain.Book,
 ) (*domain.Book, error) {
+	pageCount, err := pgInt(book.PageCount)
+	if err != nil {
+		return nil, err
+	}
 	row, err := sqlc.New(repo.db).UpsertBookBySourceURL(
 		ctx,
 		sqlc.UpsertBookBySourceURLParams{
@@ -24,7 +28,7 @@ func (repo *BooksRepository) UpsertBookBySourceURL(
 			Authors:     book.Authors,
 			CoverUrl:    book.CoverURL,
 			Description: book.Description,
-			PageCount:   pgInt(book.PageCount),
+			PageCount:   pageCount,
 			SourceUrl:   book.SourceURL,
 		},
 	)

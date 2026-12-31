@@ -26,18 +26,26 @@ func (repo *BooksRepository) UpsertBook(
 	seriesName, seriesPosition, seriesPositionEnd, seriesTotal := seriesColumns(
 		book.Series,
 	)
+	pageCount, err := pgInt(book.PageCount)
+	if err != nil {
+		return nil, err
+	}
+	total, err := pgInt(seriesTotal)
+	if err != nil {
+		return nil, err
+	}
 	row, err := sqlc.New(repo.db).UpsertBook(ctx, sqlc.UpsertBookParams{
 		Title:             book.Title,
 		Authors:           book.Authors,
 		Isbn13:            book.ISBN13,
 		CoverUrl:          book.CoverURL,
 		Description:       book.Description,
-		PageCount:         pgInt(book.PageCount),
+		PageCount:         pageCount,
 		MetadataSource:    book.MetadataSource,
 		SourceUrl:         book.SourceURL,
 		SeriesName:        seriesName,
 		SeriesPosition:    pgFloat(seriesPosition),
-		SeriesTotal:       pgInt(seriesTotal),
+		SeriesTotal:       total,
 		SeriesPositionEnd: pgFloat(seriesPositionEnd),
 	})
 	if err != nil {
@@ -95,17 +103,25 @@ func (repo *BooksRepository) UpdateBookByID(
 	seriesName, seriesPosition, seriesPositionEnd, seriesTotal := seriesColumns(
 		book.Series,
 	)
-	err := sqlc.New(repo.db).UpdateBookByID(ctx, sqlc.UpdateBookByIDParams{
+	pageCount, err := pgInt(book.PageCount)
+	if err != nil {
+		return err
+	}
+	total, err := pgInt(seriesTotal)
+	if err != nil {
+		return err
+	}
+	err = sqlc.New(repo.db).UpdateBookByID(ctx, sqlc.UpdateBookByIDParams{
 		Title:             book.Title,
 		Authors:           book.Authors,
 		Isbn13:            book.ISBN13,
 		CoverUrl:          book.CoverURL,
 		Description:       book.Description,
-		PageCount:         pgInt(book.PageCount),
+		PageCount:         pageCount,
 		SourceUrl:         book.SourceURL,
 		SeriesName:        seriesName,
 		SeriesPosition:    pgFloat(seriesPosition),
-		SeriesTotal:       pgInt(seriesTotal),
+		SeriesTotal:       total,
 		SeriesPositionEnd: pgFloat(seriesPositionEnd),
 		BookID:            book.ID,
 	})
@@ -235,13 +251,17 @@ func (repo *BooksRepository) BatchUpsert(
 	// 1. Upsert books.
 	bookIDs := make([]uuid.UUID, len(books))
 	for i, book := range books {
+		pageCount, err := pgInt(book.PageCount)
+		if err != nil {
+			return fmt.Errorf("book upsert failed at index %d: %w", i, err)
+		}
 		id, err := q.UpsertBatchBook(ctx, sqlc.UpsertBatchBookParams{
 			Title:       book.Title,
 			Authors:     book.Authors,
 			Isbn13:      book.ISBN13,
 			CoverUrl:    book.CoverURL,
 			Description: book.Description,
-			PageCount:   pgInt(book.PageCount),
+			PageCount:   pageCount,
 		})
 		if err != nil {
 			return fmt.Errorf("book upsert failed at index %d: %w", i, err)

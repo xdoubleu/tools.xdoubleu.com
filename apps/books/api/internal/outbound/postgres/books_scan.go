@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"encoding/json"
+	"fmt"
+	"math"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -39,13 +41,18 @@ func seriesColumns(series *domain.BookSeries) (*string, *float64, *float64, *int
 	return &series.Name, series.Position, series.PositionEnd, series.Total
 }
 
-func pgInt(v *int) pgtype.Int4 {
+func pgInt(v *int) (pgtype.Int4, error) {
 	if v == nil {
-		return pgtype.Int4{} //nolint:exhaustruct // null value
+		return pgtype.Int4{}, nil //nolint:exhaustruct // null value
+	}
+	if *v < math.MinInt32 || *v > math.MaxInt32 {
+		return pgtype.Int4{}, fmt.Errorf(
+			"integer %d is outside the int32 range", *v,
+		)
 	}
 	return pgtype.Int4{
-		Int32: int32(*v), Valid: true, //nolint:gosec // domain values fit int32
-	}
+		Int32: int32(*v), Valid: true,
+	}, nil
 }
 
 func pgFloat(v *float64) pgtype.Float8 {

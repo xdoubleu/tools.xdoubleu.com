@@ -19,11 +19,15 @@ func (repo *BooksRepository) SetBookSeries(
 	series *domain.BookSeries,
 ) error {
 	name, position, positionEnd, total := seriesColumns(series)
-	err := sqlc.New(repo.db).SetBookSeries(ctx, sqlc.SetBookSeriesParams{
+	totalCount, err := pgInt(total)
+	if err != nil {
+		return err
+	}
+	err = sqlc.New(repo.db).SetBookSeries(ctx, sqlc.SetBookSeriesParams{
 		BookID:            bookID,
 		SeriesName:        name,
 		SeriesPosition:    pgFloat(position),
-		SeriesTotal:       pgInt(total),
+		SeriesTotal:       totalCount,
 		SeriesPositionEnd: pgFloat(positionEnd),
 	})
 	return postgres.PgxErrorToHTTPError(err)
