@@ -88,6 +88,8 @@ export function revertGateway(
  */
 export function gatewayNeedsUpdate(status: GatewayStatus): boolean {
   if (status.version < REQUIRED_GATEWAY_VERSION) return true
+  // Native gateways update through Sparkle with their own key.
+  if (gatewaySupportsUpdateKey(status)) return false
 
   const current = getKoboGatewayRelease()
   if (current === 'dev' || status.release === 'dev') return false

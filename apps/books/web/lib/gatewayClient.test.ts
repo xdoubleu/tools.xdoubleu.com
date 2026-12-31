@@ -218,4 +218,10 @@ describe('gatewayNeedsUpdate', () => {
 
     expect(gatewayNeedsUpdate(status({ release: 'dev' }))).toBe(false)
   })
+
+  it('lets a native gateway update itself through Sparkle', () => {
+    withEnv('other-sha')
+
+    expect(gatewayNeedsUpdate(status({ version: 3, release: 'stale-sha' }))).toBe(false)
+  })
 })
