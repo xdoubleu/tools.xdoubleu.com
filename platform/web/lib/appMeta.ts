@@ -37,8 +37,7 @@ const versions: Record<string, string> = iconVersions
 
 /** The icon URL with its content version, so a changed icon gets a new address. */
 function iconUrl(url: string, id: string): string {
-  const version = versions[id]
-  return version ? `${url}?v=${version}` : url
+  return `${url}?v=${versions[id]}`
 }
 
 const tools: AppMeta = {

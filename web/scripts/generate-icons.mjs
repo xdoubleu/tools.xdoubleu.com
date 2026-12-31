@@ -59,10 +59,9 @@ for (const file of await readdir(iconsDir)) {
 
 // The page server puts the content version on every icon URL, so iOS picks up a
 // changed icon instead of keeping the one it cached at the old address.
-await writeFile(
-  path.join(repoDir, 'platform', 'web', 'lib', 'iconVersions.json'),
-  `${JSON.stringify(versions, null, 2)}\n`
-)
+const versionsFile = path.join(repoDir, 'platform', 'web', 'lib', 'iconVersions.json')
+await mkdir(path.dirname(versionsFile), { recursive: true })
+await writeFile(versionsFile, `${JSON.stringify(versions, null, 2)}\n`)
 
 // The api reads which apps have artwork (and their names) from the build.
 await mkdir(iconsDir, { recursive: true })
