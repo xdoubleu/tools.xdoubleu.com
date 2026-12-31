@@ -315,6 +315,11 @@ func TestPostgresStoreRoundTrip(t *testing.T) {
 	require.Len(t, got, 2)
 	assert.Equal(t, "key2", got[0].P256dh)
 
+	all, err := store.ListAll(t.Context())
+	require.NoError(t, err)
+	require.Len(t, all, 2)
+	assert.Equal(t, userID, all[0].UserID)
+
 	require.NoError(t, store.Delete(t.Context(), userID, endpoint))
 	got, err = store.List(t.Context(), userID)
 	require.NoError(t, err)
