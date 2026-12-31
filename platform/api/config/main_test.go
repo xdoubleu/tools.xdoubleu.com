@@ -93,3 +93,17 @@ func TestNewHonorsOverrides(t *testing.T) {
 	require.Equal(t, 9001, cfg.Port)
 	assert.False(t, cfg.Throttle)
 }
+
+func TestNewReadsPrefixedAppSecrets(t *testing.T) {
+	t.Setenv("STEAM_API_KEY", "old-steam")
+	t.Setenv("TMDB_API_KEY", "old-tmdb")
+	t.Setenv("HARDCOVER_API_KEY", "old-hardcover")
+	t.Setenv("GAMES_STEAM_API_KEY", "steam")
+	t.Setenv("MOVIES_TMDB_API_KEY", "tmdb")
+	t.Setenv("BOOKS_HARDCOVER_API_KEY", "hardcover")
+
+	cfg := config.New(logging.NewNopLogger())
+	assert.Equal(t, "steam", cfg.SteamAPIKey)
+	assert.Equal(t, "tmdb", cfg.TMDBAPIKey)
+	assert.Equal(t, "hardcover", cfg.HardcoverAPIKey)
+}

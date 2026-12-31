@@ -383,9 +383,9 @@ func New(logger *slog.Logger) Config {
 	}
 	p.loadPocketID(&cfg)
 
-	cfg.SteamAPIKey = p.envSecret("STEAM_API_KEY", "")
-	cfg.HardcoverAPIKey = p.envSecret("HARDCOVER_API_KEY", "")
-	cfg.TMDBAPIKey = p.envSecret("TMDB_API_KEY", "")
+	cfg.SteamAPIKey = p.envSecret("GAMES_STEAM_API_KEY", "")
+	cfg.HardcoverAPIKey = p.envSecret("BOOKS_HARDCOVER_API_KEY", "")
+	cfg.TMDBAPIKey = p.envSecret("MOVIES_TMDB_API_KEY", "")
 	cfg.OpenRouterAPIKey = p.envSecret("TASTE_OPENROUTER_API_KEY", "")
 	cfg.TasteGeneratorModel = p.envStr(
 		"TASTE_GENERATOR_MODEL", "mistralai/mistral-medium-3-5",

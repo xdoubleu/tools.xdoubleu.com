@@ -73,7 +73,7 @@ func New(
 	var hardcoverClient services.HardcoverClient
 	if cfg.HardcoverAPIKey == "" {
 		logger.Warn(
-			"HARDCOVER_API_KEY is not set — Hardcover metadata source is disabled",
+			"BOOKS_HARDCOVER_API_KEY is not set — Hardcover metadata source is disabled",
 		)
 	} else {
 		hardcoverClient = hardcover.New(logger, cfg.HardcoverAPIKey)

@@ -48,7 +48,7 @@ func New(
 ) *Games {
 	if cfg.SteamAPIKey == "" {
 		logger.Warn(
-			"STEAM_API_KEY is not set — Steam sync will be disabled",
+			"GAMES_STEAM_API_KEY is not set — Steam sync will be disabled",
 		)
 	}
 

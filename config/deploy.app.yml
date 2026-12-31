@@ -111,12 +111,12 @@ env:
     - SENTRY_CLIENT_SECRET
     <% end %>
     <% if app == "games" %>
-    - STEAM_API_KEY
+    - GAMES_STEAM_API_KEY
     - CONNECTIONS_KEY:GAMES_CONNECTIONS_KEY
     - KEY_FROM_TASTE:TASTE_GAMES_KEY
     <% end %>
     <% if app == "movies" %>
-    - TMDB_API_KEY
+    - MOVIES_TMDB_API_KEY
     - FAMILY_KEY:MOVIES_FAMILY_KEY
     - KEY_FROM_TASTE:TASTE_MOVIES_KEY
     <% end %>
@@ -151,7 +151,7 @@ env:
     <% end %>
     <% if app == "books" %>
     - KEY_FROM_TASTE:TASTE_BOOKS_KEY
-    - HARDCOVER_API_KEY
+    - BOOKS_HARDCOVER_API_KEY
     # The Cloudflare R2 endpoint and key for the books bucket.
     - BOOKS_R2_ENDPOINT
     - BOOKS_R2_ACCESS_KEY_ID
@@ -159,7 +159,7 @@ env:
     <% end %>
     <% if app == "todos" %>
     # Checks the system board's inbound hook.
-    - BOARD_HOOK_KEY:TODOS_HOOK_KEY
+    - TODOS_HOOK_KEY
     <% end %>
     <% if app == "alerts" %>
     # Where alert deliveries for the Factory board go.

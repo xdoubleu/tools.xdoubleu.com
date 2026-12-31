@@ -31,6 +31,6 @@ func settingsFromEnv() books.Settings {
 		R2AccessKeyID:   os.Getenv("BOOKS_R2_ACCESS_KEY_ID"),
 		R2SecretKey:     os.Getenv("BOOKS_R2_SECRET_ACCESS_KEY"),
 		R2Bucket:        os.Getenv("BOOKS_R2_BUCKET"),
-		HardcoverAPIKey: os.Getenv("HARDCOVER_API_KEY"),
+		HardcoverAPIKey: os.Getenv("BOOKS_HARDCOVER_API_KEY"),
 	}
 }

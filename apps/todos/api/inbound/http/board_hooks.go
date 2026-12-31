@@ -11,7 +11,7 @@ import (
 	"tools.xdoubleu.com/platform/api/factoryboard"
 )
 
-// minBoardHookKeyLength is the shortest BOARD_HOOK_KEY accepted.
+// minBoardHookKeyLength is the shortest TODOS_HOOK_KEY accepted.
 const minBoardHookKeyLength = 32
 
 // BoardHooks adds the public inbound route for the system board's deploy-time

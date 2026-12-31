@@ -16,18 +16,21 @@ import (
 func main() {
 	err := service.Run("games",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
-			//nolint:exhaustruct // only the keys it asks are set
-			cfg := config.Config{
-				SteamAPIKey:         os.Getenv("STEAM_API_KEY"),
-				ConnectionsAddress:  os.Getenv("CONNECTIONS_ADDRESS"),
-				GamesConnectionsKey: os.Getenv("CONNECTIONS_KEY"),
-			}
-			return games.Standalone{Games: games.New(ctx, nil, l, cfg, db)}
+			return games.Standalone{Games: games.New(ctx, nil, l, configFromEnv(), db)}
 		},
 		os.Args[1:]...,
 	)
 	if err != nil {
 		slog.Error("games stopped", slog.Any("error", err))
 		os.Exit(1)
+	}
+}
+
+func configFromEnv() config.Config {
+	//nolint:exhaustruct // only the keys it asks are set
+	return config.Config{
+		SteamAPIKey:         os.Getenv("GAMES_STEAM_API_KEY"),
+		ConnectionsAddress:  os.Getenv("CONNECTIONS_ADDRESS"),
+		GamesConnectionsKey: os.Getenv("CONNECTIONS_KEY"),
 	}
 }

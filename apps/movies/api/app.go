@@ -82,7 +82,7 @@ func NewWithTMDB(
 
 func newTMDBClient(logger *slog.Logger, cfg config.Config) services.Catalog {
 	if cfg.TMDBAPIKey == "" {
-		logger.Warn("TMDB_API_KEY not set; movies search is disabled")
+		logger.Warn("MOVIES_TMDB_API_KEY not set; movies search is disabled")
 		return nil
 	}
 	return tmdb.New(cfg.TMDBAPIKey)

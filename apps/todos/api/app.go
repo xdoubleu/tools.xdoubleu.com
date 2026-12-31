@@ -60,7 +60,7 @@ func New(
 	//nolint:exhaustruct //services initialised below
 	a := &Todos{
 		Base:         app.NewBase(ctx, authService, logger, cfg),
-		boardHookKey: os.Getenv("BOARD_HOOK_KEY"),
+		boardHookKey: os.Getenv("TODOS_HOOK_KEY"),
 	}
 	a.services = services.New(tododb.New(db), authService)
 	publicURL, address := os.Getenv("POCKET_ID_URL"), os.Getenv("POCKET_ID_ADDRESS")

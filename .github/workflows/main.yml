@@ -341,9 +341,9 @@ jobs:
           # See config/deploy.api.yml.
           OAUTH_OIDC_PRIVATE_KEY: ${{ secrets.OAUTH_OIDC_PRIVATE_KEY }}
           OAUTH_ROUTINES_CLIENT_SECRET: ${{ secrets.OAUTH_ROUTINES_CLIENT_SECRET }}
-          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
-          HARDCOVER_API_KEY: ${{ secrets.HARDCOVER_API_KEY }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          GAMES_STEAM_API_KEY: ${{ secrets.GAMES_STEAM_API_KEY }}
+          BOOKS_HARDCOVER_API_KEY: ${{ secrets.BOOKS_HARDCOVER_API_KEY }}
+          MOVIES_TMDB_API_KEY: ${{ secrets.MOVIES_TMDB_API_KEY }}
           TASTE_OPENROUTER_API_KEY: ${{ secrets.TASTE_OPENROUTER_API_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

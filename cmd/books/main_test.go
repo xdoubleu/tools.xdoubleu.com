@@ -15,7 +15,8 @@ func TestSettingsFromEnvUsesBooksBucketNames(t *testing.T) {
 	t.Setenv("BOOKS_R2_ACCESS_KEY_ID", "books-key")
 	t.Setenv("BOOKS_R2_SECRET_ACCESS_KEY", "books-secret")
 	t.Setenv("BOOKS_R2_BUCKET", "books")
-	t.Setenv("HARDCOVER_API_KEY", "hardcover")
+	t.Setenv("HARDCOVER_API_KEY", "old-hardcover")
+	t.Setenv("BOOKS_HARDCOVER_API_KEY", "hardcover")
 
 	got := settingsFromEnv()
 	assert.Equal(t, "https://account.r2.cloudflarestorage.com", got.R2Endpoint)

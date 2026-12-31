@@ -17,8 +17,7 @@ import (
 func main() {
 	err := service.Run("movies",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
-			//nolint:exhaustruct // the key to TMDB is its only setting
-			cfg := config.Config{TMDBAPIKey: os.Getenv("TMDB_API_KEY")}
+			cfg := configFromEnv()
 			families := family.NewClient(
 				os.Getenv("FAMILY_ADDRESS"), os.Getenv("FAMILY_KEY"),
 			)
@@ -30,4 +29,9 @@ func main() {
 		slog.Error("movies stopped", slog.Any("error", err))
 		os.Exit(1)
 	}
+}
+
+func configFromEnv() config.Config {
+	//nolint:exhaustruct // the key to TMDB is its only setting
+	return config.Config{TMDBAPIKey: os.Getenv("MOVIES_TMDB_API_KEY")}
 }
