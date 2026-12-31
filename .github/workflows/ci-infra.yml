@@ -30,7 +30,7 @@ jobs:
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.13
+          tofu_version: v1.13.14
           tofu_wrapper: false
       - env:
           CI_ONLY: infra-lint
@@ -46,7 +46,7 @@ jobs:
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
-          tofu_version: v1.13.13
+          tofu_version: v1.13.14
       - env:
           CI_ONLY: pocket-id-lint
         run: scripts/ci.sh
