@@ -105,6 +105,7 @@ type Config struct {
 	TasteGeneratorModel string
 
 	R2AccountID   string
+	R2Endpoint    string
 	R2AccessKeyID string
 	R2SecretKey   string
 	R2Bucket      string

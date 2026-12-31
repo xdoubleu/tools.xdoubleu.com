@@ -76,6 +76,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: infra/services/test.sh "$BASE"
+      - name: Test the Books file copy
+        run: scripts/test_copy_books_files.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod

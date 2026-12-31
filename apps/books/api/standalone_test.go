@@ -19,7 +19,7 @@ func askAlone(t *testing.T, path, groups string) int {
 	t.Helper()
 	app := books.NewStandalone(t.Context(), logging.NewNopLogger(), testDB,
 		books.Settings{
-			R2AccountID: "", R2AccessKeyID: "", R2SecretKey: "", R2Bucket: "",
+			R2Endpoint: "", R2AccessKeyID: "", R2SecretKey: "", R2Bucket: "",
 			HardcoverAPIKey: "",
 		})
 	mux := http.NewServeMux()

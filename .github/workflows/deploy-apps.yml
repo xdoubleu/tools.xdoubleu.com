@@ -136,10 +136,11 @@ jobs:
           EMAIL_INBOUND_DOMAIN: ${{ secrets.EMAIL_INBOUND_DOMAIN }}
           EMAIL_INBOUND_SECRET: ${{ secrets.EMAIL_INBOUND_SECRET }}
           HARDCOVER_API_KEY: ${{ secrets.HARDCOVER_API_KEY }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          BOOKS_R2_ENDPOINT: ${{ secrets.BOOKS_R2_ENDPOINT }}
+          BOOKS_R2_ACCESS_KEY_ID: ${{ secrets.BOOKS_R2_ACCESS_KEY_ID }}
+          BOOKS_R2_SECRET_ACCESS_KEY: ${{ secrets.BOOKS_R2_SECRET_ACCESS_KEY }}
           TODOIST_OAUTH_CLIENT_ID: ${{ secrets.TODOIST_OAUTH_CLIENT_ID }}
           TODOIST_OAUTH_CLIENT_SECRET: ${{ secrets.TODOIST_OAUTH_CLIENT_SECRET }}
           ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
@@ -168,7 +169,11 @@ jobs:
             case $APP in games | movies | food | feeds | books | learningpaths | taste) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
             # The legacy factory board moves into Todos once; later deploys do nothing.
             case $APP in todos) scripts/migrate_factory_board.sh "deploy@$KAMAL_SERVER_IP" ;; esac
+            # Temporary: copy Books' files to its own bucket before switching it.
+            if [ "$APP" = books ]; then scripts/copy_books_files.sh; fi
             bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
+            # Once more, for what the old version still saved during the switch.
+            if [ "$APP" = books ]; then scripts/copy_books_files.sh; fi
           done
 
       - name: Warn about leftover containers

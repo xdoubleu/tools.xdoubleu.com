@@ -60,11 +60,12 @@ func New(
 	cfg config.Config,
 	db postgres.DB,
 ) *Books {
-	if cfg.R2AccountID == "" || cfg.R2AccessKeyID == "" ||
+	if (cfg.R2Endpoint == "" && cfg.R2AccountID == "") || cfg.R2AccessKeyID == "" ||
 		cfg.R2SecretKey == "" || cfg.R2Bucket == "" {
 		logger.Warn(
 			"R2 object store is not fully configured — book file uploads will fail;" +
-				" set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET",
+				" set BOOKS_R2_ENDPOINT, BOOKS_R2_ACCESS_KEY_ID," +
+				" BOOKS_R2_SECRET_ACCESS_KEY, BOOKS_R2_BUCKET",
 		)
 	}
 
@@ -78,7 +79,10 @@ func New(
 		hardcoverClient = hardcover.New(logger, cfg.HardcoverAPIKey)
 	}
 
-	endpoint := "https://" + cfg.R2AccountID + ".r2.cloudflarestorage.com"
+	endpoint := cfg.R2Endpoint
+	if endpoint == "" {
+		endpoint = "https://" + cfg.R2AccountID + ".r2.cloudflarestorage.com"
+	}
 	webFetchClient := webfetch.New(logger, userAgent, cfg.Env != config.ProdEnv)
 
 	clients := Clients{

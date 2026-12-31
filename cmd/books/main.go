@@ -15,18 +15,22 @@ import (
 func main() {
 	err := service.Run("books",
 		func(ctx context.Context, l *slog.Logger, db *pgxpool.Pool) service.App {
-			return books.NewStandalone(ctx, l, db, books.Settings{
-				R2AccountID:     os.Getenv("R2_ACCOUNT_ID"),
-				R2AccessKeyID:   os.Getenv("R2_ACCESS_KEY_ID"),
-				R2SecretKey:     os.Getenv("R2_SECRET_ACCESS_KEY"),
-				R2Bucket:        os.Getenv("R2_BUCKET"),
-				HardcoverAPIKey: os.Getenv("HARDCOVER_API_KEY"),
-			})
+			return books.NewStandalone(ctx, l, db, settingsFromEnv())
 		},
 		os.Args[1:]...,
 	)
 	if err != nil {
 		slog.Error("books stopped", slog.Any("error", err))
 		os.Exit(1)
+	}
+}
+
+func settingsFromEnv() books.Settings {
+	return books.Settings{
+		R2Endpoint:      os.Getenv("BOOKS_R2_ENDPOINT"),
+		R2AccessKeyID:   os.Getenv("BOOKS_R2_ACCESS_KEY_ID"),
+		R2SecretKey:     os.Getenv("BOOKS_R2_SECRET_ACCESS_KEY"),
+		R2Bucket:        os.Getenv("BOOKS_R2_BUCKET"),
+		HardcoverAPIKey: os.Getenv("HARDCOVER_API_KEY"),
 	}
 }
