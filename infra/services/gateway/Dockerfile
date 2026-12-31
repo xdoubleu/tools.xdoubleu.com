@@ -4,5 +4,5 @@ COPY --from=tools /bin/busybox /bin/busybox
 COPY config.yaml /config.yaml
 COPY entrypoint.sh /entrypoint.sh
 EXPOSE 443
-HEALTHCHECK --interval=10s --timeout=3s --start-period=10s CMD ["/bin/busybox", "wget", "-q", "--no-check-certificate", "-O", "/dev/null", "https://127.0.0.1/healthz"]
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s CMD ["/bin/busybox", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:15021/healthz/ready"]
 ENTRYPOINT ["/bin/busybox", "sh", "/entrypoint.sh"]

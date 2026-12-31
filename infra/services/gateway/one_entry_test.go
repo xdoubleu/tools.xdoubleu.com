@@ -264,6 +264,11 @@ func TestKamalProxyIsInternal(t *testing.T) {
 	dockerfile, err := os.ReadFile("Dockerfile")
 	require.NoError(t, err)
 	assert.Contains(t, string(dockerfile), "HEALTHCHECK")
+	// Check agentgateway's plain HTTP readiness listener: the public 443 bind has
+	// two TLS listeners (apps and mcp), so a no-SNI HTTPS probe to 127.0.0.1
+	// cannot complete a TLS handshake and Docker would never see it healthy.
+	assert.NotContains(t, string(dockerfile), "https://127.0.0.1/healthz")
+	assert.Contains(t, string(dockerfile), "http://127.0.0.1:15021/healthz/ready")
 	assert.Contains(t, string(dockerfile), "EXPOSE 443")
 	assert.Contains(t, string(dockerfile), "ENTRYPOINT")
 

@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,10 @@ func TestGatewayBootsWithoutPublicOIDCIssuer(t *testing.T) {
 		t.Skip("needs Docker: GATEWAY_TEST=1")
 	}
 	s := startStack(t)
+	require.Eventually(t, func() bool {
+		return docker(t, "inspect", "--format", "{{.State.Health.Status}}",
+			s.name("gateway")) == "healthy"
+	}, startTimeout, 500*time.Millisecond, "gateway Docker healthcheck becomes healthy")
 	raw := docker(t, "inspect", "--format", "{{json .Config.Env}}", s.name("gateway"))
 	var env []string
 	require.NoError(t, json.Unmarshal([]byte(raw), &env))
