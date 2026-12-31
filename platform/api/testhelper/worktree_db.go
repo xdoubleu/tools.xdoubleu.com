@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 
@@ -107,10 +108,10 @@ func checkoutRoot(dir string) string {
 	}
 }
 
-// packageDBName names the copy for the package in dir. It starts with base,
-// which is how `make test/db/clean` finds this run's template and copies.
+// packageDBName names the copy for this test process in dir. It starts with
+// base, which is how `make test/db/clean` finds this run's template and copies.
 func packageDBName(base, dir string) string {
-	sum := sha256.Sum256([]byte(dir))
+	sum := sha256.Sum256([]byte(dir + "/" + strconv.Itoa(os.Getpid())))
 	return base + "_" + hex.EncodeToString(sum[:5])
 }
 
