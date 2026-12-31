@@ -1,0 +1,19 @@
+# gitleaks configuration for the PR-diff secret scan.
+# Extends the bundled default rules; only deliberate test fixtures and
+# public identifiers are allowed through.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test fixtures and public identifiers"
+paths = [
+  # Test data and tests that build fake tokens/keys on purpose.
+  '''(^|/)_?testdata/''',
+  '''_test\.go$''',
+  '''\.test\.tsx?$''',
+  '''^web/__tests__/''',
+  # Azure AD application GUIDs, not credentials.
+  '''^platform/api/auth/aaguids/aaguids\.json$''',
+  # Kobo store API URL map, including the public Zendesk widget key.
+  '''^apps/books/api/inbound/kobo/resources\.json$''',
+]

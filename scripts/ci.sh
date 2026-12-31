@@ -237,6 +237,9 @@ check flake flake nix . make flake/build
 # A workflow edit sets the flake flag too.
 check lint/workflows flake actionlint . make lint/workflows
 
+# Scans the commits in the diff vs the base; allowlist in .gitleaks.toml.
+check secret-scan always gitleaks . ./scripts/scan_secrets.sh "$base"
+
 # builds
 check build-api deployable buildx . docker build -f Dockerfile -t ci-local-api .
 check build-apps app_images buildx . sh_ 'for app in $(scripts/ci_changes.sh | sed -n "s/^apps=//p" | jq -r ".[]"); do make -C apps/$app image || exit 1; done'

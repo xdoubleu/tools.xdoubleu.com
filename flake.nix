@@ -115,6 +115,7 @@
           pkgs.gosec
           pkgs.golines
           pkgs.govulncheck
+          pkgs.gitleaks
           pkgs.git
           pkgs.gnumake
           pkgs.jq
