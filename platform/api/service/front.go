@@ -11,24 +11,31 @@ import (
 
 	"github.com/justinas/alice"
 
+	platformmcp "tools.xdoubleu.com/platform/api/mcp"
 	"tools.xdoubleu.com/platform/api/middleware"
 )
 
 // KeyHeader carries the app's own key, which only the gateway and the app know.
 const KeyHeader = "X-Gateway-Key"
 
-// direct answers the addresses that start with path without the page server.
+// direct answers the addresses that skip the page server.
 type direct struct {
 	path string
-	api  http.Handler
+	// mcp is whether the app serves its MCP tools at StandalonePath.
+	mcp bool
+	api http.Handler
 }
 
 // directly returns what of app skips the page server; nothing for most.
 func directly(app App, api http.Handler) direct {
-	if d, ok := app.(Direct); ok {
-		return direct{path: d.DirectPath(), api: api}
+	d := direct{path: "", mcp: false, api: nil}
+	if app, ok := app.(Direct); ok {
+		d.path, d.api = app.DirectPath(), api
 	}
-	return direct{path: "", api: nil}
+	if _, ok := app.(MCP); ok {
+		d.mcp, d.api = true, api
+	}
+	return d
 }
 
 func (d direct) has(path string) bool {
@@ -73,6 +80,10 @@ func front(
 		}
 		if straight.has(r.URL.Path) {
 			r.Header.Del(KeyHeader)
+			straight.api.ServeHTTP(w, r)
+			return
+		}
+		if straight.mcp && r.URL.Path == platformmcp.StandalonePath {
 			straight.api.ServeHTTP(w, r)
 			return
 		}

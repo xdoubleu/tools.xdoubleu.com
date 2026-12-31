@@ -613,18 +613,64 @@ binds:
         authorization: {rules: ['extauthz.user == jwt.sub && size(extauthz.groups) > 0']}
         transformations:
           request:
-            remove: [x-token]
+            remove: [x-token, x-gateway-key]
             set:
               x-user-id: jwt.sub
               x-user-groups: 'extauthz.groups.join(",")'
               x-user-scopes: jwt.scope
-              x-gateway-key: '"${MCP_GATEWAY_KEY}"'
       backends:
       - mcp:
           statefulMode: stateless
+          # Tool names already carry their app's name and are unique.
+          prefixMode: never
+          # One app being down must not take the others' tools away.
+          failureMode: failOpen
           targets:
-          - name: tools
-            mcp: {host: "http://${MCP_ADDRESS}/api/gateway/mcp"}
+          - name: books
+            mcp: {host: "http://${BOOKS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${BOOKS_GATEWAY_KEY}"}
+          - name: feeds
+            mcp: {host: "http://${FEEDS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${FEEDS_GATEWAY_KEY}"}
+          - name: food
+            mcp: {host: "http://${FOOD_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${FOOD_GATEWAY_KEY}"}
+          - name: games
+            mcp: {host: "http://${GAMES_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${GAMES_GATEWAY_KEY}"}
+          - name: learningpaths
+            mcp: {host: "http://${LEARNINGPATHS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${LEARNINGPATHS_GATEWAY_KEY}"}
+          - name: movies
+            mcp: {host: "http://${MOVIES_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${MOVIES_GATEWAY_KEY}"}
+          - name: taste
+            mcp: {host: "http://${TASTE_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${TASTE_GATEWAY_KEY}"}
+          - name: todos
+            mcp: {host: "http://${TODOS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${TODOS_GATEWAY_KEY}"}
+          - name: trains
+            mcp: {host: "http://${TRAINS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${TRAINS_GATEWAY_KEY}"}
 # Step 2, only for step 1: is that session still there in Pocket ID, and may this
 # person use the app? Asked again every 5 seconds, so signing out or leaving a
 # group counts right away.

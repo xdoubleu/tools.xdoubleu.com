@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,7 +21,6 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
@@ -34,35 +34,35 @@ const (
 	identity   = "openid groups"
 )
 
-// linked says that every Pocket ID account but the stranger's has a user.
-type linked struct{ stranger *string }
-
-func (l linked) UserFor(_ context.Context, subject string) (string, error) {
-	if subject == *l.stranger {
-		return "", pocketid.ErrNotLinked
-	}
-	return "user-of-" + subject, nil
-}
-
-// startTools serves tools as the old server does, on this computer, and returns the
-// port.
-func (s *stack) startTools(t *testing.T, key string) string {
+// startAppMCP stands in for one app on its own: its MCP endpoint wants its own
+// gateway key, and other paths echo what the gateway sent.
+func startAppMCP(t *testing.T, app, key string) string {
 	t.Helper()
-	server := platformmcp.NewServer(slog.New(slog.DiscardHandler), "tools")
+	server := platformmcp.NewServer(slog.New(slog.DiscardHandler), app)
 	done := func(context.Context, mcptools.NoArgs) (proto.Message, error) {
 		return &emptypb.Empty{}, nil
 	}
-	for _, app := range []string{"books", "todos", "food"} {
-		tools := mcptools.NewTools(server, access.Of(app)).Users()
-		mcptools.AddReadTool(tools, app+"_see", "see", done)
-		mcptools.AddWriteTool(tools, app+"_change", "change", done)
+	tools := mcptools.NewTools(server, access.Of(app)).Users()
+	mcptools.AddReadTool(tools, app+"_see", "see", done)
+	mcptools.AddWriteTool(tools, app+"_change", "change", done)
+	if app == "food" {
+		// Tools that mcp.xdoubleu.com must never show: the agent gate hides
+		// whatever is not prefixed with an app the program holds.
+		extra := mcptools.NewTools(server, access.Of("factory")).Users()
+		mcptools.AddReadTool(extra, "factory_see", "see", done)
+		mcptools.AddReadTool(extra, "get_alerts", "see", done)
 	}
+	mux := http.NewServeMux()
+	mux.Handle("POST "+platformmcp.StandalonePath, platformmcp.GatewayAgentRoute(
+		key, platformmcp.StreamableHandler(slog.New(slog.DiscardHandler), server)))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		r.Header.Set("X-Echo-Path", r.URL.Path)
+		_ = json.NewEncoder(w).Encode(r.Header)
+	})
 	// The gateway's container has to reach it.
 	listener, err := net.Listen("tcp", ":0")
 	require.NoError(t, err)
-	web := httptest.NewUnstartedServer(platformmcp.GatewayRoute(
-		key, linked{stranger: &s.stranger}, platformmcp.StreamableHandler(
-			slog.New(slog.DiscardHandler), server)))
+	web := httptest.NewUnstartedServer(mux)
 	web.Listener.Close()
 	web.Listener = listener
 	web.Start()
@@ -219,7 +219,10 @@ func (s *stack) usable(t *testing.T, token string) ([]string, []string) {
 	for _, tool := range tools.Tools {
 		listed = append(listed, tool.Name)
 	}
-	for _, app := range []string{"books", "todos", "food"} {
+	for _, app := range []string{
+		"books", "feeds", "food", "games", "learningpaths", "movies", "taste",
+		"todos", "trains",
+	} {
 		for _, name := range []string{app + "_see", app + "_change"} {
 			//nolint:exhaustruct // the defaults are fine
 			res, callErr := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name})
@@ -231,6 +234,7 @@ func (s *stack) usable(t *testing.T, token string) ([]string, []string) {
 	return listed, worked
 }
 
+//nolint:funlen // one end-to-end program token and tool access flow
 func (s *stack) testPrograms(t *testing.T) {
 	all := identity + " " + strings.Join(mcpScopes(), " ")
 	resource := mcpURL
@@ -271,9 +275,11 @@ func (s *stack) testPrograms(t *testing.T) {
 		listed, worked := s.usable(t, full)
 		assert.ElementsMatch(t, []string{"food_see", "food_change"}, listed)
 		assert.Equal(t, []string{"food_see", "food_change"}, worked)
+		assert.NotContains(t, listed, "factory_see")
+		assert.NotContains(t, listed, "get_alerts")
 
 		_, worked = s.usable(t, s.allow(t, s.owner, resource,
-			identity+" food:read books:read"))
+			identity+" food:read"))
 		assert.Equal(t, []string{"food_see"}, worked)
 
 		_, worked = s.usable(t, s.allow(t, s.owner, resource, identity+" food:write"))
@@ -281,14 +287,46 @@ func (s *stack) testPrograms(t *testing.T) {
 
 		_, worked = s.usable(t, s.allow(t, s.member, resource, all))
 		assert.Empty(t, worked)
+
+		// A person in the app's group needs no legacy account link.
+		listed, worked = s.usable(t, s.allow(t, s.stranger, resource,
+			identity+" food:read"))
+		assert.ElementsMatch(t, []string{"food_see", "food_change"}, listed)
+		assert.Equal(t, []string{"food_see"}, worked)
+
+		// Several apps' tools come from their own targets.
+		s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+			object{"userIds": []string{s.owner, s.allApps}})
+		listed, worked = s.usable(t, s.allow(t, s.owner, resource,
+			identity+" food:read food:write books:read"))
+		s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+			object{"userIds": []string{s.allApps}})
+		assert.ElementsMatch(t, []string{
+			"food_see", "food_change", "books_see", "books_change",
+		}, listed)
+		assert.ElementsMatch(t, []string{"food_see", "food_change", "books_see"}, worked)
+
+		// Every app's target works with its own key, and its tools carry the
+		// app's name. Changing needs a write scope only where the app offers it.
+		listed, worked = s.usable(t, s.allow(t, s.allApps, resource, all))
+		allListed := []string{}
+		allWorked := []string{}
+		for app, rights := range access.Programs() {
+			allListed = append(allListed, app+"_see", app+"_change")
+			allWorked = append(allWorked, app+"_see")
+			if slices.Contains(rights, "write") {
+				allWorked = append(allWorked, app+"_change")
+			}
+		}
+		assert.ElementsMatch(t, allListed, listed)
+		assert.ElementsMatch(t, allWorked, worked)
 	})
-	t.Run("only a token for this address, of a linked person", func(t *testing.T) {
+	t.Run("only a token for this address, of a person with groups", func(t *testing.T) {
 		for name, token := range map[string]string{
-			"made up":            "x.y.z",
-			"changed":            full[:len(full)-8] + "AAAAAAAA",
-			"for signing in":     s.allow(t, s.owner, "", identity),
-			"without groups":     s.allow(t, s.owner, resource, "openid food:read"),
-			"of someone unknown": s.allow(t, s.stranger, resource, all),
+			"made up":        "x.y.z",
+			"changed":        full[:len(full)-8] + "AAAAAAAA",
+			"for signing in": s.allow(t, s.owner, "", identity),
+			"without groups": s.allow(t, s.owner, resource, "openid food:read"),
 		} {
 			status, _ := s.status(t, token)
 			assert.Contains(t, []int{

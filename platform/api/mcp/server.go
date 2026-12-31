@@ -49,3 +49,6 @@ func staticListCapabilities() *mcp.ServerCapabilities {
 		Resources: &mcp.ResourceCapabilities{ListChanged: false, Subscribe: false},
 	}
 }
+
+// StandalonePath is where an app serves its own tools to the gateway.
+const StandalonePath = "/mcp"

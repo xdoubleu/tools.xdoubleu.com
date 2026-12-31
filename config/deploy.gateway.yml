@@ -93,8 +93,6 @@ env:
     TASTE_ADDRESS: taste:8000
     MCP_URL: https://mcp.xdoubleu.com
     MCP_HOST: mcp.xdoubleu.com
-    # The old server, which still has the tools of every app.
-    MCP_ADDRESS: tools-api:8000
     # What a program can ask for, the same list as Pocket ID's (infra/pocket-id/main.tf).
     # It lands between quotes in config.yaml, hence the ones in between.
     MCP_SCOPES: '<%= JSON.parse(File.read("platform/api/access/mcp.json")).flat_map { |app, rights| rights.map { |right| "#{app}:#{right}" } }.join('", "') %>'
@@ -129,4 +127,3 @@ env:
     - FOOD_GATEWAY_KEY
     - FEEDS_GATEWAY_KEY
     - BOOKS_GATEWAY_KEY
-    - MCP_GATEWAY_KEY

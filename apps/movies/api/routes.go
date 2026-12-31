@@ -68,6 +68,13 @@ type Tools struct {
 	account moviesmcp.Account
 }
 
+// RegisterMCPTools adds the tools for a server that has the same users as this app.
+func (a *Movies) RegisterMCPTools(t *mcptools.Tools) {
+	a.ToolsFor(func(_ context.Context, userID string) (string, error) {
+		return userID, nil
+	}).RegisterMCPTools(t)
+}
+
 // ToolsFor returns the tools; account says who a user of the server is in Movies.
 func (a *Movies) ToolsFor(account moviesmcp.Account) Tools {
 	return Tools{movies: a, account: account}

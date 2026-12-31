@@ -1,0 +1,54 @@
+package movies_test
+
+import (
+	"context"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/platform/api/access"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
+)
+
+func TestRegisterMCPToolsUsesPocketIDIDs(t *testing.T) {
+	//nolint:exhaustruct // only Name/Version identify the test server
+	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
+	newApp(userID, nil).RegisterMCPTools(mcptools.NewTools(srv, access.Of("movies")))
+	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(
+			ctx context.Context, method string, req mcp.Request,
+		) (mcp.Result, error) {
+			//nolint:exhaustruct // only the ID and app grant matter here
+			user := shareddomain.User{
+				ID: userID, Role: shareddomain.RoleAgent,
+				AppAccess: []string{"movies"},
+			}
+			return next(
+				context.WithValue(ctx, constants.UserContextKey, user),
+				method, req,
+			)
+		}
+	})
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	serverSession, err := srv.Connect(t.Context(), serverTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = serverSession.Close() })
+	//nolint:exhaustruct // only Name/Version identify the test client
+	client := mcp.NewClient(
+		&mcp.Implementation{Name: "client", Version: "0"}, nil,
+	)
+	session, err := client.Connect(t.Context(), clientTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close() })
+
+	//nolint:exhaustruct // name and arguments are all a call needs
+	res, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "movies_get_settings",
+	})
+	require.NoError(t, err)
+	assert.False(t, res.IsError)
+}

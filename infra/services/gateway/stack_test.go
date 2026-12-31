@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"tools.xdoubleu.com/platform/api/access"
 )
 
 const (
@@ -33,10 +35,15 @@ type stack struct {
 	pocketID, gateway, secondStep, app string
 	// People: owner and member are in the group for Polls, outsider isn't.
 	owner, member, outsider, group string
-	// The owner is in the group for food; the stranger has no user of ours.
+	// The owner is in the group for food; the stranger is in it too.
 	food, books, stranger string
 	// The watcher has Movies, and with it Family; the manager has Connections.
 	watcher, movies, manager string
+	// allApps is in every app with MCP tools, and appGroups are those groups.
+	allApps   string
+	appGroups map[string]string
+	// Where this computer reaches each app's MCP server, and the key it wants.
+	appKeys, appAddresses map[string]string
 	// How Polls is started.
 	pollsOptions []string
 }
@@ -65,6 +72,7 @@ func (s *stack) port(t *testing.T, container, port string) string {
 	return first
 }
 
+//nolint:funlen // one test stack setup
 func startStack(t *testing.T) *stack {
 	t.Helper()
 	id := "gateway-test-" + random(t)[:8]
@@ -101,6 +109,22 @@ func startStack(t *testing.T) *stack {
 
 	secret, readKey := s.fillPocketID(t)
 	echo := "host.docker.internal:" + startEcho(t)
+	mcpApps := []string{
+		"books", "feeds", "food", "games", "learningpaths", "movies", "taste",
+		"todos", "trains",
+	}
+	s.appKeys, s.appAddresses = map[string]string{}, map[string]string{}
+	for _, app := range mcpApps {
+		key := random(t)
+		s.appKeys[app] = key
+		s.appAddresses[app] = "host.docker.internal:" + startAppMCP(t, app, key)
+	}
+	appEnv := func(app string) []string {
+		return []string{
+			"-e", strings.ToUpper(app) + "_ADDRESS=" + s.appAddresses[app],
+			"-e", strings.ToUpper(app) + "_GATEWAY_KEY=" + s.appKeys[app],
+		}
+	}
 	gatewayKey := random(t)
 	s.pollsKey = gatewayKey
 	s.pollsOptions = []string{
@@ -109,61 +133,54 @@ func startStack(t *testing.T) *stack {
 	}
 	s.run(t, "polls", id+"-polls", s.pollsOptions...)
 	s.app = s.port(t, "polls", "8000")
-	mcpKey := random(t)
-	s.run(t, "gateway", id+"-gateway",
+	gatewayOptions := []string{
 		"--add-host", "host.docker.internal:host-gateway",
-		"-e", "MCP_URL="+mcpURL, "-e", "MCP_HOST="+mcpHost,
-		"-e", "MCP_ADDRESS=host.docker.internal:"+s.startTools(t, mcpKey),
-		"-e", "MCP_SCOPES="+strings.Join(mcpScopes(), `", "`),
-		"-e", "MCP_GATEWAY_KEY="+mcpKey,
+		"-e", "MCP_URL=" + mcpURL, "-e", "MCP_HOST=" + mcpHost,
+		"-e", "MCP_SCOPES=" + strings.Join(mcpScopes(), `", "`),
 		"-p", "127.0.0.1::3000", "-p", "127.0.0.1::3001",
-		"-e", "OIDC_COOKIE_SECRET="+s.sessionKey,
-		"-e", "POCKET_ID_URL="+pocketIDURL, "-e", "POCKET_ID_ADDRESS="+pocketIDHost,
-		"-e", "POCKET_ID_READ_KEY="+readKey,
-		"-e", "POLLS_URL="+pollsURL, "-e", "POLLS_HOST=polls.localhost",
+		"-e", "OIDC_COOKIE_SECRET=" + s.sessionKey,
+		"-e", "POCKET_ID_URL=" + pocketIDURL, "-e", "POCKET_ID_ADDRESS=" + pocketIDHost,
+		"-e", "POCKET_ID_READ_KEY=" + readKey,
+		"-e", "POLLS_URL=" + pollsURL, "-e", "POLLS_HOST=polls.localhost",
 		"-e", "POLLS_ADDRESS=polls:8000",
-		"-e", "POLLS_CLIENT_SECRET="+secret, "-e", "POLLS_GATEWAY_KEY="+gatewayKey,
-		// Not started here: only who gets past the gateway.
+		"-e", "POLLS_CLIENT_SECRET=" + secret,
+		"-e", "POLLS_GATEWAY_KEY=" + gatewayKey,
 		"-e", "TRAINS_URL=http://trains.localhost", "-e", "TRAINS_HOST=trains.localhost",
-		"-e", "TRAINS_ADDRESS=trains:8000", "-e", "TRAINS_CLIENT_SECRET="+secret,
-		"-e", "TRAINS_GATEWAY_KEY="+random(t),
+		"-e", "TRAINS_CLIENT_SECRET=" + secret,
 		"-e", "TODOS_URL=http://todos.localhost", "-e", "TODOS_HOST=todos.localhost",
-		"-e", "TODOS_ADDRESS=todos:8000", "-e", "TODOS_CLIENT_SECRET="+secret,
-		"-e", "TODOS_GATEWAY_KEY="+random(t),
+		"-e", "TODOS_CLIENT_SECRET=" + secret,
 		"-e", "GAMES_URL=http://games.localhost", "-e", "GAMES_HOST=games.localhost",
-		"-e", "GAMES_ADDRESS=games:8000", "-e", "GAMES_CLIENT_SECRET="+secret,
-		"-e", "GAMES_GATEWAY_KEY="+random(t),
+		"-e", "GAMES_CLIENT_SECRET=" + secret,
 		"-e", "MOVIES_URL=http://movies.localhost", "-e", "MOVIES_HOST=movies.localhost",
-		"-e", "MOVIES_ADDRESS=movies:8000", "-e", "MOVIES_CLIENT_SECRET="+secret,
-		"-e", "MOVIES_GATEWAY_KEY="+random(t),
+		"-e", "MOVIES_CLIENT_SECRET=" + secret,
 		"-e", "FOOD_URL=http://food.localhost", "-e", "FOOD_HOST=food.localhost",
-		"-e", "FOOD_ADDRESS="+echo, "-e", "FOOD_CLIENT_SECRET="+secret,
-		"-e", "FOOD_GATEWAY_KEY="+random(t),
+		"-e", "FOOD_CLIENT_SECRET=" + secret,
 		"-e", "FEEDS_URL=http://feeds.localhost", "-e", "FEEDS_HOST=feeds.localhost",
-		"-e", "FEEDS_ADDRESS=feeds:8000", "-e", "FEEDS_CLIENT_SECRET="+secret,
-		"-e", "FEEDS_GATEWAY_KEY="+random(t),
-		"-e", "BOOKS_URL="+booksURL, "-e", "BOOKS_HOST=books.localhost",
-		"-e", "BOOKS_ADDRESS="+echo, "-e", "BOOKS_CLIENT_SECRET="+secret,
+		"-e", "FEEDS_CLIENT_SECRET=" + secret,
+		"-e", "BOOKS_URL=" + booksURL, "-e", "BOOKS_HOST=books.localhost",
+		"-e", "BOOKS_CLIENT_SECRET=" + secret,
 		"-e", "ALERTS_URL=http://alerts.localhost", "-e", "ALERTS_HOST=alerts.localhost",
-		"-e", "ALERTS_ADDRESS="+echo, "-e", "ALERTS_CLIENT_SECRET="+secret,
-		"-e", "ALERTS_GATEWAY_KEY="+random(t),
-		"-e", "BOOKS_GATEWAY_KEY="+random(t),
+		"-e", "ALERTS_ADDRESS=" + echo, "-e", "ALERTS_CLIENT_SECRET=" + secret,
+		"-e", "ALERTS_GATEWAY_KEY=" + random(t),
 		"-e", "LEARNINGPATHS_URL=http://learningpaths.localhost",
 		"-e", "LEARNINGPATHS_HOST=learningpaths.localhost",
-		"-e", "LEARNINGPATHS_ADDRESS="+echo,
-		"-e", "LEARNINGPATHS_CLIENT_SECRET="+secret,
-		"-e", "LEARNINGPATHS_GATEWAY_KEY="+random(t),
+		"-e", "LEARNINGPATHS_CLIENT_SECRET=" + secret,
 		"-e", "TASTE_URL=http://taste.localhost", "-e", "TASTE_HOST=taste.localhost",
-		"-e", "TASTE_ADDRESS="+echo, "-e", "TASTE_CLIENT_SECRET="+secret,
-		"-e", "TASTE_GATEWAY_KEY="+random(t),
-		"-e", "FAMILY_URL="+familyURL, "-e", "FAMILY_HOST=family.localhost",
-		"-e", "FAMILY_ADDRESS="+echo, "-e", "FAMILY_GATEWAY_KEY="+random(t),
-		"-e", "FAMILY_CLIENT_SECRET="+s.addApp(t, "family", s.movies),
-		"-e", "CONNECTIONS_URL="+connectionsURL,
+		"-e", "TASTE_CLIENT_SECRET=" + secret,
+		"-e", "FAMILY_URL=" + familyURL, "-e", "FAMILY_HOST=family.localhost",
+		"-e", "FAMILY_ADDRESS=" + echo, "-e", "FAMILY_GATEWAY_KEY=" + random(t),
+		"-e", "FAMILY_CLIENT_SECRET=" + s.addApp(t, "family", s.movies),
+		"-e", "CONNECTIONS_URL=" + connectionsURL,
 		"-e", "CONNECTIONS_HOST=connections.localhost",
-		"-e", "CONNECTIONS_ADDRESS="+echo, "-e", "CONNECTIONS_GATEWAY_KEY="+random(t),
+		"-e", "CONNECTIONS_ADDRESS=" + echo,
+		"-e", "CONNECTIONS_GATEWAY_KEY=" + random(t),
 		// Pocket ID lets everyone in here, to see that the gateway doesn't.
-		"-e", "CONNECTIONS_CLIENT_SECRET="+s.addApp(t, "connections"))
+		"-e", "CONNECTIONS_CLIENT_SECRET=" + s.addApp(t, "connections"),
+	}
+	for _, app := range mcpApps {
+		gatewayOptions = append(gatewayOptions, appEnv(app)...)
+	}
+	s.run(t, "gateway", id+"-gateway", gatewayOptions...)
 	s.gateway = s.port(t, "gateway", "3000")
 	s.secondStep = s.port(t, "gateway", "3001")
 	s.healthy(t, s.app)
@@ -312,6 +329,19 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 	s.movies = group("movies")
 	s.watcher = person("watcher", s.movies)
 	s.manager = person("manager", group("factory_admin"))
+	s.appGroups = map[string]string{
+		"food": s.food, "books": s.books, "movies": s.movies,
+	}
+	allGroups := []string{}
+	for app := range access.Programs() {
+		id, ok := s.appGroups[app]
+		if !ok {
+			id = group(app)
+			s.appGroups[app] = id
+		}
+		allGroups = append(allGroups, id)
+	}
+	s.allApps = person("allapps", allGroups...)
 	s.addProgram(t)
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": "calendar", "name": "Food calendar", "isPublic": true, "pkceEnabled": true,
