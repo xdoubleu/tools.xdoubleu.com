@@ -38,6 +38,7 @@ lint/script-modes:
 lint/deploy-version:
 	./scripts/test_resolve_deploy_version.sh
 	./scripts/test_update_kamal_proxy.sh
+	./scripts/test_open_webui_network.sh
 
 # The Mac sandbox probe needs macOS 26 and `container`; CI only parses it.
 lint/sandbox-probe:

@@ -8,6 +8,8 @@
 # env: KAMAL_SERVER_IP KAMAL_REGISTRY_USERNAME KAMAL_REGISTRY_PASSWORD
 set -euo pipefail
 
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 log() { echo "$*" >&2; }
 
 on_host() { ssh "deploy@${KAMAL_SERVER_IP:?}" "$@"; }
@@ -36,6 +38,8 @@ main() {
   log "::notice::Rebooting kamal-proxy: $running is older than the required $required"
   on_host "docker pull ${image%:*}:$required" >&2
   bundle exec kamal proxy reboot -y -c "$config"
+  # A recreated proxy starts on kamal only; Open WebUI's network needs it too.
+  "$ROOT_DIR/scripts/open_webui_network.sh" attach-proxy "deploy@${KAMAL_SERVER_IP:?}"
 }
 
 main "$@"

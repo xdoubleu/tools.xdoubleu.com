@@ -19,10 +19,14 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
-      - default
+      default: {}
       # Lets Kamal containers reach `postgres:5432` without a 0.0.0.0 bind
       # (which would bypass ufw).
-      - kamal
+      kamal: {}
+      # Open WebUI finds it here by a name of its own.
+      open-webui:
+        aliases:
+          - open-webui-db
 
 volumes:
   postgres_data:
@@ -31,4 +35,7 @@ networks:
   default: {}
   # Pre-created (infra/README.md); external because Kamal also uses it.
   kamal:
+    external: true
+  # Created by main.tf; shared only by Postgres and Open WebUI.
+  open-webui:
     external: true

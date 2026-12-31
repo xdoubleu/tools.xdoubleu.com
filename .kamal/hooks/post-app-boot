@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Kamal runs this on the deploy machine after every app boot.
+exec "$(cd "$(dirname "$0")/../.." && pwd)/scripts/open_webui_network.sh" post-app-boot

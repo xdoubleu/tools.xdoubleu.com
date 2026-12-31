@@ -134,6 +134,22 @@ resource "null_resource" "monitoring_network" {
   }
 }
 
+# Open WebUI's own, shared only with Postgres and kamal-proxy.
+resource "null_resource" "open_webui_network" {
+  depends_on = [null_resource.harden]
+
+  connection {
+    type  = "ssh"
+    host  = var.server_ip
+    user  = "deploy"
+    agent = true
+  }
+
+  provisioner "remote-exec" {
+    inline = ["docker network inspect open-webui >/dev/null 2>&1 || docker network create open-webui"]
+  }
+}
+
 # Uploads the script/env for the timer harden.sh enables, kept here so edits
 # don't change harden.sh's trigger hash.
 resource "null_resource" "release_upgrade_check" {
@@ -181,7 +197,7 @@ resource "null_resource" "release_upgrade_check" {
 
 # Runs as `deploy` (in the docker group via harden.sh).
 resource "null_resource" "postgres" {
-  depends_on = [null_resource.harden, null_resource.kamal_network]
+  depends_on = [null_resource.harden, null_resource.kamal_network, null_resource.open_webui_network]
 
   triggers = {
     compose_hash  = filesha256("${path.module}/postgres-compose.yml")
