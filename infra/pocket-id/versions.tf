@@ -1,7 +1,7 @@
 # Apart from infra/, whose failed apply rebuilds the server. Own state, own job
 # (pocket-id-apply).
 terraform {
-  required_version = ">= 1.11.0" # lifecycle's destroy = false
+  required_version = ">= 1.11.0"
 
   # Same bucket and flags as infra/versions.tf, which explains them.
   backend "s3" {

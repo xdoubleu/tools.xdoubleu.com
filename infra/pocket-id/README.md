@@ -2,6 +2,8 @@
 
 OpenTofu for Pocket ID's groups and clients, applied on merge. Who is in a group is managed in Pocket ID. Pocket ID's own settings are in `config/deploy.pocket-id.yml`; what isn't there has its default.
 
+Groups and clients in `main.tf` are destructive: removing one from the config deletes it from Pocket ID on the next apply. Clients that exist in Pocket ID but aren't in `main.tf` are reported as a warning and left untouched.
+
 ## Clients made by hand
 
 Three clients are made once by hand, signed in as an admin:
