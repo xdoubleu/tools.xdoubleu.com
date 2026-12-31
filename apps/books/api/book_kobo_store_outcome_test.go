@@ -221,7 +221,7 @@ func TestConnectListKoboStoreBooks_DBFailure_ReturnsInternal(t *testing.T) {
 
 	for name, failSQL := range map[string]string{
 		"store books": "ORDER BY GREATEST(last_mirrored_at, updated_at)",
-		"library":     "WHERE ub.user_id = $1\n\t\tORDER BY b.title",
+		"library":     "WHERE ub.user_id = $1\nORDER BY b.title",
 	} {
 		t.Run(name, func(t *testing.T) {
 			fts := httptest.NewServer(getRoutesWithFailingDB(t, upstream.URL, failSQL))

@@ -2,32 +2,15 @@ package postgres
 
 import (
 	"encoding/json"
+	"fmt"
+	"strconv"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 )
-
-// bookColumns is the standalone column list for books.books selects. The order
-// must match scanBook.
-const bookColumns = `id, title, authors, isbn13, cover_url, description,
-	page_count, source_url, created_at, updated_at,
-	series_name, series_position, series_position_end, series_total,
-	unicat_found, hardcover_found,
-	last_resync_at, metadata_source,
-	content_html IS NOT NULL AND content_html <> ''`
-
-// userBookColumns is the joined column list for user_book selects. The order must
-// match scanUserBookWithBook (user_book columns first, then the joined book).
-const userBookColumns = `ub.id, ub.user_id, ub.book_id, ub.status, ub.tags,
-	ub.shelf_positions, ub.rating, ub.finished_at, ub.progress_mode,
-	ub.current_page, ub.progress_percent, ub.physical_page_count,
-	ub.added_at, ub.updated_at,
-	b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description,
-	b.page_count, b.source_url, b.created_at, b.updated_at,
-	b.series_name, b.series_position, b.series_position_end, b.series_total,
-	b.content_html IS NOT NULL AND b.content_html <> ''`
 
 func nullTime(t time.Time) *time.Time {
 	if t.IsZero() {
@@ -58,102 +41,208 @@ func seriesColumns(series *domain.BookSeries) (*string, *float64, *float64, *int
 	return &series.Name, series.Position, series.PositionEnd, series.Total
 }
 
-func scanBook(row pgx.Row) (*domain.Book, error) {
-	var book domain.Book
-	var seriesName *string
-	var seriesPosition, seriesPositionEnd *float64
-	var seriesTotal *int
-
-	err := row.Scan(
-		&book.ID,
-		&book.Title,
-		&book.Authors,
-		&book.ISBN13,
-		&book.CoverURL,
-		&book.Description,
-		&book.PageCount,
-		&book.SourceURL,
-		&book.CreatedAt,
-		&book.UpdatedAt,
-		&seriesName,
-		&seriesPosition,
-		&seriesPositionEnd,
-		&seriesTotal,
-		&book.UniCatFound,
-		&book.HardcoverFound,
-		&book.LastResyncAt,
-		&book.MetadataSource,
-		&book.HasContent,
-	)
-	if err != nil {
-		return nil, err
+func pgInt(v *int) (pgtype.Int4, error) {
+	if v == nil {
+		return pgtype.Int4{}, nil //nolint:exhaustruct // null value
 	}
-
-	book.Series = toBookSeries(
-		seriesName,
-		seriesPosition,
-		seriesPositionEnd,
-		seriesTotal,
-	)
-	return &book, nil
+	n, err := strconv.ParseInt(strconv.Itoa(*v), 10, 32)
+	if err != nil {
+		return pgtype.Int4{}, fmt.Errorf(
+			"integer %d is outside the int32 range: %w", *v, err,
+		)
+	}
+	return pgtype.Int4{
+		Int32: int32(n), Valid: true,
+	}, nil
 }
 
-func scanUserBookWithBook(rows pgx.Rows) (domain.UserBook, error) {
-	var ub domain.UserBook
-	var book domain.Book
-	var posJSON []byte
-	var seriesName *string
-	var seriesPosition, seriesPositionEnd *float64
-	var seriesTotal *int
-
-	err := rows.Scan(
-		&ub.ID,
-		&ub.UserID,
-		&ub.BookID,
-		&ub.Status,
-		&ub.Tags,
-		&posJSON,
-		&ub.Rating,
-		&ub.FinishedAt,
-		&ub.ProgressMode,
-		&ub.CurrentPage,
-		&ub.ProgressPercent,
-		&ub.PhysicalPageCount,
-		&ub.AddedAt,
-		&ub.UpdatedAt,
-		&book.ID,
-		&book.Title,
-		&book.Authors,
-		&book.ISBN13,
-		&book.CoverURL,
-		&book.Description,
-		&book.PageCount,
-		&book.SourceURL,
-		&book.CreatedAt,
-		&book.UpdatedAt,
-		&seriesName,
-		&seriesPosition,
-		&seriesPositionEnd,
-		&seriesTotal,
-		&book.HasContent,
-	)
-	if err != nil {
-		return domain.UserBook{}, err
+func pgFloat(v *float64) pgtype.Float8 {
+	if v == nil {
+		return pgtype.Float8{} //nolint:exhaustruct // null value
 	}
-	book.Series = toBookSeries(
-		seriesName,
-		seriesPosition,
-		seriesPositionEnd,
-		seriesTotal,
-	)
+	return pgtype.Float8{Float64: *v, Valid: true}
+}
 
-	ub.ShelfPositions = map[string]int{}
-	if len(posJSON) > 0 {
-		if jsonErr := json.Unmarshal(posJSON, &ub.ShelfPositions); jsonErr != nil {
-			return domain.UserBook{}, jsonErr
+func pgBool(v *bool) pgtype.Bool {
+	if v == nil {
+		return pgtype.Bool{} //nolint:exhaustruct // null value
+	}
+	return pgtype.Bool{Bool: *v, Valid: true}
+}
+
+func pgInt16(v int16) pgtype.Int2 {
+	return pgtype.Int2{Int16: v, Valid: true}
+}
+
+func intPtrFromPg(v pgtype.Int4) *int {
+	if !v.Valid {
+		return nil
+	}
+	out := int(v.Int32)
+	return &out
+}
+
+func int16PtrFromPg(v pgtype.Int2) *int16 {
+	if !v.Valid {
+		return nil
+	}
+	out := v.Int16
+	return &out
+}
+
+func floatPtrFromPg(v pgtype.Float8) *float64 {
+	if !v.Valid {
+		return nil
+	}
+	out := v.Float64
+	return &out
+}
+
+func boolPtrFromPg(v pgtype.Bool) *bool {
+	if !v.Valid {
+		return nil
+	}
+	out := v.Bool
+	return &out
+}
+
+func bookFromModel(m sqlc.BooksBook) *domain.Book {
+	return &domain.Book{
+		ID:             m.ID,
+		Title:          m.Title,
+		Authors:        m.Authors,
+		ISBN13:         m.Isbn13,
+		CoverURL:       m.CoverUrl,
+		Description:    m.Description,
+		PageCount:      intPtrFromPg(m.PageCount),
+		SourceURL:      m.SourceUrl,
+		CreatedAt:      m.CreatedAt,
+		UpdatedAt:      m.UpdatedAt,
+		HasContent:     m.ContentHtml != nil && *m.ContentHtml != "",
+		UniCatFound:    boolPtrFromPg(m.UnicatFound),
+		HardcoverFound: boolPtrFromPg(m.HardcoverFound),
+		LastResyncAt:   m.LastResyncAt,
+		Series: toBookSeries(
+			m.SeriesName,
+			floatPtrFromPg(m.SeriesPosition),
+			floatPtrFromPg(m.SeriesPositionEnd),
+			intPtrFromPg(m.SeriesTotal),
+		),
+		MetadataSource: m.MetadataSource,
+	}
+}
+
+func userBookFromModels(
+	ub sqlc.BooksUserBook,
+	b sqlc.BooksBook,
+) (domain.UserBook, error) {
+	out := domain.UserBook{ //nolint:exhaustruct // optional fields left zero
+		ID:                ub.ID,
+		UserID:            ub.UserID,
+		BookID:            ub.BookID,
+		Book:              bookFromModel(b),
+		Status:            ub.Status,
+		Tags:              ub.Tags,
+		ShelfPositions:    map[string]int{},
+		Rating:            int16PtrFromPg(ub.Rating),
+		FinishedAt:        ub.FinishedAt,
+		ProgressMode:      ub.ProgressMode,
+		CurrentPage:       int(ub.CurrentPage),
+		ProgressPercent:   int(ub.ProgressPercent),
+		PhysicalPageCount: intPtrFromPg(ub.PhysicalPageCount),
+		AddedAt:           ub.AddedAt,
+		UpdatedAt:         ub.UpdatedAt,
+	}
+
+	if len(ub.ShelfPositions) > 0 {
+		if err := json.Unmarshal(ub.ShelfPositions, &out.ShelfPositions); err != nil {
+			return domain.UserBook{}, err
 		}
 	}
 
-	ub.Book = &book
-	return ub, nil
+	return out, nil
+}
+
+func bookFileFromModel(m sqlc.BooksBookFile) *domain.BookFile {
+	return &domain.BookFile{
+		ID:               m.ID,
+		BookID:           m.BookID,
+		UserID:           m.UserID,
+		Format:           m.Format,
+		StorageKey:       m.StorageKey,
+		SizeBytes:        m.SizeBytes,
+		Checksum:         m.Checksum,
+		OriginalFilename: m.OriginalFilename,
+		Status:           m.Status,
+		SourceFileID:     m.SourceFileID,
+		ConverterVersion: m.ConverterVersion,
+		CreatedAt:        m.CreatedAt,
+		UpdatedAt:        m.UpdatedAt,
+	}
+}
+
+func readingStateFromModel(
+	m sqlc.BooksBookReadingState,
+) (*domain.BookReadingState, error) {
+	out := &domain.BookReadingState{ //nolint:exhaustruct // JSON fields below
+		UserID:    m.UserID,
+		BookID:    m.BookID,
+		Source:    m.Source,
+		Percent:   int(m.Percent),
+		Location:  m.Location,
+		ReadAt:    m.ReadAt,
+		UpdatedAt: m.UpdatedAt,
+	}
+
+	if len(m.KoboLocation) > 0 {
+		var loc domain.KoboLocation
+		if err := json.Unmarshal(m.KoboLocation, &loc); err != nil {
+			return nil, err
+		}
+		out.KoboLocation = &loc
+	}
+
+	if len(m.Position) > 0 {
+		var pos domain.ReadingPosition
+		if err := json.Unmarshal(m.Position, &pos); err != nil {
+			return nil, err
+		}
+		out.Position = &pos
+	}
+
+	return out, nil
+}
+
+func pgInt16Ptr(v *int16) pgtype.Int2 {
+	if v == nil {
+		return pgtype.Int2{} //nolint:exhaustruct // null value
+	}
+	return pgtype.Int2{Int16: *v, Valid: true}
+}
+
+func bookListFromRows[R any](
+	rows []R,
+	get func(R) sqlc.BooksBook,
+) []domain.Book {
+	var out []domain.Book
+	for _, row := range rows {
+		out = append(out, *bookFromModel(get(row)))
+	}
+	return out
+}
+
+func userBookListFromRows[R any](
+	rows []R,
+	get func(R) (sqlc.BooksUserBook, sqlc.BooksBook),
+) ([]domain.UserBook, error) {
+	var out []domain.UserBook
+	for _, row := range rows {
+		ub, b := get(row)
+		converted, err := userBookFromModels(ub, b)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, converted)
+	}
+	return out, nil
 }

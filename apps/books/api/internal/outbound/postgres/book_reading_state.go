@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -9,12 +10,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
-
-const readingStateColumns = `user_id, book_id, source, percent, location,
-	kobo_location, position, read_at, updated_at`
 
 type BookReadingStateRepository struct {
 	db postgres.DB
@@ -36,36 +35,34 @@ func (r *BookReadingStateRepository) UpsertIfNewer(
 	ctx context.Context,
 	state domain.BookReadingState,
 ) (*time.Time, error) {
-	query := `
-		INSERT INTO books.book_reading_state
-		    (user_id, book_id, source, percent, location, kobo_location,
-		     position, read_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, LEAST($8::timestamptz, now()))
-		ON CONFLICT (user_id, book_id) DO UPDATE
-		    SET source = EXCLUDED.source,
-		        percent = EXCLUDED.percent,
-		        location = EXCLUDED.location,
-		        kobo_location = EXCLUDED.kobo_location,
-		        position = EXCLUDED.position,
-		        read_at = EXCLUDED.read_at,
-		        updated_at = now()
-		    WHERE $8::timestamptz IS NULL
-		       OR EXCLUDED.read_at > COALESCE(
-		           book_reading_state.read_at, book_reading_state.updated_at)
-		RETURNING updated_at
-	`
+	var koboJSON, posJSON []byte
+	var err error
+	if state.KoboLocation != nil {
+		koboJSON, err = json.Marshal(state.KoboLocation)
+		if err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+	}
+	if state.Position != nil {
+		posJSON, err = json.Marshal(state.Position)
+		if err != nil {
+			return nil, postgres.PgxErrorToHTTPError(err)
+		}
+	}
 
-	var updatedAt time.Time
-	err := r.db.QueryRow(ctx, query,
-		state.UserID,
-		state.BookID,
-		state.Source,
-		state.Percent,
-		state.Location,
-		state.KoboLocation,
-		state.Position,
-		state.ReadAt,
-	).Scan(&updatedAt)
+	updatedAt, err := sqlc.New(r.db).UpsertBookReadingState(
+		ctx,
+		sqlc.UpsertBookReadingStateParams{
+			UserID:       state.UserID,
+			BookID:       state.BookID,
+			Source:       state.Source,
+			Percent:      int16(state.Percent), //nolint:gosec // percent fits int16
+			Location:     state.Location,
+			KoboLocation: koboJSON,
+			Position:     posJSON,
+			ReadAt:       state.ReadAt,
+		},
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil //nolint:nilnil // nil time means the write was older
 	}
@@ -84,12 +81,23 @@ func (r *BookReadingStateRepository) SetPositionForKoboLocation(
 	loc domain.KoboLocation,
 	pos domain.ReadingPosition,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		UPDATE books.book_reading_state
-		SET position = $4
-		WHERE user_id = $1 AND book_id = $2
-		  AND kobo_location = $3 AND position IS NULL
-	`, userID, bookID, loc, pos)
+	locJSON, err := json.Marshal(loc)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	posJSON, err := json.Marshal(pos)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	err = sqlc.New(r.db).SetReadingPositionForKoboLocation(
+		ctx,
+		sqlc.SetReadingPositionForKoboLocationParams{
+			UserID:       userID,
+			BookID:       bookID,
+			KoboLocation: locJSON,
+			Position:     posJSON,
+		},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -104,12 +112,21 @@ func (r *BookReadingStateRepository) SetPhysicalPosition(
 	pos domain.ReadingPosition,
 	percent int,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		UPDATE books.book_reading_state
-		SET position = $4, percent = $5
-		WHERE user_id = $1 AND book_id = $2 AND updated_at = $3
-		  AND source = $6 AND position IS NULL
-	`, userID, bookID, updatedAt, pos, percent, domain.ReadingSourcePhysical)
+	posJSON, err := json.Marshal(pos)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	err = sqlc.New(r.db).SetPhysicalReadingPosition(
+		ctx,
+		sqlc.SetPhysicalReadingPositionParams{
+			UserID:         userID,
+			BookID:         bookID,
+			UpdatedAt:      updatedAt,
+			Position:       posJSON,
+			Percent:        int16(percent), //nolint:gosec // percent fits int16
+			PhysicalSource: domain.ReadingSourcePhysical,
+		},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -121,11 +138,16 @@ func (r *BookReadingStateRepository) ClearKoboLocation(
 	bookID uuid.UUID,
 	loc domain.KoboLocation,
 ) error {
-	_, err := r.db.Exec(ctx, `
-		UPDATE books.book_reading_state
-		SET kobo_location = NULL, location = NULL
-		WHERE user_id = $1 AND book_id = $2 AND kobo_location = $3
-	`, userID, bookID, loc)
+	locJSON, err := json.Marshal(loc)
+	if err != nil {
+		return postgres.PgxErrorToHTTPError(err)
+	}
+	err = sqlc.New(r.db).ClearReadingKoboLocation(
+		ctx,
+		sqlc.ClearReadingKoboLocationParams{
+			UserID: userID, BookID: bookID, KoboLocation: locJSON,
+		},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -134,21 +156,20 @@ func (r *BookReadingStateRepository) Get(
 	userID string,
 	bookID uuid.UUID,
 ) (*domain.BookReadingState, error) {
-	query := `
-		SELECT ` + readingStateColumns + `
-		FROM books.book_reading_state
-		WHERE user_id = $1 AND book_id = $2
-	`
-
-	row := r.db.QueryRow(ctx, query, userID, bookID)
-	state, err := scanReadingState(row)
+	row, err := sqlc.New(r.db).GetBookReadingState(
+		ctx,
+		sqlc.GetBookReadingStateParams{UserID: userID, BookID: bookID},
+	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, database.ErrResourceNotFound
 		}
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-
+	state, err := readingStateFromModel(row.BooksBookReadingState)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
 	return state, nil
 }
 
@@ -157,27 +178,20 @@ func (r *BookReadingStateRepository) ListByUser(
 	ctx context.Context,
 	userID string,
 ) ([]domain.BookReadingState, error) {
-	query := `
-		SELECT ` + readingStateColumns + `
-		FROM books.book_reading_state
-		WHERE user_id = $1
-	`
-
-	rows, err := r.db.Query(ctx, query, userID)
+	rows, err := sqlc.New(r.db).ListBookReadingStatesByUser(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	var states []domain.BookReadingState
-	for rows.Next() {
-		s, scanErr := scanReadingState(rows)
+	for _, row := range rows {
+		state, scanErr := readingStateFromModel(row.BooksBookReadingState)
 		if scanErr != nil {
 			return nil, postgres.PgxErrorToHTTPError(scanErr)
 		}
-		states = append(states, *s)
+		states = append(states, *state)
 	}
-	return states, rows.Err()
+	return states, nil
 }
 
 // DeleteByBook removes the reading state for a single book owned by userID.
@@ -186,31 +200,9 @@ func (r *BookReadingStateRepository) DeleteByBook(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	query := `
-		DELETE FROM books.book_reading_state
-		WHERE user_id = $1 AND book_id = $2
-	`
-	_, err := r.db.Exec(ctx, query, userID, bookID)
-	return postgres.PgxErrorToHTTPError(err)
-}
-
-func scanReadingState(row pgx.Row) (*domain.BookReadingState, error) {
-	var s domain.BookReadingState
-
-	err := row.Scan(
-		&s.UserID,
-		&s.BookID,
-		&s.Source,
-		&s.Percent,
-		&s.Location,
-		&s.KoboLocation,
-		&s.Position,
-		&s.ReadAt,
-		&s.UpdatedAt,
+	err := sqlc.New(r.db).DeleteBookReadingState(
+		ctx,
+		sqlc.DeleteBookReadingStateParams{UserID: userID, BookID: bookID},
 	)
-	if err != nil {
-		return nil, err
-	}
-
-	return &s, nil
+	return postgres.PgxErrorToHTTPError(err)
 }

@@ -4,41 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/pagination"
 )
-
-// catalogFillOnly is the ON CONFLICT update for user-driven upserts:
-// books.books is shared, so a user's data only fills fields that are empty;
-// catalog corrections go through the admin-gated edit and resync paths.
-const catalogFillOnly = `
-		    title       = COALESCE(NULLIF(books.books.title, ''), EXCLUDED.title),
-		    authors     = CASE WHEN cardinality(books.books.authors) > 0
-		                       THEN books.books.authors ELSE EXCLUDED.authors END,
-		    cover_url   = COALESCE(books.books.cover_url, EXCLUDED.cover_url),
-		    description = COALESCE(books.books.description, EXCLUDED.description),
-		    page_count  = COALESCE(books.books.page_count, EXCLUDED.page_count),
-		    updated_at  = now()`
-
-// seriesFillOnly fills the series as a unit, only when the catalog has none.
-const seriesFillOnly = `
-		    series_position = CASE WHEN books.books.series_name IS NULL
-		        THEN EXCLUDED.series_position ELSE books.books.series_position END,
-		    series_position_end = CASE WHEN books.books.series_name IS NULL
-		        THEN EXCLUDED.series_position_end
-		        ELSE books.books.series_position_end END,
-		    series_total = CASE WHEN books.books.series_name IS NULL
-		        THEN EXCLUDED.series_total ELSE books.books.series_total END,
-		    series_name = COALESCE(books.books.series_name, EXCLUDED.series_name)`
 
 type BooksRepository struct {
 	db postgres.DB
@@ -48,39 +23,35 @@ func (repo *BooksRepository) UpsertBook(
 	ctx context.Context,
 	book domain.Book,
 ) (*domain.Book, error) {
-	// Try match by ISBN13 first, then fall back to title+first author.
-	query := `
-		INSERT INTO books.books
-		    (title, authors, isbn13, cover_url, description, page_count,
-		     metadata_source, source_url,
-		     series_name, series_position, series_total, series_position_end)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-		ON CONFLICT (isbn13) WHERE isbn13 IS NOT NULL
-		DO UPDATE SET` + catalogFillOnly + `,
-		    metadata_source = COALESCE(
-		        books.books.metadata_source, EXCLUDED.metadata_source
-		    ),` + seriesFillOnly + `
-		RETURNING ` + bookColumns
-
 	seriesName, seriesPosition, seriesPositionEnd, seriesTotal := seriesColumns(
 		book.Series,
 	)
-	row := repo.db.QueryRow(ctx, query,
-		book.Title,
-		book.Authors,
-		book.ISBN13,
-		book.CoverURL,
-		book.Description,
-		book.PageCount,
-		book.MetadataSource,
-		book.SourceURL,
-		seriesName,
-		seriesPosition,
-		seriesTotal,
-		seriesPositionEnd,
-	)
-
-	return scanBook(row)
+	pageCount, err := pgInt(book.PageCount)
+	if err != nil {
+		return nil, err
+	}
+	total, err := pgInt(seriesTotal)
+	if err != nil {
+		return nil, err
+	}
+	row, err := sqlc.New(repo.db).UpsertBook(ctx, sqlc.UpsertBookParams{
+		Title:             book.Title,
+		Authors:           book.Authors,
+		Isbn13:            book.ISBN13,
+		CoverUrl:          book.CoverURL,
+		Description:       book.Description,
+		PageCount:         pageCount,
+		MetadataSource:    book.MetadataSource,
+		SourceUrl:         book.SourceURL,
+		SeriesName:        seriesName,
+		SeriesPosition:    pgFloat(seriesPosition),
+		SeriesTotal:       total,
+		SeriesPositionEnd: pgFloat(seriesPositionEnd),
+	})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return bookFromModel(row), nil
 }
 
 func (repo *BooksRepository) FindBookByTitleAndAuthor(
@@ -88,20 +59,14 @@ func (repo *BooksRepository) FindBookByTitleAndAuthor(
 	title string,
 	author string,
 ) (*domain.Book, error) {
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE title = $1 AND $2 = ANY(authors)
-		LIMIT 1
-	`
-
-	row := repo.db.QueryRow(ctx, query, title, author)
-	book, err := scanBook(row)
+	row, err := sqlc.New(repo.db).FindBookByTitleAndAuthor(
+		ctx,
+		sqlc.FindBookByTitleAndAuthorParams{Title: title, Author: author},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-
-	return book, nil
+	return bookFromModel(row.BooksBook), nil
 }
 
 // GetBookByID returns the book with the given ID, or ErrResourceNotFound.
@@ -109,19 +74,11 @@ func (repo *BooksRepository) GetBookByID(
 	ctx context.Context,
 	bookID uuid.UUID,
 ) (*domain.Book, error) {
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE id = $1
-	`
-
-	row := repo.db.QueryRow(ctx, query, bookID)
-	book, err := scanBook(row)
+	row, err := sqlc.New(repo.db).GetBookByID(ctx, bookID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-
-	return book, nil
+	return bookFromModel(row.BooksBook), nil
 }
 
 // GetCatalogBookByISBN13 returns the catalog book with the ISBN-13, or
@@ -130,19 +87,11 @@ func (repo *BooksRepository) GetCatalogBookByISBN13(
 	ctx context.Context,
 	isbn13 string,
 ) (*domain.Book, error) {
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE isbn13 = $1
-	`
-
-	row := repo.db.QueryRow(ctx, query, isbn13)
-	book, err := scanBook(row)
+	row, err := sqlc.New(repo.db).GetCatalogBookByISBN13(ctx, &isbn13)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-
-	return book, nil
+	return bookFromModel(row.BooksBook), nil
 }
 
 // UpdateBookByID overwrites a book's catalog fields by primary key only, never
@@ -151,42 +100,31 @@ func (repo *BooksRepository) UpdateBookByID(
 	ctx context.Context,
 	book domain.Book,
 ) error {
-	query := `
-		UPDATE books.books
-		SET
-		    title         = $2,
-		    authors       = $3,
-		    isbn13        = $4,
-		    cover_url     = $5,
-		    description   = $6,
-		    page_count    = $7,
-		    source_url    = COALESCE($8, source_url),
-		    series_name     = $9,
-		    series_position = $10,
-		    series_total    = $11,
-		    series_position_end = $12,
-		    updated_at    = now()
-		WHERE id = $1
-	`
-
 	seriesName, seriesPosition, seriesPositionEnd, seriesTotal := seriesColumns(
 		book.Series,
 	)
-	_, err := repo.db.Exec(ctx, query,
-		book.ID,
-		book.Title,
-		book.Authors,
-		book.ISBN13,
-		book.CoverURL,
-		book.Description,
-		book.PageCount,
-		book.SourceURL,
-		seriesName,
-		seriesPosition,
-		seriesTotal,
-		seriesPositionEnd,
-	)
-
+	pageCount, err := pgInt(book.PageCount)
+	if err != nil {
+		return err
+	}
+	total, err := pgInt(seriesTotal)
+	if err != nil {
+		return err
+	}
+	err = sqlc.New(repo.db).UpdateBookByID(ctx, sqlc.UpdateBookByIDParams{
+		Title:             book.Title,
+		Authors:           book.Authors,
+		Isbn13:            book.ISBN13,
+		CoverUrl:          book.CoverURL,
+		Description:       book.Description,
+		PageCount:         pageCount,
+		SourceUrl:         book.SourceURL,
+		SeriesName:        seriesName,
+		SeriesPosition:    pgFloat(seriesPosition),
+		SeriesTotal:       total,
+		SeriesPositionEnd: pgFloat(seriesPositionEnd),
+		BookID:            book.ID,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -196,19 +134,11 @@ func (repo *BooksRepository) DeleteOrphanedBook(
 	ctx context.Context,
 	bookID uuid.UUID,
 ) (bool, error) {
-	query := `
-		DELETE FROM books.books
-		WHERE id = $1
-		  AND NOT EXISTS (
-		      SELECT 1 FROM books.user_books WHERE book_id = $1
-		  )
-	`
-
-	tag, err := repo.db.Exec(ctx, query, bookID)
+	affected, err := sqlc.New(repo.db).DeleteOrphanedBook(ctx, bookID)
 	if err != nil {
 		return false, postgres.PgxErrorToHTTPError(err)
 	}
-	return tag.RowsAffected() > 0, nil
+	return affected > 0, nil
 }
 
 func (repo *BooksRepository) UpsertUserBook(
@@ -220,31 +150,16 @@ func (repo *BooksRepository) UpsertUserBook(
 		return err
 	}
 
-	query := `
-		INSERT INTO books.user_books
-		    (user_id, book_id, status, tags, shelf_positions,
-		     rating, finished_at, added_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, now()))
-		ON CONFLICT (user_id, book_id) DO UPDATE SET
-		    status          = EXCLUDED.status,
-		    tags            = EXCLUDED.tags,
-		    shelf_positions = EXCLUDED.shelf_positions,
-		    rating          = COALESCE(EXCLUDED.rating, books.user_books.rating),
-		    finished_at     = EXCLUDED.finished_at,
-		    updated_at      = now()
-	`
-
-	_, err = repo.db.Exec(ctx, query,
-		ub.UserID,
-		ub.BookID,
-		ub.Status,
-		ub.Tags,
-		string(posJSON),
-		ub.Rating,
-		ub.FinishedAt,
-		nullTime(ub.AddedAt),
-	)
-
+	err = sqlc.New(repo.db).UpsertUserBook(ctx, sqlc.UpsertUserBookParams{
+		UserID:         ub.UserID,
+		BookID:         ub.BookID,
+		Status:         ub.Status,
+		Tags:           ub.Tags,
+		ShelfPositions: posJSON,
+		Rating:         pgInt16Ptr(ub.Rating),
+		FinishedAt:     ub.FinishedAt,
+		AddedAt:        nullTime(ub.AddedAt),
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -256,11 +171,12 @@ func (repo *BooksRepository) UpdateUserBookAddedAt(
 	bookID uuid.UUID,
 	addedAt time.Time,
 ) error {
-	query := `
-		UPDATE books.user_books SET added_at = $3
-		WHERE user_id = $1 AND book_id = $2
-	`
-	_, err := repo.db.Exec(ctx, query, userID, bookID, addedAt)
+	err := sqlc.New(repo.db).UpdateUserBookAddedAt(
+		ctx,
+		sqlc.UpdateUserBookAddedAtParams{
+			UserID: userID, BookID: bookID, AddedAt: addedAt,
+		},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -269,89 +185,49 @@ func (repo *BooksRepository) GetByStatus(
 	userID string,
 	status string,
 ) ([]domain.UserBook, error) {
-	query := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1 AND ub.status = $2
-		ORDER BY b.title
-	`
-
-	return repo.queryUserBooks(ctx, query, userID, status)
+	rows, err := sqlc.New(repo.db).GetUserBooksByStatus(
+		ctx,
+		sqlc.GetUserBooksByStatusParams{UserID: userID, Status: status},
+	)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return userBookListFromRows(rows, func(r sqlc.GetUserBooksByStatusRow) (
+		sqlc.BooksUserBook, sqlc.BooksBook,
+	) {
+		return r.BooksUserBook, r.BooksBook
+	})
 }
 
 func (repo *BooksRepository) GetLibrary(
 	ctx context.Context,
 	userID string,
 ) ([]domain.UserBook, error) {
-	query := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1
-		ORDER BY b.title
-	`
-
-	return repo.queryUserBooks(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetLibrary(ctx, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return userBookListFromRows(rows, func(r sqlc.GetLibraryRow) (
+		sqlc.BooksUserBook, sqlc.BooksBook,
+	) {
+		return r.BooksUserBook, r.BooksBook
+	})
 }
 
 func (repo *BooksRepository) GetFinishedDates(
 	ctx context.Context,
 	userID string,
 ) ([]time.Time, error) {
-	query := `
-		SELECT UNNEST(ub.finished_at) AS finished_date
-		FROM books.user_books ub
-		WHERE ub.user_id = $1 AND ub.status = 'read'
-		ORDER BY finished_date
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID)
+	dates, err := sqlc.New(repo.db).GetFinishedDates(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var dates []time.Time
-	for rows.Next() {
-		var t time.Time
-		if err = rows.Scan(&t); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		dates = append(dates, t)
+	if len(dates) == 0 {
+		return nil, nil
 	}
-
-	return dates, rows.Err()
+	return dates, nil
 }
 
-func (repo *BooksRepository) queryUserBooks(
-	ctx context.Context,
-	query string,
-	args ...any,
-) ([]domain.UserBook, error) {
-	rows, err := repo.db.Query(ctx, query, args...)
-	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	defer rows.Close()
-
-	var userBooks []domain.UserBook
-	for rows.Next() {
-		ub, scanErr := scanUserBookWithBook(rows)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		userBooks = append(userBooks, ub)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-
-	return userBooks, nil
-}
-
-//nolint:funlen // two-phase batch upsert; hard to split without obscuring the boundary
 func (repo *BooksRepository) BatchUpsert(
 	ctx context.Context,
 	userID string,
@@ -370,95 +246,53 @@ func (repo *BooksRepository) BatchUpsert(
 		)
 	}
 
+	q := sqlc.New(repo.db)
+
 	// 1. Upsert books.
-	upsertBookQuery := `
-		INSERT INTO books.books
-		    (title, authors, isbn13, cover_url, description, page_count)
-		VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (isbn13) WHERE isbn13 IS NOT NULL
-		DO UPDATE SET` + catalogFillOnly + `
-		RETURNING id
-	`
-
-	bookIDs := make([]string, len(books))
-
-	batch := &pgx.Batch{} //nolint:exhaustruct //QueuedQueries populated via Queue()
-
-	for _, book := range books {
-		batch.Queue(
-			upsertBookQuery,
-			book.Title,
-			book.Authors,
-			book.ISBN13,
-			book.CoverURL,
-			book.Description,
-			book.PageCount,
-		)
-	}
-
-	br := repo.db.SendBatch(ctx, batch)
-
-	for i := 0; i < len(books); i++ {
-		if err := br.QueryRow().Scan(&bookIDs[i]); err != nil {
+	bookIDs := make([]uuid.UUID, len(books))
+	for i, book := range books {
+		pageCount, err := pgInt(book.PageCount)
+		if err != nil {
 			return fmt.Errorf("book upsert failed at index %d: %w", i, err)
 		}
-	}
-
-	if err := br.Close(); err != nil {
-		return fmt.Errorf("book batch close: %w", err)
+		id, err := q.UpsertBatchBook(ctx, sqlc.UpsertBatchBookParams{
+			Title:       book.Title,
+			Authors:     book.Authors,
+			Isbn13:      book.ISBN13,
+			CoverUrl:    book.CoverURL,
+			Description: book.Description,
+			PageCount:   pageCount,
+		})
+		if err != nil {
+			return fmt.Errorf("book upsert failed at index %d: %w", i, err)
+		}
+		bookIDs[i] = id
 	}
 
 	// 2. Assign book IDs.
 	for i := range userBooks {
-		userBooks[i].BookID = uuid.MustParse(bookIDs[i])
+		userBooks[i].BookID = bookIDs[i]
 	}
 
 	// 3. Upsert user_books.
-	upsertUserBookQuery := `
-		INSERT INTO books.user_books
-		    (user_id, book_id, status, tags, shelf_positions,
-		     rating, finished_at, added_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, now()))
-		ON CONFLICT (user_id, book_id) DO UPDATE SET
-		    status          = EXCLUDED.status,
-		    tags            = EXCLUDED.tags,
-		    shelf_positions = EXCLUDED.shelf_positions,
-		    rating          = COALESCE(EXCLUDED.rating, books.user_books.rating),
-		    finished_at     = EXCLUDED.finished_at,
-		    added_at        = COALESCE(books.user_books.added_at, EXCLUDED.added_at),
-		    updated_at      = now()
-	`
-
-	batch = &pgx.Batch{} //nolint:exhaustruct //QueuedQueries populated via Queue()
-
-	for _, ub := range userBooks {
-		posJSON, marshalErr := json.Marshal(ub.ShelfPositions)
-		if marshalErr != nil {
-			return fmt.Errorf("marshal shelf positions: %w", marshalErr)
+	for i, ub := range userBooks {
+		posJSON, err := json.Marshal(ub.ShelfPositions)
+		if err != nil {
+			return fmt.Errorf("marshal shelf positions: %w", err)
 		}
-		batch.Queue(
-			upsertUserBookQuery,
-			userID,
-			ub.BookID,
-			ub.Status,
-			ub.Tags,
-			string(posJSON),
-			ub.Rating,
-			ub.FinishedAt,
-			nullTime(ub.AddedAt),
-		)
-	}
-
-	br = repo.db.SendBatch(ctx, batch)
-
-	for i := 0; i < len(userBooks); i++ {
-		if _, err := br.Exec(); err != nil {
+		err = q.UpsertBatchUserBook(ctx, sqlc.UpsertBatchUserBookParams{
+			UserID:         userID,
+			BookID:         ub.BookID,
+			Status:         ub.Status,
+			Tags:           ub.Tags,
+			ShelfPositions: posJSON,
+			Rating:         pgInt16Ptr(ub.Rating),
+			FinishedAt:     ub.FinishedAt,
+			AddedAt:        nullTime(ub.AddedAt),
+		})
+		if err != nil {
 			return fmt.Errorf("user_book upsert failed at index %d: %w", i, err)
 		}
-	}
-
-	if err := br.Close(); err != nil {
-		return fmt.Errorf("user_book batch close: %w", err)
 	}
 
 	return nil
@@ -470,28 +304,17 @@ func (repo *BooksRepository) GetUserBook(
 	userID string,
 	bookID uuid.UUID,
 ) (*domain.UserBook, error) {
-	query := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1 AND ub.book_id = $2
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID, bookID)
+	row, err := sqlc.New(repo.db).GetUserBook(
+		ctx,
+		sqlc.GetUserBookParams{UserID: userID, BookID: bookID},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	if !rows.Next() {
-		return nil, database.ErrResourceNotFound
-	}
-
-	ub, err := scanUserBookWithBook(rows)
+	ub, err := userBookFromModels(row.BooksUserBook, row.BooksBook)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-
 	return &ub, nil
 }
 
@@ -507,31 +330,26 @@ func (repo *BooksRepository) SearchLibrary(
 	safeLimit, sqlLimit := pagination.Clamp(limit)
 	tokens := strings.Fields(query)
 
-	q := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1
-		  AND (
-		        SELECT bool_and(
-		            b.title ILIKE '%' || t || '%'
-		            OR EXISTS (
-		                SELECT 1 FROM UNNEST(b.authors) a WHERE a ILIKE '%' || t || '%'
-		            )
-		        )
-		        FROM UNNEST($2::text[]) AS t
-		  )
-		ORDER BY b.title, b.id
-		LIMIT $3 OFFSET $4
-	`
-
-	rows, err := repo.queryUserBooks(ctx, q, userID, tokens, sqlLimit, offset)
+	rows, err := sqlc.New(repo.db).SearchLibrary(ctx, sqlc.SearchLibraryParams{
+		UserID:      userID,
+		Tokens:      tokens,
+		LimitValue:  int32(sqlLimit), //nolint:gosec // clamped page size fits int32
+		OffsetValue: offset,
+	})
 	if err != nil {
-		return nil, false, err
+		return nil, false, postgres.PgxErrorToHTTPError(err)
 	}
 
-	page, hasMore := pagination.Split(rows, safeLimit)
-	return page, hasMore, nil
+	page, err := userBookListFromRows(rows, func(r sqlc.SearchLibraryRow) (
+		sqlc.BooksUserBook, sqlc.BooksBook,
+	) {
+		return r.BooksUserBook, r.BooksBook
+	})
+	if err != nil {
+		return nil, false, postgres.PgxErrorToHTTPError(err)
+	}
+	result, hasMorePage := pagination.Split(page, safeLimit)
+	return result, hasMorePage, nil
 }
 
 // FindUserBookByISBN13 finds the user's library entry for an ISBN13.
@@ -540,29 +358,17 @@ func (repo *BooksRepository) FindUserBookByISBN13(
 	userID string,
 	isbn13 string,
 ) (*domain.UserBook, error) {
-	query := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1 AND b.isbn13 = $2
-		LIMIT 1
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID, isbn13)
+	row, err := sqlc.New(repo.db).FindUserBookByISBN13(
+		ctx,
+		sqlc.FindUserBookByISBN13Params{UserID: userID, Isbn13: &isbn13},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	if !rows.Next() {
-		return nil, database.ErrResourceNotFound
-	}
-
-	ub, err := scanUserBookWithBook(rows)
+	ub, err := userBookFromModels(row.BooksUserBook, row.BooksBook)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-
 	return &ub, nil
 }
 
@@ -574,33 +380,19 @@ func (repo *BooksRepository) FindUserBookByTitleAndAuthor(
 	title string,
 	author string,
 ) (*domain.UserBook, error) {
-	query := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1
-		  AND lower(b.title) = lower($2)
-		  AND EXISTS (
-		      SELECT 1 FROM unnest(b.authors) a WHERE lower(a) = lower($3)
-		  )
-		LIMIT 1
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID, title, author)
+	row, err := sqlc.New(repo.db).FindUserBookByTitleAndAuthor(
+		ctx,
+		sqlc.FindUserBookByTitleAndAuthorParams{
+			UserID: userID, Title: title, Author: author,
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	if !rows.Next() {
-		return nil, database.ErrResourceNotFound
-	}
-
-	ub, err := scanUserBookWithBook(rows)
+	ub, err := userBookFromModels(row.BooksUserBook, row.BooksBook)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-
 	return &ub, nil
 }
 
@@ -610,8 +402,10 @@ func (repo *BooksRepository) DeleteUserBook(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	query := `DELETE FROM books.user_books WHERE user_id = $1 AND book_id = $2`
-	_, err := repo.db.Exec(ctx, query, userID, bookID)
+	err := sqlc.New(repo.db).DeleteUserBook(
+		ctx,
+		sqlc.DeleteUserBookParams{UserID: userID, BookID: bookID},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -625,17 +419,12 @@ func (repo *BooksRepository) UpdateTags(
 	tags []string,
 	koboSync bool,
 ) error {
-	query := `
-		UPDATE books.user_books
-		SET tags = $3,
-		    kobo_sync_enabled_at = CASE
-		        WHEN $4 THEN COALESCE(kobo_sync_enabled_at, now())
-		        ELSE NULL
-		    END,
-		    updated_at = now()
-		WHERE user_id = $1 AND book_id = $2
-	`
-	_, err := repo.db.Exec(ctx, query, userID, bookID, tags, koboSync)
+	err := sqlc.New(repo.db).UpdateTags(ctx, sqlc.UpdateTagsParams{
+		UserID:   userID,
+		BookID:   bookID,
+		Tags:     tags,
+		KoboSync: koboSync,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -647,13 +436,9 @@ func (repo *BooksRepository) UpdateFinishedAt(
 	bookID uuid.UUID,
 	finishedAt []time.Time,
 ) error {
-	query := `
-		UPDATE books.user_books
-		SET finished_at = $3,
-		    updated_at = now()
-		WHERE user_id = $1 AND book_id = $2
-	`
-	_, err := repo.db.Exec(ctx, query, userID, bookID, finishedAt)
+	err := sqlc.New(repo.db).UpdateFinishedAt(ctx, sqlc.UpdateFinishedAtParams{
+		UserID: userID, BookID: bookID, FinishedAt: finishedAt,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -662,42 +447,23 @@ func (repo *BooksRepository) ListKoboSyncBooks(
 	ctx context.Context,
 	userID string,
 ) ([]domain.KoboSyncBook, error) {
-	query := `
-		SELECT b.id, b.title, b.authors, bf.storage_key, bf.size_bytes,
-		       COALESCE(ub.kobo_sync_enabled_at, ub.added_at), bf.converter_version,
-		       ub.kobo_last_synced_converter_version,
-		       ub.kobo_last_synced_cover_image_id
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		JOIN books.book_files bf
-		    ON bf.book_id = ub.book_id
-		    AND bf.user_id = ub.user_id
-		    AND bf.status = 'ready'
-		    AND bf.format = 'kepub'
-		WHERE ub.user_id = $1 AND 'kobo-sync' = ANY(ub.tags)
-		ORDER BY b.title
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).ListKoboSyncBooks(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
 	var out []domain.KoboSyncBook
-	for rows.Next() {
-		var b domain.KoboSyncBook
-		if scanErr := rows.Scan(
-			&b.BookID, &b.Title, &b.Authors, &b.StorageKey, &b.Size,
-			&b.KoboSyncEnabledAt, &b.ConverterVersion, &b.LastSyncedConverterVersion,
-			&b.LastSyncedCoverImageID,
-		); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		out = append(out, b)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	for _, row := range rows {
+		out = append(out, domain.KoboSyncBook{
+			BookID:                     row.ID,
+			Title:                      row.Title,
+			Authors:                    row.Authors,
+			StorageKey:                 row.StorageKey,
+			Size:                       row.SizeBytes,
+			KoboSyncEnabledAt:          row.KoboSyncEnabledAt,
+			ConverterVersion:           row.ConverterVersion,
+			LastSyncedConverterVersion: int16PtrFromPg(row.KoboLastSyncedConverterVersion),
+			LastSyncedCoverImageID:     row.KoboLastSyncedCoverImageID,
+		})
 	}
 	return out, nil
 }
@@ -711,14 +477,14 @@ func (repo *BooksRepository) UpdateKoboLastSynced(
 	converterVersion int16,
 	coverImageID string,
 ) error {
-	query := `
-		UPDATE books.user_books
-		SET kobo_last_synced_converter_version = $3,
-		    kobo_last_synced_cover_image_id = $4
-		WHERE user_id = $1 AND book_id = $2
-	`
-	_, err := repo.db.Exec(
-		ctx, query, userID, bookID, converterVersion, coverImageID,
+	err := sqlc.New(repo.db).UpdateKoboLastSynced(
+		ctx,
+		sqlc.UpdateKoboLastSyncedParams{
+			UserID:           userID,
+			BookID:           bookID,
+			ConverterVersion: pgInt16(converterVersion),
+			CoverImageID:     &coverImageID,
+		},
 	)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -729,12 +495,10 @@ func (repo *BooksRepository) UpsertKoboRemoval(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	query := `
-		INSERT INTO books.kobo_removals (user_id, book_id)
-		VALUES ($1, $2)
-		ON CONFLICT (user_id, book_id) DO NOTHING
-	`
-	_, err := repo.db.Exec(ctx, query, userID, bookID)
+	err := sqlc.New(repo.db).UpsertKoboRemoval(
+		ctx,
+		sqlc.UpsertKoboRemovalParams{UserID: userID, BookID: bookID},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -744,8 +508,10 @@ func (repo *BooksRepository) DeleteKoboRemoval(
 	userID string,
 	bookID uuid.UUID,
 ) error {
-	query := `DELETE FROM books.kobo_removals WHERE user_id = $1 AND book_id = $2`
-	_, err := repo.db.Exec(ctx, query, userID, bookID)
+	err := sqlc.New(repo.db).DeleteKoboRemoval(
+		ctx,
+		sqlc.DeleteKoboRemovalParams{UserID: userID, BookID: bookID},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -754,28 +520,15 @@ func (repo *BooksRepository) ListKoboRemovals(
 	ctx context.Context,
 	userID string,
 ) ([]domain.KoboRemoval, error) {
-	query := `
-		SELECT book_id, removed_at
-		FROM books.kobo_removals
-		WHERE user_id = $1
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).ListKoboRemovals(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
 	var out []domain.KoboRemoval
-	for rows.Next() {
-		var r domain.KoboRemoval
-		if scanErr := rows.Scan(&r.BookID, &r.RemovedAt); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		out = append(out, r)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	for _, row := range rows {
+		out = append(out, domain.KoboRemoval{
+			BookID: row.BookID, RemovedAt: row.RemovedAt,
+		})
 	}
 	return out, nil
 }
@@ -784,30 +537,13 @@ func (repo *BooksRepository) ListKoboRemovals(
 func (repo *BooksRepository) ListBooksWithISBN13(
 	ctx context.Context,
 ) ([]domain.Book, error) {
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE isbn13 IS NOT NULL
-	`
-
-	rows, err := repo.db.Query(ctx, query)
+	rows, err := sqlc.New(repo.db).ListBooksWithISBN13(ctx)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var books []domain.Book
-	for rows.Next() {
-		b, scanErr := scanBook(rows)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		books = append(books, *b)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	return books, nil
+	return bookListFromRows(rows, func(r sqlc.ListBooksWithISBN13Row) sqlc.BooksBook {
+		return r.BooksBook
+	}), nil
 }
 
 // RefreshBookExternalData writes one source's fields as-is, blanking whatever
@@ -824,30 +560,18 @@ func (repo *BooksRepository) RefreshBookExternalData(
 	authors []string,
 	metadataSource string,
 ) error {
-	query := `
-		UPDATE books.books
-		SET cover_url   = NULLIF($2, ''),
-		    description = NULLIF($3, ''),
-		    page_count  = NULLIF($4, 0),
-		    isbn13      = CASE
-		                    WHEN $5 <> ''
-		                      AND NOT EXISTS (
-		                        SELECT 1 FROM books.books
-		                        WHERE isbn13 = $5 AND id <> $1
-		                      )
-		                    THEN $5
-		                    ELSE isbn13
-		                  END,
-		    title       = $6,
-		    authors     = $7,
-		    metadata_source = NULLIF($8, ''),
-		    updated_at  = now()
-		WHERE id = $1
-	`
-	_, err := repo.db.Exec(
-		ctx, query,
-		bookID, coverURL, description, pageCount, isbn13,
-		title, authors, metadataSource,
+	err := sqlc.New(repo.db).RefreshBookExternalData(
+		ctx,
+		sqlc.RefreshBookExternalDataParams{
+			BookID:         bookID,
+			CoverUrl:       coverURL,
+			Description:    description,
+			PageCount:      pageCount,
+			Isbn13:         isbn13,
+			Title:          title,
+			Authors:        authors,
+			MetadataSource: metadataSource,
+		},
 	)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -860,16 +584,13 @@ func (repo *BooksRepository) UpdateResyncScanStatus(
 	uniCatFound *bool,
 	hardcoverFound *bool,
 ) error {
-	query := `
-		UPDATE books.books
-		SET unicat_found      = COALESCE($2, unicat_found),
-		    hardcover_found   = COALESCE($3, hardcover_found),
-		    last_resync_at    = now()
-		WHERE id = $1
-	`
-	_, err := repo.db.Exec(
-		ctx, query,
-		bookID, uniCatFound, hardcoverFound,
+	err := sqlc.New(repo.db).UpdateResyncScanStatus(
+		ctx,
+		sqlc.UpdateResyncScanStatusParams{
+			BookID:         bookID,
+			UnicatFound:    pgBool(uniCatFound),
+			HardcoverFound: pgBool(hardcoverFound),
+		},
 	)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -879,73 +600,34 @@ func (repo *BooksRepository) UpdateResyncScanStatus(
 func (repo *BooksRepository) ListCatalogBooks(
 	ctx context.Context,
 ) ([]domain.Book, error) {
-	// URL-ingested items have no ISBN and generic titles; scanning them only
-	// yields garbage proposals and burns rate limits.
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE source_url IS NULL
-		ORDER BY (
-			(unicat_found IS TRUE)::int +
-			(hardcover_found IS TRUE)::int
-		), title
-	`
-
-	rows, err := repo.db.Query(ctx, query)
+	rows, err := sqlc.New(repo.db).ListCatalogBooks(ctx)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var books []domain.Book
-	for rows.Next() {
-		b, scanErr := scanBook(rows)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		books = append(books, *b)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	return books, nil
+	return bookListFromRows(rows, func(r sqlc.ListCatalogBooksRow) sqlc.BooksBook {
+		return r.BooksBook
+	}), nil
 }
 
-// sourceColumns maps source names to found columns; SQL column names come only
-// from here.
-//
-//nolint:gochecknoglobals // fixed lookup table, never mutated
-var sourceColumns = map[string]string{
-	"unicat":    "unicat_found",
-	"hardcover": "hardcover_found",
-}
-
-// exactSourcesPredicate matches books found (IS TRUE) by exactly the given
-// sources and confirmed absent (IS FALSE) from the rest, so an unresolved
-// (NULL) source excludes the book. Rejects empty or unknown names.
-func exactSourcesPredicate(sources []string) (string, error) {
+// exactSourceFlags validates the exact-sources filter and reports which of the
+// two sources the caller wants found.
+func exactSourceFlags(sources []string) (bool, bool, error) {
 	if len(sources) == 0 {
-		return "", domain.ErrUnknownSources
+		return false, false, domain.ErrUnknownSources
 	}
 
-	want := make(map[string]bool, len(sources))
+	var unicat, hardcover bool
 	for _, s := range sources {
-		if _, ok := sourceColumns[s]; !ok {
-			return "", domain.ErrUnknownSources
-		}
-		want[s] = true
-	}
-
-	clauses := make([]string, 0, len(sourceColumns))
-	for source, column := range sourceColumns {
-		if want[source] {
-			clauses = append(clauses, column+" IS TRUE")
-		} else {
-			clauses = append(clauses, column+" IS FALSE")
+		switch s {
+		case "unicat":
+			unicat = true
+		case "hardcover":
+			hardcover = true
+		default:
+			return false, false, domain.ErrUnknownSources
 		}
 	}
-	sort.Strings(clauses)
-	return strings.Join(clauses, " AND "), nil
+	return unicat, hardcover, nil
 }
 
 // ListBooksInExactSources returns books found by exactly the given sources,
@@ -954,36 +636,23 @@ func (repo *BooksRepository) ListBooksInExactSources(
 	ctx context.Context,
 	sources []string,
 ) ([]domain.Book, error) {
-	predicate, err := exactSourcesPredicate(sources)
+	unicat, hardcover, err := exactSourceFlags(sources)
 	if err != nil {
 		return nil, err
 	}
 
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE ` + predicate + `
-		ORDER BY title
-	`
-
-	rows, err := repo.db.Query(ctx, query)
+	rows, err := sqlc.New(repo.db).ListBooksInExactSources(
+		ctx,
+		sqlc.ListBooksInExactSourcesParams{
+			Unicat: unicat, Hardcover: hardcover,
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var books []domain.Book
-	for rows.Next() {
-		b, scanErr := scanBook(rows)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		books = append(books, *b)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	return books, nil
+	return bookListFromRows(rows, func(r sqlc.ListBooksInExactSourcesRow) sqlc.BooksBook {
+		return r.BooksBook
+	}), nil
 }
 
 // GetCatalogWithUserOverlay returns every catalog book as a UserBook, with the
@@ -992,34 +661,59 @@ func (repo *BooksRepository) GetCatalogWithUserOverlay(
 	ctx context.Context,
 	userID string,
 ) ([]domain.UserBook, error) {
-	// Column order must match scanUserBookWithBook.
-	query := `
-		SELECT
-		    COALESCE(ub.id, '00000000-0000-0000-0000-000000000000'::uuid),
-		    COALESCE(ub.user_id, ''),
-		    b.id,
-		    COALESCE(ub.status, ''),
-		    ub.tags,
-		    ub.shelf_positions,
-		    ub.rating,
-		    ub.finished_at,
-		    COALESCE(ub.progress_mode, ''),
-		    COALESCE(ub.current_page, 0),
-		    COALESCE(ub.progress_percent, 0),
-		    ub.physical_page_count,
-		    COALESCE(ub.added_at, b.created_at),
-		    COALESCE(ub.updated_at, b.updated_at),
-		    b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description,
-		    b.page_count, b.source_url, b.created_at, b.updated_at,
-		    b.series_name, b.series_position, b.series_position_end, b.series_total,
-		    b.content_html IS NOT NULL AND b.content_html <> ''
-		FROM books.books b
-		LEFT JOIN books.user_books ub
-		    ON ub.book_id = b.id AND ub.user_id = $1
-		WHERE b.source_url IS NULL
-		ORDER BY b.title
-	`
-	return repo.queryUserBooks(ctx, query, userID)
+	rows, err := sqlc.New(repo.db).GetCatalogWithUserOverlay(ctx, userID)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+
+	var out []domain.UserBook
+	for _, r := range rows {
+		ub := domain.UserBook{ //nolint:exhaustruct // optional fields left zero
+			ID:                r.UserBookID,
+			UserID:            r.UserBookUserID,
+			BookID:            r.BookID,
+			Status:            r.UserBookStatus,
+			Tags:              r.UserBookTags,
+			ShelfPositions:    map[string]int{},
+			Rating:            int16PtrFromPg(r.UserBookRating),
+			FinishedAt:        r.UserBookFinishedAt,
+			ProgressMode:      r.UserBookProgressMode,
+			CurrentPage:       int(r.UserBookCurrentPage),
+			ProgressPercent:   int(r.UserBookProgressPercent),
+			PhysicalPageCount: intPtrFromPg(r.UserBookPhysicalPageCount),
+			AddedAt:           r.UserBookAddedAt,
+			UpdatedAt:         r.UserBookUpdatedAt,
+			Book: &domain.Book{ //nolint:exhaustruct // optional fields left zero
+				ID:          r.BookRowID,
+				Title:       r.Title,
+				Authors:     r.Authors,
+				ISBN13:      r.Isbn13,
+				CoverURL:    r.CoverUrl,
+				Description: r.Description,
+				PageCount:   intPtrFromPg(r.PageCount),
+				SourceURL:   r.SourceUrl,
+				CreatedAt:   r.CreatedAt,
+				UpdatedAt:   r.UpdatedAt,
+				HasContent:  r.HasContent != nil && *r.HasContent,
+				Series: toBookSeries(
+					r.SeriesName,
+					floatPtrFromPg(r.SeriesPosition),
+					floatPtrFromPg(r.SeriesPositionEnd),
+					intPtrFromPg(r.SeriesTotal),
+				),
+			},
+		}
+		if len(r.UserBookShelfPositions) > 0 {
+			unmarshalErr := json.Unmarshal(
+				r.UserBookShelfPositions, &ub.ShelfPositions,
+			)
+			if unmarshalErr != nil {
+				return nil, postgres.PgxErrorToHTTPError(unmarshalErr)
+			}
+		}
+		out = append(out, ub)
+	}
+	return out, nil
 }
 
 // ListUserBookOwners returns the distinct users owning any of the given books.
@@ -1036,30 +730,13 @@ func (repo *BooksRepository) ListUserBookOwners(
 		strIDs[i] = id.String()
 	}
 
-	query := `
-		SELECT DISTINCT user_id
-		FROM books.user_books
-		WHERE book_id = ANY($1::uuid[])
-	`
-
-	rows, err := repo.db.Query(ctx, query, strIDs)
+	owners, err := sqlc.New(repo.db).ListUserBookOwners(ctx, strIDs)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var owners []string
-	for rows.Next() {
-		var uid string
-		if scanErr := rows.Scan(&uid); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		owners = append(owners, uid)
+	if len(owners) == 0 {
+		return nil, nil
 	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-
 	return owners, nil
 }
 
@@ -1078,30 +755,13 @@ func (repo *BooksRepository) GetBooksByIDs(
 		strIDs[i] = id.String()
 	}
 
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE id = ANY($1::uuid[])
-	`
-
-	rows, err := repo.db.Query(ctx, query, strIDs)
+	rows, err := sqlc.New(repo.db).GetBooksByIDs(ctx, strIDs)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var books []domain.Book
-	for rows.Next() {
-		b, scanErr := scanBook(rows)
-		if scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		books = append(books, *b)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	return books, nil
+	return bookListFromRows(rows, func(r sqlc.GetBooksByIDsRow) sqlc.BooksBook {
+		return r.BooksBook
+	}), nil
 }
 
 // ListShelves returns every registered custom shelf, including empty ones.
@@ -1109,23 +769,12 @@ func (repo *BooksRepository) ListShelves(
 	ctx context.Context,
 	userID string,
 ) ([]string, error) {
-	query := `SELECT name FROM books.shelves WHERE user_id = $1`
-	rows, err := repo.db.Query(ctx, query, userID)
+	names, err := sqlc.New(repo.db).ListShelves(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
-	var names []string
-	for rows.Next() {
-		var name string
-		if scanErr := rows.Scan(&name); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		names = append(names, name)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	if len(names) == 0 {
+		return nil, nil
 	}
 	return names, nil
 }
@@ -1137,16 +786,11 @@ func (repo *BooksRepository) EnsureShelf(
 	userID string,
 	name string,
 ) error {
-	query := `
-		INSERT INTO books.shelves (user_id, name)
-		VALUES ($1, $2)
-		ON CONFLICT DO NOTHING
-	`
-	_, err := repo.db.Exec(ctx, query, userID, name)
-	if err != nil {
-		return postgres.PgxErrorToHTTPError(err)
-	}
-	return nil
+	err := sqlc.New(repo.db).EnsureShelf(
+		ctx,
+		sqlc.EnsureShelfParams{UserID: userID, Name: name},
+	)
+	return postgres.PgxErrorToHTTPError(err)
 }
 
 // RenameShelf moves every book and the registry entry from oldName to newName,
@@ -1157,32 +801,25 @@ func (repo *BooksRepository) RenameShelf(
 	oldName string,
 	newName string,
 ) (uint32, error) {
-	query := `
-		UPDATE books.user_books
-		SET status = $3, updated_at = now()
-		WHERE user_id = $1 AND status = $2
-	`
-	tag, err := repo.db.Exec(ctx, query, userID, oldName, newName)
+	q := sqlc.New(repo.db)
+	affected, err := q.MoveShelfBooks(ctx, sqlc.MoveShelfBooksParams{
+		UserID: userID, OldName: oldName, NewName: newName,
+	})
 	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)
 	}
 
 	// Delete then insert rather than UPDATE: newName may already be registered,
 	// which would violate the (user_id, name) key.
-	registryQuery := `
-		WITH removed AS (
-			DELETE FROM books.shelves WHERE user_id = $1 AND name = $2
-		)
-		INSERT INTO books.shelves (user_id, name)
-		VALUES ($1, $3)
-		ON CONFLICT DO NOTHING
-	`
-	if _, err = repo.db.Exec(ctx, registryQuery, userID, oldName, newName); err != nil {
+	err = q.RenameShelfRegistry(ctx, sqlc.RenameShelfRegistryParams{
+		UserID: userID, OldName: oldName, NewName: newName,
+	})
+	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)
 	}
 
 	//nolint:gosec // row count is safe for domain values
-	return uint32(tag.RowsAffected()), nil
+	return uint32(affected), nil
 }
 
 // DeleteShelf moves every book on oldName to targetName and unregisters
@@ -1193,23 +830,24 @@ func (repo *BooksRepository) DeleteShelf(
 	oldName string,
 	targetName string,
 ) (uint32, error) {
-	query := `
-		UPDATE books.user_books
-		SET status = $3, updated_at = now()
-		WHERE user_id = $1 AND status = $2
-	`
-	tag, err := repo.db.Exec(ctx, query, userID, oldName, targetName)
+	q := sqlc.New(repo.db)
+	affected, err := q.MoveShelfBooks(ctx, sqlc.MoveShelfBooksParams{
+		UserID: userID, OldName: oldName, NewName: targetName,
+	})
 	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)
 	}
 
-	deleteQuery := `DELETE FROM books.shelves WHERE user_id = $1 AND name = $2`
-	if _, err = repo.db.Exec(ctx, deleteQuery, userID, oldName); err != nil {
+	err = q.DeleteShelfRegistry(
+		ctx,
+		sqlc.DeleteShelfRegistryParams{UserID: userID, Name: oldName},
+	)
+	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)
 	}
 
 	//nolint:gosec // row count is safe for domain values
-	return uint32(tag.RowsAffected()), nil
+	return uint32(affected), nil
 }
 
 // RenameTag renames a tag across the user's library, returning rows affected.
@@ -1219,17 +857,14 @@ func (repo *BooksRepository) RenameTag(
 	oldName string,
 	newName string,
 ) (uint32, error) {
-	query := `
-		UPDATE books.user_books
-		SET tags = array_replace(tags, $2, $3), updated_at = now()
-		WHERE user_id = $1 AND $2 = ANY(tags)
-	`
-	tag, err := repo.db.Exec(ctx, query, userID, oldName, newName)
+	affected, err := sqlc.New(repo.db).RenameTag(ctx, sqlc.RenameTagParams{
+		UserID: userID, OldName: oldName, NewName: newName,
+	})
 	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)
 	}
 	//nolint:gosec // row count is safe for domain values
-	return uint32(tag.RowsAffected()), nil
+	return uint32(affected), nil
 }
 
 // DeleteTag removes a tag across the user's library, returning rows affected.
@@ -1238,17 +873,14 @@ func (repo *BooksRepository) DeleteTag(
 	userID string,
 	name string,
 ) (uint32, error) {
-	query := `
-		UPDATE books.user_books
-		SET tags = array_remove(tags, $2), updated_at = now()
-		WHERE user_id = $1 AND $2 = ANY(tags)
-	`
-	tag, err := repo.db.Exec(ctx, query, userID, name)
+	affected, err := sqlc.New(repo.db).DeleteTag(ctx, sqlc.DeleteTagParams{
+		UserID: userID, Name: name,
+	})
 	if err != nil {
 		return 0, postgres.PgxErrorToHTTPError(err)
 	}
 	//nolint:gosec // row count is safe for domain values
-	return uint32(tag.RowsAffected()), nil
+	return uint32(affected), nil
 }
 
 // GetKoboSyncBook returns one book under ListKoboSyncBooks' criteria, or
@@ -1258,28 +890,21 @@ func (repo *BooksRepository) GetKoboSyncBook(
 	userID string,
 	bookID uuid.UUID,
 ) (domain.KoboSyncBook, error) {
-	query := `
-		SELECT b.id, b.title, b.authors, bf.storage_key, bf.size_bytes,
-		       bf.converter_version, ub.kobo_last_synced_converter_version,
-		       ub.kobo_last_synced_cover_image_id
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		JOIN books.book_files bf
-		    ON bf.book_id = ub.book_id
-		    AND bf.user_id = ub.user_id
-		    AND bf.status = 'ready'
-		    AND bf.format = 'kepub'
-		WHERE ub.user_id = $1 AND ub.book_id = $2 AND 'kobo-sync' = ANY(ub.tags)
-	`
-
-	var b domain.KoboSyncBook
-	err := repo.db.QueryRow(ctx, query, userID, bookID).Scan(
-		&b.BookID, &b.Title, &b.Authors, &b.StorageKey, &b.Size,
-		&b.ConverterVersion, &b.LastSyncedConverterVersion,
-		&b.LastSyncedCoverImageID,
+	row, err := sqlc.New(repo.db).GetKoboSyncBook(
+		ctx,
+		sqlc.GetKoboSyncBookParams{UserID: userID, BookID: bookID},
 	)
 	if err != nil {
 		return domain.KoboSyncBook{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return b, nil
+	return domain.KoboSyncBook{ //nolint:exhaustruct // not selected by this query
+		BookID:                     row.ID,
+		Title:                      row.Title,
+		Authors:                    row.Authors,
+		StorageKey:                 row.StorageKey,
+		Size:                       row.SizeBytes,
+		ConverterVersion:           row.ConverterVersion,
+		LastSyncedConverterVersion: int16PtrFromPg(row.KoboLastSyncedConverterVersion),
+		LastSyncedCoverImageID:     row.KoboLastSyncedCoverImageID,
+	}, nil
 }

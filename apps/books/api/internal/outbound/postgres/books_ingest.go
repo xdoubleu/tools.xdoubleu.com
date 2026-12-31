@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -17,36 +17,25 @@ func (repo *BooksRepository) UpsertBookBySourceURL(
 	ctx context.Context,
 	book domain.Book,
 ) (*domain.Book, error) {
-	query := `
-		INSERT INTO books.books
-		    (title, authors, cover_url, description, page_count, source_url)
-		VALUES ($1, COALESCE($2, '{}'::text[]), $3, $4, $5, $6)
-		ON CONFLICT (source_url) WHERE source_url IS NOT NULL
-		DO UPDATE SET
-		    title       = EXCLUDED.title,
-		    authors     = EXCLUDED.authors,
-		    cover_url   = COALESCE(EXCLUDED.cover_url, books.books.cover_url),
-		    description = COALESCE(
-		        EXCLUDED.description, books.books.description
-		    ),
-		    page_count  = COALESCE(EXCLUDED.page_count, books.books.page_count),
-		    updated_at  = now()
-		RETURNING ` + bookColumns
-
-	row := repo.db.QueryRow(ctx, query,
-		book.Title,
-		book.Authors,
-		book.CoverURL,
-		book.Description,
-		book.PageCount,
-		book.SourceURL,
+	pageCount, err := pgInt(book.PageCount)
+	if err != nil {
+		return nil, err
+	}
+	row, err := sqlc.New(repo.db).UpsertBookBySourceURL(
+		ctx,
+		sqlc.UpsertBookBySourceURLParams{
+			Title:       book.Title,
+			Authors:     book.Authors,
+			CoverUrl:    book.CoverURL,
+			Description: book.Description,
+			PageCount:   pageCount,
+			SourceUrl:   book.SourceURL,
+		},
 	)
-
-	book2, err := scanBook(row)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return book2, nil
+	return bookFromModel(row), nil
 }
 
 // GetBookBySourceURL returns the catalog book with the given canonical source
@@ -55,18 +44,11 @@ func (repo *BooksRepository) GetBookBySourceURL(
 	ctx context.Context,
 	sourceURL string,
 ) (*domain.Book, error) {
-	query := `
-		SELECT ` + bookColumns + `
-		FROM books.books
-		WHERE source_url = $1
-	`
-
-	row := repo.db.QueryRow(ctx, query, sourceURL)
-	book, err := scanBook(row)
+	row, err := sqlc.New(repo.db).GetBookBySourceURL(ctx, &sourceURL)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return book, nil
+	return bookFromModel(row.BooksBook), nil
 }
 
 // SetBookContentHTML stores the readability-extracted article body for an
@@ -76,8 +58,10 @@ func (repo *BooksRepository) SetBookContentHTML(
 	bookID uuid.UUID,
 	html string,
 ) error {
-	query := `UPDATE books.books SET content_html = $2 WHERE id = $1`
-	_, err := repo.db.Exec(ctx, query, bookID, html)
+	err := sqlc.New(repo.db).SetBookContentHTML(
+		ctx,
+		sqlc.SetBookContentHTMLParams{BookID: bookID, ContentHtml: &html},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -90,26 +74,11 @@ func (repo *BooksRepository) GetBookContentHTML(
 	userID string,
 	bookID uuid.UUID,
 ) (*string, error) {
-	// wide-text: single-row
-	query := `
-		SELECT b.content_html
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1 AND ub.book_id = $2
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID, bookID)
+	html, err := sqlc.New(repo.db).GetBookContentHTML(
+		ctx,
+		sqlc.GetBookContentHTMLParams{UserID: userID, BookID: bookID},
+	)
 	if err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-	defer rows.Close()
-
-	if !rows.Next() {
-		return nil, database.ErrResourceNotFound
-	}
-
-	var html *string
-	if err = rows.Scan(&html); err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	return html, nil

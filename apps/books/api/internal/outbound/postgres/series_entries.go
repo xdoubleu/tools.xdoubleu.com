@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -14,12 +15,10 @@ func (repo *BooksRepository) AddSeriesEntry(
 	userID string,
 	name string,
 ) error {
-	query := `
-		INSERT INTO books.series_entries (user_id, name)
-		VALUES ($1, $2)
-		ON CONFLICT (user_id, name) DO NOTHING
-	`
-	_, err := repo.db.Exec(ctx, query, userID, name)
+	err := sqlc.New(repo.db).AddSeriesEntry(
+		ctx,
+		sqlc.AddSeriesEntryParams{UserID: userID, Name: name},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -30,12 +29,10 @@ func (repo *BooksRepository) DropSeries(
 	userID string,
 	name string,
 ) error {
-	query := `
-		INSERT INTO books.series_entries (user_id, name, dropped)
-		VALUES ($1, $2, TRUE)
-		ON CONFLICT (user_id, name) DO UPDATE SET dropped = TRUE
-	`
-	_, err := repo.db.Exec(ctx, query, userID, name)
+	err := sqlc.New(repo.db).DropSeries(
+		ctx,
+		sqlc.DropSeriesParams{UserID: userID, Name: name},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -46,16 +43,14 @@ func (repo *BooksRepository) UndoDropSeries(
 	userID string,
 	name string,
 ) error {
-	query := `
-		UPDATE books.series_entries
-		SET dropped = FALSE
-		WHERE user_id = $1 AND name = $2
-	`
-	tag, err := repo.db.Exec(ctx, query, userID, name)
+	affected, err := sqlc.New(repo.db).UndoDropSeries(
+		ctx,
+		sqlc.UndoDropSeriesParams{UserID: userID, Name: name},
+	)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
-	if tag.RowsAffected() == 0 {
+	if affected == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -71,30 +66,29 @@ func (repo *BooksRepository) SetSeriesNotASeries(
 	name string,
 	notASeries bool,
 ) error {
+	q := sqlc.New(repo.db)
 	if notASeries {
-		_, err := repo.db.Exec(ctx, `
-			INSERT INTO books.series_entries (user_id, name, not_a_series)
-			VALUES ($1, $2, TRUE)
-			ON CONFLICT (user_id, name) DO UPDATE SET not_a_series = TRUE
-		`, userID, name)
+		err := q.SetSeriesNotASeries(
+			ctx,
+			sqlc.SetSeriesNotASeriesParams{UserID: userID, Name: name},
+		)
 		return postgres.PgxErrorToHTTPError(err)
 	}
 
-	tag, err := repo.db.Exec(ctx, `
-		UPDATE books.series_entries
-		SET not_a_series = FALSE
-		WHERE user_id = $1 AND name = $2
-	`, userID, name)
+	affected, err := q.ClearSeriesNotASeries(
+		ctx,
+		sqlc.ClearSeriesNotASeriesParams{UserID: userID, Name: name},
+	)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
-	if tag.RowsAffected() == 0 {
+	if affected == 0 {
 		return database.ErrResourceNotFound
 	}
-	_, err = repo.db.Exec(ctx, `
-		DELETE FROM books.series_entries
-		WHERE user_id = $1 AND name = $2 AND NOT dropped
-	`, userID, name)
+	err = q.DeleteClearedSeriesEntry(
+		ctx,
+		sqlc.DeleteClearedSeriesEntryParams{UserID: userID, Name: name},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -103,26 +97,20 @@ func (repo *BooksRepository) ListSeriesEntries(
 	ctx context.Context,
 	userID string,
 ) ([]domain.SeriesEntry, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT name, dropped, not_a_series
-		FROM books.series_entries
-		WHERE user_id = $1
-		ORDER BY name
-	`, userID)
+	rows, err := sqlc.New(repo.db).ListSeriesEntries(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	var out []domain.SeriesEntry
-	for rows.Next() {
-		var e domain.SeriesEntry
-		if scanErr := rows.Scan(&e.Name, &e.Dropped, &e.NotASeries); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		out = append(out, e)
+	for _, row := range rows {
+		out = append(out, domain.SeriesEntry{
+			Name:       row.Name,
+			Dropped:    row.Dropped,
+			NotASeries: row.NotASeries,
+		})
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return out, nil
 }
 
 // ListStartedSeriesNames returns the series of the user's books that are read
@@ -131,27 +119,16 @@ func (repo *BooksRepository) ListStartedSeriesNames(
 	ctx context.Context,
 	userID string,
 ) ([]string, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT DISTINCT b.series_name
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1
-		  AND b.series_name IS NOT NULL
-		  AND ub.status IN ('read', 'currently-reading')
-		ORDER BY b.series_name
-	`, userID)
+	rows, err := sqlc.New(repo.db).ListStartedSeriesNames(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	var out []string
-	for rows.Next() {
-		var name string
-		if scanErr := rows.Scan(&name); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
+	for _, name := range rows {
+		if name != nil {
+			out = append(out, *name)
 		}
-		out = append(out, name)
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return out, nil
 }
