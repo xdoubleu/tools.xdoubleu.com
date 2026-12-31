@@ -13,6 +13,15 @@ const leave = vi.fn()
 
 beforeEach(() => {
   leave.mockClear()
+  window.__ENV__ = {
+    API_URL: '',
+    SENTRY_DSN_WEB: '',
+    RELEASE: '',
+    KOBO_GATEWAY_RELEASE: 'a',
+    POSTHOG_KEY: '',
+    POSTHOG_HOST: '',
+    POCKET_ID: ''
+  }
   sent = []
   replies = {
     [`${HELPER}/status`]: { body: { version: 2, release: 'a', kobos: [kobo] } },
@@ -92,6 +101,14 @@ describe('ConnectKobo', () => {
     render(<ConnectKobo leave={leave} />)
     expect(await screen.findByText('Updating the Kobo helper…')).toBeInTheDocument()
     expect(await screen.findByText(/couldn’t update itself/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
+  })
+
+  it('updates a helper whose release differs from the bundled one', async () => {
+    window.__ENV__.KOBO_GATEWAY_RELEASE = 'new'
+    status({ release: 'old' })
+    render(<ConnectKobo leave={leave} />)
+    await waitFor(() => expect(sent).toContainEqual([`${HELPER}/update`, {}]))
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
   })
 })

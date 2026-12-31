@@ -189,6 +189,7 @@ export default function SettingsPage() {
           </SettingsSection>
         )}
       </SettingsSections>
+      <script src="/env.js" />
       <script type="module" src={script} />
       <script type="module" src={koboScript} />
       <script src="/keep-place.js" />

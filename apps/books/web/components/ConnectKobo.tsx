@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { restoreKobo } from '../lib/connectKobo'
 import {
+  gatewayNeedsUpdate,
   probeGateway,
-  REQUIRED_GATEWAY_VERSION,
   updateGateway,
   type GatewayKobo,
   type GatewayStatus
@@ -95,7 +95,7 @@ export default function ConnectKobo({
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const asked = useRef(false)
-  const old = helper ? helper.version < REQUIRED_GATEWAY_VERSION : false
+  const old = helper ? gatewayNeedsUpdate(helper) : false
 
   useEffect(() => {
     if (!old || asked.current) return

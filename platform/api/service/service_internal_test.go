@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -186,6 +188,20 @@ func TestPages(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the page server did not stop")
 	}
+}
+
+func TestPagesHearTheBundledHelperRelease(t *testing.T) {
+	t.Setenv("KOBO_GATEWAY_RELEASE", "abc123")
+	out := filepath.Join(t.TempDir(), "release")
+
+	err := runPages(t.Context(), []string{
+		"sh", "-c", `printf '%s' "$KOBO_GATEWAY_RELEASE" > "$1"`, "sh", out,
+	})
+	require.ErrorIs(t, err, errPagesStopped)
+
+	raw, err := os.ReadFile(out)
+	require.NoError(t, err)
+	assert.Equal(t, "abc123", string(raw))
 }
 
 type brokenApp struct{ testApp }

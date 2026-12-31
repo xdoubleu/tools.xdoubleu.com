@@ -167,6 +167,24 @@ void kgDispatchMain(uintptr_t handle) {
 	});
 }
 
+void kgStop(void) {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		[NSApp stop:nil];
+		// stop: takes effect only after the next event in the run loop.
+		NSEvent *event = [NSEvent
+		    otherEventWithType:NSEventTypeApplicationDefined
+		              location:NSZeroPoint
+		         modifierFlags:0
+		             timestamp:0
+		          windowNumber:0
+		               context:nil
+		               subtype:0
+		                 data1:0
+		                 data2:0];
+		[NSApp postEvent:event atStart:YES];
+	});
+}
+
 void kgTerminate(void) {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[NSApp terminate:nil];

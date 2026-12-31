@@ -20,6 +20,7 @@ const every = new Set(pages.map(({ file }) => appOf(file)))
 const { APP } = process.env
 
 const routes: RouteConfig = [
+  route('env.js', 'env.ts'),
   route('healthz', 'healthz.ts'),
   route('app.webmanifest', 'manifest.ts'),
   route('sw.js', 'sw.ts'),
