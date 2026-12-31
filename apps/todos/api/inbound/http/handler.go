@@ -10,6 +10,9 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/services"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
@@ -64,13 +67,17 @@ type Path struct {
 func created(op *huma.Operation)   { op.DefaultStatus = http.StatusCreated }
 func noContent(op *huma.Operation) { op.DefaultStatus = http.StatusNoContent }
 
-// owner is whose data the request acts on; the gate lets nobody through
-// without a visitor, and the board middleware may point the request at the
-// system-owned Factory board.
+// visitor is who is signed in.
+func visitor(ctx context.Context) string {
+	return contexttools.GetValue[shareddomain.User](
+		ctx, constants.UserContextKey,
+	).ID
+}
+
+// owner is whose data the request acts on: the signed-in person. Shared
+// projects, such as the Factory board, are reached through the project's group
+// access instead of switching owners.
 func owner(ctx context.Context) string {
-	if board := boardOwner(ctx); board != "" {
-		return board
-	}
 	return visitor(ctx)
 }
 

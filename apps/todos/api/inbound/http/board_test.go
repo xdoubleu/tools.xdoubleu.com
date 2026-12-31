@@ -39,7 +39,7 @@ func newBoardClient(t *testing.T) boardClient {
 }
 
 func (c boardClient) send(
-	method, path, userID, groups string, board bool, in any,
+	method, path, userID, groups string, in any,
 ) (int, string) {
 	c.t.Helper()
 	var sent bytes.Reader
@@ -57,9 +57,6 @@ func (c boardClient) send(
 	if groups != "" {
 		req.Header.Set("X-User-Groups", groups)
 	}
-	if board {
-		req.Header.Set(todoshttp.BoardHeader, "factory")
-	}
 	res, err := http.DefaultClient.Do(req)
 	require.NoError(c.t, err)
 	defer res.Body.Close()
@@ -69,9 +66,10 @@ func (c boardClient) send(
 	return res.StatusCode, got.String()
 }
 
-func (c boardClient) admin(method, path string, board bool, in any) (int, string) {
+func (c boardClient) admin(method, path string, in any) (int, string) {
 	c.t.Helper()
-	return c.send(method, path, todostest.UserID, "tools_admin", board, in)
+	return c.send(method, path, todostest.UserID,
+		"todos,factory_admin", in)
 }
 
 func TestStandaloneDirectPath(t *testing.T) {
@@ -81,49 +79,54 @@ func TestStandaloneDirectPath(t *testing.T) {
 func TestFactoryBoardIsOnlyForAdmins(t *testing.T) {
 	c := newBoardClient(t)
 
-	// A Todos user outside the admin group can neither read nor write the board.
-	for _, tc := range []struct {
-		method, path string
-		in           any
-	}{
-		{http.MethodGet, "/projects", nil},
-		{http.MethodGet, "/tasks?projectId=" + factoryboard.ProjectID, nil},
-		{http.MethodPost, "/tasks", body{"title": "x"}},
-		{http.MethodGet, "/sections?projectId=" + factoryboard.ProjectID, nil},
-	} {
-		status, raw := c.send(
-			tc.method, tc.path, todostest.UserID, "todos", true, tc.in,
-		)
-		assert.Equal(t, http.StatusForbidden, status, raw)
-	}
-	// Another board value is refused too.
-	status, _ := c.send(http.MethodGet, "/projects", todostest.UserID,
-		"tools_admin", false, nil)
-	require.Equal(t, http.StatusOK, status)
-	req, err := http.NewRequest(http.MethodGet, c.url+"/projects", nil)
-	require.NoError(t, err)
-	req.Header.Set("X-User-Id", todostest.UserID)
-	req.Header.Set("X-User-Groups", "tools_admin")
-	req.Header.Set(todoshttp.BoardHeader, "other")
-	res, err := http.DefaultClient.Do(req)
-	require.NoError(t, err)
-	require.NoError(t, res.Body.Close())
-	assert.Equal(t, http.StatusForbidden, res.StatusCode)
-
-	// The admin's own lists don't contain the Factory project.
-	status, raw := c.admin(http.MethodGet, "/projects", false, nil)
+	// A Todos user outside the admin group can neither see nor change the board.
+	status, raw := c.send(http.MethodGet, "/projects", todostest.UserID, "todos", nil)
 	require.Equal(t, http.StatusOK, status, raw)
 	var own []todoshttp.Tag
 	require.NoError(t, json.Unmarshal([]byte(raw), &own))
 	assert.NotContains(t, own, todoshttp.Tag{
 		ID: factoryboard.ProjectID, Name: "Factory", Color: "",
 	})
+
+	status, raw = c.send(
+		http.MethodGet, "/tasks?projectId="+factoryboard.ProjectID,
+		todostest.UserID, "todos", nil,
+	)
+	require.Equal(t, http.StatusOK, status, raw)
+	assert.JSONEq(t, "[]", raw)
+
+	status, raw = c.send(
+		http.MethodGet, "/sections?projectId="+factoryboard.ProjectID,
+		todostest.UserID, "todos", nil,
+	)
+	require.Equal(t, http.StatusOK, status, raw)
+	assert.JSONEq(t, "[]", raw)
+
+	for _, tc := range []struct {
+		method, path string
+		in           any
+	}{
+		{http.MethodPost, "/tasks", body{
+			"title": "x", "projectId": factoryboard.ProjectID,
+		}},
+		{http.MethodPost, "/sections", body{
+			"projectId": factoryboard.ProjectID, "name": "x",
+		}},
+	} {
+		status, raw = c.send(
+			tc.method, tc.path, todostest.UserID, "todos", tc.in,
+		)
+		assert.Equal(t, http.StatusNotFound, status, raw)
+	}
 }
 
+//nolint:funlen // one flow covers the shared board and its access rules
 func TestFactoryBoardActions(t *testing.T) {
 	c := newBoardClient(t)
 
-	status, raw := c.admin(http.MethodGet, "/projects", true, nil)
+	// The board is a normal project shared with the Factory admin group.
+	// It is not a special header mode.
+	status, raw := c.admin(http.MethodGet, "/projects", nil)
 	require.Equal(t, http.StatusOK, status, raw)
 	var projects []todoshttp.Tag
 	require.NoError(t, json.Unmarshal([]byte(raw), &projects))
@@ -132,7 +135,7 @@ func TestFactoryBoardActions(t *testing.T) {
 	}}, projects)
 
 	status, raw = c.admin(
-		http.MethodGet, "/sections?projectId="+factoryboard.ProjectID, true, nil,
+		http.MethodGet, "/sections?projectId="+factoryboard.ProjectID, nil,
 	)
 	require.Equal(t, http.StatusOK, status, raw)
 	var sections []todoshttp.Section
@@ -147,7 +150,7 @@ func TestFactoryBoardActions(t *testing.T) {
 	}, names)
 	ready := sections[1]
 
-	status, raw = c.admin(http.MethodPost, "/tasks", true, body{
+	status, raw = c.admin(http.MethodPost, "/tasks", body{
 		"title": "Ship the board", "projectId": factoryboard.ProjectID,
 		"sectionId": ready.ID, "priority": 2,
 	})
@@ -157,35 +160,76 @@ func TestFactoryBoardActions(t *testing.T) {
 	assert.Equal(t, factoryboard.ProjectID, task.ProjectID)
 	assert.Equal(t, ready.ID, task.SectionID)
 
-	// The task belongs to the system owner, not to the admin.
-	status, _ = c.admin(http.MethodGet, "/tasks/"+task.ID, false, nil)
-	assert.Equal(t, http.StatusNotFound, status)
-	status, raw = c.admin(http.MethodGet, "/tasks/"+task.ID, true, nil)
-	require.Equal(t, http.StatusOK, status, raw)
+	// The task is created by the admin, not the system owner.
+	var owner string
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		"SELECT owner_user_id FROM todos.tasks WHERE id = $1", task.ID,
+	).Scan(&owner))
+	assert.Equal(t, todostest.UserID, owner)
 
-	status, raw = c.admin(http.MethodPost, "/tasks/"+task.ID+"/comments", true,
-		body{"body": "A note"})
+	// Shared board tasks stay out of the admin's personal lists.
+	status, raw = c.admin(http.MethodGet, "/tasks", nil)
+	require.Equal(t, http.StatusOK, status, raw)
+	assert.JSONEq(t, "[]", raw)
+	status, raw = c.admin(
+		http.MethodGet, "/tasks?projectId="+factoryboard.ProjectID, nil,
+	)
+	require.Equal(t, http.StatusOK, status, raw)
+	var boardTasks []todoshttp.Task
+	require.NoError(t, json.Unmarshal([]byte(raw), &boardTasks))
+	require.Len(t, boardTasks, 1)
+	assert.Equal(t, task.ID, boardTasks[0].ID)
+
+	// Another admin acts on the same board, attributed to themselves.
+	status, raw = c.send(http.MethodGet, "/tasks/"+task.ID,
+		otherUserID, "todos,factory_admin", nil)
+	require.Equal(t, http.StatusOK, status, raw)
+	status, raw = c.send(http.MethodPost, "/tasks/"+task.ID+"/comments",
+		otherUserID, "todos,factory_admin", body{"body": "A note"})
 	require.Equal(t, http.StatusCreated, status, raw)
 	var comment todoshttp.Comment
 	require.NoError(t, json.Unmarshal([]byte(raw), &comment))
-	assert.Equal(t, todostest.UserID, comment.Author)
+	assert.Equal(t, otherUserID, comment.Author)
 	assert.Equal(t, "A note", comment.Body)
 
-	status, raw = c.admin(http.MethodPut, "/tasks/"+task.ID+"/done", true,
+	status, raw = c.admin(http.MethodPost, "/tasks/"+task.ID+"/comments",
+		body{"body": "From the first admin"})
+	require.Equal(t, http.StatusCreated, status, raw)
+	require.NoError(t, json.Unmarshal([]byte(raw), &comment))
+	assert.Equal(t, todostest.UserID, comment.Author)
+
+	// A non-admin still cannot read or change the board task.
+	const nonAdminID = "5f1d2a10-4c5b-4e89-8ac4-92f5f7f9a1b2"
+	for _, tc := range []struct {
+		method, path string
+		in           any
+	}{
+		{http.MethodGet, "/tasks/" + task.ID, nil},
+		{http.MethodPut, "/tasks/" + task.ID + "/done", body{"done": true}},
+		{http.MethodPost, "/tasks/" + task.ID + "/comments", body{"body": "x"}},
+		{http.MethodGet, "/tasks/" + task.ID + "/comments", nil},
+	} {
+		status, raw = c.send(
+			tc.method, tc.path, nonAdminID, "todos", tc.in,
+		)
+		assert.Equal(t, http.StatusNotFound, status, raw)
+	}
+
+	status, raw = c.admin(http.MethodPut, "/tasks/"+task.ID+"/done",
 		body{"done": true})
 	require.Equal(t, http.StatusOK, status, raw)
 	var done todoshttp.Task
 	require.NoError(t, json.Unmarshal([]byte(raw), &done))
 	assert.True(t, done.Done)
 
-	// A section can be renamed through the same board context.
-	status, raw = c.admin(http.MethodPost, "/sections", true, body{
+	// A section can be added and removed through the same normal routes.
+	status, raw = c.admin(http.MethodPost, "/sections", body{
 		"projectId": factoryboard.ProjectID, "name": "Triage", "position": 7,
 	})
 	require.Equal(t, http.StatusCreated, status, raw)
 	var added todoshttp.Section
 	require.NoError(t, json.Unmarshal([]byte(raw), &added))
-	status, _ = c.admin(http.MethodDelete, "/sections/"+added.ID, true, nil)
+	status, _ = c.admin(http.MethodDelete, "/sections/"+added.ID, nil)
 	assert.Equal(t, http.StatusNoContent, status)
 }
 
@@ -194,7 +238,7 @@ func TestBoardHookIngest(t *testing.T) {
 	path := "/board-hooks/" + testBoardHookKey + "/" + factoryboard.HookID
 
 	// The hook needs no user headers and creates in the Factory project.
-	status, raw := c.send(http.MethodPost, path, "", "", false, body{
+	status, raw := c.send(http.MethodPost, path, "", "", body{
 		"externalId": "alert-1", "title": "Disk full",
 		"description": "root at 95%", "section": "ready", "priority": 3,
 		"comment": "firing",
@@ -215,7 +259,7 @@ func TestBoardHookIngest(t *testing.T) {
 	).Scan(&owner))
 	assert.Equal(t, factoryboard.Owner, owner)
 
-	status, raw = c.send(http.MethodPost, path, "", "", false, body{
+	status, raw = c.send(http.MethodPost, path, "", "", body{
 		"externalId": "alert-1", "description": "root at 99%",
 	})
 	require.Equal(t, http.StatusOK, status, raw)
@@ -230,8 +274,7 @@ func TestBoardHookIngest(t *testing.T) {
 		"/board-hooks/" + testBoardHookKey + "/00000000-0000-0000-0000-000000000001",
 		"/board-hooks/" + testBoardHookKey + "/nope",
 	} {
-		got, _ := c.send(http.MethodPost, bad, "", "", false,
-			body{"title": "x"})
+		got, _ := c.send(http.MethodPost, bad, "", "", body{"title": "x"})
 		if bad == "/board-hooks/wrong/"+factoryboard.HookID {
 			assert.Equal(t, http.StatusUnauthorized, got, bad)
 		} else {
@@ -239,7 +282,7 @@ func TestBoardHookIngest(t *testing.T) {
 		}
 	}
 
-	status, _ = c.send(http.MethodPost, path, "", "", false, body{
+	status, _ = c.send(http.MethodPost, path, "", "", body{
 		"externalId": "alert-1", "title": " ",
 	})
 	assert.Equal(t, refused, status)

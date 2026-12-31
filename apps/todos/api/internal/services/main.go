@@ -13,7 +13,10 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/auth"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 const (
@@ -34,37 +37,40 @@ func invalid(format string, args ...any) error {
 // userID, and reports another user's rows as database.ErrResourceNotFound.
 type Repository interface {
 	ListTasks(
-		ctx context.Context, userID string, f domain.TaskFilter,
+		ctx context.Context, caller domain.Caller, f domain.TaskFilter,
 	) ([]domain.Task, error)
-	GetTask(ctx context.Context, userID string, id uuid.UUID) (domain.Task, error)
+	GetTask(ctx context.Context, caller domain.Caller, id uuid.UUID) (domain.Task, error)
 	CreateTask(
-		ctx context.Context, userID string, id uuid.NullUUID, in domain.TaskInput,
+		ctx context.Context, caller domain.Caller, id uuid.NullUUID, in domain.TaskInput,
 	) (domain.Task, error)
 	UpdateTask(
-		ctx context.Context, userID string, id uuid.UUID, in domain.TaskInput,
+		ctx context.Context, caller domain.Caller, id uuid.UUID, in domain.TaskInput,
 	) (domain.Task, error)
 	SetTaskDone(
-		ctx context.Context, userID string, id uuid.UUID, done bool, now time.Time,
+		ctx context.Context, caller domain.Caller, id uuid.UUID, done bool, now time.Time,
 	) (domain.Task, error)
-	DeleteTask(ctx context.Context, userID string, id uuid.UUID) error
+	DeleteTask(ctx context.Context, caller domain.Caller, id uuid.UUID) error
 
 	CreateSubtask(
-		ctx context.Context, userID string, taskID uuid.UUID, id uuid.NullUUID, title string,
+		ctx context.Context, caller domain.Caller, taskID uuid.UUID, id uuid.NullUUID,
+		title string,
 	) (domain.Subtask, error)
 	UpdateSubtask(
-		ctx context.Context, userID string, id uuid.UUID, title string, done bool,
+		ctx context.Context, caller domain.Caller, id uuid.UUID, title string, done bool,
 	) (domain.Subtask, error)
-	DeleteSubtask(ctx context.Context, userID string, id uuid.UUID) error
+	DeleteSubtask(ctx context.Context, caller domain.Caller, id uuid.UUID) error
 
-	ListProjects(ctx context.Context, userID string) ([]domain.Project, error)
-	GetProject(ctx context.Context, userID string, id uuid.UUID) (domain.Project, error)
+	ListProjects(ctx context.Context, caller domain.Caller) ([]domain.Project, error)
+	GetProject(
+		ctx context.Context, caller domain.Caller, id uuid.UUID,
+	) (domain.Project, error)
 	CreateProject(
-		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
+		ctx context.Context, caller domain.Caller, id uuid.NullUUID, name, color string,
 	) (domain.Project, error)
 	UpdateProject(
-		ctx context.Context, userID string, id uuid.UUID, name, color string,
+		ctx context.Context, caller domain.Caller, id uuid.UUID, name, color string,
 	) (domain.Project, error)
-	DeleteProject(ctx context.Context, userID string, id uuid.UUID) error
+	DeleteProject(ctx context.Context, caller domain.Caller, id uuid.UUID) error
 
 	ListLabels(ctx context.Context, userID string) ([]domain.Label, error)
 	CreateLabel(
@@ -76,23 +82,25 @@ type Repository interface {
 	DeleteLabel(ctx context.Context, userID string, id uuid.UUID) error
 
 	ListSections(
-		ctx context.Context, userID string, projectID uuid.NullUUID,
+		ctx context.Context, caller domain.Caller, projectID uuid.NullUUID,
 	) ([]domain.Section, error)
-	GetSection(ctx context.Context, userID string, id uuid.UUID) (domain.Section, error)
+	GetSection(
+		ctx context.Context, caller domain.Caller, id uuid.UUID,
+	) (domain.Section, error)
 	CreateSection(
-		ctx context.Context, userID string, id uuid.NullUUID, projectID uuid.UUID,
+		ctx context.Context, caller domain.Caller, id uuid.NullUUID, projectID uuid.UUID,
 		name string, position int,
 	) (domain.Section, error)
 	UpdateSection(
-		ctx context.Context, userID string, id uuid.UUID, name string, position int,
+		ctx context.Context, caller domain.Caller, id uuid.UUID, name string, position int,
 	) (domain.Section, error)
-	DeleteSection(ctx context.Context, userID string, id uuid.UUID) error
+	DeleteSection(ctx context.Context, caller domain.Caller, id uuid.UUID) error
 
 	ListComments(
-		ctx context.Context, userID string, taskID uuid.UUID,
+		ctx context.Context, caller domain.Caller, taskID uuid.UUID,
 	) ([]domain.Comment, error)
 	AddComment(
-		ctx context.Context, userID string, taskID uuid.UUID, author, body string,
+		ctx context.Context, caller domain.Caller, taskID uuid.UUID, author, body string,
 	) (domain.Comment, error)
 
 	ListWebhooks(
@@ -153,6 +161,26 @@ func validText(field, s string, limit int) (string, error) {
 	return s, nil
 }
 
+// caller combines the acting person with the groups and role of the signed-in
+// user on ctx. Adapters may map the person to another account id, such as the
+// Pocket ID subject Todos stores.
+func caller(ctx context.Context, userID string) domain.Caller {
+	c := domain.Caller{UserID: userID, Groups: []string{}, Admin: false}
+	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
+	if user == nil {
+		return c
+	}
+	c.Groups = user.AppAccess
+	c.Admin = user.Role == shareddomain.RoleAdmin
+	return c
+}
+
+// personalCaller is an owner acting without a signed-in user's groups, such as
+// a webhook's own owner.
+func personalCaller(userID string) domain.Caller {
+	return domain.Caller{UserID: userID, Groups: []string{}, Admin: false}
+}
+
 func (s *TodosService) ListTasks(
 	ctx context.Context,
 	userID string,
@@ -161,7 +189,7 @@ func (s *TodosService) ListTasks(
 	if f.Today.IsZero() {
 		f.Today = s.now().UTC()
 	}
-	return s.repo.ListTasks(ctx, userID, f)
+	return s.repo.ListTasks(ctx, caller(ctx, userID), f)
 }
 
 func (s *TodosService) GetTask(
@@ -169,7 +197,7 @@ func (s *TodosService) GetTask(
 	userID string,
 	id uuid.UUID,
 ) (domain.Task, error) {
-	return s.repo.GetTask(ctx, userID, id)
+	return s.repo.GetTask(ctx, caller(ctx, userID), id)
 }
 
 func (s *TodosService) CreateTask(
@@ -185,7 +213,7 @@ func (s *TodosService) CreateTask(
 	if err = s.validateTaskSection(ctx, userID, in); err != nil {
 		return domain.Task{}, err
 	}
-	return s.repo.CreateTask(ctx, userID, id, in)
+	return s.repo.CreateTask(ctx, caller(ctx, userID), id, in)
 }
 
 // UpdateTask replaces the task's editable fields.
@@ -202,7 +230,7 @@ func (s *TodosService) UpdateTask(
 	if err = s.validateTaskSection(ctx, userID, in); err != nil {
 		return domain.Task{}, err
 	}
-	return s.repo.UpdateTask(ctx, userID, id, in)
+	return s.repo.UpdateTask(ctx, caller(ctx, userID), id, in)
 }
 
 func normalizeTask(in domain.TaskInput) (domain.TaskInput, error) {
@@ -244,12 +272,12 @@ func (s *TodosService) SetTaskDone(
 	id uuid.UUID,
 	done bool,
 ) (domain.Task, error) {
-	before, err := s.repo.GetTask(ctx, userID, id)
+	before, err := s.repo.GetTask(ctx, caller(ctx, userID), id)
 	if err != nil {
 		return domain.Task{}, err
 	}
 	now := s.now()
-	task, err := s.repo.SetTaskDone(ctx, userID, id, done, now)
+	task, err := s.repo.SetTaskDone(ctx, caller(ctx, userID), id, done, now)
 	if err != nil {
 		return domain.Task{}, err
 	}
@@ -307,7 +335,7 @@ func (s *TodosService) spawnNext(
 		in.LabelIDs = append(in.LabelIDs, lid)
 	}
 	_, err := s.repo.CreateTask(
-		ctx, userID, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in,
+		ctx, caller(ctx, userID), uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in,
 	)
 	return err
 }
@@ -317,7 +345,7 @@ func (s *TodosService) DeleteTask(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteTask(ctx, userID, id)
+	return s.repo.DeleteTask(ctx, caller(ctx, userID), id)
 }
 
 func (s *TodosService) CreateSubtask(
@@ -331,7 +359,7 @@ func (s *TodosService) CreateSubtask(
 	if err != nil {
 		return domain.Subtask{}, err
 	}
-	return s.repo.CreateSubtask(ctx, userID, taskID, id, title)
+	return s.repo.CreateSubtask(ctx, caller(ctx, userID), taskID, id, title)
 }
 
 func (s *TodosService) UpdateSubtask(
@@ -345,7 +373,7 @@ func (s *TodosService) UpdateSubtask(
 	if err != nil {
 		return domain.Subtask{}, err
 	}
-	return s.repo.UpdateSubtask(ctx, userID, id, title, done)
+	return s.repo.UpdateSubtask(ctx, caller(ctx, userID), id, title, done)
 }
 
 func (s *TodosService) DeleteSubtask(
@@ -353,7 +381,7 @@ func (s *TodosService) DeleteSubtask(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteSubtask(ctx, userID, id)
+	return s.repo.DeleteSubtask(ctx, caller(ctx, userID), id)
 }
 
 func validTag(name, color string) (string, string, error) {
@@ -372,7 +400,7 @@ func (s *TodosService) ListProjects(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Project, error) {
-	return s.repo.ListProjects(ctx, userID)
+	return s.repo.ListProjects(ctx, caller(ctx, userID))
 }
 
 func (s *TodosService) CreateProject(
@@ -385,7 +413,7 @@ func (s *TodosService) CreateProject(
 	if err != nil {
 		return domain.Project{}, err
 	}
-	return s.repo.CreateProject(ctx, userID, id, name, color)
+	return s.repo.CreateProject(ctx, caller(ctx, userID), id, name, color)
 }
 
 func (s *TodosService) UpdateProject(
@@ -398,7 +426,7 @@ func (s *TodosService) UpdateProject(
 	if err != nil {
 		return domain.Project{}, err
 	}
-	return s.repo.UpdateProject(ctx, userID, id, name, color)
+	return s.repo.UpdateProject(ctx, caller(ctx, userID), id, name, color)
 }
 
 // DeleteProject removes the project; its tasks move to the Inbox.
@@ -407,7 +435,7 @@ func (s *TodosService) DeleteProject(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteProject(ctx, userID, id)
+	return s.repo.DeleteProject(ctx, caller(ctx, userID), id)
 }
 
 func (s *TodosService) ListLabels(

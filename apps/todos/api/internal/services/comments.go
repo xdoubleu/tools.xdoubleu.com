@@ -15,7 +15,7 @@ func (s *TodosService) ListComments(
 	userID string,
 	taskID uuid.UUID,
 ) ([]domain.Comment, error) {
-	return s.repo.ListComments(ctx, userID, taskID)
+	return s.repo.ListComments(ctx, caller(ctx, userID), taskID)
 }
 
 func (s *TodosService) AddComment(
@@ -28,5 +28,5 @@ func (s *TodosService) AddComment(
 	if err != nil {
 		return domain.Comment{}, err
 	}
-	return s.repo.AddComment(ctx, userID, taskID, author, body)
+	return s.repo.AddComment(ctx, caller(ctx, userID), taskID, author, body)
 }

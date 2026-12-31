@@ -124,7 +124,7 @@ func (s *TodosService) resolveWebhookSection(
 		return none, nil
 	}
 	sections, err := s.repo.ListSections(
-		ctx, userID, uuid.NullUUID{UUID: projectID, Valid: true},
+		ctx, caller(ctx, userID), uuid.NullUUID{UUID: projectID, Valid: true},
 	)
 	if err != nil {
 		return none, err

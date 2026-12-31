@@ -72,7 +72,7 @@ func (s *TodosService) projectByName(
 	ctx context.Context,
 	userID, name string,
 ) (uuid.UUID, error) {
-	projects, err := s.repo.ListProjects(ctx, userID)
+	projects, err := s.repo.ListProjects(ctx, caller(ctx, userID))
 	if err != nil {
 		return uuid.Nil, err
 	}

@@ -17,7 +17,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { formatDate } from '@/lib/dates'
 import { todos } from '../app'
 import { QuickAddPreview } from '../components/QuickAddPreview'
-import { isBoardVisit, todosApi, type Schemas } from '../lib/api.server'
+import { todosApi, type Schemas } from '../lib/api.server'
 import { text } from '../lib/forms'
 import { listAt, listBefore } from '../lib/lists'
 import { todayIn } from '../lib/today'
@@ -43,7 +43,7 @@ export async function action(visit: ActionFunctionArgs) {
   const refused = (error: string) => data<Attempt>({ line, back, error }, 400)
   if (!line) return refused('Write what needs doing.')
 
-  const api = todosApi(visit, isBoardVisit(visit.request) || back === '/board')
+  const api = todosApi(visit)
   const body = { text: line, today: todayIn(visitorTimeZone(visit.request)) }
   if (text(form, 'intent') === 'preview') {
     const parsed = answered(visit, await api.POST('/quick-add/preview', { body }))

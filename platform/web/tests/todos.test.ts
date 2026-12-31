@@ -806,12 +806,12 @@ describe('the Factory board', () => {
     expect(html).toContain('href="/task/t1?from=%2Fboard"')
     expect(html).toContain('aria-label="Edit Shopping"')
     const tasks = api.calls.find((call) => call.what === list('projectId=p1'))
-    expect(tasks?.headers['x-todos-board']).toBe('factory')
+    expect(tasks?.headers['x-todos-board']).toBeUndefined()
     const sections = api.calls.find((call) => call.what === SECTIONS)
-    expect(sections?.headers['x-todos-board']).toBe('factory')
+    expect(sections?.headers['x-todos-board']).toBeUndefined()
   })
 
-  it('keeps board actions on the board as the system owner', async () => {
+  it('keeps board actions on the board as the signed-in admin', async () => {
     api.answers[PROJECTS] = [factory]
     const res = await post('/board?view=board', {
       intent: 'complete',
@@ -820,7 +820,7 @@ describe('the Factory board', () => {
     })
     expect(leadsTo(res)).toBe('/board?view=board&done=t1#task-t1')
     const done = api.calls.find((call) => call.what === DONE)
-    expect(done?.headers['x-todos-board']).toBe('factory')
+    expect(done?.headers['x-todos-board']).toBeUndefined()
 
     const section = await post('/board?view=board', {
       kind: 'section',
@@ -831,15 +831,15 @@ describe('the Factory board', () => {
     })
     expect(leadsTo(section)).toBe('/board?view=board#sections')
     const added = api.calls.find((call) => call.what === ADD_SECTION)
-    expect(added?.headers['x-todos-board']).toBe('factory')
+    expect(added?.headers['x-todos-board']).toBeUndefined()
   })
 
   it('keeps task detail, comments and redirects on the board', async () => {
     const path = '/task/t1?from=%2Fboard'
     const html = await page(path)
     expect(html).toMatch(/<a [^>]*href="\/board"[^>]*>Factory board<\/a>/)
-    expect(api.calls.find((c) => c.what === TASK)?.headers['x-todos-board']).toBe('factory')
-    expect(api.calls.find((c) => c.what === COMMENTS)?.headers['x-todos-board']).toBe('factory')
+    expect(api.calls.find((c) => c.what === TASK)?.headers['x-todos-board']).toBeUndefined()
+    expect(api.calls.find((c) => c.what === COMMENTS)?.headers['x-todos-board']).toBeUndefined()
 
     const comment = await post(path, {
       intent: 'add-comment',
@@ -847,27 +847,27 @@ describe('the Factory board', () => {
       anchor: 'comments'
     })
     expect(leadsTo(comment)).toBe(`${path}#comments`)
-    expect(api.calls.find((c) => c.what === ADD_COMMENT)?.headers['x-todos-board']).toBe('factory')
+    expect(api.calls.find((c) => c.what === ADD_COMMENT)?.headers['x-todos-board']).toBeUndefined()
 
     const saved = await post(path, [['title', 'Buy milk']])
     expect(leadsTo(saved)).toBe('/board#task-t1')
-    expect(api.calls.find((c) => c.what === SAVE)?.headers['x-todos-board']).toBe('factory')
+    expect(api.calls.find((c) => c.what === SAVE)?.headers['x-todos-board']).toBeUndefined()
   })
 
-  it('adds a task from the board as the system owner', async () => {
+  it('adds a task from the board as the signed-in admin', async () => {
     api.answers[PROJECTS] = [factory]
     const html = await (await get('/new', { Referer: `${site}/board` })).text()
     expect(html).toContain('name="back" value="/board"')
-    expect(api.calls.find((c) => c.what === PROJECTS)?.headers['x-todos-board']).toBe('factory')
+    expect(api.calls.find((c) => c.what === PROJECTS)?.headers['x-todos-board']).toBeUndefined()
 
     const res = await post('/new', { line: 'Ship it #factory', back: '/board' })
     expect(leadsTo(res)).toBe('/board')
-    expect(api.calls.find((c) => c.what === ADD)?.headers['x-todos-board']).toBe('factory')
+    expect(api.calls.find((c) => c.what === ADD)?.headers['x-todos-board']).toBeUndefined()
   })
 
   it('shows its link only to admins on the lists page', async () => {
     expect(await page('/lists')).not.toContain('href="/board"')
-    const html = await (await get('/lists', { 'X-User-Groups': 'todos,tools_admin' })).text()
+    const html = await (await get('/lists', { 'X-User-Groups': 'todos,factory_admin' })).text()
     expect(html).toContain('href="/board"')
     expect(html).toContain('Factory board')
   })

@@ -34,12 +34,30 @@ func (q *Queries) CountOwnedLabels(ctx context.Context, arg CountOwnedLabelsPara
 const createSubtask = `-- name: CreateSubtask :one
 INSERT INTO todos.subtasks AS s (id, task_id, title)
 SELECT
-COALESCE($1::uuid, GEN_RANDOM_UUID()) AS id,
-t.id AS task_id,
+	COALESCE($1::uuid, GEN_RANDOM_UUID()) AS id,
+	t.id AS task_id,
 	$2::text AS title
 FROM todos.tasks AS t
 WHERE t.id = $3::uuid
-	AND t.owner_user_id = $4::text
+	AND (
+		t.owner_user_id = $4::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = $4::text
+						OR $5::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY($6::text[])
+						)
+					)
+			)
+		)
+	)
 ON CONFLICT (id) DO UPDATE SET id = excluded.id
 	WHERE s.task_id = excluded.task_id
 RETURNING id::text, title, done
@@ -50,6 +68,8 @@ type CreateSubtaskParams struct {
 	Title  string
 	TaskID uuid.UUID
 	Owner  string
+	Admin  bool
+	Groups []string
 }
 
 type CreateSubtaskRow struct {
@@ -64,6 +84,8 @@ func (q *Queries) CreateSubtask(ctx context.Context, arg CreateSubtaskParams) (C
 		arg.Title,
 		arg.TaskID,
 		arg.Owner,
+		arg.Admin,
+		arg.Groups,
 	)
 	var i CreateSubtaskRow
 	err := row.Scan(&i.ID, &i.Title, &i.Done)
@@ -145,39 +167,44 @@ func (q *Queries) DeleteRemovedTaskLabels(ctx context.Context, arg DeleteRemoved
 	return err
 }
 
-const deleteSubtask = `-- name: DeleteSubtask :execrows
-DELETE FROM todos.subtasks s
-USING todos.tasks t
-WHERE s.id = $1::uuid
-	AND t.id = s.task_id
-	AND t.owner_user_id = $2::text
-`
-
-type DeleteSubtaskParams struct {
-	ID    uuid.UUID
-	Owner string
-}
-
-func (q *Queries) DeleteSubtask(ctx context.Context, arg DeleteSubtaskParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteSubtask, arg.ID, arg.Owner)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const deleteTask = `-- name: DeleteTask :execrows
-DELETE FROM todos.tasks
-WHERE id = $1::uuid AND owner_user_id = $2::text
+DELETE FROM todos.tasks AS t
+WHERE t.id = $1::uuid
+	AND (
+		t.owner_user_id = $2::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = $2::text
+						OR $3::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY($4::text[])
+						)
+					)
+			)
+		)
+	)
 `
 
 type DeleteTaskParams struct {
-	ID    uuid.UUID
-	Owner string
+	ID     uuid.UUID
+	Owner  string
+	Admin  bool
+	Groups []string
 }
 
 func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteTask, arg.ID, arg.Owner)
+	result, err := q.db.Exec(ctx, deleteTask,
+		arg.ID,
+		arg.Owner,
+		arg.Admin,
+		arg.Groups,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -187,16 +214,16 @@ func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, 
 const findWebhookTask = `-- name: FindWebhookTask :many
 SELECT
 	t.id::text,
-t.number,
-t.title,
+	t.number,
+	t.title,
 	t.description,
 	t.due_date::date AS due_date,
-t.priority,
+	t.priority,
 	t.deadline::date AS deadline,
-t.recur_rule,
+	t.recur_rule,
 	COALESCE(t.project_id::text, '')::text AS project_id,
 	COALESCE(t.section_id::text, '')::text AS section_id,
-(t.completed_at IS NOT NULL)::boolean AS done
+	(t.completed_at IS NOT NULL)::boolean AS done
 FROM todos.tasks AS t
 WHERE t.owner_user_id = $1::text
 	AND t.webhook_id = $2::uuid
@@ -258,23 +285,41 @@ func (q *Queries) FindWebhookTask(ctx context.Context, arg FindWebhookTaskParams
 const getTask = `-- name: GetTask :many
 SELECT
 	t.id::text,
-t.number,
-t.title,
+	t.number,
+	t.title,
 	t.description,
 	t.due_date::date AS due_date,
-t.priority,
+	t.priority,
 	t.deadline::date AS deadline,
-t.recur_rule,
+	t.recur_rule,
 	COALESCE(t.project_id::text, '')::text AS project_id,
 	COALESCE(t.section_id::text, '')::text AS section_id,
-(t.completed_at IS NOT NULL)::boolean AS done
+	(t.completed_at IS NOT NULL)::boolean AS done
 FROM todos.tasks AS t
-WHERE t.id = $1::uuid AND t.owner_user_id = $2::text
+LEFT JOIN todos.projects AS p ON t.project_id = p.id
+WHERE t.id = $1::uuid
+	AND (
+		t.owner_user_id = $2::text
+		OR (
+			p.id IS NOT NULL
+			AND (
+				p.owner_user_id = $2::text
+				OR $3::boolean
+				OR EXISTS (
+					SELECT 1 FROM todos.project_shares AS ps
+					WHERE ps.project_id = p.id
+						AND ps.group_name = ANY($4::text[])
+				)
+			)
+		)
+	)
 `
 
 type GetTaskParams struct {
-	ID    uuid.UUID
-	Owner string
+	ID     uuid.UUID
+	Owner  string
+	Admin  bool
+	Groups []string
 }
 
 type GetTaskRow struct {
@@ -292,7 +337,12 @@ type GetTaskRow struct {
 }
 
 func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) ([]GetTaskRow, error) {
-	rows, err := q.db.Query(ctx, getTask, arg.ID, arg.Owner)
+	rows, err := q.db.Query(ctx, getTask,
+		arg.ID,
+		arg.Owner,
+		arg.Admin,
+		arg.Groups,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -326,8 +376,8 @@ func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) ([]GetTaskRow,
 const insertTaskLabels = `-- name: InsertTaskLabels :exec
 INSERT INTO todos.task_labels (task_id, label_id)
 SELECT
-$1::uuid AS task_id,
-UNNEST($2::uuid[]) AS label_id
+	$1::uuid AS task_id,
+	UNNEST($2::uuid[]) AS label_id
 ON CONFLICT DO NOTHING
 `
 
@@ -344,34 +394,56 @@ func (q *Queries) InsertTaskLabels(ctx context.Context, arg InsertTaskLabelsPara
 const listTasks = `-- name: ListTasks :many
 SELECT
 	t.id::text,
-t.number,
-t.title,
+	t.number,
+	t.title,
 	t.description,
 	t.due_date::date AS due_date,
-t.priority,
+	t.priority,
 	t.deadline::date AS deadline,
-t.recur_rule,
+	t.recur_rule,
 	COALESCE(t.project_id::text, '')::text AS project_id,
 	COALESCE(t.section_id::text, '')::text AS section_id,
-(t.completed_at IS NOT NULL)::boolean AS done
+	(t.completed_at IS NOT NULL)::boolean AS done
 FROM todos.tasks AS t
-WHERE t.owner_user_id = $1::text
-	AND (
-	    $2::uuid IS NULL
-	    OR t.project_id = $2
+LEFT JOIN todos.projects AS p ON t.project_id = p.id
+WHERE (
+	(
+		$1::uuid IS NOT NULL
+		AND t.project_id = $1
+		AND (
+			t.owner_user_id = $2::text
+			OR $3::boolean
+			OR EXISTS (
+				SELECT 1 FROM todos.project_shares AS ps
+				WHERE ps.project_id = p.id
+					AND ps.group_name = ANY($4::text[])
+			)
+		)
 	)
-	AND ($3::uuid IS NULL OR EXISTS (
+	OR (
+		$1::uuid IS NULL
+		AND t.owner_user_id = $2::text
+		AND (
+			t.project_id IS NULL
+			OR NOT EXISTS (
+				SELECT 1 FROM todos.project_shares AS ps
+				WHERE ps.project_id = t.project_id
+			)
+		)
+	)
+)
+	AND ($5::uuid IS NULL OR EXISTS (
 		SELECT 1 FROM todos.task_labels AS tl
-		WHERE tl.task_id = t.id AND tl.label_id = $3
+		WHERE tl.task_id = t.id AND tl.label_id = $5
 	))
-	AND CASE $4::text
+	AND CASE $6::text
 		WHEN 'inbox' THEN t.completed_at IS NULL AND t.project_id IS NULL
 		WHEN
 		    'today'
-		    THEN t.completed_at IS NULL AND t.due_date <= $5::date
+		    THEN t.completed_at IS NULL AND t.due_date <= $7::date
 		WHEN
 		    'upcoming'
-		    THEN t.completed_at IS NULL AND t.due_date > $5::date
+		    THEN t.completed_at IS NULL AND t.due_date > $7::date
 		WHEN 'done' THEN t.completed_at IS NOT NULL
 		ELSE t.completed_at IS NULL
 	END
@@ -380,8 +452,10 @@ ORDER BY t.completed_at DESC NULLS LAST, t.priority DESC,
 `
 
 type ListTasksParams struct {
-	Owner     string
 	ProjectID *uuid.UUID
+	Owner     string
+	Admin     bool
+	Groups    []string
 	LabelID   *uuid.UUID
 	View      string
 	Today     *time.Time
@@ -403,8 +477,10 @@ type ListTasksRow struct {
 
 func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTasksRow, error) {
 	rows, err := q.db.Query(ctx, listTasks,
-		arg.Owner,
 		arg.ProjectID,
+		arg.Owner,
+		arg.Admin,
+		arg.Groups,
 		arg.LabelID,
 		arg.View,
 		arg.Today,
@@ -441,38 +517,75 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTas
 
 const ownsProject = `-- name: OwnsProject :one
 SELECT EXISTS(
-	SELECT 1 FROM todos.projects
-	WHERE id = $1::uuid AND owner_user_id = $2::text
+	SELECT 1 FROM todos.projects AS p
+	WHERE p.id = $1::uuid
+		AND (
+			p.owner_user_id = $2::text
+			OR $3::boolean
+			OR EXISTS (
+				SELECT 1 FROM todos.project_shares AS ps
+				WHERE ps.project_id = p.id
+					AND ps.group_name = ANY($4::text[])
+			)
+		)
 )
 `
 
 type OwnsProjectParams struct {
-	ID    uuid.UUID
-	Owner string
+	ID     uuid.UUID
+	Owner  string
+	Admin  bool
+	Groups []string
 }
 
 func (q *Queries) OwnsProject(ctx context.Context, arg OwnsProjectParams) (bool, error) {
-	row := q.db.QueryRow(ctx, ownsProject, arg.ID, arg.Owner)
+	row := q.db.QueryRow(ctx, ownsProject,
+		arg.ID,
+		arg.Owner,
+		arg.Admin,
+		arg.Groups,
+	)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
 }
 
 const setTaskDone = `-- name: SetTaskDone :execrows
-UPDATE todos.tasks
+UPDATE todos.tasks AS t
 SET completed_at = CASE
 		WHEN NOT $1::boolean THEN NULL
 		ELSE COALESCE(completed_at, $2::timestamptz)
 	END,
 	updated_at = NOW()
-WHERE id = $3::uuid AND owner_user_id = $4::text
+WHERE t.id = $3::uuid
+	AND (
+		t.owner_user_id = $4::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = $4::text
+						OR $5::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY($6::text[])
+						)
+					)
+			)
+		)
+	)
 `
 
 type SetTaskDoneParams struct {
-	Done  bool
-	Now   pgtype.Timestamptz
-	ID    uuid.UUID
-	Owner string
+	Done   bool
+	Now    pgtype.Timestamptz
+	ID     uuid.UUID
+	Owner  string
+	Admin  bool
+	Groups []string
 }
 
 func (q *Queries) SetTaskDone(ctx context.Context, arg SetTaskDoneParams) (int64, error) {
@@ -481,6 +594,8 @@ func (q *Queries) SetTaskDone(ctx context.Context, arg SetTaskDoneParams) (int64
 		arg.Now,
 		arg.ID,
 		arg.Owner,
+		arg.Admin,
+		arg.Groups,
 	)
 	if err != nil {
 		return 0, err
@@ -490,8 +605,8 @@ func (q *Queries) SetTaskDone(ctx context.Context, arg SetTaskDoneParams) (int64
 
 const taskLabels = `-- name: TaskLabels :many
 SELECT
-task_id::text AS task_id,
-label_id::text AS label_id
+	task_id::text AS task_id,
+	label_id::text AS label_id
 FROM todos.task_labels
 WHERE task_id = ANY($1::uuid[])
 ORDER BY label_id
@@ -524,10 +639,10 @@ func (q *Queries) TaskLabels(ctx context.Context, taskIds []uuid.UUID) ([]TaskLa
 
 const taskSubtasks = `-- name: TaskSubtasks :many
 SELECT
-task_id::text AS task_id,
-id::text AS id,
-title,
-done
+	task_id::text AS task_id,
+	id::text AS id,
+	title,
+	done
 FROM todos.subtasks
 WHERE task_id = ANY($1::uuid[])
 ORDER BY created_at, id
@@ -565,43 +680,8 @@ func (q *Queries) TaskSubtasks(ctx context.Context, taskIds []uuid.UUID) ([]Task
 	return items, nil
 }
 
-const updateSubtask = `-- name: UpdateSubtask :one
-UPDATE todos.subtasks s
-SET title = $1::text, done = $2::boolean
-FROM todos.tasks AS t
-WHERE s.id = $3::uuid
-	AND t.id = s.task_id
-	AND t.owner_user_id = $4::text
-RETURNING s.id::text, s.title, s.done
-`
-
-type UpdateSubtaskParams struct {
-	Title string
-	Done  bool
-	ID    uuid.UUID
-	Owner string
-}
-
-type UpdateSubtaskRow struct {
-	SID   string
-	Title string
-	Done  bool
-}
-
-func (q *Queries) UpdateSubtask(ctx context.Context, arg UpdateSubtaskParams) (UpdateSubtaskRow, error) {
-	row := q.db.QueryRow(ctx, updateSubtask,
-		arg.Title,
-		arg.Done,
-		arg.ID,
-		arg.Owner,
-	)
-	var i UpdateSubtaskRow
-	err := row.Scan(&i.SID, &i.Title, &i.Done)
-	return i, err
-}
-
 const updateTask = `-- name: UpdateTask :execrows
-UPDATE todos.tasks
+UPDATE todos.tasks AS t
 SET project_id = $1::uuid,
 	section_id = $2::uuid,
 	title = $3::text,
@@ -611,7 +691,26 @@ SET project_id = $1::uuid,
 	deadline = $7::date,
 	recur_rule = $8::text,
 	updated_at = NOW()
-WHERE id = $9::uuid AND owner_user_id = $10::text
+WHERE t.id = $9::uuid
+	AND (
+		t.owner_user_id = $10::text
+		OR (
+			t.project_id IS NOT NULL
+			AND EXISTS (
+				SELECT 1 FROM todos.projects AS p
+				WHERE p.id = t.project_id
+					AND (
+						p.owner_user_id = $10::text
+						OR $11::boolean
+						OR EXISTS (
+							SELECT 1 FROM todos.project_shares AS ps
+							WHERE ps.project_id = p.id
+								AND ps.group_name = ANY($12::text[])
+						)
+					)
+			)
+		)
+	)
 `
 
 type UpdateTaskParams struct {
@@ -625,6 +724,8 @@ type UpdateTaskParams struct {
 	RecurRule   string
 	ID          uuid.UUID
 	Owner       string
+	Admin       bool
+	Groups      []string
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (int64, error) {
@@ -639,6 +740,8 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (int64, 
 		arg.RecurRule,
 		arg.ID,
 		arg.Owner,
+		arg.Admin,
+		arg.Groups,
 	)
 	if err != nil {
 		return 0, err

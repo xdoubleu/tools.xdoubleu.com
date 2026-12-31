@@ -19,7 +19,7 @@ func (s *TodosService) validateTaskSection(
 	if !in.ProjectID.Valid {
 		return invalid("a section requires a project")
 	}
-	section, err := s.repo.GetSection(ctx, userID, in.SectionID.UUID)
+	section, err := s.repo.GetSection(ctx, caller(ctx, userID), in.SectionID.UUID)
 	if err != nil {
 		return err
 	}
@@ -34,7 +34,7 @@ func (s *TodosService) ListSections(
 	userID string,
 	projectID uuid.NullUUID,
 ) ([]domain.Section, error) {
-	return s.repo.ListSections(ctx, userID, projectID)
+	return s.repo.ListSections(ctx, caller(ctx, userID), projectID)
 }
 
 func (s *TodosService) GetSection(
@@ -42,7 +42,7 @@ func (s *TodosService) GetSection(
 	userID string,
 	id uuid.UUID,
 ) (domain.Section, error) {
-	return s.repo.GetSection(ctx, userID, id)
+	return s.repo.GetSection(ctx, caller(ctx, userID), id)
 }
 
 func (s *TodosService) CreateSection(
@@ -60,7 +60,7 @@ func (s *TodosService) CreateSection(
 	if err != nil {
 		return domain.Section{}, err
 	}
-	return s.repo.CreateSection(ctx, userID, id, projectID, name, position)
+	return s.repo.CreateSection(ctx, caller(ctx, userID), id, projectID, name, position)
 }
 
 func (s *TodosService) UpdateSection(
@@ -74,7 +74,7 @@ func (s *TodosService) UpdateSection(
 	if err != nil {
 		return domain.Section{}, err
 	}
-	return s.repo.UpdateSection(ctx, userID, id, name, position)
+	return s.repo.UpdateSection(ctx, caller(ctx, userID), id, name, position)
 }
 
 func (s *TodosService) DeleteSection(
@@ -82,5 +82,5 @@ func (s *TodosService) DeleteSection(
 	userID string,
 	id uuid.UUID,
 ) error {
-	return s.repo.DeleteSection(ctx, userID, id)
+	return s.repo.DeleteSection(ctx, caller(ctx, userID), id)
 }

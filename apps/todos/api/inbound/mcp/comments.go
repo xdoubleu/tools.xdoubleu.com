@@ -51,7 +51,7 @@ func (t *tools) addComment(
 	if err != nil {
 		return nil, err
 	}
-	created, err := t.todos.AddComment(ctx, uid, taskID, "agent", args.Body)
+	created, err := t.todos.AddComment(ctx, uid, taskID, uid, args.Body)
 	if err != nil {
 		return nil, mapError(err)
 	}

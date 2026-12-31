@@ -34,6 +34,11 @@ type TodosProject struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type TodosProjectShare struct {
+	ProjectID uuid.UUID
+	GroupName string
+}
+
 type TodosSection struct {
 	ID          uuid.UUID
 	OwnerUserID string
