@@ -4,17 +4,16 @@ The owner's own task list, replacing Todoist.
 
 ## Intent
 
-- Todoist as it used to be: simple, without the fluff it has gained. Inbox, Today and Upcoming, projects, labels, subtasks, quick add with parsing, swipe actions with undo, offline writes, simple on a phone.
+- Todoist as it used to be: simple, without the fluff it has gained. Inbox, Today and Upcoming, projects, labels, subtasks, quick add with parsing, and simple on a phone.
+- It also holds the shared Factory board as its own project, open to the factory admin group. Board cards are normal Todos tasks and stay out of personal lists.
 - The server and model costs are already paid for every tool, so a subscription for one more is not.
+- Learning paths writes its reminders here directly.
 
 ## Not
 
 - Workspaces or policies from other tools.
 - Obsidian-style notes.
-
-## Direction
-
-- Learning paths put their tasks here instead of in Todoist.
+- Offline writes: deferred, not promised.
 
 ## Tried and rejected
 

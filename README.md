@@ -3,94 +3,107 @@
 [![Main Workflow](https://github.com/xdoubleu/tools.xdoubleu.com/actions/workflows/main.yml/badge.svg)](https://github.com/xdoubleu/tools.xdoubleu.com/actions/workflows/main.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A monorepo serving multiple web tools: a Go 1.27 + PostgreSQL API, and a Vite /
-React 19 / TypeScript frontend (a single-page app the api serves, and a page
-server for the apps already reworked). People sign in with Pocket ID; the older
-first-party sign-in still works beside it. Architecture, commands, and conventions live in
+A monorepo for the owner's own web tools: one Go 1.27 service per app,
+React Router server-rendered pages that work without JavaScript, PostgreSQL,
+and Pocket ID sign-in. Each app has its own container, address, database, gateway
+key and CI/CD. Architecture, commands and conventions live in
 [AGENTS.md](AGENTS.md).
 
-## Tools
+## Apps
 
-- **games** — Steam backlog tracker: library sync, achievements, completion progress and distribution, favourites, live updates over WebSocket.
-- **books** — Book library and e-reader companion: metadata sync (UniCat, Hardcover), EPUB/PDF uploads converted to KEPUB and synced to Kobo devices at `/books/kobo/<token>/…` (devices on an older `/reading/kobo/…` or `/backlog/kobo/…` prefix must re-run setup). Setup is driven by **kobo-gateway** (`kobo-gateway/`), a macOS menu-bar app served as `/downloads/kobo-gateway.dmg`; it's built on a macOS runner and bundled into the Books image; the old api image redirects its old download paths to Books, so installed helpers keep updating there.
-- **feeds** — RSS and newsletter reader: a unified unread timeline with filter rules and a per-feed inbound email address for newsletters without RSS.
-- **recipes** — Recipe management with fraction parsing and iCal export, shared with your family.
-- **mealplans** — Weekly meal plans built from recipes, with iCal export and ingredient aggregation into the shopping list. Shared with your family.
-- **shoppinglist** — Shopping list with meal-plan ingredient aggregation, categories, and store-ordered export. Shared with your family; stores stay per-user.
-- **family** — Invite users by email into one shared recipe book, meal plan set, and shopping list. One family per user.
-- **trains** — SNCB/NMBS journey planner backed by the iRail API, with live delays, re-planning when a delay breaks a journey.
-- **learningpaths** — Personal learning curricula: ordered modules of checkable items plus resources, with an optional one-way Todoist connection. Per-user, no family sharing.
-- **taste** — One consumption log across books, feeds, games, movies, series and podcasts, each item rated from strong dislike to strong like within its domain, with combined stats. Podcasts come from favourite shows, searched on iTunes and managed on its Shows section. Per-user, no family sharing.
-- **movies** — Movies & series backlog: search TMDB, add in one tap, and track want/watching/watched/dropped. Per-user, no family sharing.
+- **Polls** (`polls.xdoubleu.com`) — date polls that friends answer without an account.
+- **Trains** (`trains.xdoubleu.com`) — SNCB/NMBS journey planner with live delays and re-planning.
+- **Todos** (`todos.xdoubleu.com`) — task list with Inbox, Today, Upcoming, projects, labels, subtasks and quick add; also holds the shared Factory board as a project.
+- **Family** (`family.xdoubleu.com`) — who belongs together, managed by the people themselves; apps share with the family.
+- **Connections** (`connections.xdoubleu.com`) — accounts at other services (GitHub, Sentry, Steam) and the mail apps send; web push goes through the shared push service.
+- **Games** (`games.xdoubleu.com`) — Steam backlog tracker: library sync, achievements, completion progress, favourites and live updates.
+- **Movies** (`movies.xdoubleu.com`) — films and series backlog: search TMDB, add in one tap, track want/watching/watched/dropped.
+- **Food** (`food.xdoubleu.com`) — recipes, weekly meal plan and shopping list in one merged app with one grant and a navigation entry per part.
+- **Feeds** (`feeds.xdoubleu.com`) — RSS and newsletter reader with a unified timeline, filter rules and a per-feed inbound email address.
+- **Books** (`books.xdoubleu.com`) — library and e-reader companion: metadata sync, uploads converted for Kobo, reading position and Kobo sync; the Kobo setup helper is a macOS menu-bar app built into Books.
+- **Alerts** (`alerts.xdoubleu.com`) — alert bridge: rules route Alertmanager, Sentry and PostHog alerts to the Todos board and web push, with a delivery log and issue signals.
+- **Learning paths** (`learningpaths.xdoubleu.com`) — ordered modules of checkable items and resources; reminders are written directly to Todos, with no Todoist connection.
+- **Taste** (`taste.xdoubleu.com`) — picks across books, feeds, games, movies, series and podcasts; talks to other apps with per-pair keys, where using Taste is the permission.
 
-Books and games stats live at `/books/stats` and `/games/stats`; both need an account.
+The owner also runs Open WebUI at `ai.xdoubleu.com` and Pocket ID at
+`id.xdoubleu.com`; Pocket ID's **My apps** page is the landing page. MCP clients
+connect to `mcp.xdoubleu.com`, one address serving every app's tools with
+Pocket ID OAuth and per-app rights. The old combined server at
+`tools.xdoubleu.com`, its first-party sign-in, its SPA and its `/apps/mcp`
+endpoint are being retired.
 
 ## Quick Start
 
 ```bash
-docker-compose up -d             # database
-make run                         # API dev server
-cd web && npm run dev            # web dev server
-make test                        # API tests
-cd web && npm test               # web tests
+docker-compose up -d                 # local Postgres (tests migrate themselves)
+make run                             # Go api server
+npm run dev -w platform/web          # page server dev on :3100 (set API_URL)
+make test                            # all Go tests
+cd web && npm test                   # web tests
+make -C apps/<app> test              # one app's Go and web tests
+make -C apps/<app> lint              # one app's linters
+make lint/docs                       # doc budgets and paths
 ```
 
-Full command list: [AGENTS.md](AGENTS.md#commands). Run `make lint/fix` (from the repo root) before committing.
+Full command list: [AGENTS.md](AGENTS.md#commands). Run `make lint/fix` before
+committing web or Go changes.
 
-## Apps MCP server
+## Deploy Overview
 
-`/apps/mcp` exposes every app's read RPCs as `<app>_<rpc>` tools (e.g.
-`games_get_steam`, `books_search_library`, `trains_search_journeys`) plus
-unprefixed observability tools over tools-apps' own data and Prometheus
-metrics (`prom_query`, `get_alerts`, `get_logs`, `get_job_stats`, …),
-so a coding agent can pull production data and system health in as context.
-Vendor wrappers (Sentry, GitHub) are reached through wardcase instead. Which
-tools mutate is listed in [AGENTS.md](AGENTS.md#mcp).
+Every push to `main` runs CI and then deploys what changed with Kamal. Each app
+is built, pushed and deployed from `config/deploy.app.yml` for its own files or
+for shared changes; the gateway, Pocket ID, Open WebUI and the legacy old server
+use their own `config/deploy.*.yml`. OpenTofu in `infra/` provisions the host
+and monitoring, Pocket ID's groups and clients are applied from
+`infra/pocket-id/` (except the three privileged clients made by hand; see the
+[runbook](infra/pocket-id/README.md)), and Cloudflare's tunnel and VPN settings
+are set by hand as written in `infra/cloudflare/README.md`.
 
-- App tools are gated by the caller's per-app access and return only their own data (trains' timetable is public, so every caller with access sees the same data). Observability tools require admin.
-- `get_job_stats` reads in-process `global.job_runs`.
-- `get_alerts` reads alert-rule state from Prometheus's `/api/v1/rules`, the same alerts Alertmanager delivers to the factory.
-
-Connect a local Claude Code (OAuth is automatic):
-
-```bash
-claude mcp add --transport http tools-apps https://mcp.xdoubleu.com
-```
-
-Auth is
-first-party MCP OAuth 2.1: the api is both resource server and authorization
-server (`platform/api/identity/oauth2as`, dynamic client registration + PKCE; the web
-`/oauth/consent` page shows approval).
-The same AS is a general OIDC provider →
-[platform engineering](docs/platform/engineering.md).
-
-## Deploy Notes
-
-Every push to `main` builds the images and `deploy-kamal` ships them to the
-Hetzner VPS with Kamal (`config/deploy.api.yml`, ERB, read
-as-is). OpenTofu under `infra/` provisions the host,
-and under `infra/pocket-id/` Pocket ID's groups and clients, except the three
-privileged clients made by hand ([runbook](infra/pocket-id/README.md)).
-[`infra/README.md`](infra/README.md) has the host decisions, bootstrap
-and manual deploy/rollback; secret names must agree across three places →
-[platform engineering](docs/platform/engineering.md).
-
-- **Services:** the `api` is the single Kamal root service; it serves the SPA and strips `/api` in-process. Prometheus, Alertmanager and postgres_exporter are Tofu-managed.
-- **`GOMEMLIMIT=300MiB`** on `api` is carried over from when it shared a container with Node and hasn't been re-tuned; watch `docker stats` before changing it.
-- **R2 bucket CORS:** each bucket needs a `GET`/`HEAD` CORS rule for its web origin (`http://localhost:3000` dev, `https://tools.xdoubleu.com` prod) for the in-browser book preview; re-apply if a bucket is recreated.
-- **PostHog:** product analytics + session replay on `web`, on for every family member with a passive disclosure. Needs a hand-created PostHog Cloud **EU** project and its key as `POSTHOG_KEY`.
-- **GitHub/Sentry OAuth** (monitoring integrations): register one OAuth App per provider with callback `https://tools.xdoubleu.com/api/admin/oauth/{provider}/callback`, then set the client id/secret secrets plus `ENCRYPTION_KEY` (`openssl rand -base64 32`). A missing pair logs a startup warning and that provider's Connect button fails.
-- **Alerting:** issue signals (failing PRs, red main, security alerts, Sentry, R2 orphans) are Prometheus gauges alerted on by Prometheus rules through Alertmanager. `RESEND_API_KEY`/`EMAIL_FROM`/`NOTIFY_EMAIL_TO` drive the weekly digests and the Ubuntu release check; any unset makes those a no-op.
-- **Email-relay newsletter feeds:** a per-feed inbound address for newsletters without RSS, via Resend inbound. One-time setup:
-  1. Add a **receiving** domain (e.g. `mail.tools.xdoubleu.com`) in Resend, with its own MX/TXT records.
-  2. Register the webhook `https://tools.xdoubleu.com/api/feeds/email/inbound` for `email.received`; put its signing secret in `EMAIL_INBOUND_SECRET`.
-  3. Set `EMAIL_INBOUND_DOMAIN` to that domain.
-
-  Either unset disables the feature: no addresses are minted and the webhook rejects everything.
-
-## Wardkeep
-
-Run the app, open `http://127.0.0.1:7878/settings`, paste your provider keys and sign in your MCP servers there; the Keychain and one config file under `wardkeep` hold everything. The `wardcase` CLI is not part of setup.
+- **Gateway:** agentgateway is the only public entry point for app addresses:
+  it terminates TLS, signs people in with Pocket ID and applies per-app rights.
+  `kamal-proxy` is internal and only picks the healthy container per app.
+- **Identity:** Pocket ID owns people, groups and clients; its "My apps" page is
+  the landing page. Apps store Pocket ID's user ID and have no sign-in, session
+  or token code. Each app has its own database user and gateway key.
+  App-to-app calls use static `*_KEY` values derived from `APPS_KEY` by
+  `scripts/app_keys.sh` (`config/app-keys.json`), never Pocket ID client
+  credentials. Shared email secrets (`RESEND_API_KEY`, `EMAIL_FROM`,
+  `EMAIL_INBOUND_*`) are unprefixed; app-specific secrets carry the app prefix.
+- **Networks:** each app runs on its own Docker network and joins only the pair
+  networks it needs. Open WebUI and monitoring have networks of their own; no
+  app can reach monitoring or SSH. Private things stay behind the Cloudflare
+  VPN; public apps expose `/healthz` through the gateway without sign-in so
+  monitoring tests the whole way in.
+- **Storage:** uploads and files go to private R2 buckets, each with a fixed
+  bucket name in its deploy config, the shared R2 endpoint and its own key;
+  private files are never served through the CDN. Books' browser preview needs a
+  `GET`/`HEAD` CORS rule for `https://books.xdoubleu.com` on its bucket.
+- **Web:** plain HTTP per app, with generated OpenAPI and web types. React
+  Router renders pages on the server and they work without JavaScript. Dates
+  are shown as dd/MM/YYYY in the visitor's timezone, or UTC without JavaScript.
+- **Alerts:** Alerts receives Alertmanager, Sentry and PostHog alerts, matches
+  them against rules, lands them on the Todos board and sends urgent ones to the
+  owner's devices by web push. It keeps a delivery log and collects issue
+  signals. Cloudflare sends its own tunnel and deploy-key warnings by mail.
+- **Mail:** Resend sends app mail and Pocket ID's sign-in mail using the shared
+  `RESEND_API_KEY`/`EMAIL_FROM`. Per-feed newsletter addresses use Resend
+  inbound: add a receiving domain (for example `mail.xdoubleu.com`) with its
+  MX/TXT records, register the webhook
+  `https://feeds.xdoubleu.com/email/inbound` for `email.received`, set
+  `EMAIL_INBOUND_SECRET`, and set `EMAIL_INBOUND_DOMAIN`. Either unset disables
+  newsletter addresses.
+- **Analytics:** PostHog Cloud EU records page use and session replay to see
+  whether pages need redesign, with a passive disclosure; someone without an
+  account is never recorded. It needs `POSTHOG_KEY`.
+- **Deploy secrets:** named in three agreeing places (`.kamal/secrets`,
+  `.github/workflows/main.yml` and the deploy configs; `make
+  lint/kamal-secrets` checks them), kept in GitHub's `production` environment
+  and never in PRs or tfvars. Connections' GitHub and Sentry OAuth apps use
+  callbacks `https://connections.xdoubleu.com/callback/github` and
+  `.../callback/sentry`.
+- **Local sandbox:** each worktree gets its own test database; `make test`
+  migrates first. See [apps/AGENTS.md](apps/AGENTS.md) before running Go tests
+  directly.
 
 ## Contributing
 
@@ -98,6 +111,10 @@ Run the app, open `http://127.0.0.1:7878/settings`, paste your provider keys and
 
 ## Agent Infrastructure
 
-Agents run through [wardcase](https://github.com/xdoubleu/wardcase), which supplies the harness, plugins and MCP servers from the device config. The repo keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional `wardcase.toml`.
+Agents run through [wardcase](https://github.com/xdoubleu/wardcase), which
+supplies the harness, plugins and MCP servers from the device config. The repo
+keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional
+`wardcase.toml`. The legacy factory app, routines and runner are paused and
+being retired while the platform is finished; the board lives in Todos.
 
 Both follow [task lifecycle](AGENTS.md#task-lifecycle).

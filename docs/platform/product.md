@@ -10,10 +10,10 @@ The shared base every app stands on: identity, navigation, sharing, agents and o
 - Withdrawn access takes effect immediately, for people and programs.
 - A link that a device uses, such as a Kobo or a calendar, belongs to one person and stops working when that person loses access.
 - Family is managed in one small app of its own: everyone manages their own by inviting and accepting, without an admin. Apps only read it.
-- Accounts at other services, and the Slack messages and mail that apps send, are managed in one small app, [Connections](../connections/product.md).
+- Accounts at other services, and the mail that apps send, are managed in one small app, [Connections](../connections/product.md). Notifications reach the owner's devices through the shared web push service.
 - Usage is recorded to see how pages are used and whether they need a redesign, not to count visits. Someone without an account is never recorded: they agreed to nothing.
-- An urgent alert also reaches the owner on Slack, and still does when the apps are down. Everything else waits for the agents as a task on the board.
-- It runs on one small server for one operator, and works offline on a phone.
+- An urgent alert reaches the owner through the Alerts app and web push on their devices, independently of the app it describes. Everything else waits for the agents as a task on the board, a project in Todos.
+- It runs on one small server for one operator. Offline use on a phone is deferred, not promised.
 
 ## Tried and rejected
 
@@ -42,3 +42,4 @@ So nothing here is tried again without a new reason.
 - One combined digest: two audiences couldn't filter or mute separately.
 - A consent gate or opt-out: a deliberate choice for a family platform.
 - Anonymous analytics: loses per-person, cross-device correlation.
+- Slack for app notifications: dropped; the owner's alerts go to devices as web push and the rest land on the Todos board.

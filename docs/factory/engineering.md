@@ -1,18 +1,21 @@
 # Factory: engineering
 
-How Factory is built, and the technical decisions behind it.
+How the factory and its runner are built, and the technical decisions behind it. The board lives in Todos; the legacy factory app, routines and runner are paused and being retired.
 
 ## Constraints
 
-- The runner is the factory's gateway to a machine: it picks up work and has wardcase run it. It is not part of wardcase.
-- The factory is an app like any other, not part of the platform.
+- The board is a Todos project; the legacy factory app is not part of the platform and is retired with the old runner.
+- The runner is the factory's gateway to a machine: it picks up work and has wardcase run it. It is not part of wardcase, and it is paused until it returns.
 - The runner is two processes: a Swift menu-bar app owns everything Mac-native, and the Go runner does the work. Go never wraps AppKit.
 - The runner pulls work and accepts no inbound connection.
 - A job acts through a short-lived token the factory signs, shaped like a Workload Authorization Grant assertion so that Pocket ID can take over checking it: it names the job, holds only that job's permissions, ends with the job and never enters the sandbox.
+- Agents act on the board on behalf of the signed-in user for now; agent identity returns with routines.
+- Routines are deferred (prod-pentest, red-pr-repair, retros and PostHog UX discovery); board hygiene is dropped.
 
 ## Direction
 
 - Harness-neutral jobs: Claude Code and OpenCode on OpenRouter, the provider key kept on the host behind the proxy.
+- The runner and routines return after the platform migration settles.
 
 ## Tried and rejected
 
