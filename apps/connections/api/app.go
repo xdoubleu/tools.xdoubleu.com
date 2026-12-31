@@ -1,6 +1,6 @@
 // Package connections keeps the accounts at other services, such as GitHub and
 // Todoist. People connect them here; an app asks for the token when it needs one.
-// It also sends the apps' messages, to Slack and by mail.
+// It also sends the apps' mail.
 package connections
 
 import (
@@ -15,7 +15,6 @@ import (
 	"tools.xdoubleu.com/apps/connections/api/internal/outbound/pocketid"
 	connectionsdb "tools.xdoubleu.com/apps/connections/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/connections/api/internal/outbound/sites"
-	"tools.xdoubleu.com/apps/connections/api/internal/outbound/slackapp"
 	"tools.xdoubleu.com/apps/connections/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/app"
@@ -31,8 +30,6 @@ type Connections struct {
 	app.Base
 	accounts *services.Accounts
 	handler  *connectionshttp.Handler
-	// slackEvents is nil without a Slack app.
-	slackEvents *connectionshttp.SlackEvents
 }
 
 // New returns the app on db.
@@ -52,24 +49,10 @@ func New(
 	//nolint:exhaustruct // it has settings of its own
 	base := app.NewBase(ctx, nil, logger, config.Config{})
 	mail := mailer.New(set.mailKey, set.mailFrom, "")
-	channels := connectionsdb.NewChannels(db)
-	if set.slackToken == "" {
-		messages := services.NewNotifications(channels, nil, mail, people, logger)
-		return &Connections{
-			Base: base, accounts: accounts,
-			handler:     connectionshttp.New(accounts, messages, logger),
-			slackEvents: nil,
-		}
-	}
-	pages := slackapp.New(set.slackToken, set.Client, logger)
-	messages := services.NewNotifications(channels, pages, mail, people, logger)
+	messages := services.NewNotifications(mail, people, logger)
 	return &Connections{
 		Base: base, accounts: accounts,
 		handler: connectionshttp.New(accounts, messages, logger),
-		slackEvents: connectionshttp.NewSlackEvents(
-			set.slackSecret, services.NewSlackHome(messages, pages, people, logger),
-			base.Background,
-		),
 	}
 }
 

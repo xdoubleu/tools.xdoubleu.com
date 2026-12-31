@@ -13,10 +13,8 @@ import { SettingsSection, SettingsSections } from '@/components/ui/settings-sect
 import { connections as app } from '../app'
 import { Notice } from '../components/Notice'
 import { SiteRow } from '../components/SiteRow'
-import { SlackSection } from '../components/SlackSection'
 import { connectionsApi } from '../lib/api.server'
 import { signInAddresses, siteOf } from '../lib/sites'
-import { topicOf } from '../lib/topics'
 
 /** "Connect" is a form that leads to the other service, which the page has to allow. */
 export function headers({ parentHeaders }: HeadersArgs) {
@@ -31,19 +29,13 @@ export function headers({ parentHeaders }: HeadersArgs) {
 
 export async function loader(visit: LoaderFunctionArgs) {
   const api = connectionsApi(visit)
-  const [personal, platform, slack] = await Promise.all([
-    api.GET('/personal'),
-    api.GET('/platform'),
-    api.GET('/slack')
-  ])
+  const [personal, platform] = await Promise.all([api.GET('/personal'), api.GET('/platform')])
   // Someone may see one part, or both. Without either there is no page.
   const refused = [personal, platform].filter(({ response }) => response.status === 403)
   const { searchParams } = new URL(visit.request.url)
   return {
     personal: refused.length === 1 && refused[0] === personal ? [] : answered(visit, personal),
     platform: platform.response.status === 403 ? [] : answered(visit, platform),
-    slack: slack.response.status === 403 ? null : answered(visit, slack),
-    channel: searchParams.get('channel'),
     connected: searchParams.get('connected'),
     failed: searchParams.get('failed'),
     left: searchParams.get('left'),
@@ -56,20 +48,8 @@ function textIn(form: FormData, name: string) {
   return typeof field === 'string' ? field : ''
 }
 
-async function chooseChannel(visit: ActionFunctionArgs, form: FormData) {
-  const topic = textIn(form, 'topic')
-  if (!topicOf(topic)) throw new Response(null, { status: 404 })
-  const answer = await connectionsApi(visit).PUT('/slack/{topic}', {
-    params: { path: { topic } },
-    body: { channel: textIn(form, 'channel') }
-  })
-  if (answer.response.status === 403) throw new Response(null, { status: 403 })
-  return redirect(`/?channel=${answer.response.ok ? 'saved' : 'failed'}`)
-}
-
 export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
-  if (form.get('intent') === 'channel') return chooseChannel(visit, form)
   const id = textIn(form, 'site')
   const site = siteOf(id)
   if (!site) throw new Response(null, { status: 404 })
@@ -87,7 +67,7 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function ConnectionsPage() {
-  const { personal, platform, slack, channel, timeZone, ...result } = useLoaderData<typeof loader>()
+  const { personal, platform, timeZone, ...result } = useLoaderData<typeof loader>()
   const sections = [
     {
       title: 'Yours',
@@ -115,7 +95,6 @@ export default function ConnectionsPage() {
               ))}
             </SettingsSection>
           ))}
-          {slack && <SlackSection slack={slack} result={channel} />}
         </SettingsSections>
         {sections.length === 0 && (
           <p className="text-sm text-muted">None of your apps needs an account elsewhere.</p>

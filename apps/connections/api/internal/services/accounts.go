@@ -1,5 +1,5 @@
 // Package services has the rules for the accounts at other services, and next to
-// them those for messages: Slack and mail.
+// them those for mail.
 package services
 
 import (

@@ -14,20 +14,6 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// SettingsView says whether Slack is configured, never the webhook itself.
-type SettingsView struct {
-	SlackConfigured bool `json:"slackConfigured"`
-}
-
-type settingsAnswer struct{ Body SettingsView }
-
-type slackWebhookInput struct {
-	Body struct {
-		// Empty clears the webhook.
-		SlackWebhookURL string `json:"slackWebhookUrl"`
-	}
-}
-
 // IngestKey is where the visitor goes to Pocket ID to make an ingest key.
 type IngestKey struct {
 	URL string `json:"url"`
@@ -50,8 +36,6 @@ type finishIngestKey struct {
 }
 
 func (a *Alerts) settingsRoutes(api huma.API) {
-	huma.Get(api, "/settings", a.getSettings)
-	huma.Put(api, "/settings", a.putSettings)
 	huma.Post(api, "/settings/ingest-key", a.startIngestKey)
 	huma.Post(api, "/settings/ingest-key/finish", a.finishIngestKey)
 }
@@ -67,35 +51,6 @@ func visitorID(ctx context.Context) string {
 	return contexttools.GetValue[platformdomain.User](
 		ctx, constants.UserContextKey,
 	).ID
-}
-
-func (a *Alerts) getSettings(
-	ctx context.Context, _ *struct{},
-) (*settingsAnswer, error) {
-	set, err := a.store.SlackSettings(ctx)
-	if err != nil {
-		return nil, a.settingsErrors().Answer(ctx, err)
-	}
-	return &settingsAnswer{Body: SettingsView{
-		SlackConfigured: set.SlackConfigured,
-	}}, nil
-}
-
-func (a *Alerts) putSettings(
-	ctx context.Context, in *slackWebhookInput,
-) (*settingsAnswer, error) {
-	rawURL, err := domain.NormalizeSlackWebhook(in.Body.SlackWebhookURL)
-	if err != nil {
-		return nil, a.settingsErrors().Answer(ctx, err)
-	}
-	sealed, err := a.store.Seal(rawURL)
-	if err != nil {
-		return nil, a.settingsErrors().Answer(ctx, err)
-	}
-	if err = a.store.SetSlackWebhook(ctx, sealed); err != nil {
-		return nil, a.settingsErrors().Answer(ctx, err)
-	}
-	return &settingsAnswer{Body: SettingsView{SlackConfigured: rawURL != ""}}, nil
 }
 
 func (a *Alerts) startIngestKey(

@@ -43,7 +43,7 @@ type world struct {
 func newWorld(t *testing.T) world {
 	t.Helper()
 	_, err := testDB.Exec(context.Background(),
-		"TRUNCATE alerts.rules, alerts.todos_hooks, alerts.deliveries, alerts.settings")
+		"TRUNCATE alerts.rules, alerts.todos_hooks, alerts.deliveries")
 	require.NoError(t, err)
 	//nolint:exhaustruct // nothing asked yet
 	internet := &alertstest.Internet{
@@ -117,14 +117,6 @@ func (w world) createRule(fields map[string]any) alerts.Rule {
 	status, resp := w.send(http.MethodPost, "/rules", string(body))
 	require.Equal(w.t, http.StatusCreated, status, resp)
 	return decode[alerts.Rule](w.t, resp)
-}
-
-func (w world) setSlack(rawURL string) {
-	w.t.Helper()
-	body, err := json.Marshal(map[string]string{"slackWebhookUrl": rawURL})
-	require.NoError(w.t, err)
-	status, resp := w.send(http.MethodPut, "/settings", string(body))
-	require.Equal(w.t, http.StatusOK, status, resp)
 }
 
 func httptestRequest(

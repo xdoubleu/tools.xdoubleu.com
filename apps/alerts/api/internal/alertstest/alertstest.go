@@ -25,7 +25,7 @@ type Request struct {
 	Sent string
 }
 
-// Internet answers for Todos hooks and Slack, by "METHOD host/path".
+// Internet answers for Todos hooks, by "METHOD host/path".
 type Internet struct {
 	mu      sync.Mutex
 	Answers map[string]func(Request) (int, string)
@@ -72,10 +72,7 @@ func (i *Internet) AskedAt(what string) []Request {
 
 // Env has everything set up.
 func Env() map[string]string {
-	return map[string]string{
-		// 32 zeros.
-		"ENCRYPTION_KEY": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
-	}
+	return map[string]string{}
 }
 
 // DB is the test database with a fresh alerts schema.

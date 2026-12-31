@@ -61,7 +61,7 @@ type world struct {
 func newWorld(t *testing.T, without ...string) world {
 	t.Helper()
 	_, err := testDB.Exec(context.Background(),
-		"TRUNCATE connections.accounts, connections.channels")
+		"TRUNCATE connections.accounts")
 	require.NoError(t, err)
 	env := connectionstest.Env()
 	for _, name := range without {

@@ -57,24 +57,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get settings */
-        get: operations["get-settings"];
-        /** Put settings */
-        put: operations["put-settings"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/settings/ingest-key": {
         parameters: {
             query?: never;
@@ -231,7 +213,7 @@ export interface components {
         };
         NewRuleBody: {
             /** @enum {string} */
-            destination: "board" | "slack" | "both";
+            destination: "board";
             enabled?: boolean;
             /** Format: uuid */
             id?: string;
@@ -249,7 +231,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             /** @enum {string} */
-            destination: "board" | "slack" | "both";
+            destination: "board";
             enabled: boolean;
             id: string;
             labels: string[];
@@ -266,7 +248,7 @@ export interface components {
         };
         RuleFields: {
             /** @enum {string} */
-            destination: "board" | "slack" | "both";
+            destination: "board";
             enabled?: boolean;
             labels?: string[];
             matchRule?: string;
@@ -277,12 +259,6 @@ export interface components {
             priority?: number;
             section?: string;
             todosHookId?: string;
-        };
-        SettingsView: {
-            slackConfigured: boolean;
-        };
-        SlackWebhookInputBody: {
-            slackWebhookUrl: string;
         };
         TodoHook: {
             /** Format: date-time */
@@ -445,68 +421,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "get-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsView"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "put-settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SlackWebhookInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SettingsView"];
-                };
             };
             /** @description Error */
             default: {

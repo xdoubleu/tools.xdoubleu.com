@@ -109,7 +109,6 @@ func TestNewIssueSignalCollectorUsesConnectionsTokens(t *testing.T) {
 
 func TestReadSettingsReadsIssueSignalScope(t *testing.T) {
 	env := map[string]string{
-		"ENCRYPTION_KEY":              "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=",
 		"CONNECTIONS_ADDRESS":         "http://connections:8002",
 		"CONNECTIONS_KEY":             "the key",
 		"ALERTS_GITHUB_REPO":          " o/r ",
