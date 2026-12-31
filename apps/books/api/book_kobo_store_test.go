@@ -72,6 +72,7 @@ func (errRow) Scan(...any) error { return errInjectedDB }
 func getRoutesWithFailingDB(t *testing.T, upstreamURL, failSQL string) http.Handler {
 	t.Helper()
 	clients := books.Clients{
+		UpdateFeed:       nil,
 		Wikidata:         nil,
 		UniCat:           nil,
 		Hardcover:        hardcovertest.NewMockHardcoverClient(),

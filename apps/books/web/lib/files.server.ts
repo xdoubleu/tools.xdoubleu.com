@@ -8,7 +8,7 @@ type Get = { responses: Answers }
 type File = { get: Get }
 type FilePaths = Record<`/${string}`, File>
 
-const KEPT = ['content-type', 'content-length', 'cache-control', 'etag']
+const KEPT = ['content-type', 'content-disposition', 'content-length', 'cache-control', 'etag']
 
 /**
  * Passes on a file the API has. A book's pages come from anywhere, so opened on their

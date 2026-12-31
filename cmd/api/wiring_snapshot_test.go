@@ -36,6 +36,22 @@ func TestWiringSnapshot(t *testing.T) {
 func wiringSnapshot(t *testing.T) string {
 	t.Helper()
 
+	// The Kobo pass-through proxies to Books' public address; stub it locally
+	// so the snapshot never depends on the live site.
+	books := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusUnauthorized)
+		},
+	))
+	t.Cleanup(books.Close)
+	for i, app := range *testApp.apps {
+		if moved, ok := app.(movedBooks); ok {
+			moved.address = books.URL
+			(*testApp.apps)[i] = moved
+			t.Cleanup(func() { (*testApp.apps)[i] = app })
+		}
+	}
+
 	mux := testApp.mux()
 	userToken := freshTestUser(t)
 

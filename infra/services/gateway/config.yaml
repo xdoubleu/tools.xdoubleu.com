@@ -253,7 +253,6 @@ binds:
     - name: books-public
       hostnames: ["${BOOKS_HOST}"]
       matches:
-      - {path: {pathPrefix: /downloads/kobo-gateway}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:
@@ -285,6 +284,33 @@ binds:
         transformations:
           request:
             remove: [x-user-email, x-session, x-user-session]
+            set:
+              x-user-id: extauthz.user
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'
+        urlRewrite: *books-name
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
+    # A Mac helper can't sign in: its update requests carry a person's Kobo
+    # Gateway key as a bearer token, which Pocket ID checks. No public binary.
+    - name: books-kobo-gateway
+      hostnames: ["${BOOKS_HOST}"]
+      matches:
+      - {path: {pathPrefix: /downloads/kobo-gateway/}}
+      policies:
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: 'request.headers["authorization"]'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['request.headers["authorization"]'], ttl: 5s}
+        authorization: {rules: ['"books" in extauthz.groups']}
+        transformations:
+          request:
+            remove: [x-user-email, x-session, x-user-session, authorization]
             set:
               x-user-id: extauthz.user
               x-user-groups: 'extauthz.groups.join(",")'

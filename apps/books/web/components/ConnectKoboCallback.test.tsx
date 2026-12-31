@@ -53,7 +53,7 @@ it('says when the helper or the cable is missing', async () => {
   const first = render(
     <ConnectKoboCallback syncUrl="https://x/books/kobo/k" serial="N1" leave={leave} />
   )
-  expect(await screen.findByText(/Start the Kobo helper/)).toBeInTheDocument()
+  expect(await screen.findByText(/Start the Kobo Gateway/)).toBeInTheDocument()
   first.unmount()
   replies[`${HELPER}/status`] = { body: { version: 2, release: 'a', kobos: [] } }
   const second = render(

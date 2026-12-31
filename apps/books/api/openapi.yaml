@@ -641,6 +641,33 @@ components:
         - hasEpub
         - hasPdf
       type: object
+    KoboGatewayKey:
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+      required:
+        - url
+      type: object
+    KoboGatewayKeyFinishBody:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        state:
+          type: string
+      required:
+        - state
+        - code
+      type: object
+    KoboGatewayToken:
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+      required:
+        - token
+      type: object
     KoboKey:
       additionalProperties: false
       properties:
@@ -1671,6 +1698,46 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Post books import
+  /books/kobo-gateway/key:
+    post:
+      operationId: post-books-kobo-gateway-key
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoboGatewayKey"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books kobo gateway key
+  /books/kobo-gateway/key/finish:
+    post:
+      operationId: post-books-kobo-gateway-key-finish
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoboGatewayKeyFinishBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoboGatewayToken"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books kobo gateway key finish
   /books/kobo/devices:
     get:
       operationId: list-books-kobo-devices

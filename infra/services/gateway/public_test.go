@@ -145,7 +145,7 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 			"exact /email/inbound", "exact /icon.svg", "exact /healthz",
 		},
 		"books-public": {
-			"pathPrefix /downloads/kobo-gateway", "exact /icon.svg", "exact /healthz",
+			"exact /icon.svg", "exact /healthz",
 		},
 		"alerts-public": {
 			"exact /icon.svg", "exact /healthz",
@@ -180,6 +180,10 @@ func TestDeviceKeysUsePocketID(t *testing.T) {
 		"books-kobo": {
 			path:  map[string]string{"pathPrefix": "/books/kobo/"},
 			group: "books", part: `request.path.split("/")[3]`,
+		},
+		"books-kobo-gateway": {
+			path:  map[string]string{"pathPrefix": "/downloads/kobo-gateway/"},
+			group: "books", part: `request.headers["authorization"]`,
 		},
 		"alerts-ingest": {
 			path:  map[string]string{"pathPrefix": "/ingest/"},

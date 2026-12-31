@@ -39,7 +39,9 @@ export const headers = ({ parentHeaders }: HeadersArgs) =>
 /** What to say after a Kobo was changed. */
 const KOBO_SAYS: Partial<Record<string, string>> = {
   connected: 'Connected. Eject your Kobo safely and unplug it; it then syncs with Books.',
-  restored: 'Your Kobo syncs with only the Kobo store again. Eject it safely and unplug it.'
+  restored: 'Your Kobo syncs with only the Kobo store again. Eject it safely and unplug it.',
+  'gateway-key': 'The Kobo Gateway will update itself from Books.',
+  'gateway-key-forgotten': 'The Kobo Gateway will no longer update itself.'
 }
 
 export async function loader(visit: LoaderFunctionArgs) {

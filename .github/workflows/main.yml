@@ -179,6 +179,62 @@ jobs:
             fi
           done
 
+  # Publishes Kobo Gateway builds as public GitHub release assets. Only main
+  # writes releases, after every check passed; Books still serves them only
+  # behind its own auth.
+  kobo-gateway-release:
+    needs: [changes, ci-pass]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.ci-pass.result == 'success' &&
+      contains(needs.changes.outputs.apps, '"books"')
+    name: Publish Kobo Gateway release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: kobo-gateway-*
+          path: release-artifacts
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="kobo-gateway-${GITHUB_SHA}"
+          mkdir -p assets
+          swift=""
+          if [ -d release-artifacts/kobo-gateway-swift-dist ]; then
+            swift=release-artifacts/kobo-gateway-swift-dist
+          elif [ -d release-artifacts/kobo-gateway-dist/feed ]; then
+            swift=release-artifacts/kobo-gateway-dist
+          fi
+          if [ -n "$swift" ]; then
+            cp "$swift/kobo-gateway.dmg" assets/kobo-gateway.dmg
+            cp "$swift/feed/appcast.xml" assets/appcast.xml
+            cp "$swift"/feed/KoboGateway-*.zip assets/
+          fi
+          old=release-artifacts/kobo-gateway-dist
+          if [ -n "$swift" ] && [ "$swift" = "$old" ]; then
+            old=""
+          fi
+          if [ -n "$old" ] && [ -f "$old/kobo-gateway-darwin-arm64" ]; then
+            [ -f assets/kobo-gateway.dmg ] || cp "$old/kobo-gateway.dmg" assets/kobo-gateway.dmg
+            cp "$old/kobo-gateway-darwin-arm64" assets/
+            cp "$old/kobo-gateway-darwin-arm64.sig" assets/
+          fi
+          printf '%s\n' "$GITHUB_SHA" > assets/kobo-gateway-release.txt
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" assets/* --clobber
+          else
+            gh release create "$tag" assets/* \
+              --title "Kobo Gateway ${GITHUB_SHA:0:7}" \
+              --notes "Kobo Gateway build ${GITHUB_SHA}."
+          fi
+
   # Pushes the images ci-apps built and saved as deploy-images. Runs on main before
   # anything that applies infra or deploys, so every deploy sees the pushed tags.
   push-images:

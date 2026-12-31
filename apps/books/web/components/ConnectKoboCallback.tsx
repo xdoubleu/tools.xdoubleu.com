@@ -19,7 +19,7 @@ export default function ConnectKoboCallback({
         const helper = await probeGateway()
         if (gone) return
         if (!helper) {
-          setProblem('Start the Kobo helper on this Mac, then try again.')
+          setProblem('Start the Kobo Gateway on this Mac, then try again.')
           return
         }
         const kobo =

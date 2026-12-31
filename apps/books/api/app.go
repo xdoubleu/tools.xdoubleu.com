@@ -13,6 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/books/api/inbound/kobo"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/coverfetch"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/githubrelease"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/pocketid"
@@ -21,6 +22,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/wikidata"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
+	"tools.xdoubleu.com/apps/books/api/internal/services/gatewaykeys"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobokeys"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/webfetch"
@@ -96,6 +98,7 @@ func New(
 			cfg.R2Bucket,
 		),
 		WebFetch:         webFetchClient,
+		UpdateFeed:       githubrelease.New(cfg.Env),
 		KoboStoreBaseURL: "https://storeapi.kobo.com",
 		PublicAPIBaseURL: cfg.APIURL,
 	}
@@ -150,6 +153,10 @@ func NewInner(
 		coverfetch.New(cfg.Env),
 		authService,
 	)
+	if clients.UpdateFeed == nil {
+		clients.UpdateFeed = githubrelease.New(cfg.Env)
+	}
+	a.services.UpdateFeed = clients.UpdateFeed
 	a.kobo = kobo.NewProtocol(kobo.Deps{
 		Library:          a.services.Books,
 		Positions:        a.services.Positions,
@@ -186,6 +193,9 @@ func NewInner(
 		a.services.KoboKeys = kobokeys.New(
 			a.services.Kobo,
 			pocketid.NewKobo(publicURL, address, webURL+"/kobo/callback"),
+		)
+		a.services.GatewayKeys = gatewaykeys.New(
+			pocketid.NewKoboGateway(publicURL, address, webURL+"/kobo-gateway/callback"),
 		)
 	}
 

@@ -27,6 +27,7 @@ export interface GatewayStatus {
   version: number
   release: string
   kobos: GatewayKobo[]
+  updateKey?: boolean
 }
 
 async function gatewayFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -94,12 +95,19 @@ export function gatewayNeedsUpdate(status: GatewayStatus): boolean {
   return status.release !== current
 }
 
-type UpdateGatewayResult = { updating: boolean }
+/** Whether the helper keeps its update key and updates through Sparkle. */
+export function gatewaySupportsUpdateKey(status: GatewayStatus): boolean {
+  return status.version >= 3
+}
 
-/**
- * Asks the gateway to download the latest binary, replace itself, and
- * restart; poll probeGateway afterwards.
- */
-export function updateGateway(): Promise<UpdateGatewayResult> {
-  return gatewayPost('/update', {})
+type UpdateKeyResult = { updateKey: boolean }
+
+/** Hands the helper its Pocket ID key, which it keeps in the Keychain. */
+export function setGatewayKey(token: string): Promise<UpdateKeyResult> {
+  return gatewayPost('/key', { token })
+}
+
+/** Removes the helper's Pocket ID key from the Keychain. */
+export function clearGatewayKey(): Promise<UpdateKeyResult> {
+  return gatewayFetch('/key', { method: 'DELETE' })
 }

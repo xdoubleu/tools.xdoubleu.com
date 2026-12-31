@@ -33,6 +33,7 @@ func TestStart_RegistersJobs(t *testing.T) {
 		testCfg,
 		testDB,
 		books.Clients{
+			UpdateFeed:       nil,
 			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,
@@ -56,6 +57,7 @@ func TestStandaloneStartsEveryJob(t *testing.T) {
 		testCfg,
 		testDB,
 		books.Clients{
+			UpdateFeed:       nil,
 			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,

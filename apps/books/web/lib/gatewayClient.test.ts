@@ -2,7 +2,9 @@ import {
   probeGateway,
   configureGateway,
   revertGateway,
-  updateGateway,
+  setGatewayKey,
+  clearGatewayKey,
+  gatewaySupportsUpdateKey,
   gatewayNeedsUpdate,
   REQUIRED_GATEWAY_VERSION,
   type GatewayStatus
@@ -133,17 +135,34 @@ describe('revertGateway', () => {
   })
 })
 
-describe('updateGateway', () => {
-  it('POSTs to /update', async () => {
-    mockFetch.mockResolvedValue(jsonResponse({ updating: true }))
+describe('Kobo Gateway update key', () => {
+  it('hands the key to the helper', async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ updateKey: true }))
 
-    const res = await updateGateway()
+    const res = await setGatewayKey('secret')
 
-    expect(res).toEqual({ updating: true })
+    expect(res).toEqual({ updateKey: true })
     expect(mockFetch).toHaveBeenCalledWith(
-      'https://127.0.0.1:41132/update',
-      expect.objectContaining({ method: 'POST' })
+      'https://127.0.0.1:41132/key',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ token: 'secret' }) })
     )
+  })
+
+  it('forgets the key', async () => {
+    mockFetch.mockResolvedValue(jsonResponse({ updateKey: false }))
+
+    const res = await clearGatewayKey()
+
+    expect(res).toEqual({ updateKey: false })
+    expect(mockFetch).toHaveBeenCalledWith(
+      'https://127.0.0.1:41132/key',
+      expect.objectContaining({ method: 'DELETE' })
+    )
+  })
+
+  it('is only for helpers that support keys', () => {
+    expect(gatewaySupportsUpdateKey({ version: 2, release: 'a', kobos: [] })).toBe(false)
+    expect(gatewaySupportsUpdateKey({ version: 3, release: 'a', kobos: [] })).toBe(true)
   })
 })
 

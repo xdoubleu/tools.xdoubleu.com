@@ -278,6 +278,7 @@ linters:
             - "!**/apps/food/api/internal/services/calendarkeys.go"
             - "!**/apps/books/api/internal/outbound/pocketid/**"
             - "!**/apps/books/api/internal/services/kobokeys/**"
+            - "!**/apps/books/api/internal/services/gatewaykeys/**"
             - "!**/apps/todos/api/internal/outbound/pocketid/**"
             - "!**/apps/todos/api/internal/services/webhooks_keys.go"
             - "!**/apps/alerts/api/internal/outbound/pocketid/**"
