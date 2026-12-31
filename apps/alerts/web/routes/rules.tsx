@@ -138,10 +138,7 @@ export default function RulesPage() {
   return (
     <AppFrame app={alerts} current="/">
       <title>Alert rules</title>
-      <PageHeader
-        title="Rules"
-        description="Route incoming alerts to Todos tasks, Slack, or both."
-      />
+      <PageHeader title="Rules" description="Route incoming alerts to Todos tasks." />
       <SettingsSections>
         <SettingsSection title="Alert rules">
           {rules.length === 0 ? (

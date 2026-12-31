@@ -36,7 +36,7 @@ func TestEnvelopesAndText(t *testing.T) {
 	assert.Equal(t,
 		"Source: s\nRule: r\nSeverity: \nSummary: \nLabels: a=1, b=2",
 		todosDescription(event))
-	assert.Equal(t, "r\nSource: s\nLabels: a=1, b=2", slackText(event))
+	assert.Equal(t, "r\nSource: s\nLabels: a=1, b=2", alertText(event))
 	payload := todosPayload(domain.Rule{ //nolint:exhaustruct // partial fixture
 		Section: "", Labels: nil, Priority: 2,
 	}, event)
@@ -51,7 +51,7 @@ func TestEnvelopesAndText(t *testing.T) {
 	}
 	assert.Contains(t, todosDescription(full), "Description: desc\nLink: https://x")
 	assert.Equal(t, "[critical] r\nSource: s\nSummary: sum\nLink: https://x",
-		slackText(full))
+		alertText(full))
 }
 
 func TestTodosResultParsing(t *testing.T) {

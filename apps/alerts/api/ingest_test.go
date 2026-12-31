@@ -19,8 +19,6 @@ import (
 const (
 	todosURL = "https://todos.example/hooks/abc"
 	todosKey = "POST todos.example/hooks/abc"
-	slackURL = "https://hooks.slack.com/services/T/B/X"
-	slackKey = "POST hooks.slack.com/services/T/B/X"
 )
 
 func (w world) deliveries() []alerts.Delivery {
@@ -33,12 +31,6 @@ func (w world) deliveries() []alerts.Delivery {
 func (w world) todosAnswer(body string) {
 	w.internet.Answers[todosKey] = func(alertstest.Request) (int, string) {
 		return http.StatusOK, body
-	}
-}
-
-func (w world) slackAnswer(status int, body string) {
-	w.internet.Answers[slackKey] = func(alertstest.Request) (int, string) {
-		return status, body
 	}
 }
 
@@ -237,113 +229,14 @@ func TestTodosFailureIsRecordedAndCounted(t *testing.T) {
 	assert.Equal(t, "todos", w.deliveries()[0].Result)
 }
 
-func TestSlackDeliveryPayloadAndMissingWebhook(t *testing.T) {
-	w := newWorld(t)
-	w.setSlack(slackURL)
-	w.slackAnswer(http.StatusOK, "ok")
-	w.createRule(map[string]any{
-		"name": "Slack", "enabled": true, "matchSource": "prometheus",
-		"destination": "slack", "labels": []string{}, "priority": 0,
-	})
-	body := `{"alerts":[{
-		"status":"firing",
-		"labels":{"alertname":"DiskFull","severity":"warning","host":"b"},
-		"annotations":{"summary":"disk full"},
-		"fingerprint":"fp",
-		"generatorURL":"https://x"}]}`
-	status, resp := w.ingest("/ingest/alertmanager", body)
-	require.Equal(t, http.StatusAccepted, status, resp)
-	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
-	asked := w.internet.AskedAt(slackKey)
-	require.Len(t, asked, 1)
-	assert.Equal(t, "application/json", asked[0].Header.Get("Content-Type"))
-	var sent map[string]string
-	require.NoError(t, json.Unmarshal([]byte(asked[0].Sent), &sent))
-	assert.Equal(t,
-		"[warning] DiskFull\nSource: prometheus\nSummary: disk full\n"+
-			"Link: https://x\nLabels: alertname=DiskFull, host=b, severity=warning",
-		sent["text"])
-	got := w.deliveries()
-	require.Len(t, got, 1)
-	assert.Equal(t, "sent", got[0].Status)
-	assert.Equal(t, "slack", got[0].Destination)
-	assert.Equal(t, "slack", got[0].Result)
-}
-
-func TestSlackWithoutWebhookIsAFailedDelivery(t *testing.T) {
-	w := newWorld(t)
-	w.createRule(map[string]any{
-		"name": "Slack", "enabled": true, "destination": "slack",
-		"labels": []string{}, "priority": 0,
-	})
-	body := `{"alerts":[{"status":"firing",
-		"labels":{"alertname":"Any"},"fingerprint":"x"}]}`
-	status, resp := w.ingest("/ingest/alertmanager", body)
-	require.Equal(t, http.StatusAccepted, status, resp)
-	assert.Equal(t, processedCounts{Processed: 1, Failed: 1}, counts(t, resp))
-	got := w.deliveries()
-	require.Len(t, got, 1)
-	assert.Equal(t, "failed", got[0].Status)
-	assert.Equal(t, "Slack webhook is not set", got[0].Error)
-	assert.Empty(t, got[0].Result)
-}
-
-func TestBothDestinationsCombineSuccessAndErrors(t *testing.T) {
-	w := newWorld(t)
-	hook := w.createHook("Board", todosURL)
-	w.setSlack(slackURL)
-	w.createRule(map[string]any{
-		"name": "Both", "enabled": true, "destination": "both",
-		"todosHookId": hook.ID, "labels": []string{}, "priority": 0,
-	})
-	body := `{"alerts":[{"status":"firing",
-		"labels":{"alertname":"Any"},"fingerprint":"x"}]}`
-	w.todosAnswer(`{"created":true,"task":{"number":5}}`)
-	w.slackAnswer(http.StatusInternalServerError, "bad")
-
-	status, resp := w.ingest("/ingest/alertmanager", body)
-	require.Equal(t, http.StatusAccepted, status, resp)
-	assert.Equal(t, processedCounts{Processed: 1, Failed: 1}, counts(t, resp))
-	got := w.deliveries()
-	require.Len(t, got, 1)
-	assert.Equal(t, "failed", got[0].Status)
-	assert.Equal(t, "both", got[0].Destination)
-	assert.Equal(t, "todos task #5 (created)", got[0].Result)
-	assert.Contains(t, got[0].Error, "slack webhook returned 500")
-	assert.Len(t, w.internet.AskedAt(todosKey), 1)
-	assert.Len(t, w.internet.AskedAt(slackKey), 1)
-
-	w.slackAnswer(http.StatusOK, "ok")
-	status, resp = w.ingest("/ingest/alertmanager", body)
-	require.Equal(t, http.StatusAccepted, status, resp)
-	assert.Equal(t, processedCounts{Processed: 1, Failed: 0}, counts(t, resp))
-	got = w.deliveries()
-	assert.Equal(t, "sent", got[0].Status)
-	assert.Equal(t, "todos task #5 (created); slack", got[0].Result)
-	assert.Empty(t, got[0].Error)
-
-	w.internet.Answers[todosKey] = func(alertstest.Request) (int, string) {
-		return http.StatusInternalServerError, "bad"
-	}
-	w.slackAnswer(http.StatusInternalServerError, "bad")
-	status, resp = w.ingest("/ingest/alertmanager", body)
-	require.Equal(t, http.StatusAccepted, status, resp)
-	assert.Equal(t, processedCounts{Processed: 1, Failed: 1}, counts(t, resp))
-	got = w.deliveries()
-	assert.Equal(t, "failed", got[0].Status)
-	assert.Empty(t, got[0].Result)
-	assert.Contains(t, got[0].Error, "todos hook returned 500")
-	assert.Contains(t, got[0].Error, "slack webhook returned 500")
-	assert.Contains(t, got[0].Error, "; ")
-}
-
 func TestSentryIngestEvents(t *testing.T) {
 	w := newWorld(t)
-	w.setSlack(slackURL)
-	w.slackAnswer(http.StatusOK, "ok")
+	hook := w.createHook("Board", todosURL)
+	w.todosAnswer(`{"created":true,"task":{"number":7}}`)
 	w.createRule(map[string]any{
 		"name": "Sentry", "enabled": true, "matchSource": "sentry",
-		"destination": "slack", "labels": []string{}, "priority": 0,
+		"destination": "board", "todosHookId": hook.ID,
+		"labels": []string{}, "priority": 0,
 	})
 	sentryBody := func(action, id string) string {
 		return fmt.Sprintf(`{"action":%q,"data":{
@@ -389,11 +282,12 @@ func TestSentryIngestEvents(t *testing.T) {
 
 func TestPosthogIngestFlatAndGrafanaArray(t *testing.T) {
 	w := newWorld(t)
-	w.setSlack(slackURL)
-	w.slackAnswer(http.StatusOK, "ok")
+	hook := w.createHook("Board", todosURL)
+	w.todosAnswer(`{"created":true,"task":{"number":7}}`)
 	w.createRule(map[string]any{
 		"name": "PostHog", "enabled": true, "matchSource": "posthog",
-		"destination": "slack", "labels": []string{}, "priority": 0,
+		"destination": "board", "todosHookId": hook.ID,
+		"labels": []string{}, "priority": 0,
 	})
 
 	status, _ := w.ingest("/ingest/posthog", "{")

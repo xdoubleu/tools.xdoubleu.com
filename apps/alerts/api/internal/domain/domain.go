@@ -15,10 +15,6 @@ import (
 const (
 	// DestinationBoard raises alerts in Todos.
 	DestinationBoard = "board"
-	// DestinationSlack sends alerts to Slack.
-	DestinationSlack = "slack"
-	// DestinationBoth sends alerts to Todos and Slack.
-	DestinationBoth = "both"
 
 	// StatusSent means every destination accepted the alert.
 	StatusSent = "sent"
@@ -82,13 +78,6 @@ type TodoHook struct {
 	CreatedAt time.Time
 }
 
-// Settings is the bridge's stored settings. SlackConfigured says whether a
-// Slack webhook is sealed in the row.
-type Settings struct {
-	SlackWebhookSealed []byte
-	SlackConfigured    bool
-}
-
 // Delivery is one alert's outcome.
 type Delivery struct {
 	ID          string
@@ -133,10 +122,8 @@ func NormalizeRule(in RuleInput) (RuleInput, error) {
 		return in, err
 	}
 	in.Destination = strings.TrimSpace(in.Destination)
-	switch in.Destination {
-	case DestinationBoard, DestinationSlack, DestinationBoth:
-	default:
-		return in, invalid("destination must be board, slack or both")
+	if in.Destination != DestinationBoard {
+		return in, invalid("destination must be board")
 	}
 	in.TodosHookID = strings.TrimSpace(in.TodosHookID)
 	if in.TodosHookID != "" {
@@ -144,8 +131,7 @@ func NormalizeRule(in RuleInput) (RuleInput, error) {
 			return in, invalid("todosHookId must be a UUID")
 		}
 	}
-	if (in.Destination == DestinationBoard || in.Destination == DestinationBoth) &&
-		in.TodosHookID == "" {
+	if in.TodosHookID == "" {
 		return in, invalid("todosHookId is required for destination %s", in.Destination)
 	}
 	in.Section = strings.TrimSpace(in.Section)
@@ -223,22 +209,6 @@ func NormalizeTodoHook(name, rawURL string) (string, string, error) {
 		return "", "", invalid("url must be an http or https URL")
 	}
 	return name, rawURL, nil
-}
-
-// NormalizeSlackWebhook validates a Slack webhook URL. Empty clears it.
-func NormalizeSlackWebhook(rawURL string) (string, error) {
-	rawURL = strings.TrimSpace(rawURL)
-	if rawURL == "" {
-		return "", nil
-	}
-	if len(rawURL) > maxURLLength {
-		return "", invalid("slackWebhookUrl is longer than %d characters", maxURLLength)
-	}
-	parsed, err := url.Parse(rawURL)
-	if err != nil || parsed.Host == "" || parsed.Scheme != "https" {
-		return "", invalid("slackWebhookUrl must be an https URL")
-	}
-	return rawURL, nil
 }
 
 // Specificity counts the match fields a rule sets.

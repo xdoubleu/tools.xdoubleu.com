@@ -94,7 +94,7 @@ func todosPayload(rule domain.Rule, event domain.AlertEvent) todosEnvelope {
 	}
 }
 
-func slackText(event domain.AlertEvent) string {
+func alertText(event domain.AlertEvent) string {
 	header := event.Rule
 	if event.Severity != "" {
 		header = "[" + event.Severity + "] " + header
@@ -173,43 +173,4 @@ func todosResult(body []byte) string {
 		action = "created"
 	}
 	return fmt.Sprintf("todos task #%d (%s)", got.Task.Number, action)
-}
-
-func (a *Alerts) deliverSlack(
-	ctx context.Context, event domain.AlertEvent,
-) (string, error) {
-	set, err := a.store.SlackSettings(ctx)
-	if err != nil {
-		return "", fmt.Errorf("slack: %w", err)
-	}
-	if !set.SlackConfigured || len(set.SlackWebhookSealed) == 0 {
-		return "", errors.New("Slack webhook is not set") //nolint:staticcheck // contract
-	}
-	rawURL, err := a.store.Open(set.SlackWebhookSealed)
-	if err != nil {
-		return "", errors.New("slack webhook could not be unsealed")
-	}
-	body, err := json.Marshal(map[string]string{"text": slackText(event)})
-	if err != nil {
-		return "", fmt.Errorf("slack: %w", err)
-	}
-	callCtx, cancel := context.WithTimeout(ctx, outboundTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(
-		callCtx, http.MethodPost, rawURL, bytes.NewReader(body),
-	)
-	if err != nil {
-		return "", fmt.Errorf("slack: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := a.settings.Client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("slack webhook: %w", err)
-	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxResponseBody))
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return "", fmt.Errorf("slack webhook returned %s", responseStatus(resp))
-	}
-	return "slack", nil
 }

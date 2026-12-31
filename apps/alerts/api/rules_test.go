@@ -116,8 +116,9 @@ func TestRulesCRUDAndValidation(t *testing.T) {
 	changed := map[string]any{
 		"name": "Low CPU", "enabled": false,
 		"matchSource": "prometheus", "matchRule": "LowCPU",
-		"matchSeverity": "warning", "destination": "slack",
-		"section": "Other", "labels": []string{}, "priority": 1,
+		"matchSeverity": "warning", "destination": "board",
+		"todosHookId": hook.ID,
+		"section":     "Other", "labels": []string{}, "priority": 1,
 	}
 	body, err := json.Marshal(changed)
 	require.NoError(t, err)
@@ -126,8 +127,8 @@ func TestRulesCRUDAndValidation(t *testing.T) {
 	updated := decode[alerts.Rule](t, resp)
 	assert.Equal(t, "Low CPU", updated.Name)
 	assert.False(t, updated.Enabled)
-	assert.Equal(t, "slack", updated.Destination)
-	assert.Empty(t, updated.TodosHookID)
+	assert.Equal(t, "board", updated.Destination)
+	assert.Equal(t, hook.ID, updated.TodosHookID)
 	assert.Empty(t, updated.Labels)
 	assert.Equal(t, 1, updated.Priority)
 	assert.True(t, !updated.UpdatedAt.Before(rule.UpdatedAt))
@@ -154,17 +155,14 @@ func TestRuleValidation(t *testing.T) {
 		"no name":           func(r map[string]any) { r["name"] = " " },
 		"long name":         func(r map[string]any) { r["name"] = strings.Repeat("x", 101) },
 		"bad destination":   func(r map[string]any) { r["destination"] = "email" },
+		"slack destination": func(r map[string]any) { r["destination"] = "slack" },
 		"no destination":    func(r map[string]any) { r["destination"] = "" },
 		"no hook for board": func(r map[string]any) { delete(r, "todosHookId") },
 		"bad hook id":       func(r map[string]any) { r["todosHookId"] = "not-a-uuid" },
 		"known no hook":     func(r map[string]any) { r["todosHookId"] = uuid.NewString() },
-		"no hook for both": func(r map[string]any) {
-			r["destination"] = "both"
-			delete(r, "todosHookId")
-		},
-		"priority low":  func(r map[string]any) { r["priority"] = -1 },
-		"priority high": func(r map[string]any) { r["priority"] = 5 },
-		"blank label":   func(r map[string]any) { r["labels"] = []string{" "} },
+		"priority low":      func(r map[string]any) { r["priority"] = -1 },
+		"priority high":     func(r map[string]any) { r["priority"] = 5 },
+		"blank label":       func(r map[string]any) { r["labels"] = []string{" "} },
 		"duplicate label": func(r map[string]any) {
 			r["labels"] = []string{"a", " a "}
 		},
@@ -196,19 +194,6 @@ func TestRuleValidation(t *testing.T) {
 		assert.Equal(t, http.StatusUnprocessableEntity, status, name+" "+resp)
 	}
 
-	// Slack rules need no hook; "both" needs one.
-	for _, destination := range []string{"slack", "both"} {
-		body := valid()
-		body["destination"] = destination
-		if destination == "slack" {
-			delete(body, "todosHookId")
-		}
-		raw, err := json.Marshal(body)
-		require.NoError(t, err)
-		status, resp := w.send(http.MethodPost, "/rules", string(raw))
-		assert.Equal(t, http.StatusCreated, status, destination+" "+resp)
-	}
-
 	// Deleting the hook clears the rule's reference.
 	status, _ := w.send(http.MethodDelete, "/todos-hooks/"+hook.ID, "")
 	require.Equal(t, http.StatusNoContent, status)
@@ -219,40 +204,13 @@ func TestRuleValidation(t *testing.T) {
 	}
 }
 
-func TestSettingsSealTheSlackWebhook(t *testing.T) {
+func TestSlackSettingsAreGone(t *testing.T) {
 	w := newWorld(t)
-	status, resp := w.send(http.MethodGet, "/settings", "")
-	require.Equal(t, http.StatusOK, status, resp)
-	assert.JSONEq(t, `{"slackConfigured":false}`, resp)
-
-	const webhook = "https://hooks.slack.com/services/T/B/X"
-	w.setSlack(webhook)
-	status, resp = w.send(http.MethodGet, "/settings", "")
-	require.Equal(t, http.StatusOK, status, resp)
-	assert.JSONEq(t, `{"slackConfigured":true}`, resp)
-	assert.NotContains(t, resp, webhook)
-
-	var sealed []byte
-	require.NoError(t, testDB.QueryRow(context.Background(),
-		"SELECT slack_webhook_sealed FROM alerts.settings WHERE id = true",
-	).Scan(&sealed))
-	assert.NotEmpty(t, sealed)
-	assert.NotContains(t, string(sealed), "hooks.slack.com")
-
-	for _, bad := range []string{
-		"http://hooks.slack.com/services/T/B/X", "not a url", "https://",
-		"https://x/" + strings.Repeat("a", 3000),
-	} {
-		body, err := json.Marshal(map[string]string{"slackWebhookUrl": bad})
-		require.NoError(t, err)
-		status, resp = w.send(http.MethodPut, "/settings", string(body))
-		assert.Equal(t, http.StatusUnprocessableEntity, status, bad+" "+resp)
+	for _, method := range []string{http.MethodGet, http.MethodPut} {
+		status, _ := w.send(method, "/settings",
+			`{"slackWebhookUrl":"https://hooks.slack.com/x"}`)
+		assert.Equal(t, http.StatusNotFound, status, method)
 	}
-
-	w.setSlack("")
-	status, resp = w.send(http.MethodGet, "/settings", "")
-	require.Equal(t, http.StatusOK, status, resp)
-	assert.JSONEq(t, `{"slackConfigured":false}`, resp)
 }
 
 func TestDeliveriesAreListedNewestFirstWithLimit(t *testing.T) {

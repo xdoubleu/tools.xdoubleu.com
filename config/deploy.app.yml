@@ -176,8 +176,6 @@ env:
     - BOARD_HOOK_KEY:TODOS_HOOK_KEY
     <% end %>
     <% if app == "alerts" %>
-    # Seals the Slack webhook URL.
-    - ENCRYPTION_KEY:ALERTS_ENCRYPTION_KEY
     # Where alert deliveries for the Factory board go.
     - TODOS_BOARD_HOOK_URL
     # Asks Connections for the platform GitHub and Sentry tokens.

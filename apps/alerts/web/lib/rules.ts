@@ -8,11 +8,7 @@ export interface DestinationOption {
   label: string
 }
 
-export const DESTINATIONS: DestinationOption[] = [
-  { value: 'board', label: 'Todos board' },
-  { value: 'slack', label: 'Slack' },
-  { value: 'both', label: 'Todos board and Slack' }
-]
+export const DESTINATIONS: DestinationOption[] = [{ value: 'board', label: 'Todos board' }]
 
 export const PRIORITIES = [
   { value: 0, label: 'No priority' },
@@ -64,10 +60,6 @@ export const NEW_RULE: RuleDraft = {
   priority: 0
 }
 
-function destinationOf(value: string): Destination {
-  return value === 'slack' || value === 'both' ? value : 'board'
-}
-
 function labelsOf(value: string): string[] {
   const seen = new Set<string>()
   const labels: string[] = []
@@ -94,7 +86,7 @@ export function readRule(form: FormData): RuleRead {
     matchSource: text(form, 'matchSource'),
     matchRule: text(form, 'matchRule'),
     matchSeverity: text(form, 'matchSeverity'),
-    destination: destinationOf(text(form, 'destination')),
+    destination: 'board',
     todosHookId: text(form, 'todosHookId'),
     section: text(form, 'section'),
     labels: text(form, 'labels'),

@@ -42,12 +42,6 @@ type AlertsRule struct {
 	UpdatedAt     time.Time
 }
 
-type AlertsSetting struct {
-	ID                 bool
-	SlackWebhookSealed []byte
-	UpdatedAt          time.Time
-}
-
 type AlertsTodosHook struct {
 	ID        uuid.UUID
 	Name      string

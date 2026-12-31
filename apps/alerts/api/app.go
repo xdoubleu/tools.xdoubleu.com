@@ -1,5 +1,5 @@
 // Package alerts is the deterministic alert bridge: it takes firing alerts from
-// Alertmanager, Sentry and PostHog and raises them in Todos and/or Slack.
+// Alertmanager, Sentry and PostHog and raises them in Todos.
 package alerts
 
 import (
@@ -60,11 +60,6 @@ type store interface {
 	) (domain.TodoHook, error)
 	DeleteTodoHook(ctx context.Context, id uuid.UUID) error
 
-	SlackSettings(ctx context.Context) (domain.Settings, error)
-	SetSlackWebhook(ctx context.Context, sealed []byte) error
-	Seal(plaintext string) ([]byte, error)
-	Open(ciphertext []byte) (string, error)
-
 	InsertDelivery(
 		ctx context.Context, d domain.Delivery,
 	) (domain.Delivery, error)
@@ -107,7 +102,7 @@ func New(
 		Base:         base,
 		db:           db,
 		settings:     set,
-		store:        alertdb.New(db, set.sealer),
+		store:        alertdb.New(db),
 		ingestKeys:   ingestkeys.New(oauth),
 		jobQueue:     nil,
 		issueSignals: newIssueSignalCollector(set, logger),

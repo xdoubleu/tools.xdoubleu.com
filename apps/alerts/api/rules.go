@@ -13,8 +13,6 @@ import (
 )
 
 // Rule is a mapping from incoming alerts to destinations.
-//
-//nolint:lll // struct tags can't wrap
 type Rule struct {
 	ID            string    `json:"id"`
 	Name          string    `json:"name"`
@@ -22,26 +20,25 @@ type Rule struct {
 	MatchSource   string    `json:"matchSource"`
 	MatchRule     string    `json:"matchRule"`
 	MatchSeverity string    `json:"matchSeverity"`
-	Destination   string    `json:"destination"           enum:"board,slack,both"`
+	Destination   string    `json:"destination"           enum:"board"`
 	TodosHookID   string    `json:"todosHookId,omitempty"`
 	Section       string    `json:"section"`
-	Labels        []string  `json:"labels"                                        nullable:"false"`
+	Labels        []string  `json:"labels"                             nullable:"false"`
 	Priority      int       `json:"priority"`
 	CreatedAt     time.Time `json:"createdAt"`
 	UpdatedAt     time.Time `json:"updatedAt"`
 }
 
-//nolint:lll // struct tags can't wrap
 type RuleFields struct {
 	Name          string   `json:"name"`
 	Enabled       bool     `json:"enabled,omitempty"`
 	MatchSource   string   `json:"matchSource,omitempty"`
 	MatchRule     string   `json:"matchRule,omitempty"`
 	MatchSeverity string   `json:"matchSeverity,omitempty"`
-	Destination   string   `json:"destination"             enum:"board,slack,both"`
+	Destination   string   `json:"destination"             enum:"board"`
 	TodosHookID   string   `json:"todosHookId,omitempty"`
 	Section       string   `json:"section,omitempty"`
-	Labels        []string `json:"labels,omitempty"                                nullable:"false"`
+	Labels        []string `json:"labels,omitempty"                     nullable:"false"`
 	Priority      int      `json:"priority,omitempty"`
 }
 
