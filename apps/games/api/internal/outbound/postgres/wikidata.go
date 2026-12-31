@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/outbound/postgres/sqlc"
@@ -52,19 +53,16 @@ func (repo *WikidataRepository) Upsert(
 		positions[i] = r.Position
 	}
 
-	_, err := repo.db.Exec(ctx, `
-		INSERT INTO games.wikidata_series
-			(steam_app_id, wikidata_qid, series_qid, series_label, position, fetched_at)
-		SELECT id, qid, sqid, label, pos, $6
-		FROM unnest($1::bigint[], $2::text[], $3::text[], $4::text[], $5::text[])
-			AS t(id, qid, sqid, label, pos)
-		ON CONFLICT (steam_app_id) DO UPDATE SET
-			wikidata_qid = EXCLUDED.wikidata_qid,
-			series_qid = EXCLUDED.series_qid,
-			series_label = EXCLUDED.series_label,
-			position = EXCLUDED.position,
-			fetched_at = EXCLUDED.fetched_at
-	`, ids, qids, seriesQIDs, labels, positions, fetchedAt)
+	//nolint:exhaustruct // no infinity
+	fetched := pgtype.Timestamptz{Time: fetchedAt, Valid: true}
+	err := sqlc.New(repo.db).UpsertWikidataSeries(ctx, sqlc.UpsertWikidataSeriesParams{
+		FetchedAt:  fetched,
+		Ids:        ids,
+		Qids:       qids,
+		SeriesQids: seriesQIDs,
+		Labels:     labels,
+		Positions:  positions,
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 

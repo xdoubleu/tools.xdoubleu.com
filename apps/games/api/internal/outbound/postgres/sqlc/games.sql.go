@@ -1274,3 +1274,52 @@ func (q *Queries) UpsertProgress(ctx context.Context, arg UpsertProgressParams) 
 	_, err := q.db.Exec(ctx, upsertProgress, arg.UserID, arg.Date, arg.Value)
 	return err
 }
+
+const upsertWikidataSeries = `-- name: UpsertWikidataSeries :exec
+INSERT INTO games.wikidata_series
+    (steam_app_id, wikidata_qid, series_qid, series_label, position, fetched_at)
+SELECT
+    ids.id,
+    qids.qid,
+    sqids.sqid,
+    labels.label,
+    positions.pos,
+    $1 AS fetched_at
+FROM UNNEST($2::bigint[]) WITH ORDINALITY
+    AS ids (id, ord)
+INNER JOIN UNNEST($3::text[]) WITH ORDINALITY
+    AS qids (qid, ord) ON ids.ord = qids.ord
+INNER JOIN UNNEST($4::text[]) WITH ORDINALITY
+    AS sqids (sqid, ord) ON ids.ord = sqids.ord
+INNER JOIN UNNEST($5::text[]) WITH ORDINALITY
+    AS labels (label, ord) ON ids.ord = labels.ord
+INNER JOIN UNNEST($6::text[]) WITH ORDINALITY
+    AS positions (pos, ord) ON ids.ord = positions.ord
+ON CONFLICT (steam_app_id) DO UPDATE SET
+    wikidata_qid = excluded.wikidata_qid,
+    series_qid = excluded.series_qid,
+    series_label = excluded.series_label,
+    position = excluded.position,
+    fetched_at = excluded.fetched_at
+`
+
+type UpsertWikidataSeriesParams struct {
+	FetchedAt  pgtype.Timestamptz
+	Ids        []int64
+	Qids       []string
+	SeriesQids []string
+	Labels     []string
+	Positions  []string
+}
+
+func (q *Queries) UpsertWikidataSeries(ctx context.Context, arg UpsertWikidataSeriesParams) error {
+	_, err := q.db.Exec(ctx, upsertWikidataSeries,
+		arg.FetchedAt,
+		arg.Ids,
+		arg.Qids,
+		arg.SeriesQids,
+		arg.Labels,
+		arg.Positions,
+	)
+	return err
+}

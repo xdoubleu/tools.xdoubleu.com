@@ -16,7 +16,8 @@ func TestWikidataRepository(t *testing.T) {
 	repo := gamesdb.New(testDB).Wikidata
 
 	_, err := testDB.Exec(
-		ctx, `DELETE FROM games.wikidata_series WHERE steam_app_id = 987001`,
+		ctx, `DELETE FROM games.wikidata_series
+		WHERE steam_app_id IN (987001, 987004, 987005)`,
 	)
 	require.NoError(t, err)
 
@@ -40,6 +41,25 @@ func TestWikidataRepository(t *testing.T) {
 	got, _, err = repo.Get(ctx, 987001)
 	require.NoError(t, err)
 	assert.Equal(t, "2", got.Position)
+
+	// A batch keeps every row's fields paired with its own app id.
+	batch := []domain.WikidataSeries{
+		{
+			SteamAppID: 987004, QID: "Q2", SeriesQID: "Q8",
+			SeriesLabel: "T", Position: "2",
+		},
+		{
+			SteamAppID: 987005, QID: "Q3", SeriesQID: "Q7",
+			SeriesLabel: "U", Position: "3",
+		},
+	}
+	require.NoError(t, repo.Upsert(ctx, batch, time.Now()))
+	for _, want := range batch {
+		got, ok, err = repo.Get(ctx, want.SteamAppID)
+		require.NoError(t, err)
+		assert.True(t, ok)
+		assert.Equal(t, want, got)
+	}
 
 	_, err = testDB.Exec(ctx, `
 		INSERT INTO games.steam_games (id, user_id, name) VALUES (987002, $1, 'g')

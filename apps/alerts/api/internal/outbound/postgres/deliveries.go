@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
+	"tools.xdoubleu.com/apps/alerts/api/internal/outbound/postgres/sqlc"
 )
 
 // InsertDelivery stores one delivery and returns its id and receipt time.
@@ -23,19 +24,24 @@ func (r *Repository) InsertDelivery(
 	if d.ReceivedAt.IsZero() {
 		d.ReceivedAt = time.Now().UTC()
 	}
-	err = r.db.QueryRow(ctx, `
-		INSERT INTO alerts.deliveries (
-			received_at, source, rule, fingerprint, severity, summary, source_url,
-			labels, destination, status, error, result
-		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12)
-		RETURNING id::text, received_at`,
-		d.ReceivedAt, d.Source, d.Rule, d.Fingerprint, d.Severity, d.Summary,
-		d.SourceURL, string(raw), d.Destination, d.Status, d.Error, d.Result,
-	).Scan(&d.ID, &d.ReceivedAt)
+	row, err := sqlc.New(r.db).InsertDelivery(ctx, sqlc.InsertDeliveryParams{
+		ReceivedAt:  d.ReceivedAt,
+		Source:      d.Source,
+		Rule:        d.Rule,
+		Fingerprint: d.Fingerprint,
+		Severity:    d.Severity,
+		Summary:     d.Summary,
+		SourceUrl:   d.SourceURL,
+		Labels:      raw,
+		Destination: d.Destination,
+		Status:      d.Status,
+		Error:       d.Error,
+		Result:      d.Result,
+	})
 	if err != nil {
 		return domain.Delivery{}, err
 	}
+	d.ID, d.ReceivedAt = row.ID, row.ReceivedAt
 	d.Labels = labels
 	return d, nil
 }
@@ -44,31 +50,30 @@ func (r *Repository) InsertDelivery(
 func (r *Repository) ListDeliveries(
 	ctx context.Context, limit int,
 ) ([]domain.Delivery, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT id::text, received_at, source, rule, fingerprint, severity,
-			summary, source_url, labels, destination, status, error, result
-		FROM alerts.deliveries
-		ORDER BY received_at DESC, id DESC
-		LIMIT $1`, limit)
+	limit32 := int32(limit) //nolint:gosec // limit is clamped
+	rows, err := sqlc.New(r.db).ListDeliveries(ctx, limit32)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	deliveries := []domain.Delivery{}
-	for rows.Next() {
-		var (
-			d   domain.Delivery
-			raw []byte
-		)
-		if err = rows.Scan(
-			&d.ID, &d.ReceivedAt, &d.Source, &d.Rule, &d.Fingerprint,
-			&d.Severity, &d.Summary, &d.SourceURL, &raw, &d.Destination,
-			&d.Status, &d.Error, &d.Result,
-		); err != nil {
-			return nil, err
+	deliveries := make([]domain.Delivery, 0, len(rows))
+	for _, row := range rows {
+		d := domain.Delivery{
+			ID:          row.ID,
+			ReceivedAt:  row.ReceivedAt,
+			Source:      row.Source,
+			Rule:        row.Rule,
+			Fingerprint: row.Fingerprint,
+			Severity:    row.Severity,
+			Summary:     row.Summary,
+			SourceURL:   row.SourceUrl,
+			Destination: row.Destination,
+			Status:      row.Status,
+			Error:       row.Error,
+			Result:      row.Result,
+			Labels:      map[string]string{},
 		}
-		if len(raw) > 0 {
-			if err = json.Unmarshal(raw, &d.Labels); err != nil {
+		if len(row.Labels) > 0 {
+			if err = json.Unmarshal(row.Labels, &d.Labels); err != nil {
 				return nil, err
 			}
 		}
@@ -77,5 +82,5 @@ func (r *Repository) ListDeliveries(
 		}
 		deliveries = append(deliveries, d)
 	}
-	return deliveries, rows.Err()
+	return deliveries, nil
 }

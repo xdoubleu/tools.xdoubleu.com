@@ -362,3 +362,30 @@ INNER JOIN games.wikidata_series AS w ON g.id = w.steam_app_id
 WHERE g.user_id = $1
     AND (w.wikidata_qid = '' OR w.series_qid = '' OR w.position = '')
 ORDER BY g.name, g.id;
+
+-- name: UpsertWikidataSeries :exec
+INSERT INTO games.wikidata_series
+    (steam_app_id, wikidata_qid, series_qid, series_label, position, fetched_at)
+SELECT
+    ids.id,
+    qids.qid,
+    sqids.sqid,
+    labels.label,
+    positions.pos,
+    sqlc.arg('fetched_at') AS fetched_at
+FROM UNNEST(sqlc.arg('ids')::bigint[]) WITH ORDINALITY
+    AS ids (id, ord)
+INNER JOIN UNNEST(sqlc.arg('qids')::text[]) WITH ORDINALITY
+    AS qids (qid, ord) ON ids.ord = qids.ord
+INNER JOIN UNNEST(sqlc.arg('series_qids')::text[]) WITH ORDINALITY
+    AS sqids (sqid, ord) ON ids.ord = sqids.ord
+INNER JOIN UNNEST(sqlc.arg('labels')::text[]) WITH ORDINALITY
+    AS labels (label, ord) ON ids.ord = labels.ord
+INNER JOIN UNNEST(sqlc.arg('positions')::text[]) WITH ORDINALITY
+    AS positions (pos, ord) ON ids.ord = positions.ord
+ON CONFLICT (steam_app_id) DO UPDATE SET
+    wikidata_qid = excluded.wikidata_qid,
+    series_qid = excluded.series_qid,
+    series_label = excluded.series_label,
+    position = excluded.position,
+    fetched_at = excluded.fetched_at;
