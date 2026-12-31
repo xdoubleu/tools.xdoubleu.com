@@ -7,25 +7,28 @@ How Platform is built, and the technical decisions behind it.
 - Identity is always on. Pocket ID owns people, sign-in, app permissions and agent clients. Apps store Pocket ID's ID of a person with their data; there are no user records beside it.
 - An app is one group in Pocket ID for people, and one read and one write permission for clients acting for a person or as an agent. A missing group or permission means no access.
 - Groups are narrow: managing what an app's users share, or setting the factory to work, is a group beside the app's own. Administering the platform opens no app.
-- Pocket ID is the gatekeeper, and an app does nothing about it. One gateway, agentgateway, stands in front of every app: it signs people in, checks their groups and tells the app who it is. An app has no sign-in, session, token or key code, and answers only the gateway and the apps that may ask it for data. Each app has its own key for that, so one that is broken into can't pose as the gateway to another.
+- Pocket ID is the gatekeeper, and an app does nothing about it. One gateway, agentgateway, stands in front of every app: it terminates TLS, signs people in, checks their groups and tells the app who it is. It is the only public entry point; `kamal-proxy` is internal and only picks the healthy container per app. An app has no sign-in, session, token or key code, and answers only the gateway and the apps that may ask it for data. Each app has its own key for that, so one that is broken into can't pose as the gateway to another. App-to-app keys are static `<APP>_*_KEY` values derived from `APPS_KEY`, not Pocket ID client credentials.
+- Every app runs from its own program and container; the old shared api server is being removed. Every app runs on its own Docker network and joins only the pair networks it needs to reach another app. Open WebUI and monitoring have networks of their own, apart from app networks; no app can reach monitoring or SSH.
 - Forgetting something leaves it closed: an address or MCP tool is for the app's admins until the app's access list opens it to its users or to everyone. In an app without admins it is then open to nobody. The gateway applies that list, not the app. Whose data someone may see stays a rule in the app.
 - That list also names the app's users group and, if it has one, its admins group; nothing else repeats their names.
-- An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists.
-- Pocket ID's settings, groups and clients are applied from this repo on merge, with the groups taken from that same place, so they come back if it is ever set up again. Every client has an icon. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way.
+- An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists. Taste reads and writes other apps with per-pair keys; using Taste is the permission for that read and write.
+- Pocket ID's settings, groups and clients are applied from this repo on merge, with the groups taken from that same place, so they come back if it is ever set up again. Every client has an icon. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way. Three privileged clients are made by hand instead: `opentofu`, `connections-api` and `gateway-api`, because the provider can't grant their built-in API access; their client IDs are fixed in code and config, and only their secrets live in GitHub.
 - The platform's own pages, such as Connections, are behind the same gateway as the apps.
 - The gateway's settings are in this repo. Apps rely on nothing of it but who the visitor is and their groups, so another gateway can replace it. Its version is fixed, and an update first passes tests with a real Pocket ID.
 - A session is Pocket ID's: signing out of Pocket ID signs out of every app. Only the gateway handles its cookie.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
 - A token alone is not proof of access: the gateway asks Pocket ID who is behind it and which groups they have now, and remembers the answer for seconds. If Pocket ID is down, everything behind sign-in closes within seconds; what is public stays open. One exception: a right taken from a program itself, rather than from the person or their consent, counts once its token expires, within the hour.
 - A device that can't sign in, such as a Kobo or a calendar, uses a key from Pocket ID that works for that one use only. Its owner makes it in the app, without an admin, and can withdraw it. Pocket ID checks it, asked by the gateway; the app keeps no key and never checks one.
-- [Connections](../connections/engineering.md) keeps every connection to another service and sends the apps' messages. An app has no connect flow, no token table, and no key for Slack or mail.
+- [Connections](../connections/engineering.md) keeps every connection to another service and sends the apps' mail. An app has no connect flow, no token table, and no key for mail or vendor accounts. Web push lives in the platform's shared push service, not in Connections; apps reach it through the same notification path. Learning paths writes reminders to Todos directly; there is no Todoist connection.
+- Shared email secrets (`RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_INBOUND_*`) are unprefixed; app-specific secrets carry the app's prefix, such as `TASTE_OPENROUTER_API_KEY`.
 - An app's background jobs run in its own program, so they stop and start with that app only.
-- Every app answers a health check through the gateway without a sign-in, and an alert watches it from outside.
-- Urgent alerts go from the monitoring straight to Slack, past every app of our own.
+- Public apps answer `/healthz` through the gateway without a sign-in, so monitoring tests the whole way in; private apps keep their health check behind the VPN.
+- Urgent alerts reach the owner through the Alerts app and web push to subscribed devices; everything else lands as a task on the Todos board.
+- The factory board is a project in Todos, reached at `todos.xdoubleu.com` behind Pocket ID and limited to its admins; cards use Todos' own sections, comments and labels and have no legacy task numbers.
 - Risky actions, such as adding a runner, ask for the passkey again through Pocket ID.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
 - One app is one group, however many navigation entries it has.
-- Every app has its own hostname and its own Pocket ID client, open only to its group. An existing app moves once, when it is reworked, because moving loses the installed icon, the session and unsent offline changes. Its old address sends people on.
+- Every app has its own hostname and its own Pocket ID client, open only to its group. Open WebUI is a public PKCE client with no secret; apps behind the gateway are confidential because the gateway needs a secret. An existing app moves once, when it is reworked, because moving loses the installed icon and the session. Old addresses keep no permanent redirects; historic poll links may break.
 - One MCP address serves everything on the server, at the root of a hostname of its own: the gateway sends each request to the right app's own MCP server and shows only the tools of the apps someone may use. A new service is added there, never to each client. What a client may reach there comes from Pocket ID, not from a list of tools per client.
 - MCP clients identify themselves with a metadata document, and only approved ones get in.
 - Other repos of the owner join by registering with the board and monitoring, never by importing platform code. Each keeps its own sign-in.
@@ -87,6 +90,7 @@ So nothing here is tried again without a new reason.
 
 **Offline**
 
+- Offline use for every app: deferred, not promised.
 - Background Sync: not in iOS Safari.
 - Caching API responses in the worker: POST bodies can't be cache keys.
 - An idempotency-key table: a cleanup job, and offline rows still couldn't reference each other.

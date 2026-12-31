@@ -16,14 +16,16 @@ How the platform is built, and the technical decisions behind it.
 - Extract a large component once its contract is stable; a small helper only once it has a second consumer.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
-- Every app is its own service in its own container, so a change to one app builds, deploys and breaks only that app. An app owns its data and the rules about it; sign-in is Pocket ID's, and access and routing are agentgateway's, in front of it.
+- Every app is its own service in its own container, so a change to one app builds, deploys and breaks only that app. An app owns its data and the rules about it; sign-in is Pocket ID's, and access and routing are agentgateway's, in front of it. agentgateway is the only public entry point for apps: it terminates TLS, signs people in and applies rights; `kamal-proxy` is internal and only picks the healthy container per app.
+- Apps run from their own `cmd/<app>` program; the old shared api server is being removed.
+- Every app runs on its own Docker network and joins only the pair networks it needs to reach another app. Open WebUI and monitoring have networks of their own, apart from app networks; no app can reach monitoring or SSH.
 - Everything server-side runs on one shared VPS. Memory is the limit, so every container has a cap.
-- Something becomes an app once it needs several people, offline use, background jobs or an outside system; otherwise it is a small tool in Open WebUI.
+- Something becomes an app once it needs several people, background jobs or an outside system; otherwise it is a small tool in Open WebUI.
 - Coding sessions run on another machine than production and never hold production credentials. Each has its own git worktree, ports and test database; the owner's sessions may share one container.
 - Private access (a shell, admin tools, apps with sensitive data) goes over Cloudflare's VPN, signed in to with Pocket ID. The owner can also use their own Cloudflare account, which works when Pocket ID is down too. What is behind it has no public address. Being on the VPN opens nothing by itself: each thing behind it has a rule for who reaches it, and the shell only for deploys and the owner's Cloudflare account, never through Pocket ID: that runs on the same server, so whoever takes it over must not get to the shell with it. A deploy has a key of its own that reaches only that shell. The hosting provider's console is the way back in when the server is broken.
 - Everyday apps are public, behind the sign-in: Pocket ID, links for people without an account, devices and other services need a public address anyway, and a VPN on every device would be one more thing that locks everyone out.
 - Cloudflare's settings are set once, by hand, and written down in `infra/cloudflare/README.md`. They hardly ever change, and a key that could change them from GitHub could also let anyone onto the VPN.
-- Every app, own or off the shelf, is deployed the same way, with Kamal. Files an app keeps go to private object storage, never to the server's disk.
+- Every app, own or off the shelf, is deployed the same way, with Kamal. Files an app keeps go to private object storage, never to the server's disk. Each R2 bucket has a fixed name in its deploy config, the shared account endpoint and its own key; private files are never served through the CDN.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - Code rules live in existing tools (linters, with custom rules where needed), not in scripts of our own.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
@@ -63,6 +65,7 @@ apps/<app>/api/
 - A fake of an outbound adapter sits beside it, as `<system>test`.
 - A subject's domain never imports another subject's domain: domain logic that depends on each other is one subject. Services may use other subjects, never in a circle.
 - Tests sit beside the code they test. Only tests spanning subjects stay at the app level.
+- One struct (with its methods) per Go file; interfaces may sit beside the code that uses them.
 
 ## Domain
 
@@ -88,16 +91,17 @@ apps/<app>/api/
 - One Postgres serves everything. Each app has its own database in it, and its own user that can't connect to another one.
 - An app reads and writes only its own data. What it needs from another app it declares as a port, and gets through that app's API. If the other app is down, the rest keeps working.
 - Apps that need each other's tables are one app.
+- SQL lives in `.sql` query files and generated sqlc code; there is no SQL in Go outside generated sqlc.
 
 ## Web
 
-- Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader and offline use, is the exception.
+- Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader, is the exception. Offline use is deferred, not promised.
 - React Router in framework mode renders pages on the server: reads in loaders, writes as form posts to actions, state in the URL, native elements first.
 - Each app serves its own pages; no page server is shared between apps. The pages hold no business rules and no data, and reach the app only through its API.
-- An app's home page is at the root of its own address. An address that people saved keeps leading to the right page.
+- An app's home page is at the root of its own address. Historic poll links may break; old addresses keep no permanent redirects.
 - Every app has the same frame and works the same way. Its colour, icon, name, pages and main button are its own, and the main button stays visible on a phone.
-- Times are saved in UTC and shown in the visitor's own zone, and the page says which zone that is. Without JavaScript they are shown in UTC.
-- Offline is an enhancement: a service worker serves cached pages and queues form posts.
+- Times are saved in UTC and shown in the visitor's own zone, and the page says which zone that is. Without JavaScript they are shown in UTC. Display dates use dd/MM/YYYY.
+- A service worker delivers web push notifications.
 
 ## Not
 
