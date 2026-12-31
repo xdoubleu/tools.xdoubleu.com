@@ -33,7 +33,9 @@ describe('app metadata for home screen and manifest', () => {
     expect(polls.icon512).toBe('/icons/polls-512.png')
     expect(polls.themeColor).toBe('#7c3aed')
     expect(appMetaFor(request('learningpaths.xdoubleu.com')).name).toBe('Learning paths')
-    expect(appMetaFor(request('alerts.xdoubleu.com')).name).toBe('alerts')
+    const alerts = appMetaFor(request('alerts.xdoubleu.com'))
+    expect(alerts.name).toBe('Alerts')
+    expect(alerts.themeColor).toBe('#e65100')
   })
 
   it('falls back to the shared tools manifest when the host is not an app', () => {
