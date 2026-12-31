@@ -46,6 +46,7 @@ env:
     ENV: production
     POSTHOG_HOST: https://eu.i.posthog.com
     <% if app == "connections" %>
+    POCKET_ID_URL: https://id.xdoubleu.com
     POCKET_ID_ADDRESS: http://pocket-id:1411
     <% end %>
     <% if %w[food books todos alerts].include?(app) %>
@@ -93,8 +94,9 @@ env:
     <% if app == "connections" %>
     # Seals the tokens it keeps. Without the same key they can't be read again.
     - ENCRYPTION_KEY:CONNECTIONS_ENCRYPTION_KEY
-    # Looks up someone's address, to send a mail. It can only read people.
-    - POCKET_ID_READ_KEY:CONNECTIONS_POCKET_ID_READ_KEY
+    # Its own Pocket ID client; it can only read people.
+    - POCKET_ID_CLIENT_ID:CONNECTIONS_POCKET_ID_CLIENT_ID
+    - POCKET_ID_CLIENT_SECRET:CONNECTIONS_POCKET_ID_CLIENT_SECRET
     - RESEND_API_KEY
     - EMAIL_FROM
     # The apps that may ask something, such as to send a mail or a person's token.
