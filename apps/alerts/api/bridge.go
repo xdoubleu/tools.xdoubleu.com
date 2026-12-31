@@ -36,7 +36,12 @@ func earlier(a, b domain.Rule) bool {
 	return a.ID < b.ID
 }
 
-func (a *Alerts) pushUrgent(ctx context.Context, event domain.AlertEvent) error {
+func (a *Alerts) pushUrgent(
+	ctx context.Context, event domain.AlertEvent,
+) (bool, error) {
+	if a.push == nil || event.Severity != "critical" {
+		return false, nil
+	}
 	title := event.Summary
 	if title == "" {
 		title = event.Rule
@@ -47,7 +52,7 @@ func (a *Alerts) pushUrgent(ctx context.Context, event domain.AlertEvent) error 
 		URL:   webURL,
 		Tag:   "alert-" + event.Fingerprint,
 	})
-	return err
+	return true, err
 }
 
 // processEvent matches one firing alert and records exactly one delivery.
@@ -91,12 +96,10 @@ func (a *Alerts) processEvent(
 			results = append(results, result)
 		}
 	}
-	if event.Severity == "critical" && a.push != nil {
-		if sendErr := a.pushUrgent(ctx, event); sendErr != nil {
-			errs = append(errs, sendErr.Error())
-		} else {
-			results = append(results, "push")
-		}
+	if pushed, sendErr := a.pushUrgent(ctx, event); sendErr != nil {
+		errs = append(errs, sendErr.Error())
+	} else if pushed {
+		results = append(results, "push")
 	}
 	status := domain.StatusSent
 	if len(errs) > 0 {

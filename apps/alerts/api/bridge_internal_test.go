@@ -152,7 +152,9 @@ func TestPushUrgentSendsCriticalAlert(t *testing.T) {
 		Source: "prometheus", Rule: "Down", Summary: "Server down",
 		Severity: "critical", Fingerprint: "fp1",
 	}
-	require.NoError(t, a.pushUrgent(context.Background(), event))
+	pushed, err := a.pushUrgent(context.Background(), event)
+	require.NoError(t, err)
+	assert.True(t, pushed)
 	require.Len(t, fake.sent, 1)
 	assert.Equal(t, "Urgent: Server down", fake.sent[0].Title)
 	assert.Contains(t, fake.sent[0].Body, "Source: prometheus")
@@ -160,5 +162,17 @@ func TestPushUrgentSendsCriticalAlert(t *testing.T) {
 	assert.Equal(t, webURL, fake.sent[0].URL)
 
 	fake.err = errors.New("down")
-	assert.ErrorContains(t, a.pushUrgent(context.Background(), event), "down")
+	_, err = a.pushUrgent(context.Background(), event)
+	assert.ErrorContains(t, err, "down")
+
+	warn := event
+	warn.Severity = "warning"
+	pushed, err = a.pushUrgent(context.Background(), warn)
+	require.NoError(t, err)
+	assert.False(t, pushed)
+
+	none := &Alerts{} //nolint:exhaustruct // no push service
+	pushed, err = none.pushUrgent(context.Background(), event)
+	require.NoError(t, err)
+	assert.False(t, pushed)
 }
