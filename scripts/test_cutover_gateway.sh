@@ -92,7 +92,7 @@ deploy tools-xdoubleu-com-polls-web --target id-polls:8000 --host polls.xdoubleu
 deploy tools-xdoubleu-com-taste-web --target id-taste:8000 --host taste.xdoubleu.com --health-check-path /healthz --forward-headers=true --deploy-timeout=30s --drain-timeout=30s --buffer-requests=true --buffer-responses=true --tls=false
 deploy tools-xdoubleu-com-todos-web --target id-todos:8000 --host todos.xdoubleu.com --health-check-path /healthz --forward-headers=true --deploy-timeout=30s --drain-timeout=30s --buffer-requests=true --buffer-responses=true --tls=false
 deploy tools-xdoubleu-com-trains-web --target id-trains:8000 --host trains.xdoubleu.com --health-check-path /healthz --forward-headers=true --deploy-timeout=30s --drain-timeout=30s --buffer-requests=true --buffer-responses=true --tls=false
-exec kamal proxy reboot -y -c config/deploy.api.yml
+exec kamal proxy reboot -y -c config/deploy.pocket-id.yml
 attach-proxy deploy@192.0.2.1"
 
 exit "$fail"

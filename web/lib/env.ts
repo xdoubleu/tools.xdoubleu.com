@@ -43,7 +43,3 @@ export function getPostHogKey(): string {
 export function getPostHogHost(): string {
   return window.__ENV__?.POSTHOG_HOST ?? ''
 }
-
-export function pocketIdEnabled(): boolean {
-  return window.__ENV__?.POCKET_ID === 'true'
-}

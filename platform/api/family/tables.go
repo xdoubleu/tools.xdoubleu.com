@@ -11,7 +11,7 @@ import (
 var tables string
 
 // CreateTables makes the family tables a Repository reads, if they aren't there
-// yet. The old server's own come from cmd/api/migrations.
+// yet.
 func CreateTables(ctx context.Context, db postgres.DB) error {
 	_, err := db.Exec(ctx, tables)
 	return err

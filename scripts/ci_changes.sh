@@ -24,8 +24,8 @@ any() {
 }
 md='\.md$'
 
-# The Go server at the repo root.
-go_paths='^(apps/|cmd/|gen/|kit/|platform/|go\.(mod|sum)$|Dockerfile$|Makefile$|buf\.gen|\.sqlfluff$|scripts/(check_|ensure_service_database)|tools/.*\.go$)'
+# The Go code at the repo root.
+go_paths='^(apps/|cmd/|gen/|kit/|platform/|go\.(mod|sum)$|Makefile$|buf\.gen|\.sqlfluff$|scripts/(check_|ensure_service_database)|tools/.*\.go$)'
 # Each app's web sits beside its Go code and belongs to the web checks.
 app_web='^(apps/[a-z]+|platform)/web/'
 api=0; any "$go_paths" "$md|$app_web" || api=1
@@ -37,8 +37,6 @@ cloudflare=0; any '^infra/cloudflare/' "$md" || cloudflare=1
 migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
 pocket_id=0; any '^(infra/pocket-id/|config/app-keys\.json$|platform/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
 services=0; any '^(infra/services/|config/app-keys\.json$|scripts/app_keys\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|cmd/pocket-id-proxy/|config/deploy\.(pocket-id|pocket-id-proxy|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
-# The old server signs in to Todos' database too, until Todos' tools leave it.
-config_api=0; any '^config/(deploy\.api\.yml|app-keys\.json)$' '' || config_api=1
 # Apps with a program of their own (cmd/<app>) that the gateway sends visitors to.
 # Each is built and deployed for its own files and for what every such app shares.
 # One that is still being written has a program but no address: nothing to deploy.
@@ -47,16 +45,13 @@ shared='^(kit/api/|platform/(api|web)/|web/(components|hooks|lib|public|app/glob
 for main in cmd/*/main.go; do
 	app=$(basename "$(dirname "$main")")
 	[ -d "apps/$app" ] || continue
-	# The old server can still serve it too, until its code is taken out there.
-	grep -rqs --include='*.go' "\"tools\.xdoubleu\.com/apps/$app/" cmd/api || own_paths+="|^(apps|cmd)/$app/"
+	own_paths+="|^(apps|cmd)/$app/"
 	grep -qs -- "- name: $app\$" infra/services/gateway/config.yaml || continue
 	own_apps+=("\"$app\"")
 	if any "$shared|^(apps|cmd)/$app/" "$md|_test\.go$|\.test\.tsx?$"; then
 		changed_apps+=("\"$app\"")
 	fi
 done
-# The old server doesn't have the page server, nor the apps that left it.
-old=0; any "$go_paths|$web_paths" "$md|^platform/web/$own_paths" || old=1
 proto=0; any '^((apps/[a-z]+|platform)/proto/|buf\.yaml$|buf\.gen\.yaml$|web/buf\.gen\.yaml$|Makefile$|web/package\.json$)' '' || proto=1
 # Apps whose own checks run (ci-app.yml): changed themselves, using a changed
 # app, or built on changed shared code.
@@ -81,7 +76,7 @@ for dir in apps/*/; do
 		if [ $hit = 0 ] || any "$web_shared" "$md|^(web/__tests__|platform/web/tests)/"; then web_apps+=("\"$app\""); fi
 	fi
 done
-# The tests of the shared code and the old server; an app with a program of its own touches neither.
+# The tests of the shared code; an app with a program of its own touches neither.
 api_rest=0; any "$go_paths" "$md|$app_web$own_paths" || api_rest=1
 web_rest=0; any "$web_paths|^config/pages\.json$" "$md$own_paths" || web_rest=1
 # Workflow edits only need the workflow lint; they neither deploy nor force every check.
@@ -98,7 +93,7 @@ yn() { if "$@"; then echo true; else echo false; fi; }
 
 
 echo "proto=$(yn on "$proto")"
-echo "api=$(yn on "$api" "$proto" "$config_api")"
+echo "api=$(yn on "$api" "$proto")"
 echo "web=$(yn on "$web" "$proto")"
 echo "infra=$(yn on "$infra")"
 # Never on a workflow edit: it applies to the live Pocket ID.
@@ -108,9 +103,6 @@ echo "cloudflare=$(yn direct "$cloudflare")"
 echo "migrations=$(yn direct "$migrations")"
 echo "services=$(yn direct "$services")"
 echo "flake=$(yn on "$flake")"
-# Anything baked into the api image (build-api and the macOS builds it bundles).
-deployable=$(yn direct "$old" "$proto" "$config_api")
-echo "deployable=$deployable"
 list() { local IFS=,; echo "[$*]"; }
 # A flake.lock bump runs every app's checks; workflow edits do not.
 if [ "$nixpkgs" = 0 ]; then
@@ -120,7 +112,7 @@ echo "app_api=$(yn [ ${#api_apps[@]} -gt 0 ])"
 echo "app_web=$(yn [ ${#web_apps[@]} -gt 0 ])"
 echo "api_apps=$(list ${api_apps[@]+"${api_apps[@]}"})"
 echo "web_apps=$(list ${web_apps[@]+"${web_apps[@]}"})"
-echo "shared_api=$(yn on "$api_rest" "$proto" "$config_api")"
+echo "shared_api=$(yn on "$api_rest" "$proto")"
 echo "shared_web=$(yn on "$web_rest" "$proto")"
 check_apps=$(printf '%s\n' ${api_apps[@]+"${api_apps[@]}"} ${web_apps[@]+"${web_apps[@]}"} | sort -u | paste -sd, -)
 echo "check_apps=[$check_apps]"
@@ -133,5 +125,4 @@ echo "all_check_apps=[$(printf '%s\n' ${all_api[@]+"${all_api[@]}"} ${all_web[@]
 echo "all_apps=$(list ${own_apps[@]+"${own_apps[@]}"})"
 echo "app_images=$(yn [ ${#changed_apps[@]} -gt 0 ])"
 echo "apps=$(list ${changed_apps[@]+"${changed_apps[@]}"})"
-echo "config_api=$(yn direct "$config_api")"
 echo "workflows=$(yn direct "$workflows")"

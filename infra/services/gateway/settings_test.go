@@ -26,12 +26,10 @@ type appNetworks struct {
 	Pairs            [][]string `json:"pairs"`
 	PocketIDApps     []string   `json:"pocket_id_apps"`
 	MetricsApps      []string   `json:"metrics_apps"`
-	LegacyAPIApps    []string   `json:"legacy_api_apps"`
 	AppServicePrefix string     `json:"app_service_prefix"`
 	GatewayService   string     `json:"gateway_service"`
 	PocketIDService  string     `json:"pocket_id_service"`
 	OpenWebUIService string     `json:"open_webui_service"`
-	LegacyAPIService string     `json:"legacy_api_service"`
 	ProxyContainer   string     `json:"proxy_container"`
 	PostgresName     string     `json:"postgres_container"`
 	PostgresAlias    string     `json:"postgres_alias"`
@@ -103,9 +101,6 @@ func checkManifestLists(t *testing.T, m appNetworks) {
 	}
 	for _, app := range m.MetricsApps {
 		assert.True(t, appSet[app], "metrics_apps has unknown app %q", app)
-	}
-	for _, app := range m.LegacyAPIApps {
-		assert.True(t, appSet[app], "legacy_api_apps has unknown app %q", app)
 	}
 }
 
@@ -231,14 +226,8 @@ func checkAccessPolicy(t *testing.T, m appNetworks, pairs map[string]bool) {
 	}
 }
 
-func checkLegacyAPIAndFiles(t *testing.T, m appNetworks) {
+func checkAppNetworkFiles(t *testing.T, _ appNetworks) {
 	t.Helper()
-	apiRaw, err := os.ReadFile("../../../config/deploy.api.yml")
-	require.NoError(t, err)
-	assert.Contains(t, string(apiRaw), "TODOS_ADDRESS: http://todos:8002")
-	assert.Contains(t, m.LegacyAPIApps, "todos")
-	assert.Contains(t, m.LegacyAPIApps, "family")
-
 	hookRaw, err := os.ReadFile("../../../.kamal/hooks/post-app-boot")
 	require.NoError(t, err)
 	assert.Contains(t, string(hookRaw), "scripts/app_networks.sh")
@@ -261,7 +250,7 @@ func TestAppNetworksManifest(t *testing.T) {
 	checkManifestLists(t, m)
 	checkDeployAppTemplate(t, m, pairs)
 	checkAccessPolicy(t, m, pairs)
-	checkLegacyAPIAndFiles(t, m)
+	checkAppNetworkFiles(t, m)
 }
 
 func TestPostgresAndPrometheusNetworks(t *testing.T) {

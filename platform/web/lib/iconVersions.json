@@ -1,5 +1,4 @@
 {
-  "tools": "cde0ebfc1c",
   "alerts": "10850070a4",
   "books": "361a9cd986",
   "connections": "420605f905",
@@ -15,5 +14,6 @@
   "trains": "add8fc0a4f",
   "mealplans": "85370efc37",
   "recipes": "64e74b20c3",
-  "shoppinglist": "e23801bfd1"
+  "shoppinglist": "e23801bfd1",
+  "apps": "cde0ebfc1c"
 }

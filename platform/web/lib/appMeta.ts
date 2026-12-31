@@ -39,14 +39,14 @@ function iconUrl(url: string, id: string): string {
   return `${url}?v=${versions[id]}`
 }
 
-const tools: AppMeta = {
-  id: 'tools',
-  name: 'tools.xdoubleu.com',
+const fallback: AppMeta = {
+  id: 'apps',
+  name: 'Apps',
   themeColor: '#7c3aed',
-  icon192: iconUrl('/icon-192.png', 'tools'),
-  icon512: iconUrl('/icon-512.png', 'tools'),
-  iconApple: iconUrl('/apple-icon.png', 'tools'),
-  iconSvg: iconUrl('/icon.svg', 'tools')
+  icon192: iconUrl('/icon-192.png', 'apps'),
+  icon512: iconUrl('/icon-512.png', 'apps'),
+  iconApple: iconUrl('/apple-icon.png', 'apps'),
+  iconSvg: iconUrl('/icon.svg', 'apps')
 }
 
 const known = new Set(pages.map(({ file }) => file.split('/')[1]))
@@ -63,11 +63,11 @@ function appIdFor(request: Request): string {
 /** Name, theme colour and icons of the app for its manifest and home screen. */
 export function appMetaFor(request: Request): AppMeta {
   const id = appIdFor(request)
-  if (!id) return tools
+  if (!id) return fallback
   return {
     id,
     name: names[id] ?? id,
-    themeColor: themes[id] ?? tools.themeColor,
+    themeColor: themes[id] ?? fallback.themeColor,
     icon192: iconUrl(`/icons/${id}-192.png`, id),
     icon512: iconUrl(`/icons/${id}-512.png`, id),
     iconApple: iconUrl(`/icons/${id}-apple.png`, id),

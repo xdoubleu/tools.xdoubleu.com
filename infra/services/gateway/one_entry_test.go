@@ -148,14 +148,13 @@ func TestGatewayTerminatesPublicTLS(t *testing.T) {
 		"movies.xdoubleu.com", "food.xdoubleu.com", "feeds.xdoubleu.com",
 		"books.xdoubleu.com", "alerts.xdoubleu.com", "learningpaths.xdoubleu.com",
 		"taste.xdoubleu.com", "mcp.xdoubleu.com",
-		"id.xdoubleu.com", "ai.xdoubleu.com", "tools.xdoubleu.com",
+		"id.xdoubleu.com", "ai.xdoubleu.com",
 	}
 	for _, host := range want {
 		assert.True(t, hosts[host], "gateway routes %s", host)
 	}
 	assert.Equal(t, env["POCKET_ID_HOST"], "id.xdoubleu.com")
 	assert.Equal(t, env["OPEN_WEBUI_HOST"], "ai.xdoubleu.com")
-	assert.Equal(t, env["LEGACY_TOOLS_HOST"], "tools.xdoubleu.com")
 	assert.Equal(t, env["KAMAL_PROXY_ADDRESS"], "kamal-proxy:80")
 
 	// Apps still ask the gateway to sign people in, and their second step checks
@@ -181,9 +180,8 @@ func TestGatewayTerminatesPublicTLS(t *testing.T) {
 func TestPublicPassThroughRoutes(t *testing.T) {
 	cfg, env := gatewayConfig(t)
 	for routeName, hostKey := range map[string]string{
-		"pocket-id-public":    "POCKET_ID_HOST",
-		"open-webui-public":   "OPEN_WEBUI_HOST",
-		"legacy-tools-public": "LEGACY_TOOLS_HOST",
+		"pocket-id-public":  "POCKET_ID_HOST",
+		"open-webui-public": "OPEN_WEBUI_HOST",
 	} {
 		route := routeByName(t, cfg, 443, routeName)
 		assert.Equal(t, []string{env[hostKey]}, route.Hostnames, routeName)
@@ -228,7 +226,7 @@ func TestPublicPassThroughRoutes(t *testing.T) {
 // config never publishes, and its TLS certificates are gone.
 func TestKamalProxyIsInternal(t *testing.T) {
 	for _, file := range []string{
-		"config/deploy.api.yml", "config/deploy.pocket-id.yml",
+		"config/deploy.pocket-id.yml",
 		"config/deploy.open-webui.yml", "config/deploy.app.yml",
 	} {
 		raw, err := os.ReadFile("../../../" + file)
@@ -256,10 +254,6 @@ func TestKamalProxyIsInternal(t *testing.T) {
 	assert.Regexp(t, `(?m)^  host: <%= app %>\.xdoubleu\.com$`, app)
 	assert.Regexp(t, `(?m)^  app_port: 8000$`, app)
 	assert.Regexp(t, `(?m)^    path: /healthz$`, app)
-
-	apiRaw, err := os.ReadFile("../../../config/deploy.api.yml")
-	require.NoError(t, err)
-	assert.Regexp(t, `(?m)^  host: tools\.xdoubleu\.com$`, string(apiRaw))
 
 	dockerfile, err := os.ReadFile("Dockerfile")
 	require.NoError(t, err)

@@ -17,7 +17,7 @@ func TestMain(m *testing.M) {
 	postgresDB := testhelper.ConnectTestDB(cfg.DBDsn)
 	testDB = postgresDB
 
-	// Mirror the global migrations so these tests run before cmd/api applies them.
+	// Create the shared global tables these tests need.
 	ctx := context.Background()
 	stmts := []string{
 		"CREATE SCHEMA IF NOT EXISTS global",
@@ -30,8 +30,9 @@ func TestMain(m *testing.M) {
 			connected_by  TEXT NOT NULL,
 			connected_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
 			updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-			config        JSONB,
-			scope         TEXT
+			config          JSONB,
+			scope           TEXT,
+			requested_scope TEXT
 		)`,
 	}
 	for _, stmt := range stmts {

@@ -122,22 +122,6 @@ linters:
             # Domain code may import shared domain code.
             - tools.xdoubleu.com/platform/api/domain
             - tools.xdoubleu.com/platform/api/consumption
-        # The identity core (the OAuth 2.1 server) imports only kit and its own
-        # ports, so it can be extracted; adapters live in identity/adapters and
-        # the connect/http subpackages.
-        identity-core:
-          files:
-            - "**/platform/api/identity/oauth2as/**"
-            - "!**/platform/api/identity/oauth2as/http/**"
-            - "!**/*_test.go"
-          list-mode: lax
-          deny:
-            - pkg: tools.xdoubleu.com/internal
-              desc: the identity core imports only kit and its own ports
-            - pkg: tools.xdoubleu.com/platform
-              desc: the identity core imports only kit and its own ports
-          allow:
-            - tools.xdoubleu.com/kit/api
         platform-tier:
           files:
             - "**/platform/api/**"
@@ -399,8 +383,6 @@ linters:
             - "**/platform/api/repositories/**"
             - "**/platform/api/family/repository.go"
             - "**/platform/api/oauthconn/repository.go"
-            - "**/platform/api/account/users.go"
-            - "**/platform/api/account/profile_shares.go"
           deny:
             - pkg: net/http
               desc: repositories return domain errors, not HTTP errors

@@ -36,7 +36,6 @@ lint/script-modes:
 
 # Exercise the deploy job's scripts against a stubbed GitHub, Kamal and host.
 lint/deploy-version:
-	./scripts/test_resolve_deploy_version.sh
 	./scripts/test_update_kamal_proxy.sh
 	./scripts/test_app_networks.sh
 	./scripts/test_cutover_gateway.sh
@@ -88,14 +87,7 @@ TEST_DB_RUN := $(shell echo $$$$-$$(date +%s))
 endif
 export TEST_DB_RUN
 
-# Apply every migration (cmd/api's TestMain does it; idempotent). Test targets
-# depend on it: other packages fail with 42P01 on an unmigrated database. With
-# no Postgres up, it tries a throwaway local one (scripts/sandbox_postgres.sh).
-db/migrate:
-	@pg_isready -q -h 127.0.0.1 || ./scripts/sandbox_postgres.sh >&2 || true
-	TEST_DB_TEMPLATE=1 TZ=UTC go test -count=1 ./cmd/api -run TestApplyMigrations_LockTimeout
-
-# Every run migrates its own template database and every test package copies it
+# Every test package copies an empty template database
 # (platform/api/testhelper/worktree_db.go); this drops this run's template and
 # copies.
 test/db/clean:
@@ -186,13 +178,10 @@ sqlc/generate: tools/lint/sqlc
 	done
 
 # New migration with a UTC timestamp version, so parallel branches never collide.
-# app=<name> (apps/<name>) | global
+# app=<name> (apps/<name>)
 migration/new:
 	@test -n "$(app)" -a -n "$(name)" || { echo "usage: make migration/new app=<app> name=<name>"; exit 1; }
-	@case "$(app)" in \
-		global) dir=cmd/api/migrations ;; \
-		*) dir=apps/$(app)/migrations; [ -d apps/$(app)/api ] && dir=apps/$(app)/api/migrations ;; \
-	esac; \
+	@dir=apps/$(app)/migrations; [ -d apps/$(app)/api ] && dir=apps/$(app)/api/migrations; \
 	test -d "$$dir" || { echo "no migrations dir $$dir"; exit 1; }; \
 	f="$$dir/$$(date -u +%Y%m%d%H%M%S)_$(name).sql"; \
 	printf -- '-- +goose Up\n\n-- +goose Down\n' > "$$f"; echo "$$f"
@@ -234,13 +223,13 @@ lint/wide-text:
 lint/proto-local-versions:
 	./scripts/check_proto_local_versions.sh
 
-# Mermaid package-dependency diagram of this module's own packages (gen/
+# Mermaid package-dependency diagram of the platform's packages (gen/
 # excluded). Diagnostic only; output is not committed.
 arch/diagram: tools/arch
 	godepgraph -format mermaid -s -novendor \
 		-onlyprefixes tools.xdoubleu.com \
 		-ignoreprefixes tools.xdoubleu.com/gen \
-		tools.xdoubleu.com/cmd/api > package-graph.mmd
+		tools.xdoubleu.com/platform/... > package-graph.mmd
 
 lint: tools/lint
 	golangci-lint run
@@ -328,26 +317,17 @@ proto/check/local: tools/proto/local
 	after=$$(find gen -type f | sort | xargs sha256sum); \
 	[ "$$before" = "$$after" ] || { echo "gen/ is out of date — run 'make proto/generate' and 'npm run generate' (web), then commit the results." >&2; exit 1; }
 
-build:
-	go build -o=./bin/api ./cmd/api
-
-run:
-	go run ./cmd/api
-
-debug:
-	dlv debug --headless --listen=:2345 --api-version=2 --accept-multiclient ./cmd/api
-
 # TZ=UTC: tests assert UTC timestamps (movies watch dates) while pgx scans
 # TIMESTAMPTZ into time.Local; CI hosts are UTC, so pin it locally too.
-test: db/migrate
+test:
 	TZ=UTC go test -count=1 -p $(TEST_PACKAGES) ./...
 	@$(MAKE) --no-print-directory test/db/clean
 
-test/v: db/migrate
+test/v:
 	TZ=UTC go test -p 1 ./... -v
 	@$(MAKE) --no-print-directory test/db/clean
 
-test/race: db/migrate
+test/race:
 	TZ=UTC go test -p 1 ./... -race -v
 	@$(MAKE) --no-print-directory test/db/clean
 
@@ -355,8 +335,8 @@ test/race: db/migrate
 pdf/check:
 	go test ./apps/books/api/internal/services/... -run TestPDFCheck -v -count=1
 
-test/pprof: db/migrate
-	TZ=UTC go test -p 1 ./... -cpuprofile cpu.prof -memprofile mem.prof -bench ./cmd/api
+test/pprof:
+	TZ=UTC go test -p 1 ./... -cpuprofile cpu.prof -memprofile mem.prof
 	@$(MAKE) --no-print-directory test/db/clean
 
 # Runs gremlins on Go packages changed vs origin/main (one invocation per
@@ -395,20 +375,20 @@ test/mutation: tools/mutation
 COVERAGE ?= coverage.out
 
 # -count=1: a cached package result would leave stale blocks in the profile.
-test/cov/report: db/migrate
-	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
+test/cov/report:
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
 
 # Each app's tests cover that app's changed lines, the shared tests the rest.
-test/cov/apps: db/migrate
+test/cov/apps:
 	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $(foreach a,$(APPS),$(APP_PACKAGES)) -coverpkg=$(subst $(space),$(comma),$(strip $(foreach a,$(APPS),./apps/$(a)/...))) -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
 	./scripts/diff_coverage.sh go $(foreach a,$(APPS),--include 'apps/$(a)/**') $(COVERAGE)
 
-test/cov/shared: db/migrate
-	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $$(go list ./... | grep -v '^tools.xdoubleu.com/apps/') -coverpkg=./cmd/api,./cmd/pocket-id-proxy,./kit/...,./platform/... -covermode=set -coverprofile=$(COVERAGE).tmp
+test/cov/shared:
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $$(go list ./... | grep -v '^tools.xdoubleu.com/apps/') -coverpkg=./cmd/pocket-id-proxy,./kit/...,./platform/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
 	./scripts/diff_coverage.sh go --exclude 'apps/**' $(COVERAGE)
@@ -430,8 +410,7 @@ test/cov: test/cov/report
 test/cov/diff:
 ifndef COV_REUSE
 	@pg_isready -q -h 127.0.0.1 || { echo "no Postgres on 127.0.0.1: DB-backed tests cannot run, changed-line coverage would be overstated (scripts/sandbox_postgres.sh starts one)"; exit 1; }
-	@$(MAKE) --no-print-directory db/migrate > /dev/null
-	@TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
+	@TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
 		|| { grep -v -e '^ok ' -e 'no test files' -e '^coverage:' $(COVERAGE).log; echo "tests failed (full log: $(COVERAGE).log)"; exit 1; }
 	@$(MAKE) --no-print-directory test/cov/merge > /dev/null
 	@$(MAKE) --no-print-directory test/db/clean
@@ -463,9 +442,6 @@ test/cov/per-pkg:
 	go test ./apps/food/api/... \
 		-coverpkg=./apps/food/api/... \
 		-covermode=set -count=1 -coverprofile=cov_food_pkg.out
-	go test ./cmd/api \
-		-coverpkg=./cmd/api,./kit/...,./platform/... \
-		-covermode=set -count=1 -coverprofile=cov_api_pkg.out
 	go test ./platform/api/app \
 		-coverpkg=./platform/api/app \
 		-covermode=set -count=1 -coverprofile=cov_internal_app.out
@@ -474,7 +450,6 @@ test/cov/per-pkg:
 		cov_games_pkg.out cov_games_internal.out \
 		cov_books_pkg.out cov_books_internal.out \
 		cov_food_pkg.out \
-		cov_api_pkg.out \
 		cov_internal_app.out
 
 # List targets with the comment above each.

@@ -179,7 +179,7 @@ describe('shared poll page', () => {
   })
 
   it('accepts a form from the public address, although TLS ends at the proxy', async () => {
-    expect((await post(complete, { Origin: 'https://tools.xdoubleu.com' })).status).toBe(302)
+    expect((await post(complete, { Origin: 'https://polls.xdoubleu.com' })).status).toBe(302)
   })
 
   it('answers an unknown poll with a not-found page, and hides other errors', async () => {

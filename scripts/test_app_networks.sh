@@ -131,7 +131,6 @@ containers = {
     "kamal-proxy": {"networks": {"kamal": []}},
     "gateway-1": {"service": "gateway", "networks": {"kamal": []}},
     "pocket-id-1": {"service": "pocket-id", "networks": {"kamal": ["pocket-id"]}},
-    "api-1": {"service": "tools-xdoubleu-com-api", "networks": {"kamal": []}},
     "postgres-postgres-1": {"networks": {"kamal": ["postgres"]}},
     "open-webui-1": {"service": "open-webui", "networks": {"kamal": [], "open-webui": []}},
 }
@@ -230,15 +229,6 @@ connect --alias pocket-id app-connections pocket-id-1
 connect --alias pocket-id app-food pocket-id-1
 connect --alias pocket-id app-todos pocket-id-1"
 [ "$(nets_of pocket-id-1)" = "app-alerts app-books app-connections app-food app-todos kamal" ] || { echo "FAIL: pocket-id networks"; fail=1; }
-
-reset
-write_state '
-s["containers"]["kamal-proxy"]["networks"]["open-webui"] = []
-'
-SERVICE=tools-xdoubleu-com-api
-check "api boot joins the legacy app networks" ok "connect app-family api-1
-connect app-todos api-1"
-[ "$(nets_of api-1)" = "app-family app-todos kamal" ] || { echo "FAIL: api networks"; fail=1; }
 
 reset
 SERVICE=open-webui

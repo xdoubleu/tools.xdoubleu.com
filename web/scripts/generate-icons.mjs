@@ -23,7 +23,7 @@ async function render(svgFile, outFile, size) {
 
 const versions = {}
 const suiteSvg = path.join(publicDir, 'icon.svg')
-versions.tools = await render(suiteSvg, path.join(publicDir, 'apple-icon.png'), 180)
+versions.apps = await render(suiteSvg, path.join(publicDir, 'apple-icon.png'), 180)
 await render(suiteSvg, path.join(publicDir, 'icon-192.png'), 192)
 await render(suiteSvg, path.join(publicDir, 'icon-512.png'), 512)
 

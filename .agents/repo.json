@@ -107,7 +107,7 @@
         "width": 375,
         "height": 667
       },
-      "auditCommand": "npm --prefix web run mobile:audit:local --"
+      "auditCommand": "npm --prefix web run mobile:audit --"
     },
     "pentest": {
       "target": "https://id.xdoubleu.com"

@@ -1,6 +1,6 @@
 # The apps
 
-Each app is its own service in its own container under `apps/<name>/`: a Go program in `cmd/<name>/`, a plain HTTP API in `apps/<name>/api/`, React Router pages in `apps/<name>/web/routes/`, and its own Postgres database and user. The image is built from `platform/web/Dockerfile` target `app` with `APP=<app>`; `make -C apps/<name>` runs that app's targets (shared targets in `mk/app.mk`). The legacy single server in `cmd/api/` still carries the old pages and tools on `tools.xdoubleu.com`; don't add new app code there.
+Each app is its own service in its own container under `apps/<name>/`: a Go program in `cmd/<name>/`, a plain HTTP API in `apps/<name>/api/`, React Router pages in `apps/<name>/web/routes/`, and its own Postgres database and user. The image is built from `platform/web/Dockerfile` target `app` with `APP=<app>`; `make -C apps/<name>` runs that app's targets (shared targets in `mk/app.mk`).
 
 ## Map
 

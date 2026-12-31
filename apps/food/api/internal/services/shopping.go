@@ -27,7 +27,7 @@ const (
 )
 
 // ownerLocation is the timezone the day and slot boundaries are read in.
-// cmd/api's other apps use this same owner-local timezone.
+// Other apps use this same owner-local timezone.
 //
 //nolint:gochecknoglobals // fixed timezone
 var ownerLocation = mustLoadLocation("Europe/Brussels")

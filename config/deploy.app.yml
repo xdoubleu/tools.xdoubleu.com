@@ -1,5 +1,5 @@
 # Kamal config for every app that runs on its own (cmd/<app>); APP says which.
-# Same shape as deploy.api.yml, which explains the shared settings. Each is built
+# Same shape as deploy.pocket-id.yml. Each is built
 # and deployed for its own changes (main.yml, deploy-app).
 <% app = ENV.fetch("APP") %>
 

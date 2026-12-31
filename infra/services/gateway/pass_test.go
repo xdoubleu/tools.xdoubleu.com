@@ -40,9 +40,9 @@ func (s *stack) testPocketIDPassThrough(t *testing.T) {
 		"X-User-Id":        {"forged"},
 		"X-Gateway-Key":    {"forged"},
 	})
-	got := visitor.get(t, idURL+"/authorize?client_id=tools")
+	got := visitor.get(t, idURL+"/authorize?client_id=polls")
 	require.Equal(t, http.StatusOK, got.status, got.body)
-	require.Equal(t, idURL+"/authorize?client_id=tools", got.url)
+	require.Equal(t, idURL+"/authorize?client_id=polls", got.url)
 	var headers http.Header
 	require.NoError(t, json.Unmarshal([]byte(got.body), &headers))
 	assert.Equal(t, []string{"/authorize"}, headers["X-Echo-Path"])
@@ -86,16 +86,4 @@ func (s *stack) testOpenWebUIPassThrough(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "two\n", second)
 	require.NoError(t, res.Body.Close())
-}
-
-// The old tools server keeps its own redirects and health.
-func (s *stack) testLegacyToolsPassThrough(t *testing.T) {
-	t.Helper()
-	visitor := s.visitor(t, nil)
-	got := visitor.notFollowing().get(t, toolsURL+"/redirect")
-	assert.Equal(t, http.StatusFound, got.status)
-	assert.Equal(t, "/landing?from=old", got.location)
-	assert.False(t, got.asksToSignIn())
-	health := visitor.get(t, toolsURL+"/healthz")
-	assert.Equal(t, http.StatusOK, health.status)
 }

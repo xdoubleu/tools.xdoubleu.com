@@ -11,10 +11,3 @@ export function isSharedList(param: string | null | undefined): boolean {
 export function listHref(path: string, shared: boolean): string {
   return shared ? `${path}?${LIST_PARAM}=${SHARED}` : path
 }
-
-type SharedFieldResult = { shared?: true }
-
-/** The request field for a list: set only for the shared one. */
-export function sharedField(shared: boolean): SharedFieldResult {
-  return shared ? { shared: true } : {}
-}

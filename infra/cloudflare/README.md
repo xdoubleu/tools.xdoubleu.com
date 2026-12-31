@@ -12,7 +12,7 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 - **Networking → Routes**: `<server>/32` through that tunnel. It is the server's own address, so SSH and deploys use the same one with the VPN on.
 - **The same tunnel → Routes → Published application**: `*.xdoubleu.com` to `https://localhost:443`, with **Match SNI to Host** on and **No TLS Verify** off. One rule for every hostname: agentgateway terminates TLS here, signs people in and applies rights, then forwards by hostname to the internal kamal-proxy, which only picks each app's healthy container. Pocket ID (`id`), Open WebUI (`ai`) and the old tools (`tools`) pass through agentgateway without a gateway session while they are live; their own containers receive the Cloudflare headers through the gateway. No Cloudflare change is needed when moving from kamal-proxy to agentgateway: the tunnel still points at `https://localhost:443` and verifies the same Cloudflare Origin CA certificate. Only agentgateway publishes host port 443; kamal-proxy has no published ports.
 
-- **DNS → Records**: `*` and `tools`, both a proxied CNAME to `<tunnel ID>.cfargotunnel.com`. `tools` has its own because it receives mail: `*` skips a name with any other record. Keep `tools` while the old server still answers there; remove it when that server is retired.
+- **DNS → Records**: `*` and `tools`, both a proxied CNAME to `<tunnel ID>.cfargotunnel.com`. `tools` has its own because it receives mail: `*` skips a name with any other record. The old `tools` record is removed when the legacy server is retired.
 
 The server has no open ports (`infra/main.tf`). When the tunnel can't be repaired, open 80 and 443 in Hetzner's console and make the records a proxied A record to `<server>`.
 

@@ -18,12 +18,16 @@ import (
 	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/platform/api/jobqueue"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/push"
 )
 
 func TestMain(m *testing.M) {
 	tastetest.Setup()
+	if err := jobqueue.CreateTable(context.Background(), tastetest.DB); err != nil {
+		panic(err)
+	}
 	os.Exit(m.Run())
 }
 

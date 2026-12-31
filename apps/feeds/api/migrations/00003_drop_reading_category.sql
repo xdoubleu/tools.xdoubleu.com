@@ -1,6 +1,6 @@
 -- Issue #735: reading.books.category (book/paper/article/rss) is retired.
 -- This must run as a feeds migration, not a reading one: feeds registers
--- after reading (see cmd/api/apps.go), so a reading-side migration dropping
+-- after reading, so a reading-side migration dropping
 -- the column would always run before 00002_migrate_reading_feed_data.sql's
 -- `category = 'rss'` cleanup gets a chance to run on a fresh install,
 -- breaking that migration. Guarded the same way as 00002: a no-op when

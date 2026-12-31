@@ -21,7 +21,6 @@ const (
 	foodURL        = "https://food.xdoubleu.com"
 	idURL          = "https://id.xdoubleu.com"
 	aiURL          = "https://ai.xdoubleu.com"
-	toolsURL       = "https://tools.xdoubleu.com"
 )
 
 // startEcho stands in for an app: it answers with what the gateway sent it.

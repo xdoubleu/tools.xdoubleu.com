@@ -28,7 +28,6 @@ import (
 	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/account"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -48,15 +47,10 @@ var DB postgres.DB
 //nolint:gochecknoglobals //needed for tests
 var MockWebFetch *sharedmocks.MockWebFetchClient
 
-// appUsersRepo lets tests seed users for the problem-email lookup.
-//
-//nolint:gochecknoglobals //needed for tests
-var AppUsersRepo *account.AppUsersRepository
-
 // userEmail is userID's address, seeded by ensureGlobalAppUsers.
 const UserEmail = "feeds-test-user@example.com"
 
-// ensureGlobalAppUsers mirrors cmd/api's global migrations so these tests can
+// ensureGlobalAppUsers creates the global tables so these tests can
 // run first, then seeds userID with an email.
 func EnsureGlobalAppUsers(db postgres.DB) {
 	ctx := context.Background()
@@ -75,7 +69,7 @@ func EnsureGlobalAppUsers(db postgres.DB) {
 			level    TEXT NOT NULL DEFAULT 'write',
 			PRIMARY KEY (user_id, app_name)
 		)`,
-		// Mirrors cmd/api/migrations/00005_observability.sql for jobqueue.
+		// The shared job runs table for jobqueue.
 		`CREATE TABLE IF NOT EXISTS global.job_runs (
 			id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 			job_id TEXT NOT NULL,
@@ -382,8 +376,7 @@ func WaitForFeedImport(
 	t.Fatalf("feed %s never imported any items", feedID)
 }
 
-// Setup migrates a fresh feeds schema and sets App, DB, MockWebFetch and
-// AppUsersRepo.
+// Setup migrates a fresh feeds schema and sets App, DB and MockWebFetch.
 func Setup() {
 	cfg := testhelper.NewTestConfig()
 	cfg.EmailInboundDomain = "mail.example.com"
@@ -395,7 +388,6 @@ func Setup() {
 	auth := sharedmocks.NewMockedAuthService(UserID)
 
 	EnsureGlobalAppUsers(postgresDB)
-	AppUsersRepo = account.NewAppUsersRepository(postgresDB)
 
 	MockWebFetch = sharedmocks.NewMockWebFetchClient()
 	App = feeds.NewInner(

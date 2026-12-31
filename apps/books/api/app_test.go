@@ -139,7 +139,7 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// ensureGlobalJobRuns mirrors cmd/api's job_runs table, which this package's
+// ensureGlobalJobRuns creates the job_runs table, which this package's
 // tests need before the global migrations run.
 func ensureGlobalJobRuns(db postgres.DB) {
 	ctx := context.Background()

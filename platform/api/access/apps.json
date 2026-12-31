@@ -23,6 +23,5 @@
     "sends": ["mail"]
   },
   "todos": { "users": "todos", "admins": "tools_admin" },
-  "tools": { "admins": "tools_admin" },
   "trains": { "users": "trains" }
 }

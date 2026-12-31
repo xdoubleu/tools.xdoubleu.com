@@ -196,16 +196,6 @@ ensure_pocket_id() {
 	done
 }
 
-ensure_legacy_api() {
-	local host=$1 net=$2 ids id service
-	service=$(manifest '.legacy_api_service')
-	ids=$(running_ids "$host" "$service")
-	[ -n "$ids" ] || return 0
-	for id in $ids; do
-		connect_plain "$host" "$id" "$net" || return 1
-	done
-}
-
 isolate_open_webui() {
 	local host=$1 net kamal ids id json service
 	net=$(open_webui_network)
@@ -242,9 +232,6 @@ isolate_app() {
 	ensure_postgres "$host" "$net" "$(postgres_alias)" || return 1
 	if in_list "$app" "$(manifest '.pocket_id_apps[]')"; then
 		ensure_pocket_id "$host" "$net" || return 1
-	fi
-	if in_list "$app" "$(manifest '.legacy_api_apps[]')"; then
-		ensure_legacy_api "$host" "$net" || return 1
 	fi
 	ensure_proxy_app "$host" "$net" || return 1
 	ids=$(require_running "$host" "$service") || return 1
@@ -296,18 +283,6 @@ reconcile_pocket_id() {
 	done
 }
 
-reconcile_legacy_api() {
-	local host=$1 service ids id app net
-	service=$(manifest '.legacy_api_service')
-	ids=$(require_running "$host" "$service") || return 1
-	for app in $(manifest '.legacy_api_apps[]'); do
-		net="app-$app"
-		for id in $ids; do
-			connect_plain "$host" "$id" "$net" || return 1
-		done
-	done
-}
-
 stop_service() {
 	local host=$1 service=$2 ids
 	ids=$(running_ids "$host" "$service")
@@ -355,9 +330,6 @@ post-app-boot)
 			;;
 		"$(manifest '.pocket_id_service')")
 			reconcile_pocket_id "$host"
-			;;
-		"$(manifest '.legacy_api_service')")
-			reconcile_legacy_api "$host"
 			;;
 		*)
 			app=$(app_for_service "$service")

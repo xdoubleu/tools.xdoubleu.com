@@ -5,10 +5,8 @@ const config: KnipConfig = {
     // The root holds only tool configs found from app folders.
     '.': { entry: ['eslint.config.mjs', 'prettier.config.cjs'], project: ['*.{mjs,cjs,ts}'] },
     web: {
-      entry: ['app/**/*.{ts,tsx}', 'lib/client.ts', 'components/**/*.{ts,tsx}', 'scripts/*.mjs'],
+      entry: ['components/**/*.{ts,tsx}', 'scripts/*.mjs'],
       project: [
-        'app/**/*.{ts,tsx}',
-        'src/**/*.{ts,tsx}',
         'components/**/*.{ts,tsx}',
         'lib/**/*.{ts,tsx}',
         'hooks/**/*.{ts,tsx}',
@@ -22,7 +20,7 @@ const config: KnipConfig = {
       ]
     },
     'apps/*/web': {
-      entry: ['pages/**/page.tsx', 'routes/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
+      entry: ['routes/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
       project: ['**/*.{ts,tsx}'],
       paths: { '@/*': ['../../../web/*'], '@platform/*': ['../../../platform/web/*'] }
     },
@@ -32,7 +30,7 @@ const config: KnipConfig = {
       paths: { '@/*': ['../../web/*'], '@platform/*': ['./*'] }
     }
   },
-  ignoreBinaries: ['buf', 'psql', 'go']
+  ignoreBinaries: ['buf']
 }
 
 export default config
