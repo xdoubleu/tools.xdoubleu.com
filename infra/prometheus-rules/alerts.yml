@@ -1,6 +1,6 @@
 # Prometheus alert rules, delivered by Alertmanager (alertmanager.yml) to the Alerts bridge.
-# Every rule carries a `routine` label (the factory routine its firing queues) and a
-# `severity`; only critical ones also reach Slack.
+# Every rule carries a `severity`; critical ones are pushed to the owner's devices by
+# the bridge.
 # A rule whose metric can vanish has an explicit absent() branch, since Prometheus has
 # no no-data state. infra/prometheus-rules/alerts_test.yml has a test per rule.
 groups:
@@ -47,7 +47,7 @@ groups:
       summary: Prometheus cannot scrape {{ $labels.job }}
       description: Target {{ $labels.instance }} (job {{ $labels.job }}) has failed to scrape for 2 minutes.
   - alert: TargetMissing
-    expr: absent(up{job="api"})
+    expr: absent(up{job="alerts"})
     for: 5m
     labels:
       severity: critical
@@ -55,11 +55,19 @@ groups:
     annotations:
       summary: No scrape target exists for {{ $labels.job }}
       description: Prometheus has discovered no target at all for job {{ $labels.job }}. No container answers to
-        its names (dns_sd_configs in infra/prometheus.yml), so the api is not running or lost its `network-alias`
-        (config/deploy.api.yml).
+        its name (dns_sd_configs in infra/prometheus.yml), so the alerts app is not running or lost its
+        `network-alias` (config/deploy.app.yml).
+  - alert: PostgresDown
+    expr: pg_up == 0
+    for: 2m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Postgres is unreachable
+      description: postgres_exporter cannot reach Postgres (pg_up is 0) for 2 minutes.
   - alert: AlertsNotDelivered
-    # Says so on the way that still works: Slack when it is the factory, and the
-    # other way round.
+    # Alertmanager retries the Alerts bridge; a persistent failure means no alerts arrive.
     expr: sum by (integration) (increase(alertmanager_notifications_failed_total[15m])) > 0
     for: 10m
     labels:
@@ -99,30 +107,20 @@ groups:
       summary: 'Not reachable: {{ $labels.instance }}'
       description: Blackbox probe {{ $labels.instance }} (job {{ $labels.job }}) has failed for 5 minutes
         (TLS handshake, connection or non-2xx status).
-  - alert: ApiRestartLoop
-    expr: sum(changes(process_start_time_seconds{job="api"}[30m])) > 2
+  - alert: AlertsRestartLoop
+    expr: sum(changes(process_start_time_seconds{job="alerts"}[30m])) > 2
     labels:
       severity: critical
       routine: nightly-maintenance-sweep
     annotations:
-      summary: api restarted {{ $value }} times in 30 minutes
-      description: The api process restarted in place repeatedly, which kills every in-flight request
-        and long-running job. Check process_resident_memory_bytes (OOM kill) and the "heap watchdog" WARN
-        in get_logs.
+      summary: alerts restarted {{ $value }} times in 30 minutes
+      description: The alerts process restarted in place repeatedly, which drops in-flight alert deliveries
+        and issue-signal collection. Check process_resident_memory_bytes (OOM kill) and its logs.
 - name: latency
   interval: 1m
   rules:
-  - alert: RequestP95High
-    expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[10m]))) > 5
-    for: 10m
-    labels:
-      severity: warning
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: API request p95 latency above 5s
-      description: p95 request latency is {{ $value | printf "%.1f" }}s over the last 10m.
   - alert: JobP95High
-    expr: histogram_quantile(0.95, sum by (le) (rate(job_duration_seconds_bucket[30m]))) > 60
+    expr: histogram_quantile(0.95, sum by (le) (rate(job_duration_seconds_bucket{job="alerts"}[30m]))) > 60
     for: 10m
     labels:
       severity: warning
@@ -130,23 +128,10 @@ groups:
     annotations:
       summary: Background job p95 duration above 60s
       description: p95 job duration is {{ $value | printf "%.1f" }}s over the last 30m.
-  - alert: TransactionLatencyRegression
-    expr: transaction_p95_seconds{window="recent", transaction!="POST /apps/mcp"} / ignoring(window) transaction_p95_seconds{window="prior",
-      transaction!="POST /apps/mcp"} >= 2 and ignoring(window) transaction_p95_seconds{window="recent",
-      transaction!="POST /apps/mcp"} >= 5
-    labels:
-      severity: warning
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: '{{ $labels.transaction }}: p95 at least doubled week over week, now 5s or more'
-      description: '{{ $labels.transaction }} ({{ $labels.project }}) averaged a p95 {{ $value | printf "%.1f" }}x the
-        prior week''s. Both come from transaction_p95_seconds, the same averages
-        get_slow_transactions'' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees
-        with it is stale.'
-# The api (platform data) and alerts (GitHub/Sentry signals) report these. After a
-# deploy a container has no figures for some minutes, and the new container has
-# another name: hence keep_firing_for and max(), or each deploy closes and reopens
-# an alert that never went away.
+# Alerts (GitHub/Sentry signals) reports these. After a deploy a container has no
+# figures for some minutes, and the new container has another name: hence
+# keep_firing_for and max(), or each deploy closes and reopens an alert that never
+# went away.
 - name: service-health
   interval: 1m
   rules:
@@ -210,30 +195,3 @@ groups:
     annotations:
       summary: CI on the main branch is failing
       description: The most recent workflow run on main failed.
-  - alert: IssueOrphanedStorage
-    expr: max(r2_orphaned_objects) > 0
-    keep_firing_for: 15m
-    labels:
-      severity: warning
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: Orphaned R2 objects present
-      description: '{{ $value }} orphaned object(s) in R2 storage.'
-  - alert: R2UsageHigh
-    expr: r2_storage_bytes > 9663676416
-    for: 5m
-    labels:
-      severity: warning
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: R2 storage usage above 9 GiB
-      description: R2 storage is {{ $value | printf "%.0f" }} bytes, above the 9 GiB (9663676416) budget; R2 free tier
-        is 10 GB.
-  - alert: AppMigrationFailed
-    expr: max by (app) (app_migration_failed) > 0 or absent(app_migration_failed)
-    labels:
-      severity: critical
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: An app is disabled because its migration failed
-      description: An app failed to migrate at boot and serves 503; see app_migration_failed.

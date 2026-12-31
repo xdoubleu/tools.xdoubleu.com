@@ -76,16 +76,31 @@ tests:
     alertname: TargetMissing
     exp_alerts:
     - exp_labels:
-        job: api
+        job: alerts
         severity: critical
         routine: nightly-maintenance-sweep
       exp_annotations:
-        summary: No scrape target exists for api
-        description: Prometheus has discovered no target at all for job api. No container answers to its names (dns_sd_configs
-          in infra/prometheus.yml), so the api is not running or lost its `network-alias` (config/deploy.api.yml).
+        summary: No scrape target exists for alerts
+        description: Prometheus has discovered no target at all for job alerts. No container answers to its name (dns_sd_configs
+          in infra/prometheus.yml), so the alerts app is not running or lost its `network-alias` (config/deploy.app.yml).
 - interval: 1m
   input_series:
-  - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/api/health"}
+  - series: pg_up{instance="postgres-exporter:9187"}
+    values: '0x60'
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: PostgresDown
+    exp_alerts:
+    - exp_labels:
+        instance: postgres-exporter:9187
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Postgres is unreachable
+        description: postgres_exporter cannot reach Postgres (pg_up is 0) for 2 minutes.
+- interval: 1m
+  input_series:
+  - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/healthz"}
     values: 864000x60
   alert_rule_test:
   - eval_time: 10m
@@ -93,15 +108,15 @@ tests:
     exp_alerts:
     - exp_labels:
         job: blackbox-origin
-        instance: https://1.2.3.4/api/health
+        instance: https://1.2.3.4/healthz
         severity: warning
         routine: nightly-maintenance-sweep
       exp_annotations:
         summary: Origin TLS certificate expires in under 30 days
-        description: The origin certificate behind https://1.2.3.4/api/health expires in under 30 days. Renew or replace it.
+        description: The origin certificate behind https://1.2.3.4/healthz expires in under 30 days. Renew or replace it.
 - interval: 1m
   input_series:
-  - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/api/health"}
+  - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/healthz"}
     values: 86400x60
   alert_rule_test:
   - eval_time: 10m
@@ -109,12 +124,12 @@ tests:
     exp_alerts:
     - exp_labels:
         job: blackbox-origin
-        instance: https://1.2.3.4/api/health
+        instance: https://1.2.3.4/healthz
         severity: critical
         routine: nightly-maintenance-sweep
       exp_annotations:
         summary: Origin TLS certificate expires in under 7 days
-        description: The origin certificate behind https://1.2.3.4/api/health expires in under 7 days; Cloudflare will return
+        description: The origin certificate behind https://1.2.3.4/healthz expires in under 7 days; Cloudflare will return
           526 once it lapses.
 - interval: 1m
   input_series:
@@ -139,8 +154,6 @@ tests:
   input_series:
   - series: alertmanager_notifications_failed_total{job="alertmanager", integration="webhook", reason="serverError"}
     values: '0+1x60'
-  - series: alertmanager_notifications_failed_total{job="alertmanager", integration="slack", reason="serverError"}
-    values: '3x60'
   alert_rule_test:
   - eval_time: 30m
     alertname: AlertsNotDelivered
@@ -155,40 +168,24 @@ tests:
           or 403 from the Alerts bridge is a missing, wrong or revoked ingest key (ALERTS_ALERTMANAGER_URL).
 - interval: 1m
   input_series:
-  - series: process_start_time_seconds{job="api", instance="a"}
+  - series: process_start_time_seconds{job="alerts", instance="a"}
     values: 1 2 3 4 4x60
   alert_rule_test:
   - eval_time: 10m
-    alertname: ApiRestartLoop
+    alertname: AlertsRestartLoop
     exp_alerts:
     - exp_labels:
         severity: critical
         routine: nightly-maintenance-sweep
       exp_annotations:
-        summary: api restarted 3 times in 30 minutes
-        description: The api process restarted in place repeatedly, which kills every in-flight request and long-running job.
-          Check process_resident_memory_bytes (OOM kill) and the "heap watchdog" WARN in get_logs.
+        summary: alerts restarted 3 times in 30 minutes
+        description: The alerts process restarted in place repeatedly, which drops in-flight alert deliveries and issue-signal
+          collection. Check process_resident_memory_bytes (OOM kill) and its logs.
 - interval: 1m
   input_series:
-  - series: http_request_duration_seconds_bucket{le="10"}
-    values: 0+10x60
-  - series: http_request_duration_seconds_bucket{le="+Inf"}
-    values: 0+10x60
-  alert_rule_test:
-  - eval_time: 30m
-    alertname: RequestP95High
-    exp_alerts:
-    - exp_labels:
-        severity: warning
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: API request p95 latency above 5s
-        description: p95 request latency is 9.5s over the last 10m.
-- interval: 1m
-  input_series:
-  - series: job_duration_seconds_bucket{le="100"}
+  - series: job_duration_seconds_bucket{job="alerts", le="100"}
     values: 0+10x120
-  - series: job_duration_seconds_bucket{le="+Inf"}
+  - series: job_duration_seconds_bucket{job="alerts", le="+Inf"}
     values: 0+10x120
   alert_rule_test:
   - eval_time: 60m
@@ -200,26 +197,6 @@ tests:
       exp_annotations:
         summary: Background job p95 duration above 60s
         description: p95 job duration is 95.0s over the last 30m.
-- interval: 1m
-  input_series:
-  - series: transaction_p95_seconds{window="recent", transaction="GET /x", project="web"}
-    values: 6x60
-  - series: transaction_p95_seconds{window="prior", transaction="GET /x", project="web"}
-    values: 2x60
-  alert_rule_test:
-  - eval_time: 5m
-    alertname: TransactionLatencyRegression
-    exp_alerts:
-    - exp_labels:
-        transaction: GET /x
-        project: web
-        severity: warning
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: 'GET /x: p95 at least doubled week over week, now 5s or more'
-        description: GET /x (web) averaged a p95 3.0x the prior week's. Both come from transaction_p95_seconds, the same averages
-          get_slow_transactions' trending list shows (recent 7 days vs the 7 before), so a ratio that disagrees with it is
-          stale.
 - interval: 1m
   input_series:
   - series: github_failing_pull_requests
@@ -303,7 +280,7 @@ tests:
         description: 3 open security alert(s) across all severities.
 - interval: 1m
   input_series:
-  - series: up{job="api", instance="a"}
+  - series: up{job="alerts", instance="a"}
     values: 1x60
   alert_rule_test:
   - eval_time: 30m
@@ -331,46 +308,3 @@ tests:
       exp_annotations:
         summary: CI on the main branch is failing
         description: The most recent workflow run on main failed.
-- interval: 1m
-  input_series:
-  - series: r2_orphaned_objects
-    values: 7x60
-  alert_rule_test:
-  - eval_time: 5m
-    alertname: IssueOrphanedStorage
-    exp_alerts:
-    - exp_labels:
-        severity: warning
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: Orphaned R2 objects present
-        description: 7 orphaned object(s) in R2 storage.
-- interval: 1m
-  input_series:
-  - series: r2_storage_bytes
-    values: 10000000000x60
-  alert_rule_test:
-  - eval_time: 10m
-    alertname: R2UsageHigh
-    exp_alerts:
-    - exp_labels:
-        severity: warning
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: R2 storage usage above 9 GiB
-        description: R2 storage is 10000000000 bytes, above the 9 GiB (9663676416) budget; R2 free tier is 10 GB.
-- interval: 1m
-  input_series:
-  - series: app_migration_failed{app="books"}
-    values: 1x60
-  alert_rule_test:
-  - eval_time: 5m
-    alertname: AppMigrationFailed
-    exp_alerts:
-    - exp_labels:
-        app: books
-        severity: critical
-        routine: nightly-maintenance-sweep
-      exp_annotations:
-        summary: An app is disabled because its migration failed
-        description: An app failed to migrate at boot and serves 503; see app_migration_failed.
