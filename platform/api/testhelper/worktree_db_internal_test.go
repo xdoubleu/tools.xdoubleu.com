@@ -24,6 +24,24 @@ func TestResolveWorktreeDSNGetwdError(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestResolveWorktreeDSNUnavailable(t *testing.T) {
+	dir := t.TempDir()
+	_, err := resolveWorktreeDSNFromAdmin(
+		"postgres://postgres@127.0.0.1:1/postgres", "", false, "",
+		func() (string, error) { return dir, nil },
+	)
+	require.ErrorIs(t, err, errWorktreeDBUnavailable)
+}
+
+func TestWithDBSetupLockFailsOnClosedConnection(t *testing.T) {
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, adminDSN)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close(ctx))
+	err = withDBSetupLock(ctx, conn, func() error { return nil })
+	require.Error(t, err)
+}
+
 func TestConfigDSN(t *testing.T) {
 	dsn, ok := configDSN(func() (string, error) { return "postgres://x/y", nil })
 	assert.True(t, ok)

@@ -61,6 +61,18 @@ func resolveWorktreeDSN(
 	run string,
 	getwd func() (string, error),
 ) (string, error) {
+	return resolveWorktreeDSNFromAdmin(
+		adminDSN, explicit, template, run, getwd,
+	)
+}
+
+func resolveWorktreeDSNFromAdmin(
+	admin string,
+	explicit string,
+	template bool,
+	run string,
+	getwd func() (string, error),
+) (string, error) {
 	if explicit != "" {
 		return explicit, nil
 	}
@@ -68,44 +80,58 @@ func resolveWorktreeDSN(
 	if err != nil {
 		return "", err
 	}
-	dsn, err := url.Parse(adminDSN)
+	dsn, err := url.Parse(admin)
 	if err != nil {
 		return "", err
 	}
 	ctx := context.Background()
-	conn, err := pgx.Connect(ctx, adminDSN)
+	conn, err := pgx.Connect(ctx, admin)
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", errWorktreeDBUnavailable, err)
 	}
 	defer func() { _ = conn.Close(ctx) }()
 
-	_, err = conn.Exec(ctx,
-		"SELECT pg_advisory_lock(hashtext($1))", dbSetupLock)
+	err = withDBSetupLock(ctx, conn, func() error {
+		root := checkoutRoot(dir)
+		base := WorktreeDBName(root)
+		if run != "" {
+			base += "_" + run
+		}
+		if setupErr := ensureDatabase(ctx, conn, base); setupErr != nil {
+			return setupErr
+		}
+		name := base
+		if !template {
+			name = packageDBName(base, dir)
+			if copyErr := copyDatabase(ctx, conn, base, name); copyErr != nil {
+				return copyErr
+			}
+		}
+		dsn.Path = "/" + name
+		return nil
+	})
 	if err != nil {
 		return "", err
+	}
+	return dsn.String(), nil
+}
+
+// withDBSetupLock serializes template creation and copies across processes.
+func withDBSetupLock(
+	ctx context.Context,
+	conn *pgx.Conn,
+	fn func() error,
+) error {
+	if _, err := conn.Exec(ctx,
+		"SELECT pg_advisory_lock(hashtext($1))", dbSetupLock,
+	); err != nil {
+		return err
 	}
 	defer func() {
 		_, _ = conn.Exec(context.Background(),
 			"SELECT pg_advisory_unlock(hashtext($1))", dbSetupLock)
 	}()
-
-	root := checkoutRoot(dir)
-	base := WorktreeDBName(root)
-	if run != "" {
-		base += "_" + run
-	}
-	if err = ensureDatabase(ctx, conn, base); err != nil {
-		return "", err
-	}
-	name := base
-	if !template {
-		name = packageDBName(base, dir)
-		if err = copyDatabase(ctx, conn, base, name); err != nil {
-			return "", err
-		}
-	}
-	dsn.Path = "/" + name
-	return dsn.String(), nil
+	return fn()
 }
 
 // WorktreeDBName names the test database for a checkout root.
