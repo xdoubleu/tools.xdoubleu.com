@@ -15,6 +15,25 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 The server has no open ports (`infra/main.tf`). When the tunnel can't be repaired, open 80 and 443 in Hetzner's console and make both records a proxied A record to `<server>`.
 
+## Pocket ID's images
+
+Pocket ID's sign-in page loads its background, logo, font and app icons from paths under `/api` without a file extension: Cloudflare does not cache those by default, so each one goes to the server every time.
+
+**Rules → Cache Rules → Create rule**, both with **When incoming requests match → Custom filter expression**:
+
+1. `id.xdoubleu.com assets`:
+   `http.host eq "id.xdoubleu.com" and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or http.request.uri.path matches "^/api/clients/[^/]+/logo$")`
+   **Then**: **Cache eligibility → Eligible for cache**, **Edge TTL → Use cache-control header if present, bypass cache if not**. Leave the rest alone.
+2. `id.xdoubleu.com everything else`, placed after it:
+   `http.host eq "id.xdoubleu.com" and not (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or http.request.uri.path matches "^/api/clients/[^/]+/logo$")`
+   **Then**: **Cache eligibility → Bypass cache**.
+
+Cache Rules are all checked and the last match wins, so the second rule, matching only what the first does not, keeps HTML, `/authorize`, `/oidc/...` and the rest of `/api/...` uncached. Pocket ID sends `Cache-Control: public, max-age=900` on its images, so the edge answers `HIT` for 15 minutes.
+
+The app icons Pocket ID stores come from the `?v=<hash>` addresses in `infra/pocket-id/main.tf`: a changed icon is a new address, so Pocket ID downloads it again. Pocket ID's admin UI also adds a query to a changed logo or background, which misses the edge cache at once; after OpenTofu changes an icon, the old `/api/clients/<id>/logo` can stay at the edge for up to 15 minutes.
+
+To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>/logo` twice each; the second answer has `cf-cache-status: HIT`. `/` and `/authorize` answer `DYNAMIC` or `BYPASS`. Change an app's `icon.svg` and apply OpenTofu: the new icon shows on the sign-in page within 15 minutes, or at once when changed in Pocket ID's admin UI.
+
 ## Signing in
 
 **Zero Trust → Integrations → Identity providers**
