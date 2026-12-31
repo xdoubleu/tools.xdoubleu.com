@@ -105,8 +105,7 @@
         '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+- remote: [^:]+:(?<currentValue>v[^\\s]+)',
       ],
     },
-    // buildGoTool versions in flake.nix; .github/workflows/flake-tool-hashes.yml
-    // recomputes the hashes on the PR.
+    // buildGoTool versions in flake.nix; srcHash and vendorHash are updated by hand.
     {
       customType: 'regex',
       managerFilePatterns: [

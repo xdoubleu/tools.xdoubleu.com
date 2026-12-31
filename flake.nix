@@ -148,7 +148,7 @@
       });
       # The same tools as a plain bin/, for the job image's read-only store.
       packages = eachSystem (system: {
-        # Built singly by scripts/flake_tool_hashes.sh to learn a vendorHash.
+        # Built singly to learn a vendorHash.
         inherit (goToolsFor nixpkgs.legacyPackages.${system}) protoc-gen-connect-go gremlins godepgraph;
         default = nixpkgs.legacyPackages.${system}.buildEnv {
           name = "ci-tools";
