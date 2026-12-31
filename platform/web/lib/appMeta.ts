@@ -11,6 +11,7 @@ export interface AppMeta {
 }
 
 const names: Record<string, string> = {
+  alerts: 'Alerts',
   books: 'Books',
   connections: 'Connections',
   factory: 'Factory',
@@ -33,6 +34,7 @@ const iconSets: Record<string, string> = {
 }
 
 const themes: Record<string, string> = {
+  alerts: '#e65100',
   food: '#e23d28'
 }
 
