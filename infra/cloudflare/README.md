@@ -10,10 +10,15 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 - **Networking → Tunnels**: a tunnel `server`. Its token is the GitHub secret `CLOUDFLARED_TUNNEL_TOKEN`.
 - **Networking → Routes**: `<server>/32` through that tunnel. It is the server's own address, so SSH and deploys use the same one with the VPN on.
-- **The same tunnel → Routes → Published application**: `*.xdoubleu.com` to `https://localhost:443`, with **Match SNI to Host** on and **No TLS Verify** off. One rule for every app: which ones exist is in `config/`, and kamal-proxy chooses by name. So a name there is public at once; an app that isn't must not be on that proxy.
-- **DNS → Records**: `*` and `tools`, both a proxied CNAME to `<tunnel ID>.cfargotunnel.com`. `tools` has its own because it receives mail: `*` skips a name with any other record.
+- **The same tunnel → Routes → Published application**: `*.xdoubleu.com` to `https://localhost:443`, with **Match SNI to Host** on and **No TLS Verify** off. One rule for every hostname: what exists is in `config/`, and kamal-proxy chooses by name. So a name there is public at once; only public services may be on that proxy.
 
-The server has no open ports (`infra/main.tf`). When the tunnel can't be repaired, open 80 and 443 in Hetzner's console and make both records a proxied A record to `<server>`.
+Today kamal-proxy terminates public TLS and routes app and MCP hostnames to agentgateway, while Pocket ID (`id`), Open WebUI (`ai`) and the old tools (`tools`) pass straight through to their own containers. The decided target is one public entry point: the tunnel reaches agentgateway (TLS, sign-in and rights), which forwards to an internal kamal-proxy that only picks each app's healthy container; Pocket ID, Open WebUI and the old tools keep their direct pass-throughs while they are live.
+
+- **DNS → Records**: `*` and `tools`, both a proxied CNAME to `<tunnel ID>.cfargotunnel.com`. `tools` has its own because it receives mail: `*` skips a name with any other record. Keep `tools` while the old server still answers there; remove it when that server is retired.
+
+The server has no open ports (`infra/main.tf`). When the tunnel can't be repaired, open 80 and 443 in Hetzner's console and make the records a proxied A record to `<server>`.
+
+**Internal apps:** later internal apps share one tunnel route and one Zero Trust policy set by hand, so adding one is only code and config; don't add a rule per app. What is behind the VPN has no public hostname.
 
 ## Pocket ID's images
 
@@ -22,10 +27,10 @@ Pocket ID's sign-in page loads its background, logo, font and app icons from pat
 **Rules → Cache Rules → Create rule**, both with **When incoming requests match → Custom filter expression**:
 
 1. `id.xdoubleu.com assets`:
-   `http.host eq "id.xdoubleu.com" and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or http.request.uri.path matches "^/api/clients/[^/]+/logo$")`
+   `http.host eq "id.xdoubleu.com" and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or (starts_with(http.request.uri.path, "/api/clients/") and ends_with(http.request.uri.path, "/logo")))`
    **Then**: **Cache eligibility → Eligible for cache**, **Edge TTL → Use cache-control header if present, bypass cache if not**. Leave the rest alone.
 2. `id.xdoubleu.com everything else`, placed after it:
-   `http.host eq "id.xdoubleu.com" and not (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or http.request.uri.path matches "^/api/clients/[^/]+/logo$")`
+   `http.host eq "id.xdoubleu.com" and not (starts_with(http.request.uri.path, "/_app/") or starts_with(http.request.uri.path, "/fonts/") or starts_with(http.request.uri.path, "/img/") or starts_with(http.request.uri.path, "/api/application-assets/") or (starts_with(http.request.uri.path, "/api/clients/") and ends_with(http.request.uri.path, "/logo")))`
    **Then**: **Cache eligibility → Bypass cache**.
 
 Cache Rules are all checked and the last match wins, so the second rule, matching only what the first does not, keeps HTML, `/authorize`, `/oidc/...` and the rest of `/api/...` uncached. Pocket ID sends `Cache-Control: public, max-age=900` on its images, so the edge answers `HIT` for 15 minutes.

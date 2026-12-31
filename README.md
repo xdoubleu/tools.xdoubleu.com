@@ -55,8 +55,9 @@ is built, pushed and deployed from `config/deploy.app.yml` for its own files or
 for shared changes; the gateway, Pocket ID, Open WebUI and the legacy old server
 use their own `config/deploy.*.yml`. OpenTofu in `infra/` provisions the host
 and monitoring, Pocket ID's groups and clients are applied from
-`infra/pocket-id/`, and Cloudflare's tunnel and VPN settings are set by hand as
-written in `infra/cloudflare/README.md`.
+`infra/pocket-id/` (except the three privileged clients made by hand; see the
+[runbook](infra/pocket-id/README.md)), and Cloudflare's tunnel and VPN settings
+are set by hand as written in `infra/cloudflare/README.md`.
 
 - **Gateway:** agentgateway is the only public entry point for app addresses:
   it terminates TLS, signs people in with Pocket ID and applies per-app rights.

@@ -5,7 +5,7 @@ terraform {
 
   # Same bucket and flags as infra/versions.tf, which explains them.
   backend "s3" {
-    bucket = "tools-xdoubleu-com-tfstate"
+    bucket = "infra-state"
     key    = "pocket-id/terraform.tfstate"
     region = "auto"
 

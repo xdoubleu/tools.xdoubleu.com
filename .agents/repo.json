@@ -3,13 +3,11 @@
   "defaultBranch": "main",
   "autoMerge": "never",
   "board": {
-    "getTask": "mcp__tools-apps__factory_get_task",
-    "listTasks": "mcp__tools-apps__factory_list_tasks",
-    "createTask": "mcp__tools-apps__factory_create_task",
-    "updateTask": "mcp__tools-apps__factory_update_task",
-    "moveTask": "mcp__tools-apps__factory_move_task",
-    "commentTask": "mcp__tools-apps__factory_comment_task",
-    "listRoutines": "mcp__tools-apps__factory_list_routines"
+    "getTask": "mcp__tools-apps__todos_get_task",
+    "listTasks": "mcp__tools-apps__todos_list_tasks",
+    "createTask": "mcp__tools-apps__todos_add_task",
+    "updateTask": "mcp__tools-apps__todos_update_task",
+    "commentTask": "mcp__tools-apps__todos_add_comment"
   },
   "labels": {
     "types": [
@@ -21,12 +19,20 @@
       "spike"
     ],
     "scopes": [
-      "reading",
+      "alerts",
+      "books",
+      "connections",
+      "family",
+      "feeds",
+      "food",
       "games",
-      "recipes",
-      "mealplans",
-      "shoppinglist",
+      "learningpaths",
+      "movies",
       "platform",
+      "polls",
+      "taste",
+      "todos",
+      "trains",
       "infra"
     ],
     "fallbackScope": "platform"
@@ -88,7 +94,7 @@
       "alerts": "get_alerts",
       "metrics": "prom_query",
       "logs": "get_logs",
-      "jobStats": "factory_job_stats",
+      "jobStats": "get_job_stats",
       "analytics": "posthog__exec"
     },
     "redPr": {
@@ -104,7 +110,7 @@
       "auditCommand": "npm --prefix web run mobile:audit:local --"
     },
     "pentest": {
-      "target": "https://tools.xdoubleu.com"
+      "target": "https://id.xdoubleu.com"
     }
   },
   "dod": {
@@ -148,8 +154,7 @@
     ],
     "ciOnly": [
       "Nix Flake (nix)",
-      "Kobo Gateway / Factory Runner (macOS)",
-      "Proto Staleness Check (docker)",
+      "Kobo Gateway (macOS)",
       "CodeQL"
     ]
   }
