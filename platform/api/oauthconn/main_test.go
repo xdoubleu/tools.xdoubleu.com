@@ -30,8 +30,9 @@ func TestMain(m *testing.M) {
 			connected_by  TEXT NOT NULL,
 			connected_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
 			updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-			config        JSONB,
-			scope         TEXT
+			config          JSONB,
+			scope           TEXT,
+			requested_scope TEXT
 		)`,
 	}
 	for _, stmt := range stmts {
