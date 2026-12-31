@@ -11,14 +11,56 @@ frontendPolicies:
     # Addresses hold the links to polls, and whoever has one gets in.
     remove: [http.path]
 binds:
-# Step 1: is this visitor signed in?
-- port: 3000
+# Step 1: is this visitor signed in? Public TLS ends here; everything behind it is internal.
+- port: 443
   listeners:
   - name: apps
+    protocol: HTTPS
+    tls:
+      cert: /tmp/agentgateway/cert.pem
+      key: /tmp/agentgateway/key.pem
+    # TLS ends here; backends stay on the internal network over HTTP.
+    policies:
+      transformations:
+        request:
+          set: {x-forwarded-proto: '"https"'}
     routes:
     - name: health
       matches: [{path: {exact: /healthz}}]
       policies: {directResponse: {status: 200, body: ok}}
+    # Projects that still own their sign-in or pages while they are live: their
+    # hostnames enter here too, then go to the internal proxy that picks a healthy
+    # container. No gateway session is created for them.
+    - name: pocket-id-public
+      hostnames: ["${POCKET_ID_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email, x-user-session, x-session, x-gateway-key]
+        urlRewrite: &pocket-id-name {authority: {full: "${POCKET_ID_HOST}"}}
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
+    # Open WebUI signs in with Pocket ID itself, streams answers and accepts uploads.
+    - name: open-webui-public
+      hostnames: ["${OPEN_WEBUI_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email, x-user-session, x-session, x-gateway-key]
+        urlRewrite: &open-webui-name {authority: {full: "${OPEN_WEBUI_HOST}"}}
+        timeout: {requestTimeout: 300s, responseIdleTimeout: 300s}
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
+    # The old tools server still owns its routes, redirects and health check.
+    - name: legacy-tools-public
+      hostnames: ["${LEGACY_TOOLS_HOST}"]
+      matches: [{path: {pathPrefix: /}}]
+      policies:
+        transformations:
+          request:
+            remove: [x-user-id, x-user-groups, x-user-email, x-user-session, x-session, x-gateway-key]
+        urlRewrite: &legacy-tools-name {authority: {full: "${LEGACY_TOOLS_HOST}"}}
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # Without signing in: voting with a poll's link, what the page needs for it, and
     # whether the app works.
     - name: polls-public
@@ -39,7 +81,7 @@ binds:
             set: {x-gateway-key: '"${POLLS_GATEWAY_KEY}"'}
         # Or the app would think it is called by the name of its container.
         urlRewrite: &polls-name {authority: {full: "${POLLS_HOST}"}}
-      backends: [{host: "${POLLS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # Whether the app works, and the icon that Pocket ID shows.
     - name: trains-public
       hostnames: ["${TRAINS_HOST}"]
@@ -52,7 +94,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${TRAINS_GATEWAY_KEY}"'}
         urlRewrite: &trains-name {authority: {full: "${TRAINS_HOST}"}}
-      backends: [{host: "${TRAINS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: todos-public
       hostnames: ["${TODOS_HOST}"]
       matches:
@@ -64,7 +106,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
         urlRewrite: &todos-name {authority: {full: "${TODOS_HOST}"}}
-      backends: [{host: "${TODOS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # The system board's hook can't sign in: its address holds a deploy-time key
     # that Todos checks itself.
     - name: todos-board-hooks
@@ -77,7 +119,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${TODOS_GATEWAY_KEY}"'}
         urlRewrite: *todos-name
-      backends: [{host: "${TODOS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # A generic webhook can't sign in: its address holds a person's Pocket ID
     # key, which Pocket ID hands out and checks. The app only hears whose key it is.
     - name: todos-hooks
@@ -105,7 +147,7 @@ binds:
               x-gateway-key: '"${TODOS_GATEWAY_KEY}"'
               ":path": 'request.path.regexReplace("^/webhooks/[^/]+", "/webhooks")'
         urlRewrite: *todos-name
-      backends: [{host: "${TODOS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: family-public
       hostnames: ["${FAMILY_HOST}"]
       matches:
@@ -117,7 +159,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${FAMILY_GATEWAY_KEY}"'}
         urlRewrite: &family-name {authority: {full: "${FAMILY_HOST}"}}
-      backends: [{host: "${FAMILY_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: connections-public
       hostnames: ["${CONNECTIONS_HOST}"]
       matches:
@@ -129,7 +171,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${CONNECTIONS_GATEWAY_KEY}"'}
         urlRewrite: &connections-name {authority: {full: "${CONNECTIONS_HOST}"}}
-      backends: [{host: "${CONNECTIONS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: games-public
       hostnames: ["${GAMES_HOST}"]
       matches:
@@ -141,7 +183,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${GAMES_GATEWAY_KEY}"'}
         urlRewrite: &games-name {authority: {full: "${GAMES_HOST}"}}
-      backends: [{host: "${GAMES_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: movies-public
       hostnames: ["${MOVIES_HOST}"]
       matches:
@@ -153,7 +195,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${MOVIES_GATEWAY_KEY}"'}
         urlRewrite: &movies-name {authority: {full: "${MOVIES_HOST}"}}
-      backends: [{host: "${MOVIES_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: food-public
       hostnames: ["${FOOD_HOST}"]
       matches:
@@ -165,7 +207,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${FOOD_GATEWAY_KEY}"'}
         urlRewrite: &food-name {authority: {full: "${FOOD_HOST}"}}
-      backends: [{host: "${FOOD_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # A calendar can't sign in: its address holds a person's calendar key, which
     # Pocket ID hands out and checks. The app only hears whose key it is.
     - name: food-calendar
@@ -193,7 +235,7 @@ binds:
               x-gateway-key: '"${FOOD_GATEWAY_KEY}"'
               ":path": 'request.path.regexReplace("^/mealplans/ical/[^/]+", "/mealplans/ical")'
         urlRewrite: *food-name
-      backends: [{host: "${FOOD_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: feeds-public
       hostnames: ["${FEEDS_HOST}"]
       matches:
@@ -207,7 +249,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${FEEDS_GATEWAY_KEY}"'}
         urlRewrite: &feeds-name {authority: {full: "${FEEDS_HOST}"}}
-      backends: [{host: "${FEEDS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: books-public
       hostnames: ["${BOOKS_HOST}"]
       matches:
@@ -220,7 +262,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'}
         urlRewrite: &books-name {authority: {full: "${BOOKS_HOST}"}}
-      backends: [{host: "${BOOKS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # A Kobo can't sign in: its address holds a person's Kobo key, which Pocket
     # ID hands out and checks. The token stays in the address so Books' answers
     # point the device back with it.
@@ -248,7 +290,7 @@ binds:
               x-user-groups: 'extauthz.groups.join(",")'
               x-gateway-key: '"${BOOKS_GATEWAY_KEY}"'
         urlRewrite: *books-name
-      backends: [{host: "${BOOKS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: alerts-public
       hostnames: ["${ALERTS_HOST}"]
       matches:
@@ -260,7 +302,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'}
         urlRewrite: &alerts-name {authority: {full: "${ALERTS_HOST}"}}
-      backends: [{host: "${ALERTS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: learningpaths-public
       hostnames: ["${LEARNINGPATHS_HOST}"]
       matches:
@@ -272,7 +314,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${LEARNINGPATHS_GATEWAY_KEY}"'}
         urlRewrite: &learningpaths-name {authority: {full: "${LEARNINGPATHS_HOST}"}}
-      backends: [{host: "${LEARNINGPATHS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: taste-public
       hostnames: ["${TASTE_HOST}"]
       matches:
@@ -284,7 +326,7 @@ binds:
             remove: [x-user-id, x-user-groups, x-user-email]
             set: {x-gateway-key: '"${TASTE_GATEWAY_KEY}"'}
         urlRewrite: &taste-name {authority: {full: "${TASTE_HOST}"}}
-      backends: [{host: "${TASTE_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # Alert senders post here with a person's Pocket ID ingest key in the address.
     # Pocket ID checks the key; the app only hears whose it is and which sender.
     - name: alerts-ingest
@@ -312,7 +354,7 @@ binds:
               x-gateway-key: '"${ALERTS_GATEWAY_KEY}"'
               ":path": 'request.path.regexReplace("^/ingest/[^/]+", "/ingest")'
         urlRewrite: *alerts-name
-      backends: [{host: "${ALERTS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: polls
       hostnames: ["${POLLS_HOST}"]
       matches: [{path: {pathPrefix: /}}]
@@ -579,12 +621,18 @@ binds:
   # seconds whether it still counts and in which groups the person is. Only a right
   # taken from the program itself, in Pocket ID's settings, waits for a new token.
   - name: mcp
+    protocol: HTTPS
     hostname: "${MCP_HOST}"
+    tls:
+      cert: /tmp/agentgateway/cert.pem
+      key: /tmp/agentgateway/key.pem
     policies:
       transformations:
         request:
           # The first check takes the token off the request; the second needs it.
-          set: {x-token: 'request.headers["authorization"]'}
+          set:
+            x-token: 'request.headers["authorization"]'
+            x-forwarded-proto: '"https"'
     routes:
     - name: mcp
       matches:
@@ -717,7 +765,7 @@ binds:
             set: {x-user-groups: 'extauthz.groups.join(",")'}
             remove: [x-session, x-user-session]
         urlRewrite: *polls-name
-      backends: [{host: "${POLLS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # Signed out in Pocket ID: forget the session here too, and start over. The
     # cookie's name follows from the names of the route in step 1
     # (public_test.go).
@@ -728,7 +776,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_c74090ec2cd95919=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_85eb2c2411b564b3=; Path=/; Max-Age=0; HttpOnly"'
   - name: trains
     hostname: "${TRAINS_HOST}"
     policies:
@@ -744,7 +792,7 @@ binds:
         authorization: {rules: ['"trains" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *trains-name
-      backends: [{host: "${TRAINS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -752,7 +800,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_d945b1f22a463b1a=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_02c89e2cdac2dd53=; Path=/; Max-Age=0; HttpOnly"'
   - name: todos
     hostname: "${TODOS_HOST}"
     policies:
@@ -768,7 +816,7 @@ binds:
         authorization: {rules: ['"todos" in extauthz.groups || "learningpaths" in extauthz.groups || "tools_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *todos-name
-      backends: [{host: "${TODOS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -776,7 +824,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_11830e4a1c4b9b7e=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_8c4c0c25f6bb5144=; Path=/; Max-Age=0; HttpOnly"'
   - name: family
     hostname: "${FAMILY_HOST}"
     policies:
@@ -806,7 +854,7 @@ binds:
             set: {x-user-groups: 'extauthz.groups.join(",")', x-user-email: extauthz.email}
             remove: [x-session, x-user-session]
         urlRewrite: *family-name
-      backends: [{host: "${FAMILY_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -814,7 +862,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_9a7fd5db201809d8=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_ba8230d2a5bcc215=; Path=/; Max-Age=0; HttpOnly"'
   - name: connections
     hostname: "${CONNECTIONS_HOST}"
     policies:
@@ -830,7 +878,7 @@ binds:
         authorization: {rules: ['"alerts" in extauthz.groups || "games" in extauthz.groups || "learningpaths" in extauthz.groups || "factory_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *connections-name
-      backends: [{host: "${CONNECTIONS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -838,7 +886,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_98f24d84442ef91a=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_d240a6159b403216=; Path=/; Max-Age=0; HttpOnly"'
   - name: games
     hostname: "${GAMES_HOST}"
     policies:
@@ -854,7 +902,7 @@ binds:
         authorization: {rules: ['"games" in extauthz.groups || "taste" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *games-name
-      backends: [{host: "${GAMES_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -862,7 +910,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_f012dc9336903051=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_34213bde1a7b873d=; Path=/; Max-Age=0; HttpOnly"'
   - name: movies
     hostname: "${MOVIES_HOST}"
     policies:
@@ -878,7 +926,7 @@ binds:
         authorization: {rules: ['"movies" in extauthz.groups || "taste" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *movies-name
-      backends: [{host: "${MOVIES_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -886,7 +934,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_dc373ffdf5ddad4a=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_db48f3b72b5e75f7=; Path=/; Max-Age=0; HttpOnly"'
   - name: food
     hostname: "${FOOD_HOST}"
     policies:
@@ -902,7 +950,7 @@ binds:
         authorization: {rules: ['"food" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *food-name
-      backends: [{host: "${FOOD_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -910,7 +958,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_03d6c486fab731ba=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_071ac487f9993267=; Path=/; Max-Age=0; HttpOnly"'
   - name: feeds
     hostname: "${FEEDS_HOST}"
     policies:
@@ -926,7 +974,7 @@ binds:
         authorization: {rules: ['"feeds" in extauthz.groups || "learningpaths" in extauthz.groups || "taste" in extauthz.groups || "feeds_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *feeds-name
-      backends: [{host: "${FEEDS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -934,7 +982,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_fe1ffc50674c6f7a=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_78e722d7235e42e3=; Path=/; Max-Age=0; HttpOnly"'
   - name: books
     hostname: "${BOOKS_HOST}"
     policies:
@@ -950,7 +998,7 @@ binds:
         authorization: {rules: ['"books" in extauthz.groups || "learningpaths" in extauthz.groups || "taste" in extauthz.groups || "books_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *books-name
-      backends: [{host: "${BOOKS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -958,7 +1006,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_eba41561aaee2c0d=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_4aad5bab90f8961c=; Path=/; Max-Age=0; HttpOnly"'
   - name: alerts
     hostname: "${ALERTS_HOST}"
     policies:
@@ -974,7 +1022,7 @@ binds:
         authorization: {rules: ['"alerts" in extauthz.groups || "factory_admin" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *alerts-name
-      backends: [{host: "${ALERTS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -982,7 +1030,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_c508ffe34b5e7a87=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_3cd56a4fa31f7631=; Path=/; Max-Age=0; HttpOnly"'
   - name: learningpaths
     hostname: "${LEARNINGPATHS_HOST}"
     policies:
@@ -998,7 +1046,7 @@ binds:
         authorization: {rules: ['"learningpaths" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *learningpaths-name
-      backends: [{host: "${LEARNINGPATHS_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -1006,7 +1054,7 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_b95a83f3f88ac087=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_3f2266fb29116b41=; Path=/; Max-Age=0; HttpOnly"'
   - name: taste
     hostname: "${TASTE_HOST}"
     policies:
@@ -1022,7 +1070,7 @@ binds:
         authorization: {rules: ['"taste" in extauthz.groups']}
         transformations: *groups
         urlRewrite: *taste-name
-      backends: [{host: "${TASTE_ADDRESS}"}]
+      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     - name: ended
       matches: [{path: {pathPrefix: /}}]
       policies:
@@ -1030,4 +1078,4 @@ binds:
           status: 303
           headers:
             location: request.path
-            set-cookie: '"agw_oidc_s_225886c468774550=; Path=/; Max-Age=0; HttpOnly"'
+            set-cookie: '"agw_oidc_s_40618a5aa250311d=; Path=/; Max-Age=0; HttpOnly"'

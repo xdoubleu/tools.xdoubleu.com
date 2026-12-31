@@ -41,7 +41,8 @@ func binds(t *testing.T) []bind {
 	var config struct{ Binds []bind }
 	require.NoError(t, yaml.Unmarshal(raw, &config))
 	require.Len(t, config.Binds, 2)
-	require.Equal(t, 3000, config.Binds[0].Port)
+	require.Equal(t, 443, config.Binds[0].Port)
+	require.Equal(t, 3001, config.Binds[1].Port)
 	return config.Binds
 }
 
@@ -63,7 +64,7 @@ func TestEveryAppForgetsItsOwnSession(t *testing.T) {
 		assert.Contains(t, app.Policies, "authorization", r.Name)
 		assert.Contains(t, app.Policies, "extAuthz", r.Name)
 
-		key := sha256.Sum256([]byte("route/default/default/bind/3000/" +
+		key := sha256.Sum256([]byte("route/default/default/bind/443/" +
 			first.Name + "/default/" + r.Name))
 		last := app.Routes[len(app.Routes)-1]
 		answer, ok := last.Policies["directResponse"].(map[string]any)
@@ -117,7 +118,10 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		}
 	}
 	assert.Equal(t, map[string][]string{
-		"health": {"exact /healthz"},
+		"health":              {"exact /healthz"},
+		"pocket-id-public":    {"pathPrefix /"},
+		"open-webui-public":   {"pathPrefix /"},
+		"legacy-tools-public": {"pathPrefix /"},
 		"polls-public": {
 			"pathPrefix /vote",
 			"pathPrefix /polls/vote",

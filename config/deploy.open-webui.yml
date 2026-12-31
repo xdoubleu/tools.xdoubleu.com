@@ -36,18 +36,18 @@ builder:
   context: infra/services/open-webui
   dockerfile: infra/services/open-webui/Dockerfile
 
+# Internal only: agentgateway terminates public TLS and forwards ai.xdoubleu.com here.
 proxy:
   host: ai.xdoubleu.com
-  ssl:
-    certificate_pem: ORIGIN_CERT_PEM
-    private_key_pem: ORIGIN_KEY_PEM
-  # Cloudflare is the only client, so its headers can be trusted.
+  # agentgateway is the only client, and passes Cloudflare's headers on.
   forward_headers: true
   app_port: 8080
   # Answers stream for longer than the default 30s.
   response_timeout: 300
   healthcheck:
     path: /health
+  run:
+    publish: false
 
 logging:
   driver: json-file

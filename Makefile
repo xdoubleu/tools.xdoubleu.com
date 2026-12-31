@@ -39,6 +39,7 @@ lint/deploy-version:
 	./scripts/test_resolve_deploy_version.sh
 	./scripts/test_update_kamal_proxy.sh
 	./scripts/test_app_networks.sh
+	./scripts/test_cutover_gateway.sh
 
 # Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a

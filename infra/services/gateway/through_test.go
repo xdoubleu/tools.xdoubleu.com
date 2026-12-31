@@ -2,20 +2,26 @@ package gateway_test
 
 import (
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 const (
-	familyURL      = "http://family.localhost"
-	connectionsURL = "http://connections.localhost"
-	booksURL       = "http://books.localhost"
-	foodURL        = "http://food.localhost"
+	familyURL      = "https://family.xdoubleu.com"
+	connectionsURL = "https://connections.xdoubleu.com"
+	booksURL       = "https://books.xdoubleu.com"
+	foodURL        = "https://food.xdoubleu.com"
+	idURL          = "https://id.xdoubleu.com"
+	aiURL          = "https://ai.xdoubleu.com"
+	toolsURL       = "https://tools.xdoubleu.com"
 )
 
 // startEcho stands in for an app: it answers with what the gateway sent it.
@@ -26,7 +32,29 @@ func startEcho(t *testing.T) string {
 	require.NoError(t, err)
 	web := httptest.NewUnstartedServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/upload":
+				n, copyErr := io.Copy(io.Discard, r.Body)
+				if copyErr != nil {
+					http.Error(w, copyErr.Error(), http.StatusBadRequest)
+					return
+				}
+				r.Header.Set("X-Echo-Body-Length", strconv.FormatInt(n, 10))
+				_ = json.NewEncoder(w).Encode(r.Header)
+				return
+			case "/stream":
+				flusher, _ := w.(http.Flusher)
+				_, _ = io.WriteString(w, "one\n")
+				flusher.Flush()
+				time.Sleep(time.Second)
+				_, _ = io.WriteString(w, "two\n")
+				return
+			case "/redirect":
+				http.Redirect(w, r, "/landing?from=old", http.StatusFound)
+				return
+			}
 			r.Header.Set("X-Echo-Path", r.URL.Path)
+			r.Header.Set("X-Echo-Host", r.Host)
 			_ = json.NewEncoder(w).Encode(r.Header)
 		}))
 	web.Listener.Close()
@@ -45,7 +73,7 @@ func (s *stack) addApp(t *testing.T, app string, groups ...string) string {
 	s.admin(t, http.MethodPost, "clients", object{
 		"id": app, "name": app, "isPublic": false, "pkceEnabled": true,
 		"skipConsent": true, "isGroupRestricted": len(groups) > 0,
-		"callbackURLs": []string{"http://" + app + ".localhost/oauth/callback"},
+		"callbackURLs": []string{"https://" + app + ".xdoubleu.com/oauth/callback"},
 	})
 	for _, group := range groups {
 		s.admin(t, http.MethodPut, "user-groups/"+group+"/allowed-clients",

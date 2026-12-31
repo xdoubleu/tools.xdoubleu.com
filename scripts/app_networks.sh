@@ -7,13 +7,14 @@
 # Usage:
 #   app_networks.sh attach-proxy HOST
 #   app_networks.sh post-app-boot   # KAMAL_HOSTS and KAMAL_SERVICE from Kamal
+#   app_networks.sh pre-app-boot    # KAMAL_HOSTS and KAMAL_SERVICE from Kamal
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="${APP_NETWORKS_MANIFEST:-$ROOT_DIR/config/app-networks.json}"
 
 usage() {
-	echo "usage: $0 attach-proxy HOST | post-app-boot" >&2
+	echo "usage: $0 attach-proxy HOST | post-app-boot | pre-app-boot" >&2
 	exit 2
 }
 log() { echo "app-networks: $*" >&2; }
@@ -137,6 +138,27 @@ attach_proxy() {
 	connect_plain "$host" "$proxy" "$net"
 }
 
+# A reused proxy (after a reboot) starts on kamal only; reconnect it to every app
+# network it routes to, as well as Open WebUI's.
+attach_proxy_all() {
+	local host=$1 proxy app net
+	attach_proxy "$host" || return 1
+	proxy=$(proxy_container)
+	container_exists "$host" "$proxy" || return 0
+	for app in $(apps); do
+		net="app-$app"
+		connect_plain "$host" "$proxy" "$net" || return 1
+	done
+}
+
+ensure_proxy_app() {
+	local host=$1 net=$2 proxy
+	proxy=$(proxy_container)
+	container_exists "$host" "$proxy" ||
+		{ log "$proxy is missing on $host"; return 1; }
+	connect_plain "$host" "$proxy" "$net"
+}
+
 require_proxy() {
 	local host=$1 net proxy json
 	net=$(open_webui_network)
@@ -224,6 +246,7 @@ isolate_app() {
 	if in_list "$app" "$(manifest '.legacy_api_apps[]')"; then
 		ensure_legacy_api "$host" "$net" || return 1
 	fi
+	ensure_proxy_app "$host" "$net" || return 1
 	ids=$(require_running "$host" "$service") || return 1
 	for id in $ids; do
 		attach_aliased "$host" "$id" "$net" "$app" || return 1
@@ -285,11 +308,33 @@ reconcile_legacy_api() {
 	done
 }
 
+stop_service() {
+	local host=$1 service=$2 ids
+	ids=$(running_ids "$host" "$service")
+	[ -n "$ids" ] || return 0
+	on_host "docker stop $ids" >/dev/null
+}
+
 case ${1:-} in
 attach-proxy)
 	[ $# -eq 2 ] || usage
 	host=$2
-	attach_proxy "$host"
+	attach_proxy_all "$host"
+	;;
+pre-app-boot)
+	[ $# -eq 1 ] || usage
+	[ -n "${KAMAL_HOSTS:-}" ] || { log "KAMAL_HOSTS is empty"; exit 1; }
+	service=${KAMAL_SERVICE:-}
+	[ -n "$service" ] || { log "KAMAL_SERVICE is empty"; exit 1; }
+	IFS=, read -ra hosts <<<"$KAMAL_HOSTS"
+	for h in "${hosts[@]}"; do
+		host="deploy@$h"
+		if [ "$service" = "$(manifest '.gateway_service')" ]; then
+			# The gateway publishes the fixed public port; stop the old one before
+			# Kamal starts the replacement, accepting a short gap.
+			stop_service "$host" "$service" || exit 1
+		fi
+	done
 	;;
 post-app-boot)
 	[ $# -eq 1 ] || usage

@@ -9,11 +9,17 @@ servers:
   web:
     hosts:
       - <%= ENV.fetch("KAMAL_SERVER_IP") %>
+    # The gateway is the public entry itself, so it does not register with the
+    # internal kamal-proxy. It takes the public port and is health-checked by Docker.
+    proxy: false
     options:
       memory: 128m
       cap-drop: ALL
       security-opt: no-new-privileges
       pids-limit: 512
+      # Only Cloudflare's tunnel and the local origin probe connect here; the
+      # firewall keeps the port closed to the internet.
+      publish: "0.0.0.0:443:443"
 
 ssh:
   user: deploy
@@ -30,17 +36,6 @@ builder:
   context: infra/services/gateway
   dockerfile: infra/services/gateway/Dockerfile
 
-proxy:
-  hosts: [polls.xdoubleu.com, trains.xdoubleu.com, todos.xdoubleu.com, family.xdoubleu.com, connections.xdoubleu.com, games.xdoubleu.com, movies.xdoubleu.com, food.xdoubleu.com, feeds.xdoubleu.com, books.xdoubleu.com, alerts.xdoubleu.com, learningpaths.xdoubleu.com, taste.xdoubleu.com, mcp.xdoubleu.com]
-  ssl:
-    certificate_pem: ORIGIN_CERT_PEM
-    private_key_pem: ORIGIN_KEY_PEM
-  # As for the api: the address the proxy sees, not one the visitor can make up.
-  forward_headers: false
-  app_port: 3000
-  healthcheck:
-    path: /healthz
-
 logging:
   driver: json-file
   options:
@@ -50,11 +45,16 @@ logging:
 env:
   clear:
     POCKET_ID_URL: https://id.xdoubleu.com
-    # Straight to the containers (deploy.pocket-id.yml, deploy.app.yml).
+    # Straight to Pocket ID, for the second step's admin checks.
     POCKET_ID_ADDRESS: pocket-id:1411
+    POCKET_ID_HOST: id.xdoubleu.com
+    OPEN_WEBUI_HOST: ai.xdoubleu.com
+    LEGACY_TOOLS_HOST: tools.xdoubleu.com
+    # Every app and the pass-through projects are picked by hostname here; the
+    # internal kamal-proxy chooses each app's healthy container.
+    KAMAL_PROXY_ADDRESS: kamal-proxy:80
     POLLS_URL: https://polls.xdoubleu.com
     POLLS_HOST: polls.xdoubleu.com
-    POLLS_ADDRESS: polls:8000
     TRAINS_URL: https://trains.xdoubleu.com
     TRAINS_HOST: trains.xdoubleu.com
     TRAINS_ADDRESS: trains:8000
@@ -63,10 +63,8 @@ env:
     TODOS_ADDRESS: todos:8000
     FAMILY_URL: https://family.xdoubleu.com
     FAMILY_HOST: family.xdoubleu.com
-    FAMILY_ADDRESS: family:8000
     CONNECTIONS_URL: https://connections.xdoubleu.com
     CONNECTIONS_HOST: connections.xdoubleu.com
-    CONNECTIONS_ADDRESS: connections:8000
     GAMES_URL: https://games.xdoubleu.com
     GAMES_HOST: games.xdoubleu.com
     GAMES_ADDRESS: games:8000
@@ -84,7 +82,6 @@ env:
     BOOKS_ADDRESS: books:8000
     ALERTS_URL: https://alerts.xdoubleu.com
     ALERTS_HOST: alerts.xdoubleu.com
-    ALERTS_ADDRESS: alerts:8000
     LEARNINGPATHS_URL: https://learningpaths.xdoubleu.com
     LEARNINGPATHS_HOST: learningpaths.xdoubleu.com
     LEARNINGPATHS_ADDRESS: learningpaths:8000
@@ -97,6 +94,9 @@ env:
     # It lands between quotes in config.yaml, hence the ones in between.
     MCP_SCOPES: '<%= JSON.parse(File.read("platform/api/access/mcp.json")).flat_map { |app, rights| rights.map { |right| "#{app}:#{right}" } }.join('", "') %>'
   secret:
+    # Public TLS certificate and key: the gateway terminates TLS for every hostname.
+    - ORIGIN_CERT_PEM
+    - ORIGIN_KEY_PEM
     # Encrypts the sign-in cookies; replacing it asks everyone to sign in again.
     - OIDC_COOKIE_SECRET:GATEWAY_COOKIE_SECRET
     # A Pocket ID API key that can only read people and their groups.

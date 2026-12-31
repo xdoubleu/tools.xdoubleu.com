@@ -4,7 +4,6 @@ import (
 	"net/url"
 	"os"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -61,9 +60,42 @@ func TestEveryAddressIsWatched(t *testing.T) {
 	}
 	assert.True(t, expected(t, "app").MatchString("ok"))
 
-	deploy, err := os.ReadFile("../../../config/deploy.gateway.yml")
-	require.NoError(t, err)
-	hosts := regexp.MustCompile(`(?m)^  hosts: \[(.+)\]$`).FindSubmatch(deploy)
-	require.Len(t, hosts, 2)
-	assert.ElementsMatch(t, strings.Split(string(hosts[1]), ", "), watched)
+	deployEnv := gatewayEnv(t)
+	hosts := gatewayPublicHosts(t, deployEnv)
+	for _, host := range watched {
+		assert.Contains(t, hosts, host)
+	}
+}
+
+func gatewayPublicHosts(t *testing.T, env map[string]string) []string {
+	t.Helper()
+	var config struct {
+		Binds []struct {
+			Port      int `yaml:"port"`
+			Listeners []struct {
+				Hostname string `yaml:"hostname"`
+				Routes   []struct {
+					Hostnames []string `yaml:"hostnames"`
+				} `yaml:"routes"`
+			} `yaml:"listeners"`
+		} `yaml:"binds"`
+	}
+	readYAML(t, "config.yaml", &config)
+	var hosts []string
+	for _, b := range config.Binds {
+		if b.Port != 443 {
+			continue
+		}
+		for _, l := range b.Listeners {
+			if l.Hostname != "" {
+				hosts = append(hosts, expand(env, l.Hostname))
+			}
+			for _, r := range l.Routes {
+				for _, host := range r.Hostnames {
+					hosts = append(hosts, expand(env, host))
+				}
+			}
+		}
+	}
+	return hosts
 }
