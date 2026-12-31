@@ -272,6 +272,7 @@ func TestKamalProxyIsInternal(t *testing.T) {
 	assert.Contains(t, string(entrypoint), "ORIGIN_CERT_PEM")
 	assert.Contains(t, string(entrypoint), "ORIGIN_KEY_PEM")
 	assert.Contains(t, string(entrypoint), "/config.yaml")
+	assert.Contains(t, string(entrypoint), "printf '%b")
 
 	cutover, err := os.ReadFile("../../../scripts/cutover_gateway.sh")
 	require.NoError(t, err)
