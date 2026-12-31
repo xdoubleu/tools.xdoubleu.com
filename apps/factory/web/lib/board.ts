@@ -519,7 +519,7 @@ export function formatLimitTime(iso: string, timeZone?: string, locale?: string)
   const ms = Date.parse(iso)
   if (Number.isNaN(ms)) return ''
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone }).format(ms)
-  const parts = new Intl.DateTimeFormat('en-GB', {
+  const rest = new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -527,10 +527,8 @@ export function formatLimitTime(iso: string, timeZone?: string, locale?: string)
     minute: '2-digit',
     hourCycle: 'h23',
     timeZone
-  }).formatToParts(ms)
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? ''
-  return `${weekday} ${part('day')}/${part('month')}/${part('year')}, ${part('hour')}:${part('minute')}`
+  }).format(ms)
+  return `${weekday} ${rest}`
 }
 
 /**
@@ -591,8 +589,11 @@ export function filterByWaitKind(tasks: Task[], kind: WaitKind): Task[] {
 function reviewDate(iso: string): string {
   const ms = Date.parse(iso)
   if (Number.isNaN(ms)) return ''
-  const d = new Date(ms)
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  }).format(ms)
 }
 
 /**
