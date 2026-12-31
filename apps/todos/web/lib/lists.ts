@@ -5,13 +5,10 @@ export interface ListLink {
 
 const INBOX: ListLink = { href: '/', label: 'Inbox' }
 
-const BOARD: ListLink = { href: '/board', label: 'Factory board' }
-
 const LISTS: ListLink[] = [
   INBOX,
   { href: '/today', label: 'Today' },
-  { href: '/upcoming', label: 'Upcoming' },
-  BOARD
+  { href: '/upcoming', label: 'Upcoming' }
 ]
 
 /**
