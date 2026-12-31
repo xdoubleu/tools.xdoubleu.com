@@ -4,84 +4,33 @@
  */
 
 export interface paths {
-    "/polls": {
+    "/": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List polls */
-        get: operations["list-polls"];
+        /** List */
+        get: operations["list"];
         put?: never;
-        /** Post polls */
-        post: operations["post-polls"];
+        /** Post */
+        post: operations["post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/polls/shared/{token}": {
+    "/shared/{token}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get polls shared by token */
-        get: operations["get-polls-shared-by-token"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/polls/shared/{token}/votes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post polls shared by token votes */
-        post: operations["post-polls-shared-by-token-votes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/polls/shared/{token}/votes/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put polls shared by token votes by ID */
-        put: operations["put-polls-shared-by-token-votes-by-id"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/polls/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get polls by ID */
-        get: operations["get-polls-by-id"];
+        /** Get shared by token */
+        get: operations["get-shared-by-token"];
         put?: never;
         post?: never;
         delete?: never;
@@ -90,7 +39,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/polls/{id}/closed": {
+    "/shared/{token}/votes": {
         parameters: {
             query?: never;
             header?: never;
@@ -98,8 +47,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put polls by ID closed */
-        put: operations["put-polls-by-id-closed"];
+        put?: never;
+        /** Post shared by token votes */
+        post: operations["post-shared-by-token-votes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared/{token}/votes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put shared by token votes by ID */
+        put: operations["put-shared-by-token-votes-by-id"];
         post?: never;
         delete?: never;
         options?: never;
@@ -107,7 +73,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/polls/{id}/deadline": {
+    "/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get by ID */
+        get: operations["get-by-id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{id}/closed": {
         parameters: {
             query?: never;
             header?: never;
@@ -115,8 +98,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put polls by ID deadline */
-        put: operations["put-polls-by-id-deadline"];
+        /** Put by ID closed */
+        put: operations["put-by-id-closed"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/{id}/deadline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put by ID deadline */
+        put: operations["put-by-id-deadline"];
         post?: never;
         delete?: never;
         options?: never;
@@ -256,7 +256,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "list-polls": {
+    list: {
         parameters: {
             query?: never;
             header?: never;
@@ -285,7 +285,7 @@ export interface operations {
             };
         };
     };
-    "post-polls": {
+    post: {
         parameters: {
             query?: never;
             header?: never;
@@ -318,7 +318,7 @@ export interface operations {
             };
         };
     };
-    "get-polls-shared-by-token": {
+    "get-shared-by-token": {
         parameters: {
             query?: never;
             header?: never;
@@ -349,7 +349,7 @@ export interface operations {
             };
         };
     };
-    "post-polls-shared-by-token-votes": {
+    "post-shared-by-token-votes": {
         parameters: {
             query?: never;
             header?: never;
@@ -384,7 +384,7 @@ export interface operations {
             };
         };
     };
-    "put-polls-shared-by-token-votes-by-id": {
+    "put-shared-by-token-votes-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -418,7 +418,7 @@ export interface operations {
             };
         };
     };
-    "get-polls-by-id": {
+    "get-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -449,7 +449,7 @@ export interface operations {
             };
         };
     };
-    "put-polls-by-id-closed": {
+    "put-by-id-closed": {
         parameters: {
             query?: never;
             header?: never;
@@ -480,7 +480,7 @@ export interface operations {
             };
         };
     };
-    "put-polls-by-id-deadline": {
+    "put-by-id-deadline": {
         parameters: {
             query?: never;
             header?: never;

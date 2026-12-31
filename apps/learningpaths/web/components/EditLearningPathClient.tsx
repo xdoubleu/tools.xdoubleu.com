@@ -17,8 +17,8 @@ export default function EditLearningPathClient({ id }: EditLearningPathClientPro
       <PageHeader
         title="Edit learning path"
         breadcrumb={[
-          { label: 'Learning paths', href: '/learningpaths/list' },
-          { label: learningPath?.title ?? 'Edit', href: `/learningpaths/${id}` },
+          { label: 'Learning paths', href: '/' },
+          { label: learningPath?.title ?? 'Edit', href: `/${id}` },
           { label: 'Edit' }
         ]}
       />
@@ -26,8 +26,8 @@ export default function EditLearningPathClient({ id }: EditLearningPathClientPro
       {learningPath && (
         <LearningPathForm
           learningPath={learningPath}
-          onSave={(savedId) => router.push(`/learningpaths/${savedId}`)}
-          onCancel={() => router.push(`/learningpaths/${id}`)}
+          onSave={(savedId) => router.push(`/${savedId}`)}
+          onCancel={() => router.push(`/${id}`)}
         />
       )}
     </PageContainer>

@@ -20,7 +20,7 @@ import { tasteApi, type Schemas } from '../lib/api.server'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const search = new URL(visit.request.url).searchParams.get('q')?.trim() ?? ''
-  const all = answered(visit, await tasteApi(visit).GET('/taste/shows'))
+  const all = answered(visit, await tasteApi(visit).GET('/shows'))
   const wanted = search.toLowerCase()
   const shows = all.filter(({ title, author }) =>
     [title, author].some((name) => name.toLowerCase().includes(wanted))
@@ -31,7 +31,7 @@ export async function loader(visit: LoaderFunctionArgs) {
 export async function action(visit: ActionFunctionArgs) {
   const id = text(await visit.request.formData(), 'id')
   const params = { path: { id } }
-  accepted(visit, await tasteApi(visit).DELETE('/taste/shows/{id}', { params }))
+  accepted(visit, await tasteApi(visit).DELETE('/shows/{id}', { params }))
   const { pathname, search } = new URL(visit.request.url)
   return redirect(pathname + search)
 }

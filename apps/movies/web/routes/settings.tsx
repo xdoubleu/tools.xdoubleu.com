@@ -19,7 +19,7 @@ import { isShared, moviesApi, type Schemas } from '../lib/api.server'
 import { logoUrl } from '../lib/format'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const answer = await moviesApi(visit).GET('/movies/services')
+  const answer = await moviesApi(visit).GET('/services')
   // The list comes from TMDB, which can be away.
   const services = answer.response.status >= 500 ? null : answered(visit, answer)
   return { services, shared: isShared(visit) }
@@ -32,8 +32,8 @@ export async function action(visit: ActionFunctionArgs) {
   accepted(
     visit,
     text(form, 'intent') === 'remove'
-      ? await api.DELETE('/movies/services/{id}', { params })
-      : await api.PUT('/movies/services/{id}', { params })
+      ? await api.DELETE('/services/{id}', { params })
+      : await api.PUT('/services/{id}', { params })
   )
   return redirect(listHref('/settings', isShared(visit)))
 }

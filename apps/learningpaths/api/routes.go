@@ -2,7 +2,6 @@ package learningpaths
 
 import (
 	"context"
-	"fmt"
 
 	connectv2 "connectrpc.com/connect/v2"
 
@@ -13,7 +12,7 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-func (a *LearningPaths) Routes(prefix string, r *gate.Router) {
+func (a *LearningPaths) Routes(_ string, r *gate.Router) {
 	r.Users().Connect(func(s *connectv2.Server) {
 		learningpathsv1connect.RegisterLearningPathsServiceHandler(
 			s,
@@ -27,7 +26,7 @@ func (a *LearningPaths) Routes(prefix string, r *gate.Router) {
 
 	// The Todoist OAuth callback is a plain HTTP redirect, not ConnectRPC.
 	r.Users().HandleFunc(
-		fmt.Sprintf("GET /%s/oauth/todoist/callback", prefix),
+		"GET /oauth/todoist/callback",
 		a.todoistOAuthCallbackRoute(),
 	)
 }

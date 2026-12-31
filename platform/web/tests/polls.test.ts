@@ -24,11 +24,11 @@ const summary = {
   closed: false
 }
 
-const LIST = 'GET /polls'
-const CREATE = 'POST /polls'
-const READ = 'GET /polls/p1'
-const DEADLINE = 'PUT /polls/p1/deadline'
-const CLOSE = 'PUT /polls/p1/closed'
+const LIST = 'GET /'
+const CREATE = 'POST /'
+const READ = 'GET /p1'
+const DEADLINE = 'PUT /p1/deadline'
+const CLOSE = 'PUT /p1/closed'
 
 const session = { Cookie: 'accessToken=old; refreshToken=r1; time_zone=Europe%2FBrussels' }
 const get = (path: string) => handle(new Request(site + path, { headers: session }))
@@ -69,7 +69,7 @@ describe('recording how a page is used', () => {
   beforeEach(() => {
     vi.stubEnv('POSTHOG_KEY', 'phc_test')
     vi.stubEnv('POSTHOG_HOST', 'https://eu.i.posthog.com')
-    api.answers['GET /polls/shared/tok'] = poll
+    api.answers['GET /shared/tok'] = poll
   })
   afterEach(() => {
     vi.stubEnv('POSTHOG_KEY', '')
@@ -121,7 +121,7 @@ describe('the owner', () => {
   })
 
   it.each(['/', '/vote/tok'])('sees the icon of Polls itself on %s', async (path) => {
-    api.answers['GET /polls/shared/tok'] = poll
+    api.answers['GET /shared/tok'] = poll
     const html = await (await get(path)).text()
     // Not the shared address: a browser holds on to the icon it once saw there.
     expect(html).toMatch(/<link rel="icon" href="[^"]*polls\/web\/icon\.svg"/)
@@ -173,7 +173,7 @@ describe('the owner', () => {
   })
 
   it('is told so at an address that can be no poll', async () => {
-    api.failures['GET /polls/robots.txt'] = 422
+    api.failures['GET /robots.txt'] = 422
     expect((await get('/robots.txt')).status).toBe(404)
   })
 

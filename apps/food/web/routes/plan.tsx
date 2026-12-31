@@ -49,7 +49,7 @@ export async function action(visit: ActionFunctionArgs) {
   }
   const params = { path: { id } }
   const body = { name: text(form, 'name') }
-  accepted(visit, await foodApi(visit).PUT('/food/plans/{id}/name', { params, body }))
+  accepted(visit, await foodApi(visit).PUT('/plans/{id}/name', { params, body }))
   return redirect(`/?${new URLSearchParams({ plan: id })}`)
 }
 

@@ -6,5 +6,5 @@ export const familyApi = (visit: Visit) => apiClient<paths>(visit)
 
 /** The visitor's family, and the invites to it and to them. */
 export async function myFamily(visit: Visit) {
-  return answered(visit, await familyApi(visit).GET('/family'))
+  return answered(visit, await familyApi(visit).GET('/'))
 }

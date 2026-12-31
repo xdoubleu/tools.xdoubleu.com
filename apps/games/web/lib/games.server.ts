@@ -10,11 +10,11 @@ export async function changeList(visit: Visit) {
   const intent = text(form, 'intent')
   const api = gamesApi(visit)
   if (intent === 'refresh') {
-    accepted(visit, await api.POST('/games/refresh'))
+    accepted(visit, await api.POST('/refresh'))
   } else if (intent === 'favourite' || intent === 'unfavourite') {
     const params = { path: { id: Number(text(form, 'id')) } }
     const body = { favourite: intent === 'favourite' }
-    accepted(visit, await api.PUT('/games/library/{id}/favourite', { params, body }))
+    accepted(visit, await api.PUT('/library/{id}/favourite', { params, body }))
   } else {
     throw new Response(null, { status: 400 })
   }
@@ -24,10 +24,7 @@ export async function changeList(visit: Visit) {
 /** How fresh the library is, and whether there is a Steam account to get it from. */
 export async function loadFreshness(visit: Visit) {
   const api = gamesApi(visit)
-  const [refresh, settings] = await Promise.all([
-    api.GET('/games/refresh'),
-    api.GET('/games/settings')
-  ])
+  const [refresh, settings] = await Promise.all([api.GET('/refresh'), api.GET('/settings')])
   return {
     ...answered(visit, refresh),
     connected: answered(visit, settings).connected

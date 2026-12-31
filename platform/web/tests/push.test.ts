@@ -49,10 +49,10 @@ describe('PWA manifest and push endpoints', () => {
   })
 
   it('puts the home screen and manifest tags on every page', async () => {
-    api.answers['GET /feeds/settings'] = { dailyEmail: true, problemEmail: true }
-    api.answers['GET /feeds/rules'] = []
-    api.answers['GET /feeds/suggestions/rules'] = []
-    api.answers['GET /feeds/subscriptions'] = []
+    api.answers['GET /settings'] = { dailyEmail: true, problemEmail: true }
+    api.answers['GET /rules'] = []
+    api.answers['GET /suggestions/rules'] = []
+    api.answers['GET /subscriptions'] = []
     const html = await (await get('/settings')).text()
     expect(html).toContain('rel="manifest" href="/app.webmanifest"')
     expect(html).toContain('rel="apple-touch-icon" sizes="180x180" href="/icons/feeds-apple.png"')
@@ -62,10 +62,10 @@ describe('PWA manifest and push endpoints', () => {
   })
 
   it('adds the notifications opt-in on Feeds pages', async () => {
-    api.answers['GET /feeds/settings'] = { dailyEmail: true, problemEmail: true }
-    api.answers['GET /feeds/rules'] = []
-    api.answers['GET /feeds/suggestions/rules'] = []
-    api.answers['GET /feeds/subscriptions'] = []
+    api.answers['GET /settings'] = { dailyEmail: true, problemEmail: true }
+    api.answers['GET /rules'] = []
+    api.answers['GET /suggestions/rules'] = []
+    api.answers['GET /subscriptions'] = []
     const html = await (await get('/settings')).text()
     expect(html).toContain('data-push')
     expect(html).toContain('/push.js')

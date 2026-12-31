@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/food/calendar/key": {
+    "/calendar/key": {
         parameters: {
             query?: never;
             header?: never;
@@ -13,23 +13,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post food calendar key */
-        post: operations["post-food-calendar-key"];
+        /** Post calendar key */
+        post: operations["post-calendar-key"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/food/ingredient-units": {
+    "/ingredient-units": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food ingredient units */
-        get: operations["list-food-ingredient-units"];
+        /** List ingredient units */
+        get: operations["list-ingredient-units"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,15 +38,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/item-names": {
+    "/item-names": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food item names */
-        get: operations["list-food-item-names"];
+        /** List item names */
+        get: operations["list-item-names"];
         put?: never;
         post?: never;
         delete?: never;
@@ -55,7 +55,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/item-names/excluded": {
+    "/item-names/excluded": {
         parameters: {
             query?: never;
             header?: never;
@@ -63,8 +63,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put food item names excluded */
-        put: operations["put-food-item-names-excluded"];
+        /** Put item names excluded */
+        put: operations["put-item-names-excluded"];
         post?: never;
         delete?: never;
         options?: never;
@@ -72,7 +72,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/item-names/merged": {
+    "/item-names/merged": {
         parameters: {
             query?: never;
             header?: never;
@@ -80,8 +80,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put food item names merged */
-        put: operations["put-food-item-names-merged"];
+        /** Put item names merged */
+        put: operations["put-item-names-merged"];
         post?: never;
         delete?: never;
         options?: never;
@@ -89,15 +89,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/plans": {
+    "/plans": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food plans */
-        get: operations["list-food-plans"];
+        /** List plans */
+        get: operations["list-plans"];
         put?: never;
         post?: never;
         delete?: never;
@@ -106,17 +106,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/calendar": {
+    "/plans/{id}/calendar": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get food plans by ID calendar */
-        get: operations["get-food-plans-by-id-calendar"];
-        /** Put food plans by ID calendar */
-        put: operations["put-food-plans-by-id-calendar"];
+        /** Get plans by ID calendar */
+        get: operations["get-plans-by-id-calendar"];
+        /** Put plans by ID calendar */
+        put: operations["put-plans-by-id-calendar"];
         post?: never;
         delete?: never;
         options?: never;
@@ -124,7 +124,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/calendar/key": {
+    "/plans/{id}/calendar/key": {
         parameters: {
             query?: never;
             header?: never;
@@ -133,23 +133,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post food plans by ID calendar key */
-        post: operations["post-food-plans-by-id-calendar-key"];
+        /** Post plans by ID calendar key */
+        post: operations["post-plans-by-id-calendar-key"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/ingredient-groups": {
+    "/plans/{id}/ingredient-groups": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food plans by ID ingredient groups */
-        get: operations["list-food-plans-by-id-ingredient-groups"];
+        /** List plans by ID ingredient groups */
+        get: operations["list-plans-by-id-ingredient-groups"];
         put?: never;
         post?: never;
         delete?: never;
@@ -158,15 +158,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/ingredients": {
+    "/plans/{id}/ingredients": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food plans by ID ingredients */
-        get: operations["list-food-plans-by-id-ingredients"];
+        /** List plans by ID ingredients */
+        get: operations["list-plans-by-id-ingredients"];
         put?: never;
         post?: never;
         delete?: never;
@@ -175,25 +175,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/meals": {
+    "/plans/{id}/meals": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food plans by ID meals */
-        get: operations["list-food-plans-by-id-meals"];
+        /** List plans by ID meals */
+        get: operations["list-plans-by-id-meals"];
         put?: never;
-        /** Post food plans by ID meals */
-        post: operations["post-food-plans-by-id-meals"];
+        /** Post plans by ID meals */
+        post: operations["post-plans-by-id-meals"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/meals/{meal}": {
+    "/plans/{id}/meals/{meal}": {
         parameters: {
             query?: never;
             header?: never;
@@ -201,17 +201,17 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put food plans by ID meals by meal */
-        put: operations["put-food-plans-by-id-meals-by-meal"];
+        /** Put plans by ID meals by meal */
+        put: operations["put-plans-by-id-meals-by-meal"];
         post?: never;
-        /** Delete food plans by ID meals by meal */
-        delete: operations["delete-food-plans-by-id-meals-by-meal"];
+        /** Delete plans by ID meals by meal */
+        delete: operations["delete-plans-by-id-meals-by-meal"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/meals/{meal}/moment": {
+    "/plans/{id}/meals/{meal}/moment": {
         parameters: {
             query?: never;
             header?: never;
@@ -219,8 +219,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put food plans by ID meals by meal moment */
-        put: operations["put-food-plans-by-id-meals-by-meal-moment"];
+        /** Put plans by ID meals by meal moment */
+        put: operations["put-plans-by-id-meals-by-meal-moment"];
         post?: never;
         delete?: never;
         options?: never;
@@ -228,7 +228,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/name": {
+    "/plans/{id}/name": {
         parameters: {
             query?: never;
             header?: never;
@@ -236,8 +236,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put food plans by ID name */
-        put: operations["put-food-plans-by-id-name"];
+        /** Put plans by ID name */
+        put: operations["put-plans-by-id-name"];
         post?: never;
         delete?: never;
         options?: never;
@@ -245,15 +245,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/plans/{id}/suggestions": {
+    "/plans/{id}/suggestions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food plans by ID suggestions */
-        get: operations["list-food-plans-by-id-suggestions"];
+        /** List plans by ID suggestions */
+        get: operations["list-plans-by-id-suggestions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -262,62 +262,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/food/recipes": {
+    "/recipes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get food recipes */
-        get: operations["get-food-recipes"];
+        /** Get recipes */
+        get: operations["get-recipes"];
         put?: never;
-        /** Post food recipes */
-        post: operations["post-food-recipes"];
+        /** Post recipes */
+        post: operations["post-recipes"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/food/recipes/{id}": {
+    "/recipes/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get food recipes by ID */
-        get: operations["get-food-recipes-by-id"];
-        /** Put food recipes by ID */
-        put: operations["put-food-recipes-by-id"];
+        /** Get recipes by ID */
+        get: operations["get-recipes-by-id"];
+        /** Put recipes by ID */
+        put: operations["put-recipes-by-id"];
         post?: never;
-        /** Delete food recipes by ID */
-        delete: operations["delete-food-recipes-by-id"];
+        /** Delete recipes by ID */
+        delete: operations["delete-recipes-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/food/shopping": {
+    "/shopping": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List food shopping */
-        get: operations["list-food-shopping"];
+        /** List shopping */
+        get: operations["list-shopping"];
         put?: never;
-        /** Post food shopping */
-        post: operations["post-food-shopping"];
+        /** Post shopping */
+        post: operations["post-shopping"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/food/shopping/{id}": {
+    "/shopping/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -325,11 +325,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put food shopping by ID */
-        put: operations["put-food-shopping-by-id"];
+        /** Put shopping by ID */
+        put: operations["put-shopping-by-id"];
         post?: never;
-        /** Delete food shopping by ID */
-        delete: operations["delete-food-shopping-by-id"];
+        /** Delete shopping by ID */
+        delete: operations["delete-shopping-by-id"];
         options?: never;
         head?: never;
         patch?: never;
@@ -555,7 +555,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "post-food-calendar-key": {
+    "post-calendar-key": {
         parameters: {
             query?: never;
             header?: never;
@@ -588,7 +588,7 @@ export interface operations {
             };
         };
     };
-    "list-food-ingredient-units": {
+    "list-ingredient-units": {
         parameters: {
             query?: never;
             header?: never;
@@ -617,7 +617,7 @@ export interface operations {
             };
         };
     };
-    "list-food-item-names": {
+    "list-item-names": {
         parameters: {
             query?: never;
             header?: never;
@@ -646,7 +646,7 @@ export interface operations {
             };
         };
     };
-    "put-food-item-names-excluded": {
+    "put-item-names-excluded": {
         parameters: {
             query?: never;
             header?: never;
@@ -677,7 +677,7 @@ export interface operations {
             };
         };
     };
-    "put-food-item-names-merged": {
+    "put-item-names-merged": {
         parameters: {
             query?: never;
             header?: never;
@@ -708,7 +708,7 @@ export interface operations {
             };
         };
     };
-    "list-food-plans": {
+    "list-plans": {
         parameters: {
             query?: never;
             header?: never;
@@ -737,7 +737,7 @@ export interface operations {
             };
         };
     };
-    "get-food-plans-by-id-calendar": {
+    "get-plans-by-id-calendar": {
         parameters: {
             query?: never;
             header?: never;
@@ -768,7 +768,7 @@ export interface operations {
             };
         };
     };
-    "put-food-plans-by-id-calendar": {
+    "put-plans-by-id-calendar": {
         parameters: {
             query?: never;
             header?: never;
@@ -801,7 +801,7 @@ export interface operations {
             };
         };
     };
-    "post-food-plans-by-id-calendar-key": {
+    "post-plans-by-id-calendar-key": {
         parameters: {
             query?: never;
             header?: never;
@@ -832,7 +832,7 @@ export interface operations {
             };
         };
     };
-    "list-food-plans-by-id-ingredient-groups": {
+    "list-plans-by-id-ingredient-groups": {
         parameters: {
             query?: never;
             header?: never;
@@ -863,7 +863,7 @@ export interface operations {
             };
         };
     };
-    "list-food-plans-by-id-ingredients": {
+    "list-plans-by-id-ingredients": {
         parameters: {
             query?: {
                 without?: string[] | null;
@@ -896,7 +896,7 @@ export interface operations {
             };
         };
     };
-    "list-food-plans-by-id-meals": {
+    "list-plans-by-id-meals": {
         parameters: {
             query: {
                 from: string;
@@ -930,7 +930,7 @@ export interface operations {
             };
         };
     };
-    "post-food-plans-by-id-meals": {
+    "post-plans-by-id-meals": {
         parameters: {
             query?: never;
             header?: never;
@@ -963,7 +963,7 @@ export interface operations {
             };
         };
     };
-    "put-food-plans-by-id-meals-by-meal": {
+    "put-plans-by-id-meals-by-meal": {
         parameters: {
             query?: never;
             header?: never;
@@ -997,7 +997,7 @@ export interface operations {
             };
         };
     };
-    "delete-food-plans-by-id-meals-by-meal": {
+    "delete-plans-by-id-meals-by-meal": {
         parameters: {
             query?: never;
             header?: never;
@@ -1027,7 +1027,7 @@ export interface operations {
             };
         };
     };
-    "put-food-plans-by-id-meals-by-meal-moment": {
+    "put-plans-by-id-meals-by-meal-moment": {
         parameters: {
             query?: never;
             header?: never;
@@ -1061,7 +1061,7 @@ export interface operations {
             };
         };
     };
-    "put-food-plans-by-id-name": {
+    "put-plans-by-id-name": {
         parameters: {
             query?: never;
             header?: never;
@@ -1094,7 +1094,7 @@ export interface operations {
             };
         };
     };
-    "list-food-plans-by-id-suggestions": {
+    "list-plans-by-id-suggestions": {
         parameters: {
             query: {
                 day: string;
@@ -1128,7 +1128,7 @@ export interface operations {
             };
         };
     };
-    "get-food-recipes": {
+    "get-recipes": {
         parameters: {
             query?: {
                 mealType?: "light_meal" | "main_meal";
@@ -1162,7 +1162,7 @@ export interface operations {
             };
         };
     };
-    "post-food-recipes": {
+    "post-recipes": {
         parameters: {
             query?: never;
             header?: never;
@@ -1195,7 +1195,7 @@ export interface operations {
             };
         };
     };
-    "get-food-recipes-by-id": {
+    "get-recipes-by-id": {
         parameters: {
             query?: {
                 servings?: number;
@@ -1228,7 +1228,7 @@ export interface operations {
             };
         };
     };
-    "put-food-recipes-by-id": {
+    "put-recipes-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1261,7 +1261,7 @@ export interface operations {
             };
         };
     };
-    "delete-food-recipes-by-id": {
+    "delete-recipes-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1290,7 +1290,7 @@ export interface operations {
             };
         };
     };
-    "list-food-shopping": {
+    "list-shopping": {
         parameters: {
             query?: never;
             header?: never;
@@ -1319,7 +1319,7 @@ export interface operations {
             };
         };
     };
-    "post-food-shopping": {
+    "post-shopping": {
         parameters: {
             query?: never;
             header?: never;
@@ -1352,7 +1352,7 @@ export interface operations {
             };
         };
     };
-    "put-food-shopping-by-id": {
+    "put-shopping-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -1387,7 +1387,7 @@ export interface operations {
             };
         };
     };
-    "delete-food-shopping-by-id": {
+    "delete-shopping-by-id": {
         parameters: {
             query?: never;
             header?: never;

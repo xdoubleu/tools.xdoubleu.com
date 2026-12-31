@@ -88,25 +88,25 @@ func want[T any](c client, status int, method, path string, in any) T {
 
 func (c client) poll(id string) pollshttp.Poll {
 	c.t.Helper()
-	return want[pollshttp.Poll](c, ok, http.MethodGet, "/polls/"+id, nil)
+	return want[pollshttp.Poll](c, ok, http.MethodGet, "/"+id, nil)
 }
 
 func (c client) list() []pollshttp.PollSummary {
 	c.t.Helper()
-	return want[[]pollshttp.PollSummary](c, ok, http.MethodGet, "/polls", nil)
+	return want[[]pollshttp.PollSummary](c, ok, http.MethodGet, "/", nil)
 }
 
 func (c client) shared(poll pollshttp.Poll) pollshttp.SharedPoll {
 	c.t.Helper()
 	return want[pollshttp.SharedPoll](
-		c, ok, http.MethodGet, "/polls/shared/"+poll.ShareToken, nil,
+		c, ok, http.MethodGet, "/shared/"+poll.ShareToken, nil,
 	)
 }
 
 func (c client) close(poll pollshttp.Poll) pollshttp.Poll {
 	c.t.Helper()
 	return want[pollshttp.Poll](
-		c, ok, http.MethodPut, "/polls/"+poll.ID+"/closed", nil,
+		c, ok, http.MethodPut, "/"+poll.ID+"/closed", nil,
 	)
 }
 
@@ -119,11 +119,11 @@ func gameNight() body {
 
 func (c client) create(in body) pollshttp.Poll {
 	c.t.Helper()
-	return want[pollshttp.Poll](c, created, http.MethodPost, "/polls", in)
+	return want[pollshttp.Poll](c, created, http.MethodPost, "/", in)
 }
 
 func votesPath(poll pollshttp.Poll) string {
-	return "/polls/shared/" + poll.ShareToken + "/votes"
+	return "/shared/" + poll.ShareToken + "/votes"
 }
 
 func answers(poll pollshttp.Poll, vals ...string) []body {
@@ -177,7 +177,7 @@ func TestCreatePollValidation(t *testing.T) {
 		"bad deadline":  {"title": "t", "options": []string{opt}, "closesAt": "soon"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			assert.Equal(t, refused, c.status(http.MethodPost, "/polls", in))
+			assert.Equal(t, refused, c.status(http.MethodPost, "/", in))
 		})
 	}
 }
@@ -191,11 +191,11 @@ func TestSomeoneElsesAndUnknownPolls(t *testing.T) {
 
 	assert.Empty(t, c.list())
 	for _, id := range []string{poll.ID, uuid.NewString(), "nope"} {
-		assert.Equal(t, unknown, c.status(http.MethodGet, "/polls/"+id, nil), id)
+		assert.Equal(t, unknown, c.status(http.MethodGet, "/"+id, nil), id)
 		assert.Equal(t, unknown,
-			c.status(http.MethodPut, "/polls/"+id+"/closed", nil), id)
+			c.status(http.MethodPut, "/"+id+"/closed", nil), id)
 		assert.Equal(t, unknown,
-			c.status(http.MethodPut, "/polls/"+id+"/deadline", body{}), id)
+			c.status(http.MethodPut, "/"+id+"/deadline", body{}), id)
 	}
 }
 
@@ -264,9 +264,9 @@ func TestVoteValidation(t *testing.T) {
 	foreign[1]["optionId"] = foreign[0]["optionId"]
 	assert.Equal(t, refused, vote("Sam", foreign))
 
-	assert.Equal(t, unknown, c.status(http.MethodPost, "/polls/shared/none/votes",
+	assert.Equal(t, unknown, c.status(http.MethodPost, "/shared/none/votes",
 		body{"name": "Sam", "answers": both}))
-	assert.Equal(t, unknown, c.status(http.MethodGet, "/polls/shared/none", nil))
+	assert.Equal(t, unknown, c.status(http.MethodGet, "/shared/none", nil))
 }
 
 func TestVoteCap(t *testing.T) {
@@ -284,7 +284,7 @@ func TestVoteCap(t *testing.T) {
 func TestSharedPollsAreRateLimited(t *testing.T) {
 	c := newClient(t)
 	poll := c.create(gameNight())
-	path := "/polls/shared/" + poll.ShareToken
+	path := "/shared/" + poll.ShareToken
 
 	limited := false
 	for range 60 {
@@ -312,7 +312,7 @@ func TestHideParticipants(t *testing.T) {
 	c.vote(poll, "Alice", "yes", "no")
 	c.vote(poll, "Bob", "yes", "maybe")
 
-	_, raw := c.send(http.MethodGet, "/polls/shared/"+poll.ShareToken, nil)
+	_, raw := c.send(http.MethodGet, "/shared/"+poll.ShareToken, nil)
 	assert.NotContains(t, raw, "Alice")
 	assert.NotContains(t, raw, "Bob")
 	shared := c.shared(poll)
@@ -388,7 +388,7 @@ func TestDeadlineClosesPoll(t *testing.T) {
 	assert.Len(t, c.shared(poll).Winners, 2)
 
 	// Moving the deadline forward reopens a poll the owner did not close.
-	path := "/polls/" + poll.ID + "/deadline"
+	path := "/" + poll.ID + "/deadline"
 	moved := want[pollshttp.Poll](c, ok, http.MethodPut, path, body{"closesAt": future})
 	assert.False(t, moved.Closed)
 	c.vote(poll, "Alex", "yes", "yes")

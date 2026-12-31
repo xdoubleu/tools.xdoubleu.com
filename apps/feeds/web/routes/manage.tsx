@@ -27,9 +27,9 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = feedsApi(visit)
   const [feeds, stats, drops, failing] = await Promise.all([
     loadFeeds(visit),
-    api.GET('/feeds/stats'),
-    api.GET('/feeds/suggestions/drops'),
-    api.GET('/feeds/unhealthy')
+    api.GET('/stats'),
+    api.GET('/suggestions/drops'),
+    api.GET('/unhealthy')
   ])
   const { searchParams } = new URL(visit.request.url)
   const said = (['added', 'refreshing'] as const).find((name) => searchParams.has(name))
@@ -51,17 +51,17 @@ export async function action(visit: ActionFunctionArgs) {
   switch (text(form, 'intent')) {
     case 'save': {
       const body = { title: text(form, 'title'), expiryDays: Number(text(form, 'expiryDays')) }
-      accepted(visit, await api.PUT('/feeds/subscriptions/{id}', { params, body }))
+      accepted(visit, await api.PUT('/subscriptions/{id}', { params, body }))
       break
     }
     case 'refresh':
-      accepted(visit, await api.POST('/feeds/subscriptions/{id}/refresh', { params }))
+      accepted(visit, await api.POST('/subscriptions/{id}/refresh', { params }))
       return redirect('/manage?refreshing')
     case 'delete':
-      accepted(visit, await api.DELETE('/feeds/subscriptions/{id}', { params }))
+      accepted(visit, await api.DELETE('/subscriptions/{id}', { params }))
       break
     case 'keep':
-      accepted(visit, await api.DELETE('/feeds/suggestions/drops/{id}', { params }))
+      accepted(visit, await api.DELETE('/suggestions/drops/{id}', { params }))
       break
     default:
       throw new Response(null, { status: 400 })

@@ -47,28 +47,28 @@ func New(svc *services.Services, jobs JobRunner, logger *slog.Logger) *Handler {
 
 // Owned adds the routes, which all act on a list the visitor may use.
 func (h *Handler) Owned(api huma.API) {
-	huma.Get(api, "/taste/stats", h.stats)
-	huma.Get(api, "/taste/events", h.events)
-	huma.Get(api, "/taste/profile", h.profile)
-	huma.Post(api, "/taste/profile/refresh", h.refreshProfile, noContent)
+	huma.Get(api, "/stats", h.stats)
+	huma.Get(api, "/events", h.events)
+	huma.Get(api, "/profile", h.profile)
+	huma.Post(api, "/profile/refresh", h.refreshProfile, noContent)
 
-	huma.Get(api, "/taste/picks", h.picks)
-	huma.Post(api, "/taste/picks/refresh", h.refreshPicks, noContent)
-	huma.Put(api, "/taste/picks/email", h.setEmail, noContent)
-	huma.Put(api, "/taste/picks/{id}/feedback", h.setFeedback)
-	huma.Delete(api, "/taste/picks/{id}/feedback", h.clearFeedback)
-	huma.Put(api, "/taste/picks/{id}/saved", h.save)
-	huma.Delete(api, "/taste/picks/{id}/saved", h.unsave)
-	huma.Post(api, "/taste/picks/{id}/accept", h.accept)
-	huma.Post(api, "/taste/picks/{id}/seen", h.markSeen)
+	huma.Get(api, "/picks", h.picks)
+	huma.Post(api, "/picks/refresh", h.refreshPicks, noContent)
+	huma.Put(api, "/picks/email", h.setEmail, noContent)
+	huma.Put(api, "/picks/{id}/feedback", h.setFeedback)
+	huma.Delete(api, "/picks/{id}/feedback", h.clearFeedback)
+	huma.Put(api, "/picks/{id}/saved", h.save)
+	huma.Delete(api, "/picks/{id}/saved", h.unsave)
+	huma.Post(api, "/picks/{id}/accept", h.accept)
+	huma.Post(api, "/picks/{id}/seen", h.markSeen)
 
-	huma.Get(api, "/taste/shows", h.shows)
-	huma.Post(api, "/taste/shows", h.addShow, created)
-	huma.Delete(api, "/taste/shows/{id}", h.removeShow, noContent)
-	huma.Get(api, "/taste/search", h.searchShows)
+	huma.Get(api, "/shows", h.shows)
+	huma.Post(api, "/shows", h.addShow, created)
+	huma.Delete(api, "/shows/{id}", h.removeShow, noContent)
+	huma.Get(api, "/search", h.searchShows)
 
-	huma.Get(api, "/taste/backlog", h.backlog)
-	huma.Put(api, "/taste/backlog/{app}/{id}/kept", h.keep, noContent)
+	huma.Get(api, "/backlog", h.backlog)
+	huma.Put(api, "/backlog/{app}/{id}/kept", h.keep, noContent)
 }
 
 type answer[T any] struct{ Body T }

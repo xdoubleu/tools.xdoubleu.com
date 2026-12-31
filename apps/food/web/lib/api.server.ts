@@ -13,15 +13,14 @@ export async function allRecipes(visit: Visit): Promise<Schemas['RecipeSummary']
   const recipes: Schemas['RecipeSummary'][] = []
   for (;;) {
     const params = { query: { limit: PAGE, offset: recipes.length } }
-    const page = answered(visit, await foodApi(visit).GET('/food/recipes', { params }))
+    const page = answered(visit, await foodApi(visit).GET('/recipes', { params }))
     recipes.push(...page.recipes)
     if (!page.more) return recipes
   }
 }
 
 /** The meal plans of the family; the API makes the first one. */
-export const allPlans = async (visit: Visit) =>
-  answered(visit, await foodApi(visit).GET('/food/plans'))
+export const allPlans = async (visit: Visit) => answered(visit, await foodApi(visit).GET('/plans'))
 
 /** Refuses a form or address that no page of ours makes. */
 export function refuse(status = 400): never {

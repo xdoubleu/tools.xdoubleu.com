@@ -554,100 +554,6 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /movies/search:
-    get:
-      operationId: list-movies-search
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - explode: false
-          in: query
-          name: query
-          required: true
-          schema:
-            maxLength: 200
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Found"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List movies search
-  /movies/services:
-    get:
-      operationId: list-movies-services
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Service"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List movies services
-  /movies/services/{id}:
-    delete:
-      operationId: delete-movies-services-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            format: int64
-            type: integer
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete movies services by ID
-    put:
-      operationId: put-movies-services-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            format: int64
-            type: integer
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put movies services by ID
   /movies/shared-subjects:
     get:
       operationId: list-movies-shared-subjects
@@ -667,623 +573,6 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: List movies shared subjects
-  /movies/stats:
-    get:
-      operationId: get-movies-stats
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Stats"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get movies stats
-  /movies/titles:
-    get:
-      operationId: get-movies-titles
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - explode: false
-          in: query
-          name: status
-          schema:
-            enum:
-              - want
-              - watching
-              - watched
-              - dropped
-            type: string
-        - explode: false
-          in: query
-          name: type
-          schema:
-            enum:
-              - movie
-              - series
-            type: string
-        - explode: false
-          in: query
-          name: sort
-          schema:
-            default: added
-            enum:
-              - added
-              - title
-              - release
-              - rating
-            type: string
-        - explode: false
-          in: query
-          name: search
-          schema:
-            maxLength: 200
-            type: string
-        - explode: false
-          in: query
-          name: newSeason
-          schema:
-            type: boolean
-        - explode: false
-          in: query
-          name: onMyServices
-          schema:
-            type: boolean
-        - explode: false
-          in: query
-          name: limit
-          schema:
-            default: 50
-            format: int32
-            maximum: 200
-            minimum: 1
-            type: integer
-        - explode: false
-          in: query
-          name: offset
-          schema:
-            format: int32
-            minimum: 0
-            type: integer
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Titles"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get movies titles
-    post:
-      operationId: post-movies-titles
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NewTitleBody"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post movies titles
-  /movies/titles/{id}:
-    delete:
-      operationId: delete-movies-titles-by-id
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete movies titles by ID
-    get:
-      operationId: get-movies-titles-by-id
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get movies titles by ID
-  /movies/titles/{id}/rating:
-    delete:
-      operationId: delete-movies-titles-by-id-rating
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete movies titles by ID rating
-    put:
-      operationId: put-movies-titles-by-id-rating
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RatingChangeBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put movies titles by ID rating
-  /movies/titles/{id}/seasons/{season}/watched:
-    put:
-      operationId: put-movies-titles-by-id-seasons-by-season-watched
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: season
-          required: true
-          schema:
-            format: int64
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SeasonChangeBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put movies titles by ID seasons by season watched
-  /movies/titles/{id}/seasons/{season}/watches:
-    post:
-      operationId: post-movies-titles-by-id-seasons-by-season-watches
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: season
-          required: true
-          schema:
-            format: int64
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WatchBody"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post movies titles by ID seasons by season watches
-  /movies/titles/{id}/seasons/{season}/watches/{index}:
-    delete:
-      operationId: delete-movies-titles-by-id-seasons-by-season-watches-by-index
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: season
-          required: true
-          schema:
-            format: int64
-            type: integer
-        - in: path
-          name: index
-          required: true
-          schema:
-            format: int64
-            minimum: 0
-            type: integer
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete movies titles by ID seasons by season watches by index
-    put:
-      operationId: put-movies-titles-by-id-seasons-by-season-watches-by-index
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: season
-          required: true
-          schema:
-            format: int64
-            type: integer
-        - in: path
-          name: index
-          required: true
-          schema:
-            format: int64
-            minimum: 0
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WatchBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put movies titles by ID seasons by season watches by index
-  /movies/titles/{id}/status:
-    put:
-      operationId: put-movies-titles-by-id-status
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/StatusChangeBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put movies titles by ID status
-  /movies/titles/{id}/watches:
-    post:
-      operationId: post-movies-titles-by-id-watches
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WatchBody"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post movies titles by ID watches
-  /movies/titles/{id}/watches/{index}:
-    delete:
-      operationId: delete-movies-titles-by-id-watches-by-index
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: index
-          required: true
-          schema:
-            format: int64
-            minimum: 0
-            type: integer
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete movies titles by ID watches by index
-    put:
-      operationId: put-movies-titles-by-id-watches-by-index
-      parameters:
-        - explode: false
-          in: query
-          name: list
-          schema:
-            default: mine
-            enum:
-              - mine
-              - family
-            type: string
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-        - in: path
-          name: index
-          required: true
-          schema:
-            format: int64
-            minimum: 0
-            type: integer
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WatchBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Detail"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put movies titles by ID watches by index
   /people/{userId}/backlog:
     get:
       operationId: list-people-by-user-id-backlog
@@ -1429,3 +718,714 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put people by user ID movies want
+  /search:
+    get:
+      operationId: list-search
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - explode: false
+          in: query
+          name: query
+          required: true
+          schema:
+            maxLength: 200
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Found"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List search
+  /services:
+    get:
+      operationId: list-services
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Service"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List services
+  /services/{id}:
+    delete:
+      operationId: delete-services-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete services by ID
+    put:
+      operationId: put-services-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            format: int64
+            type: integer
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put services by ID
+  /stats:
+    get:
+      operationId: get-stats
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get stats
+  /titles:
+    get:
+      operationId: get-titles
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - explode: false
+          in: query
+          name: status
+          schema:
+            enum:
+              - want
+              - watching
+              - watched
+              - dropped
+            type: string
+        - explode: false
+          in: query
+          name: type
+          schema:
+            enum:
+              - movie
+              - series
+            type: string
+        - explode: false
+          in: query
+          name: sort
+          schema:
+            default: added
+            enum:
+              - added
+              - title
+              - release
+              - rating
+            type: string
+        - explode: false
+          in: query
+          name: search
+          schema:
+            maxLength: 200
+            type: string
+        - explode: false
+          in: query
+          name: newSeason
+          schema:
+            type: boolean
+        - explode: false
+          in: query
+          name: onMyServices
+          schema:
+            type: boolean
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            format: int32
+            maximum: 200
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: offset
+          schema:
+            format: int32
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Titles"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get titles
+    post:
+      operationId: post-titles
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewTitleBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post titles
+  /titles/{id}:
+    delete:
+      operationId: delete-titles-by-id
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete titles by ID
+    get:
+      operationId: get-titles-by-id
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get titles by ID
+  /titles/{id}/rating:
+    delete:
+      operationId: delete-titles-by-id-rating
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete titles by ID rating
+    put:
+      operationId: put-titles-by-id-rating
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingChangeBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put titles by ID rating
+  /titles/{id}/seasons/{season}/watched:
+    put:
+      operationId: put-titles-by-id-seasons-by-season-watched
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: season
+          required: true
+          schema:
+            format: int64
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SeasonChangeBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put titles by ID seasons by season watched
+  /titles/{id}/seasons/{season}/watches:
+    post:
+      operationId: post-titles-by-id-seasons-by-season-watches
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: season
+          required: true
+          schema:
+            format: int64
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post titles by ID seasons by season watches
+  /titles/{id}/seasons/{season}/watches/{index}:
+    delete:
+      operationId: delete-titles-by-id-seasons-by-season-watches-by-index
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: season
+          required: true
+          schema:
+            format: int64
+            type: integer
+        - in: path
+          name: index
+          required: true
+          schema:
+            format: int64
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete titles by ID seasons by season watches by index
+    put:
+      operationId: put-titles-by-id-seasons-by-season-watches-by-index
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: season
+          required: true
+          schema:
+            format: int64
+            type: integer
+        - in: path
+          name: index
+          required: true
+          schema:
+            format: int64
+            minimum: 0
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put titles by ID seasons by season watches by index
+  /titles/{id}/status:
+    put:
+      operationId: put-titles-by-id-status
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusChangeBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put titles by ID status
+  /titles/{id}/watches:
+    post:
+      operationId: post-titles-by-id-watches
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post titles by ID watches
+  /titles/{id}/watches/{index}:
+    delete:
+      operationId: delete-titles-by-id-watches-by-index
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: index
+          required: true
+          schema:
+            format: int64
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete titles by ID watches by index
+    put:
+      operationId: put-titles-by-id-watches-by-index
+      parameters:
+        - explode: false
+          in: query
+          name: list
+          schema:
+            default: mine
+            enum:
+              - mine
+              - family
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: index
+          required: true
+          schema:
+            format: int64
+            minimum: 0
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WatchBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Detail"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put titles by ID watches by index

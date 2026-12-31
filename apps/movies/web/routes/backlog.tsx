@@ -22,7 +22,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const filter = readFilter(searchParams)
   const shared = isShared(visit)
   const query = { ...listQuery(shared), ...filterQuery(filter) }
-  const answer = await moviesApi(visit).GET('/movies/titles', { params: { query } })
+  const answer = await moviesApi(visit).GET('/titles', { params: { query } })
   return {
     ...answered(visit, answer),
     filter,

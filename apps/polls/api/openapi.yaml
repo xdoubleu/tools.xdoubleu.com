@@ -280,9 +280,9 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /polls:
+  /:
     get:
-      operationId: list-polls
+      operationId: list
       responses:
         "200":
           content:
@@ -298,9 +298,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List polls
+      summary: List
     post:
-      operationId: post-polls
+      operationId: post
       requestBody:
         content:
           application/json:
@@ -320,10 +320,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post polls
-  /polls/shared/{token}:
+      summary: Post
+  /shared/{token}:
     get:
-      operationId: get-polls-shared-by-token
+      operationId: get-shared-by-token
       parameters:
         - in: path
           name: token
@@ -343,10 +343,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get polls shared by token
-  /polls/shared/{token}/votes:
+      summary: Get shared by token
+  /shared/{token}/votes:
     post:
-      operationId: post-polls-shared-by-token-votes
+      operationId: post-shared-by-token-votes
       parameters:
         - in: path
           name: token
@@ -372,10 +372,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post polls shared by token votes
-  /polls/shared/{token}/votes/{id}:
+      summary: Post shared by token votes
+  /shared/{token}/votes/{id}:
     put:
-      operationId: put-polls-shared-by-token-votes-by-id
+      operationId: put-shared-by-token-votes-by-id
       parameters:
         - in: path
           name: token
@@ -402,10 +402,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put polls shared by token votes by ID
-  /polls/{id}:
+      summary: Put shared by token votes by ID
+  /{id}:
     get:
-      operationId: get-polls-by-id
+      operationId: get-by-id
       parameters:
         - in: path
           name: id
@@ -425,10 +425,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get polls by ID
-  /polls/{id}/closed:
+      summary: Get by ID
+  /{id}/closed:
     put:
-      operationId: put-polls-by-id-closed
+      operationId: put-by-id-closed
       parameters:
         - in: path
           name: id
@@ -448,10 +448,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put polls by ID closed
-  /polls/{id}/deadline:
+      summary: Put by ID closed
+  /{id}/deadline:
     put:
-      operationId: put-polls-by-id-deadline
+      operationId: put-by-id-deadline
       parameters:
         - in: path
           name: id
@@ -477,4 +477,4 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put polls by ID deadline
+      summary: Put by ID deadline

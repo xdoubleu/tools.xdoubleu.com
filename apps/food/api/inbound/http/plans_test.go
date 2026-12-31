@@ -212,7 +212,7 @@ func TestCalendarFeed(t *testing.T) {
 		recipeMeal(today, "noon", recipe, 2)))
 
 	feed := func(c client, file string) (int, string, string) {
-		base := strings.TrimSuffix(c.url, "/food")
+		base := c.url
 		res, err := http.Get(base + "/mealplans/ical/" + file)
 		require.NoError(t, err)
 		defer res.Body.Close()

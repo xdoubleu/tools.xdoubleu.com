@@ -30,14 +30,11 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = feedsApi(visit)
   const params = { path: { id } }
   if (new URL(visit.request.url).searchParams.has('opened')) {
-    accepted(visit, await api.POST('/feeds/items/{id}/openings', { params }))
+    accepted(visit, await api.POST('/items/{id}/openings', { params }))
     // Reloading the page isn't opening the item again.
     return redirect(`/${id}`)
   }
-  const [answer, names] = await Promise.all([
-    api.GET('/feeds/items/{id}', { params }),
-    loadNames(visit)
-  ])
+  const [answer, names] = await Promise.all([api.GET('/items/{id}', { params }), loadNames(visit)])
   const { contentHtml, ...item } = answered(visit, answer)
   return {
     item,

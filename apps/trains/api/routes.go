@@ -1,7 +1,6 @@
 package trains
 
 import (
-	"fmt"
 	"net/http"
 
 	connectv2 "connectrpc.com/connect/v2"
@@ -17,8 +16,8 @@ import (
 )
 
 // Routes registers trains.v1.TrainService for the users of trains, plus the
-// live-journey websocket at /trains/api/journeys/live.
-func (a *Trains) Routes(prefix string, r *gate.Router) {
+// live-journey websocket at /api/journeys/live.
+func (a *Trains) Routes(_ string, r *gate.Router) {
 	r.Users().Connect(func(s *connectv2.Server) {
 		trainsv1connect.RegisterTrainServiceHandler(
 			s,
@@ -26,7 +25,7 @@ func (a *Trains) Routes(prefix string, r *gate.Router) {
 		)
 	})
 	r.Users().HandleFunc(
-		fmt.Sprintf("GET /%s/api/journeys/live", prefix),
+		"GET /api/journeys/live",
 		a.journeyWS.Handler(),
 	)
 }

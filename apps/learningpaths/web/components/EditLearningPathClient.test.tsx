@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 vi.mock('../hooks/useLearningPaths', () => ({
   useLearningPath: vi.fn()
@@ -8,10 +8,20 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: vi.fn()
 }))
 
+type MockFormProps = {
+  onSave: (id: string) => void
+  onCancel: () => void
+}
+
 vi.mock('./LearningPathForm', () => {
   return {
-    default: function MockLearningPathForm() {
-      return <div data-testid="learning-path-form">learning-path-form-mock</div>
+    default: function MockLearningPathForm({ onSave, onCancel }: MockFormProps) {
+      return (
+        <div data-testid="learning-path-form">
+          <button onClick={() => onSave('saved-id')}>Save path</button>
+          <button onClick={onCancel}>Cancel edit</button>
+        </div>
+      )
     }
   }
 })
@@ -81,7 +91,22 @@ describe('EditLearningPathClient', () => {
 
     render(<EditLearningPathClient id="lp-1" />)
     const backLink = screen.getByRole('link', { name: 'Learn Go' })
-    expect(backLink).toHaveAttribute('href', '/learningpaths/lp-1')
+    expect(backLink).toHaveAttribute('href', '/lp-1')
+  })
+
+  it('goes to the saved path and back to the path', () => {
+    // @ts-expect-error -- mock returns partial SWRResponse for test purposes
+    vi.mocked(useLearningPath).mockReturnValue({
+      data: create(GetLearningPathResponseSchema, { learningPath: mockLearningPath }),
+      isLoading: false,
+      error: undefined
+    })
+
+    render(<EditLearningPathClient id="lp-1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save path' }))
+    expect(mockRouter.push).toHaveBeenCalledWith('/saved-id')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }))
+    expect(mockRouter.push).toHaveBeenCalledWith('/lp-1')
   })
 
   it('renders page title', () => {

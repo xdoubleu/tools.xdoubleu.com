@@ -29,11 +29,11 @@ async function find(visit: Visit, shared: boolean, query: string): Promise<Resul
   if (query.length < 2) {
     // Asks for something small, to send someone without access away.
     const list = { query: { ...listQuery(shared), limit: 1 } }
-    answered(visit, await moviesApi(visit).GET('/movies/titles', { params: list }))
+    answered(visit, await moviesApi(visit).GET('/titles', { params: list }))
     return query ? { problem: 'Search for at least two characters.' } : {}
   }
   const params = { query: { ...listQuery(shared), query: query.slice(0, 200) } }
-  const answer = await moviesApi(visit).GET('/movies/search', { params })
+  const answer = await moviesApi(visit).GET('/search', { params })
   if (answer.response.status === 503) {
     return { problem: 'TMDB is not configured yet, so search is unavailable.' }
   }
@@ -62,7 +62,7 @@ export async function action(visit: ActionFunctionArgs) {
     unknownDate: add === 'long-ago'
   } as const
   const params = { query: listQuery(isShared(visit)) }
-  accepted(visit, await moviesApi(visit).POST('/movies/titles', { params, body }))
+  accepted(visit, await moviesApi(visit).POST('/titles', { params, body }))
   const { pathname, search } = new URL(visit.request.url)
   return redirect(pathname + search + anchor(form))
 }

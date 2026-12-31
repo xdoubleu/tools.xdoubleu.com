@@ -56,7 +56,7 @@ func serve(t *testing.T, app *feeds.Feeds) client {
 	t.Helper()
 	ts := httptest.NewServer(gatetest.BuildMux(feeds.Standalone{Feeds: app}))
 	t.Cleanup(ts.Close)
-	return client{t: t, url: ts.URL + "/feeds"}
+	return client{t: t, url: ts.URL}
 }
 
 // newClient sends requests as the user of the tests, who follows nothing yet.

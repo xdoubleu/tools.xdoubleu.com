@@ -31,9 +31,9 @@ export async function loader(visit: LoaderFunctionArgs) {
   const period = readPeriod(params, todayIn(timeZone))
   const api = gamesApi(visit)
   const [library, recent, progress, freshness] = await Promise.all([
-    api.GET('/games/library', { params: { query: { mode } } }),
-    api.GET('/games/recent'),
-    api.GET('/games/progress', { params: { query: period } }),
+    api.GET('/library', { params: { query: { mode } } }),
+    api.GET('/recent'),
+    api.GET('/progress', { params: { query: period } }),
     loadFreshness(visit)
   ])
   return {

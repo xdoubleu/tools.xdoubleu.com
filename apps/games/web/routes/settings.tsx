@@ -8,7 +8,7 @@ import { gamesApi } from '../lib/api.server'
 const connections = 'https://connections.xdoubleu.com'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const settings = answered(visit, await gamesApi(visit).GET('/games/settings'))
+  const settings = answered(visit, await gamesApi(visit).GET('/settings'))
   return { connected: settings.connected }
 }
 

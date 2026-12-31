@@ -85,15 +85,15 @@ const planned = [
   { name: 'milk', amount: 1, unit: 'l', recipeName: 'Soup', group: '' }
 ]
 
-const CALENDAR = 'GET /food/plans/p1/calendar'
-const RECIPES = 'GET /food/recipes?limit=200&offset=0'
-const RECIPE = 'GET /food/recipes/r1'
-const WEEK = `GET /food/plans/p1/meals?from=${today}&to=2030-01-03`
-const DAY = `GET /food/plans/p1/meals?from=${today}&to=${today}`
-const NEXT_DAY = 'GET /food/plans/p1/meals?from=2029-12-29&to=2029-12-29'
-const SUGGEST = `GET /food/plans/p1/suggestions?day=${today}&slot=`
-const NEEDED = 'GET /food/plans/p1/ingredients'
-const GROUPS = 'GET /food/plans/p1/ingredient-groups'
+const CALENDAR = 'GET /plans/p1/calendar'
+const RECIPES = 'GET /recipes?limit=200&offset=0'
+const RECIPE = 'GET /recipes/r1'
+const WEEK = `GET /plans/p1/meals?from=${today}&to=2030-01-03`
+const DAY = `GET /plans/p1/meals?from=${today}&to=${today}`
+const NEXT_DAY = 'GET /plans/p1/meals?from=2029-12-29&to=2029-12-29'
+const SUGGEST = `GET /plans/p1/suggestions?day=${today}&slot=`
+const NEEDED = 'GET /plans/p1/ingredients'
+const GROUPS = 'GET /plans/p1/ingredient-groups'
 
 const visitor: Record<string, string> = {
   Cookie: `time_zone=${encodeURIComponent(zone)}`,
@@ -130,9 +130,9 @@ beforeEach(() => {
     [RECIPES]: { recipes: [pastaSummary, soupSummary], more: false },
     [RECIPE]: pasta,
     [`${RECIPE}?servings=4`]: pasta,
-    'GET /food/recipes/r2': soup,
-    'POST /food/recipes': { id: 'r3' },
-    'GET /food/plans': [{ id: 'p1', name: 'My Meal Plan' }],
+    'GET /recipes/r2': soup,
+    'POST /recipes': { id: 'r3' },
+    'GET /plans': [{ id: 'p1', name: 'My Meal Plan' }],
     [CALENDAR]: { hideSlots: ['noon'], hidePast: false },
     [WEEK]: [meal, bread, party, draftMeal],
     [DAY]: [meal, bread],
@@ -149,11 +149,11 @@ beforeEach(() => {
       { recipeName: 'Soup', name: 'Extra' },
       { recipeName: 'Stew', name: 'Extra' }
     ],
-    'GET /food/shopping': [milk, nails],
-    'POST /food/shopping': milk,
-    'PUT /food/shopping/aaaaaaaa-1': milk,
-    'GET /food/item-names': names,
-    'GET /food/ingredient-units': [
+    'GET /shopping': [milk, nails],
+    'POST /shopping': milk,
+    'PUT /shopping/aaaaaaaa-1': milk,
+    'GET /item-names': names,
+    'GET /ingredient-units': [
       { name: 'basil', unit: 'leaves', recipeIds: ['r2'] },
       { name: 'salt', unit: 'g', recipeIds: ['r2'] },
       { name: 'oregano', unit: '', recipeIds: ['r2'] }
@@ -180,7 +180,7 @@ describe('the plan', () => {
   })
 
   it('shows another week, with a way back', async () => {
-    api.answers['GET /food/plans/p1/meals?from=2030-01-04&to=2030-01-10'] = []
+    api.answers['GET /plans/p1/meals?from=2030-01-04&to=2030-01-10'] = []
     const html = await page('/?plan=p1&from=2030-01-04')
     expect(html).toMatch(/from=2029-12-28"[^>]*>Today</)
     expect(html).toMatch(/from=2030-01-11"[^>]*>Later</)
@@ -193,7 +193,7 @@ describe('the plan', () => {
   })
 
   it('has tabs when there is more than one, and does not find one of someone else', async () => {
-    api.answers['GET /food/plans'] = [
+    api.answers['GET /plans'] = [
       { id: 'p0', name: 'Old' },
       { id: 'p1', name: 'New' }
     ]
@@ -203,7 +203,7 @@ describe('the plan', () => {
 
   it('gets another name', async () => {
     expect(leadsTo(await post('/', { plan: 'p1', name: 'Ours' }))).toBe('/?plan=p1')
-    expect(changes()).toEqual([['PUT /food/plans/p1/name', { name: 'Ours' }]])
+    expect(changes()).toEqual([['PUT /plans/p1/name', { name: 'Ours' }]])
   })
 
   it('offers a calendar link by Pocket ID, with what it leaves out', async () => {
@@ -218,17 +218,17 @@ describe('the plan', () => {
   })
 
   it('sends the visitor to Pocket ID for a calendar key', async () => {
-    api.answers['POST /food/plans/p1/calendar/key'] = {
+    api.answers['POST /plans/p1/calendar/key'] = {
       url: 'https://id.example/authorize?client_id=calendar'
     }
     const res = await post('/calendar/connect', { plan: 'p1' })
     expect(leadsTo(res)).toBe('https://id.example/authorize?client_id=calendar')
-    expect(changes()).toEqual([['POST /food/plans/p1/calendar/key', undefined]])
+    expect(changes()).toEqual([['POST /plans/p1/calendar/key', undefined]])
     expect(leadsTo(await get('/calendar/connect'))).toBe('/')
   })
 
   it('shows the calendar link Pocket ID made, never recorded, over https', async () => {
-    api.answers['POST /food/calendar/key'] = { token: 'secret.key', plan: 'p1' }
+    api.answers['POST /calendar/key'] = { token: 'secret.key', plan: 'p1' }
     vi.stubEnv('NODE_ENV', 'production')
     const { document } = new JSDOM(await page('/calendar/callback?state=s1&code=c1')).window
     vi.stubEnv('NODE_ENV', 'test')
@@ -237,11 +237,11 @@ describe('the plan', () => {
     expect(link?.hasAttribute('readonly')).toBe(true)
     expect(link?.classList.contains('ph-no-capture')).toBe(true)
     expect(words(document.body.innerHTML)).toContain('Back to the meal plan')
-    expect(api.calls.map(({ what }) => what)).toContain('POST /food/calendar/key')
+    expect(api.calls.map(({ what }) => what)).toContain('POST /calendar/key')
   })
 
   it('says when a calendar key could not be made', async () => {
-    api.failures['POST /food/calendar/key'] = 422
+    api.failures['POST /calendar/key'] = 422
     const html = await page('/calendar/callback?state=s1&code=c1')
     expect(words(html)).toContain('That calendar link could not be made.')
     expect(html).not.toContain('id="calendar-link"')
@@ -262,13 +262,13 @@ describe('the plan', () => {
     ])
     expect(leadsTo(res)).toBe('/?plan=p1&calendar=')
     expect(changes()).toEqual([
-      ['PUT /food/plans/p1/calendar', { hideSlots: ['breakfast', 'evening'], hidePast: true }]
+      ['PUT /plans/p1/calendar', { hideSlots: ['breakfast', 'evening'], hidePast: true }]
     ])
   })
 
   it('can show everything in the calendar again', async () => {
     await post('/', { plan: 'p1', intent: 'calendar' })
-    expect(changes()).toEqual([['PUT /food/plans/p1/calendar', { hideSlots: [], hidePast: false }]])
+    expect(changes()).toEqual([['PUT /plans/p1/calendar', { hideSlots: [], hidePast: false }]])
   })
 
   it('refuses a form that no page makes', async () => {
@@ -322,9 +322,7 @@ describe('adding a meal', () => {
 
   it.each(['Pasta', 'pas'])('finds a recipe by the name %s', async (recipe) => {
     expect(leadsTo(await post(at('noon'), { recipe, servings: '3' }))).toBe(plan)
-    expect(changes()).toEqual([
-      ['POST /food/plans/p1/meals', { ...planned1, day: today, slot: 'noon' }]
-    ])
+    expect(changes()).toEqual([['POST /plans/p1/meals', { ...planned1, day: today, slot: 'noon' }]])
   })
 
   it.each([
@@ -340,7 +338,7 @@ describe('adding a meal', () => {
   })
 
   it('tells what the API refuses', async () => {
-    api.failures['POST /food/plans/p1/meals'] = 422
+    api.failures['POST /plans/p1/meals'] = 422
     const res = await post(at('noon'), { recipe: 'Pasta', servings: '0' })
     expect(res.status).toBe(400)
     expect(await res.text()).toContain('Could not save the meal.')
@@ -370,7 +368,7 @@ describe('adding a meal', () => {
     ]
     expect(changes()).toEqual([
       [
-        'POST /food/plans/p1/meals',
+        'POST /plans/p1/meals',
         { recipeId: '', servings: 1, items, event: false, day: today, slot: 'evening' }
       ]
     ])
@@ -396,15 +394,15 @@ describe('adding a meal', () => {
     const res = await post(at('day', 'event'), { event: 'Out all day\r\nFerry' })
     expect(leadsTo(res)).toBe(plan)
     expect(changes().map(([what]) => what)).toEqual([
-      ...Array<string>(3).fill('POST /food/plans/p1/meals'),
-      'DELETE /food/plans/p1/meals/m1',
-      'DELETE /food/plans/p1/meals/m2'
+      ...Array<string>(3).fill('POST /plans/p1/meals'),
+      'DELETE /plans/p1/meals/m1',
+      'DELETE /plans/p1/meals/m2'
     ])
     expect(changes()[0][1]).toMatchObject({ slot: 'breakfast', event: true })
   })
 
   it('leaves the day alone when filling it fails', async () => {
-    api.failures['POST /food/plans/p1/meals'] = 422
+    api.failures['POST /plans/p1/meals'] = 422
     expect((await post(at('day'), { recipe: 'Pasta', servings: '1' })).status).toBe(400)
     expect(changes()).toHaveLength(1)
   })
@@ -439,7 +437,7 @@ describe('a meal', () => {
     const fields = { recipeId: 'r1', recipe: 'Pasta', servings: '2' }
     expect(leadsTo(await post(at('m1'), fields))).toBe(plan)
     expect(changes()).toEqual([
-      ['PUT /food/plans/p1/meals/m1', { recipeId: 'r1', servings: 2, items: [], event: false }]
+      ['PUT /plans/p1/meals/m1', { recipeId: 'r1', servings: 2, items: [], event: false }]
     ])
   })
 
@@ -455,7 +453,7 @@ describe('a meal', () => {
     const res = await post(at('m1'), { intent: 'move', day: '2029-12-29', slot: 'evening' })
     expect(leadsTo(res)).toBe(`/?plan=p1&from=${today}#day-2029-12-29`)
     expect(changes()).toEqual([
-      ['PUT /food/plans/p1/meals/m1/moment', { day: '2029-12-29', slot: 'evening' }]
+      ['PUT /plans/p1/meals/m1/moment', { day: '2029-12-29', slot: 'evening' }]
     ])
     expect((await post(at('m1'), { intent: 'move', day: '', slot: 'noon' })).status).toBe(400)
   })
@@ -463,8 +461,8 @@ describe('a meal', () => {
   it('swaps with everything at the other moment', async () => {
     await post(at('m1'), { intent: 'swap', day: '2029-12-29', slot: 'evening' })
     expect(changes()).toEqual([
-      ['PUT /food/plans/p1/meals/m1/moment', { day: '2029-12-29', slot: 'evening' }],
-      ['PUT /food/plans/p1/meals/m3/moment', { day: today, slot: 'noon' }]
+      ['PUT /plans/p1/meals/m1/moment', { day: '2029-12-29', slot: 'evening' }],
+      ['PUT /plans/p1/meals/m3/moment', { day: today, slot: 'noon' }]
     ])
   })
 
@@ -477,14 +475,14 @@ describe('a meal', () => {
 
   it('can go', async () => {
     expect(leadsTo(await post(at('m1'), { intent: 'delete' }))).toBe(plan)
-    expect(changes()).toEqual([['DELETE /food/plans/p1/meals/m1', undefined]])
+    expect(changes()).toEqual([['DELETE /plans/p1/meals/m1', undefined]])
   })
 })
 
 describe('the recipes', () => {
   it('lists every one, also past the first page', async () => {
     api.answers[RECIPES] = { recipes: [pastaSummary], more: true }
-    api.answers['GET /food/recipes?limit=200&offset=1'] = { recipes: [soupSummary], more: false }
+    api.answers['GET /recipes?limit=200&offset=1'] = { recipes: [soupSummary], more: false }
     const text = words(await page('/recipes'))
     expect(text).toContain('Pasta 2 servings · Main meal · Low effort')
     expect(text).toContain('Soup 2 servings Draft')
@@ -546,7 +544,7 @@ describe('a recipe', () => {
 
   it('can go, unless a plan has it', async () => {
     expect(leadsTo(await post('/recipes/r1', { intent: 'delete' }))).toBe('/recipes')
-    api.failures['DELETE /food/recipes/r1'] = 409
+    api.failures['DELETE /recipes/r1'] = 409
     const res = await post('/recipes/r1', { intent: 'delete' })
     expect(res.status).toBe(409)
     expect(await res.text()).toContain('used in a meal plan')
@@ -580,7 +578,7 @@ describe('writing a recipe', () => {
   it('starts empty and saves a new one', async () => {
     expect(await page('/recipes/new')).toContain('Name of ingredient 4')
     expect(leadsTo(await post('/recipes/new', filled))).toBe('/recipes/r3')
-    expect(changes()).toEqual([['POST /food/recipes', body]])
+    expect(changes()).toEqual([['POST /recipes', body]])
   })
 
   it('shows what there is, and which units other recipes use', async () => {
@@ -594,7 +592,7 @@ describe('writing a recipe', () => {
   })
 
   it('looks up units under the name that an ingredient is merged into', async () => {
-    api.answers['GET /food/item-names'] = [{ ...name, name: 'salt', mergedInto: 'basil' }]
+    api.answers['GET /item-names'] = [{ ...name, name: 'salt', mergedInto: 'basil' }]
     expect((await page('/recipes/r1/edit')).match(/Other recipes use leaves/g)).toHaveLength(2)
   })
 
@@ -606,11 +604,8 @@ describe('writing a recipe', () => {
       ['draft', 'on']
     ]
     expect(leadsTo(await post('/recipes/r1/edit', all))).toBe('/recipes/r1')
-    expect(changes()[0]).toEqual([
-      'PUT /food/recipes/r1',
-      { ...body, batchServings: 6, draft: true }
-    ])
-    api.failures['PUT /food/recipes/r1'] = 422
+    expect(changes()[0]).toEqual(['PUT /recipes/r1', { ...body, batchServings: 6, draft: true }])
+    api.failures['PUT /recipes/r1'] = 422
     const res = await post('/recipes/r1/edit', all)
     expect(res.status).toBe(400)
     const html = await res.text()
@@ -647,23 +642,23 @@ describe('the shopping list', () => {
   })
 
   it('says when it is empty', async () => {
-    api.answers['GET /food/shopping'] = [nails]
+    api.answers['GET /shopping'] = [nails]
     api.answers[NEEDED] = []
     api.answers[GROUPS] = []
     const html = await page('/shoppinglist')
     expect(html).not.toContain('From the meal plan')
-    api.answers['GET /food/shopping'] = []
+    api.answers['GET /shopping'] = []
     expect(await page('/shoppinglist')).toContain('Nothing added yet.')
   })
 
   it('adds an item, and is ready for the next', async () => {
     const res = await post('/shoppinglist', { intent: 'add', item: 'Milk', amount: '1½' })
     expect(leadsTo(res)).toBe('/shoppinglist?add')
-    expect(changes()).toEqual([['POST /food/shopping', { name: 'Milk', amount: 1.5, unit: '' }]])
+    expect(changes()).toEqual([['POST /shopping', { name: 'Milk', amount: 1.5, unit: '' }]])
   })
 
   it('keeps what is wrong in the form', async () => {
-    api.failures['POST /food/shopping'] = 422
+    api.failures['POST /shopping'] = 422
     const res = await post('/shoppinglist', { intent: 'add', item: 'Milk', amount: '-1' })
     expect(res.status).toBe(400)
     const html = await res.text()
@@ -682,10 +677,10 @@ describe('the shopping list', () => {
       '/shoppinglist'
     )
     expect(changes().map(([what]) => what)).toEqual([
-      'PUT /food/shopping/aaaaaaaa-1',
-      'DELETE /food/shopping/aaaaaaaa-1'
+      'PUT /shopping/aaaaaaaa-1',
+      'DELETE /shopping/aaaaaaaa-1'
     ])
-    api.failures['PUT /food/shopping/aaaaaaaa-1'] = 422
+    api.failures['PUT /shopping/aaaaaaaa-1'] = 422
     const refused = await post('/shoppinglist', saved)
     expect(refused.status).toBe(400)
     // The form that adds stays empty.
@@ -710,7 +705,7 @@ describe('the shopping list', () => {
 
 describe('the export', () => {
   it('adds everything up, under the name it is bought as', async () => {
-    api.answers['GET /food/shopping'] = [milk, { ...milk, id: 'x', name: 'Whole milk' }]
+    api.answers['GET /shopping'] = [milk, { ...milk, id: 'x', name: 'Whole milk' }]
     const html = await page('/shoppinglist/export')
     expect(words(html)).toContain('4 l Milk')
     expect(html).toContain('href="/shoppinglist/export.txt"')
@@ -720,7 +715,7 @@ describe('the export', () => {
   it('keeps what is left out, and says when there is nothing', async () => {
     const html = await page('/shoppinglist/export?without=Extra')
     expect(html).toContain('href="/shoppinglist/export.txt?without=Extra"')
-    api.answers = { ...api.answers, 'GET /food/shopping': [], [NEEDED]: [] }
+    api.answers = { ...api.answers, 'GET /shopping': [], [NEEDED]: [] }
     const empty = await page('/shoppinglist/export')
     expect(empty).toContain('There is nothing to buy.')
     expect(empty).not.toContain('Download')
@@ -749,7 +744,7 @@ describe('all items', () => {
   })
 
   it('says when there are none', async () => {
-    api.answers['GET /food/item-names'] = []
+    api.answers['GET /item-names'] = []
     expect(await page(at)).toContain('Nothing here yet.')
   })
 
@@ -760,13 +755,13 @@ describe('all items', () => {
     ['merge', 'merged', { name: 'milk', into: 'cream' }]
   ])('can %s', async (intent, address, body) => {
     await post(at, { intent, name: 'milk', into: intent === 'merge' ? 'cream' : '' })
-    expect(changes()).toEqual([[`PUT /food/item-names/${address}`, body]])
+    expect(changes()).toEqual([[`PUT /item-names/${address}`, body]])
   })
 
   it('refuses a merge into nothing or itself, and anything unknown', async () => {
     const res = await post(at, { intent: 'merge', name: 'milk' })
     expect(await res.text()).toContain('Say as what to buy milk.')
-    api.failures['PUT /food/item-names/merged'] = 422
+    api.failures['PUT /item-names/merged'] = 422
     const itself = await post(at, { intent: 'merge', name: 'milk', into: 'milk' })
     expect(await itself.text()).toContain('milk can’t be bought as itself.')
     expect((await post(at, { intent: 'explode' })).status).toBe(400)

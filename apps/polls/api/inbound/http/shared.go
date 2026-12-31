@@ -24,9 +24,9 @@ type Ballot struct {
 // Shared adds the routes for someone with a poll's link. They never read who is
 // signed in: the token alone lets them in.
 func (h *Handler) Shared(api huma.API) {
-	huma.Get(api, "/polls/shared/{token}", h.shared)
-	huma.Post(api, "/polls/shared/{token}/votes", h.vote, created)
-	huma.Put(api, "/polls/shared/{token}/votes/{id}", h.changeVote, noContent)
+	huma.Get(api, "/shared/{token}", h.shared)
+	huma.Post(api, "/shared/{token}/votes", h.vote, created)
+	huma.Put(api, "/shared/{token}/votes/{id}", h.changeVote, noContent)
 }
 
 func noContent(op *huma.Operation) { op.DefaultStatus = http.StatusNoContent }

@@ -63,7 +63,7 @@ describe('PathClient', () => {
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' })
     expect(within(crumbs).getByRole('link', { name: 'Learning paths' })).toHaveAttribute(
       'href',
-      '/learningpaths/list'
+      '/'
     )
     expect(within(crumbs).getByText('Learning path')).toBeInTheDocument()
   })
@@ -161,7 +161,7 @@ describe('PathClient', () => {
 
     const links = screen.getAllByRole('link', { name: 'Take quiz (1 questions)' })
     expect(links).toHaveLength(1)
-    expect(links[0]).toHaveAttribute('href', '/learningpaths/lp1/quiz/m1')
+    expect(links[0]).toHaveAttribute('href', '/lp1/quiz/m1')
     expect(screen.getByText('Quiz passed')).toBeInTheDocument()
   })
 
@@ -302,7 +302,7 @@ describe('PathClient', () => {
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' })
     expect(within(crumbs).getByRole('link', { name: 'Learning paths' })).toHaveAttribute(
       'href',
-      '/learningpaths/list'
+      '/'
     )
     expect(within(crumbs).getByText('Learn Go')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
@@ -327,7 +327,7 @@ describe('PathClient', () => {
 
     await waitFor(() => {
       expect(mockDeleteLearningPath).toHaveBeenCalledWith({ id: 'lp1' })
-      expect(mockRouter.push).toHaveBeenCalledWith('/learningpaths/list')
+      expect(mockRouter.push).toHaveBeenCalledWith('/')
     })
   })
 
@@ -407,7 +407,7 @@ describe('PathClient', () => {
       expect(screen.getByText(/paused until you reconnect/)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Reconnect Todoist' })).toHaveAttribute(
         'href',
-        '/learningpaths/settings'
+        '/settings'
       )
     })
   })

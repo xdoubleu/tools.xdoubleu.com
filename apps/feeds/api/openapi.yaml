@@ -583,217 +583,6 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /feeds/items:
-    get:
-      operationId: get-feeds-items
-      parameters:
-        - explode: false
-          in: query
-          name: view
-          schema:
-            default: saved
-            enum:
-              - saved
-              - expired
-              - filtered
-            type: string
-        - explode: false
-          in: query
-          name: feed
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Items"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get feeds items
-  /feeds/items/{id}:
-    get:
-      operationId: get-feeds-items-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Article"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get feeds items by ID
-  /feeds/items/{id}/bookmark:
-    delete:
-      operationId: delete-feeds-items-by-id-bookmark
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete feeds items by ID bookmark
-    put:
-      operationId: put-feeds-items-by-id-bookmark
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put feeds items by ID bookmark
-  /feeds/items/{id}/dismissal:
-    delete:
-      operationId: delete-feeds-items-by-id-dismissal
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete feeds items by ID dismissal
-    put:
-      operationId: put-feeds-items-by-id-dismissal
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put feeds items by ID dismissal
-  /feeds/items/{id}/openings:
-    post:
-      operationId: post-feeds-items-by-id-openings
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post feeds items by ID openings
-  /feeds/items/{id}/read:
-    delete:
-      operationId: delete-feeds-items-by-id-read
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete feeds items by ID read
-    put:
-      operationId: put-feeds-items-by-id-read
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ReadItemBody"
-        required: true
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put feeds items by ID read
-  /feeds/items/{id}/restore:
-    post:
-      operationId: post-feeds-items-by-id-restore
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post feeds items by ID restore
   /feeds/people/{userId}/items/search:
     get:
       operationId: list-feeds-people-by-user-id-items-search
@@ -854,308 +643,68 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Get feeds people by user ID items by item ID
-  /feeds/rules:
+  /items:
     get:
-      operationId: list-feeds-rules
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Rule"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List feeds rules
-    post:
-      operationId: post-feeds-rules
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NewRuleBody"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Rule"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post feeds rules
-  /feeds/rules/{id}:
-    delete:
-      operationId: delete-feeds-rules-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete feeds rules by ID
-  /feeds/settings:
-    get:
-      operationId: get-feeds-settings
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Settings"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get feeds settings
-    put:
-      operationId: put-feeds-settings
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Settings"
-        required: true
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put feeds settings
-  /feeds/stats:
-    get:
-      operationId: list-feeds-stats
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Stats"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List feeds stats
-  /feeds/stream:
-    get:
-      operationId: get-feeds-stream
+      operationId: get-items
       parameters:
         - explode: false
           in: query
-          name: limit
+          name: view
           schema:
-            default: 20
-            format: int32
-            maximum: 100
-            minimum: 1
-            type: integer
-        - explode: false
-          in: query
-          name: offset
-          schema:
-            format: int32
-            minimum: 0
-            type: integer
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Stream"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Get feeds stream
-  /feeds/subscriptions:
-    get:
-      operationId: list-feeds-subscriptions
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/Subscription"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List feeds subscriptions
-    post:
-      operationId: post-feeds-subscriptions
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NewSubscriptionBody"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/NewSubscription"
-          description: Created
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post feeds subscriptions
-  /feeds/subscriptions/{id}:
-    delete:
-      operationId: delete-feeds-subscriptions-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
+            default: saved
+            enum:
+              - saved
+              - expired
+              - filtered
             type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete feeds subscriptions by ID
-    put:
-      operationId: put-feeds-subscriptions-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ChangedSubscriptionBody"
-        required: true
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Put feeds subscriptions by ID
-  /feeds/subscriptions/{id}/refresh:
-    post:
-      operationId: post-feeds-subscriptions-by-id-refresh
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "202":
-          description: Accepted
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Post feeds subscriptions by ID refresh
-  /feeds/suggestions/drops:
-    get:
-      operationId: list-feeds-suggestions-drops
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/SuggestedDrop"
-                type: array
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: List feeds suggestions drops
-  /feeds/suggestions/drops/{id}:
-    delete:
-      operationId: delete-feeds-suggestions-drops-by-id
-      parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/ErrorModel"
-          description: Error
-      summary: Delete feeds suggestions drops by ID
-  /feeds/suggestions/rules:
-    delete:
-      operationId: delete-feeds-suggestions-rules
-      parameters:
         - explode: false
           in: query
           name: feed
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Items"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get items
+  /items/{id}:
+    get:
+      operationId: get-items-by-id
+      parameters:
+        - in: path
+          name: id
           required: true
           schema:
             type: string
-        - explode: false
-          in: query
-          name: category
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Article"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get items by ID
+  /items/{id}/bookmark:
+    delete:
+      operationId: delete-items-by-id-bookmark
+      parameters:
+        - in: path
+          name: id
           required: true
           schema:
             type: string
@@ -1168,44 +717,143 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete feeds suggestions rules
-    get:
-      operationId: list-feeds-suggestions-rules
+      summary: Delete items by ID bookmark
+    put:
+      operationId: put-items-by-id-bookmark
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/SuggestedRule"
-                type: array
-          description: OK
+        "204":
+          description: No Content
         default:
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List feeds suggestions rules
-  /feeds/unhealthy:
-    get:
-      operationId: list-feeds-unhealthy
+      summary: Put items by ID bookmark
+  /items/{id}/dismissal:
+    delete:
+      operationId: delete-items-by-id-dismissal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
       responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                items:
-                  $ref: "#/components/schemas/UnhealthyFeed"
-                type: array
-          description: OK
+        "204":
+          description: No Content
         default:
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List feeds unhealthy
+      summary: Delete items by ID dismissal
+    put:
+      operationId: put-items-by-id-dismissal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put items by ID dismissal
+  /items/{id}/openings:
+    post:
+      operationId: post-items-by-id-openings
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post items by ID openings
+  /items/{id}/read:
+    delete:
+      operationId: delete-items-by-id-read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete items by ID read
+    put:
+      operationId: put-items-by-id-read
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReadItemBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put items by ID read
+  /items/{id}/restore:
+    post:
+      operationId: post-items-by-id-restore
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post items by ID restore
   /people/{userId}/consumption:
     get:
       operationId: list-people-by-user-id-consumption
@@ -1267,3 +915,355 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Get people by user ID feeds find
+  /rules:
+    get:
+      operationId: list-rules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Rule"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List rules
+    post:
+      operationId: post-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewRuleBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rule"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post rules
+  /rules/{id}:
+    delete:
+      operationId: delete-rules-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete rules by ID
+  /settings:
+    get:
+      operationId: get-settings
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get settings
+    put:
+      operationId: put-settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Settings"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put settings
+  /stats:
+    get:
+      operationId: list-stats
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Stats"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List stats
+  /stream:
+    get:
+      operationId: get-stream
+      parameters:
+        - explode: false
+          in: query
+          name: limit
+          schema:
+            default: 20
+            format: int32
+            maximum: 100
+            minimum: 1
+            type: integer
+        - explode: false
+          in: query
+          name: offset
+          schema:
+            format: int32
+            minimum: 0
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Get stream
+  /subscriptions:
+    get:
+      operationId: list-subscriptions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Subscription"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List subscriptions
+    post:
+      operationId: post-subscriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSubscriptionBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewSubscription"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post subscriptions
+  /subscriptions/{id}:
+    delete:
+      operationId: delete-subscriptions-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete subscriptions by ID
+    put:
+      operationId: put-subscriptions-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangedSubscriptionBody"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Put subscriptions by ID
+  /subscriptions/{id}/refresh:
+    post:
+      operationId: post-subscriptions-by-id-refresh
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post subscriptions by ID refresh
+  /suggestions/drops:
+    get:
+      operationId: list-suggestions-drops
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/SuggestedDrop"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List suggestions drops
+  /suggestions/drops/{id}:
+    delete:
+      operationId: delete-suggestions-drops-by-id
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete suggestions drops by ID
+  /suggestions/rules:
+    delete:
+      operationId: delete-suggestions-rules
+      parameters:
+        - explode: false
+          in: query
+          name: feed
+          required: true
+          schema:
+            type: string
+        - explode: false
+          in: query
+          name: category
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete suggestions rules
+    get:
+      operationId: list-suggestions-rules
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/SuggestedRule"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List suggestions rules
+  /unhealthy:
+    get:
+      operationId: list-unhealthy
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/UnhealthyFeed"
+                type: array
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: List unhealthy

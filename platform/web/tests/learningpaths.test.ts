@@ -57,14 +57,14 @@ const path = {
 const reachable = { books: true, feeds: true }
 const unreachable = { books: false, feeds: false }
 
-const LIST = 'GET /learningpaths/paths?offset=0&limit=20'
-const PATH = 'GET /learningpaths/paths/p1'
-const UPDATE = 'PUT /learningpaths/paths/p1'
-const CREATE = 'POST /learningpaths/paths'
-const LINKS = 'GET /learningpaths/links'
-const QUIZ = 'POST /learningpaths/paths/p1/modules/m1/quiz'
-const BOOKS = 'GET /learningpaths/books?query='
-const FEEDS = 'GET /learningpaths/feed-items?query='
+const LIST = 'GET /paths?offset=0&limit=20'
+const PATH = 'GET /paths/p1'
+const UPDATE = 'PUT /paths/p1'
+const CREATE = 'POST /paths'
+const LINKS = 'GET /links'
+const QUIZ = 'POST /paths/p1/modules/m1/quiz'
+const BOOKS = 'GET /books?query='
+const FEEDS = 'GET /feed-items?query='
 
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 const get = (address: string) => handle(new Request(site + address, { headers: visitor }))
@@ -123,11 +123,11 @@ describe('the list', () => {
     expect(first).toContain('href="/?page=2"')
     expect(first).not.toContain('Previous')
 
-    api.answers['GET /learningpaths/paths?offset=20&limit=20'] = { paths: [], hasMore: true }
+    api.answers['GET /paths?offset=20&limit=20'] = { paths: [], hasMore: true }
     const second = await page('/?page=2')
     expect(second).toContain('href="/"')
     expect(second).toContain('href="/?page=3"')
-    api.answers['GET /learningpaths/paths?offset=40&limit=20'] = { paths: [], hasMore: false }
+    api.answers['GET /paths?offset=40&limit=20'] = { paths: [], hasMore: false }
     expect(await page('/?page=3')).toContain('href="/?page=2"')
   })
 
@@ -213,21 +213,15 @@ describe('a path', () => {
     const done = { intent: 'done', id: 'i1', anchor: 'item-i1' }
     expect(leadsTo(await post('/p1', done))).toBe('/p1#item-i1')
     await post('/p1', { ...done, intent: 'undone' })
-    expect(sent('PUT /learningpaths/items/i1/completed')).toEqual([
-      { completed: true },
-      { completed: false }
-    ])
+    expect(sent('PUT /items/i1/completed')).toEqual([{ completed: true }, { completed: false }])
   })
 
   it('pauses, resumes and goes', async () => {
     await post('/p1', { intent: 'pause' })
     await post('/p1', { intent: 'resume' })
-    expect(sent('PUT /learningpaths/paths/p1/paused')).toEqual([
-      { paused: true },
-      { paused: false }
-    ])
+    expect(sent('PUT /paths/p1/paused')).toEqual([{ paused: true }, { paused: false }])
     expect(leadsTo(await post('/p1', { intent: 'delete' }))).toBe('/')
-    expect(sent('DELETE /learningpaths/paths/p1')).toHaveLength(1)
+    expect(sent('DELETE /paths/p1')).toHaveLength(1)
     expect((await post('/p1', { intent: 'other' })).status).toBe(400)
   })
 
@@ -329,7 +323,7 @@ describe('a new path', () => {
     expect(found).toContain('Another book')
     form = formOn(found)
     const searched = filled(form, { query: 'go' })
-    api.answers['GET /learningpaths/books?query=go'] = []
+    api.answers['GET /books?query=go'] = []
     // Enter in the search field presses the button that saves.
     expect(await posted('/new', searched)).toContain('No book found.')
     expect(await posted('/new', pressed(searched, 'search'))).toContain('No book found.')

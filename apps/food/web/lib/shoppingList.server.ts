@@ -42,7 +42,7 @@ export async function changeShopping(visit: Visit): Promise<Done | Refused> {
   const api = foodApi(visit)
   const params = { path: { id: text(form, 'id') } }
   if (intent === 'remove') {
-    accepted(visit, await api.DELETE('/food/shopping/{id}', { params }))
+    accepted(visit, await api.DELETE('/shopping/{id}', { params }))
     return { to: pageOf(visit, '') }
   }
   const adds = intent === 'add'
@@ -50,8 +50,8 @@ export async function changeShopping(visit: Visit): Promise<Done | Refused> {
   if (!line) return { error: REFUSED }
   const body = itemOf(line)
   const answer = adds
-    ? await api.POST('/food/shopping', { body })
-    : await api.PUT('/food/shopping/{id}', { params, body })
+    ? await api.POST('/shopping', { body })
+    : await api.PUT('/shopping/{id}', { params, body })
   if (answer.response.status === 422) return { error: REFUSED, ...(adds && { line }) }
   accepted(visit, answer)
   // Whoever adds one item often adds another.

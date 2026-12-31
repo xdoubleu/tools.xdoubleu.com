@@ -49,22 +49,22 @@ func New(
 
 // Owned adds the routes, which all act on the visitor's own paths.
 func (h *Handler) Owned(api huma.API) {
-	const path = "/learningpaths/paths/{id}"
-	huma.Get(api, "/learningpaths/paths", h.list)
-	huma.Post(api, "/learningpaths/paths", h.create, created)
+	const path = "/paths/{id}"
+	huma.Get(api, "/paths", h.list)
+	huma.Post(api, "/paths", h.create, created)
 	huma.Get(api, path, h.get)
 	huma.Put(api, path, h.update, noContent)
 	huma.Delete(api, path, h.remove, noContent)
 	huma.Put(api, path+"/paused", h.setPaused, noContent)
 	huma.Post(api, path+"/modules/{moduleId}/quiz", h.answerQuiz)
-	huma.Put(api, "/learningpaths/items/{id}/completed", h.setCompleted, noContent)
+	huma.Put(api, "/items/{id}/completed", h.setCompleted, noContent)
 
-	huma.Get(api, "/learningpaths/links", h.links)
-	huma.Get(api, "/learningpaths/books", h.books)
-	huma.Get(api, "/learningpaths/feed-items", h.feedItems)
+	huma.Get(api, "/links", h.links)
+	huma.Get(api, "/books", h.books)
+	huma.Get(api, "/feed-items", h.feedItems)
 
-	const connection = "/learningpaths/todoist/connection"
-	huma.Get(api, "/learningpaths/todoist", h.todoist)
+	const connection = "/todoist/connection"
+	huma.Get(api, "/todoist", h.todoist)
 	huma.Post(api, connection, h.connect)
 	huma.Delete(api, connection, h.disconnect, noContent)
 }

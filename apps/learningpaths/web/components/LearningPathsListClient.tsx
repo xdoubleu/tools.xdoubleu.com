@@ -18,7 +18,7 @@ function LearningPathCard({ path }: LearningPathCardProps) {
   const { moduleCount, itemCount, completedItemCount: completedCount } = path
   return (
     <ItemCard
-      href={`/learningpaths/${path.id}`}
+      href={`/${path.id}`}
       title={path.title}
       meta={
         <>
@@ -61,9 +61,9 @@ export default function LearningPathsListClient() {
         title="Learning paths"
         actions={
           <>
-            <PageHeaderSettingsLink href="/learningpaths/settings" />
+            <PageHeaderSettingsLink href="/settings" />
             <Button asChild>
-              <Link href="/learningpaths/new">New learning path</Link>
+              <Link href="/new">New learning path</Link>
             </Button>
           </>
         }

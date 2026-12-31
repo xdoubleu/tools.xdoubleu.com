@@ -29,7 +29,7 @@ export const slotNamed = (value: string | null): Slot =>
 /** The meals of a plan, from one day up to and with another. */
 export async function mealsBetween(visit: Visit, plan: string, [from, to]: [string, string]) {
   const params = { path: { id: plan }, query: { from, to } }
-  return answered(visit, await foodApi(visit).GET('/food/plans/{id}/meals', { params }))
+  return answered(visit, await foodApi(visit).GET('/plans/{id}/meals', { params }))
 }
 
 export const mealsOn = (visit: Visit, { plan, day }: Place) => mealsBetween(visit, plan, [day, day])
@@ -56,14 +56,14 @@ export async function saveMeal(visit: Visit, kind: Kind, draft: MealDraft, save:
 }
 
 export const addMeal = (visit: Visit, { plan, day }: Place, slot: Slot, content: Content) =>
-  foodApi(visit).POST('/food/plans/{id}/meals', {
+  foodApi(visit).POST('/plans/{id}/meals', {
     params: { path: { id: plan } },
     body: { ...content, day, slot }
   })
 
 export async function removeMeal(visit: Visit, plan: string, meal: string) {
   const params = { path: { id: plan, meal } }
-  accepted(visit, await foodApi(visit).DELETE('/food/plans/{id}/meals/{meal}', { params }))
+  accepted(visit, await foodApi(visit).DELETE('/plans/{id}/meals/{meal}', { params }))
 }
 
 /** Puts the meal in every slot of the day, instead of what was there. */
@@ -82,10 +82,7 @@ export async function fillDay(visit: Visit, place: Place, content: Content) {
 
 async function moveMeal(visit: Visit, path: MealPath, body: Moment) {
   const params = { path }
-  accepted(
-    visit,
-    await foodApi(visit).PUT('/food/plans/{id}/meals/{meal}/moment', { params, body })
-  )
+  accepted(visit, await foodApi(visit).PUT('/plans/{id}/meals/{meal}/moment', { params, body }))
 }
 
 type MealPath = { id: string; meal: string }

@@ -269,9 +269,9 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /trains/commutes:
+  /commutes:
     get:
-      operationId: list-trains-commutes
+      operationId: list-commutes
       responses:
         "200":
           content:
@@ -287,9 +287,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List trains commutes
+      summary: List commutes
     post:
-      operationId: post-trains-commutes
+      operationId: post-commutes
       requestBody:
         content:
           application/json:
@@ -309,10 +309,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post trains commutes
-  /trains/commutes/{id}:
+      summary: Post commutes
+  /commutes/{id}:
     delete:
-      operationId: delete-trains-commutes-by-id
+      operationId: delete-commutes-by-id
       parameters:
         - in: path
           name: id
@@ -328,9 +328,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete trains commutes by ID
+      summary: Delete commutes by ID
     put:
-      operationId: put-trains-commutes-by-id
+      operationId: put-commutes-by-id
       parameters:
         - in: path
           name: id
@@ -356,10 +356,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put trains commutes by ID
-  /trains/journeys:
+      summary: Put commutes by ID
+  /journeys:
     get:
-      operationId: list-trains-journeys
+      operationId: list-journeys
       parameters:
         - explode: false
           in: query
@@ -399,10 +399,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List trains journeys
-  /trains/journeys/{id}:
+      summary: List journeys
+  /journeys/{id}:
     get:
-      operationId: get-trains-journeys-by-id
+      operationId: get-journeys-by-id
       parameters:
         - in: path
           name: id
@@ -422,10 +422,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get trains journeys by ID
-  /trains/stations:
+      summary: Get journeys by ID
+  /stations:
     get:
-      operationId: list-trains-stations
+      operationId: list-stations
       responses:
         "200":
           content:
@@ -441,10 +441,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List trains stations
-  /trains/stations/meant:
+      summary: List stations
+  /stations/meant:
     get:
-      operationId: list-trains-stations-meant
+      operationId: list-stations-meant
       parameters:
         - description: A station's id or (part of) its name
           explode: false
@@ -469,4 +469,4 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List trains stations meant
+      summary: List stations meant

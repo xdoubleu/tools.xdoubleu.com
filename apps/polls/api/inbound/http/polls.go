@@ -43,11 +43,11 @@ type PollPath struct {
 
 // Owned adds the routes for someone's own polls.
 func (h *Handler) Owned(api huma.API) {
-	huma.Get(api, "/polls", h.list)
-	huma.Post(api, "/polls", h.create, created)
-	huma.Get(api, "/polls/{id}", h.get)
-	huma.Put(api, "/polls/{id}/deadline", h.setDeadline)
-	huma.Put(api, "/polls/{id}/closed", h.close)
+	huma.Get(api, "/", h.list)
+	huma.Post(api, "/", h.create, created)
+	huma.Get(api, "/{id}", h.get)
+	huma.Put(api, "/{id}/deadline", h.setDeadline)
+	huma.Put(api, "/{id}/closed", h.close)
 }
 
 func created(op *huma.Operation) { op.DefaultStatus = http.StatusCreated }

@@ -194,7 +194,7 @@ func PostWebhook(
 	req := httptest.NewRequestWithContext(
 		context.Background(),
 		http.MethodPost,
-		"/feeds/email/inbound",
+		"/email/inbound",
 		bytes.NewReader(body),
 	)
 	for k, vs := range headers {

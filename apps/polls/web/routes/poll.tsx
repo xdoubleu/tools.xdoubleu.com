@@ -29,7 +29,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const { request, params } = visit
   const timeZone = visitorTimeZone(request)
   const path = { id: params.id ?? '' }
-  const answer = await pollsApi(visit).GET('/polls/{id}', { params: { path } })
+  const answer = await pollsApi(visit).GET('/{id}', { params: { path } })
   // An address that can't be a poll's is one that doesn't exist.
   if (answer.response.status === 422) throw new Response(null, { status: 404 })
   const poll = answered(visit, answer)
@@ -60,7 +60,7 @@ export async function action(visit: ActionFunctionArgs) {
   const api = pollsApi(visit)
   const back = () => redirect(`/${encodeURIComponent(path.id)}`)
   if (form.get('intent') === 'close') {
-    answered(visit, await api.PUT('/polls/{id}/closed', { params: { path } }))
+    answered(visit, await api.PUT('/{id}/closed', { params: { path } }))
     return back()
   }
 
@@ -68,7 +68,7 @@ export async function action(visit: ActionFunctionArgs) {
     data({ error: 'Could not save the deadline. It must be in the future.' }, 400)
   const closesAt = readDeadline(form, visitorTimeZone(visit.request))
   if (closesAt === null) return refused()
-  const answer = await api.PUT('/polls/{id}/deadline', { params: { path }, body: { closesAt } })
+  const answer = await api.PUT('/{id}/deadline', { params: { path }, body: { closesAt } })
   if (answer.response.status === 422) return refused()
   answered(visit, answer)
   return back()

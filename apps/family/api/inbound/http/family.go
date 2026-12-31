@@ -34,8 +34,8 @@ func New(families *services.Families, logger *slog.Logger) *Handler {
 
 // ForVisitors adds the routes for someone's own family.
 func (h *Handler) ForVisitors(api huma.API) {
-	huma.Get(api, "/family", h.overview)
-	huma.Delete(api, "/family/me", h.leave)
+	huma.Get(api, "/", h.overview)
+	huma.Delete(api, "/me", h.leave)
 	huma.Post(api, "/invites", h.invite)
 	huma.Delete(api, "/invites/{id}", h.withdraw)
 	huma.Put(api, "/received/{id}/accepted", h.accept)

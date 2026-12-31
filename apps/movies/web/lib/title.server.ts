@@ -32,22 +32,22 @@ async function changeWatch({ visit, id, form }: Target, intent: string) {
     intent === 'watched-today' ? { day: todayIn(visitorTimeZone(visit.request)) } : dayOf(form)
   if (named === '') {
     const one = { params: { path: { id, index }, query } }
-    if (intent === 'remove-watch') return api.DELETE('/movies/titles/{id}/watches/{index}', one)
+    if (intent === 'remove-watch') return api.DELETE('/titles/{id}/watches/{index}', one)
     if (intent === 'edit-watch') {
-      return api.PUT('/movies/titles/{id}/watches/{index}', { ...one, body })
+      return api.PUT('/titles/{id}/watches/{index}', { ...one, body })
     }
-    return api.POST('/movies/titles/{id}/watches', { params: { path: { id }, query }, body })
+    return api.POST('/titles/{id}/watches', { params: { path: { id }, query }, body })
   }
   const season = Number(named)
   const one = { params: { path: { id, season, index }, query } }
   if (intent === 'remove-watch') {
-    return api.DELETE('/movies/titles/{id}/seasons/{season}/watches/{index}', one)
+    return api.DELETE('/titles/{id}/seasons/{season}/watches/{index}', one)
   }
   if (intent === 'edit-watch') {
-    return api.PUT('/movies/titles/{id}/seasons/{season}/watches/{index}', { ...one, body })
+    return api.PUT('/titles/{id}/seasons/{season}/watches/{index}', { ...one, body })
   }
   const params = { path: { id, season }, query }
-  return api.POST('/movies/titles/{id}/seasons/{season}/watches', { params, body })
+  return api.POST('/titles/{id}/seasons/{season}/watches', { params, body })
 }
 
 async function setStatus({ visit, id, form }: Target) {
@@ -56,21 +56,21 @@ async function setStatus({ visit, id, form }: Target) {
   const status = longAgo ? 'watched' : (STATUSES.find((one) => one === asked) ?? refuse())
   const params = { path: { id }, query: listQuery(isShared(visit)) }
   const body = { status, unknownDate: longAgo }
-  return moviesApi(visit).PUT('/movies/titles/{id}/status', { params, body })
+  return moviesApi(visit).PUT('/titles/{id}/status', { params, body })
 }
 
 async function rate({ visit, id, form }: Target) {
   const rating = Number(text(form, 'rating'))
   const params = { path: { id }, query: listQuery(isShared(visit)) }
   const api = moviesApi(visit)
-  if (rating === 0) return api.DELETE('/movies/titles/{id}/rating', { params })
-  return api.PUT('/movies/titles/{id}/rating', { params, body: { rating } })
+  if (rating === 0) return api.DELETE('/titles/{id}/rating', { params })
+  return api.PUT('/titles/{id}/rating', { params, body: { rating } })
 }
 
 async function setSeason({ visit, id, form }: Target, watched: boolean) {
   const path = { id, season: Number(text(form, 'season')) }
   const params = { path, query: listQuery(isShared(visit)) }
-  return moviesApi(visit).PUT('/movies/titles/{id}/seasons/{season}/watched', {
+  return moviesApi(visit).PUT('/titles/{id}/seasons/{season}/watched', {
     params,
     body: { watched }
   })
@@ -85,7 +85,7 @@ async function copy({ visit, form }: Target) {
     status: text(form, 'was') === 'watched' ? 'watched' : 'want',
     unknownDate: true
   } as const
-  return moviesApi(visit).POST('/movies/titles', { params, body })
+  return moviesApi(visit).POST('/titles', { params, body })
 }
 
 /** Handles every form on the page of a title. */
@@ -117,7 +117,7 @@ export async function changeTitle(visit: Visit, id: string) {
       return redirect(`${here}${shared ? '&' : '?'}copied#copy`)
     case 'delete': {
       const params = { path: { id }, query: listQuery(shared) }
-      accepted(visit, await moviesApi(visit).DELETE('/movies/titles/{id}', { params }))
+      accepted(visit, await moviesApi(visit).DELETE('/titles/{id}', { params }))
       return redirect(listHref('/', shared))
     }
     default:

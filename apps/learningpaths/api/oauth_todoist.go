@@ -29,7 +29,7 @@ func (a *LearningPaths) todoistOAuthCallbackRoute() http.HandlerFunc {
 				slog.Any("error", err))
 			http.Redirect(
 				w, r,
-				a.Config.WebURL+"/learningpaths/settings?todoist_error=1",
+				a.Config.WebURL+"/settings?todoist_error=1",
 				http.StatusFound,
 			)
 			return
@@ -37,7 +37,7 @@ func (a *LearningPaths) todoistOAuthCallbackRoute() http.HandlerFunc {
 
 		http.Redirect(
 			w, r,
-			a.Config.WebURL+"/learningpaths/settings?todoist_connected=1",
+			a.Config.WebURL+"/settings?todoist_connected=1",
 			http.StatusFound,
 		)
 	}

@@ -31,7 +31,7 @@ func OAuthConfig(clientID, clientSecret, apiURL string) *oauth2.Config {
 			AuthURL:  "https://app.todoist.com/oauth/authorize",
 			TokenURL: "https://api.todoist.com/oauth/access_token",
 		},
-		RedirectURL: apiURL + "/learningpaths/oauth/todoist/callback",
+		RedirectURL: apiURL + "/oauth/todoist/callback",
 		Scopes:      RequiredScopes(),
 	}
 }

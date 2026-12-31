@@ -29,11 +29,11 @@ func TestOnlyPeopleWithAnAppThatNeedsItGetIn(t *testing.T) {
 	} {
 		p := someone()
 		p.groups = groups
-		status, _ := p.send(t, http.MethodGet, "/family", "")
+		status, _ := p.send(t, http.MethodGet, "/", "")
 		assert.Equal(t, want, status, groups)
 	}
 	nobody := person{id: "", email: "a@example.com", groups: "food", app: nil}
-	status, _ := nobody.send(t, http.MethodGet, "/family", "")
+	status, _ := nobody.send(t, http.MethodGet, "/", "")
 	assert.Equal(t, http.StatusUnauthorized, status)
 }
 
@@ -69,7 +69,7 @@ func TestInviteAcceptAndLeave(t *testing.T) {
 	assert.Empty(t, bob.sees(t).Received)
 
 	// Every app hears it on its next question.
-	bob.does(t, http.MethodDelete, "/family/me")
+	bob.does(t, http.MethodDelete, "/me")
 	assert.Equal(t, []string{ann.id}, familyOf(t, ann).Members)
 	assert.Equal(t, bobs, familyOf(t, bob), "back to what was Bob's alone")
 }
@@ -77,7 +77,7 @@ func TestInviteAcceptAndLeave(t *testing.T) {
 func TestLeavingAloneKeepsTheFamily(t *testing.T) {
 	p := someone()
 	before := familyOf(t, p)
-	p.does(t, http.MethodDelete, "/family/me")
+	p.does(t, http.MethodDelete, "/me")
 	assert.Equal(t, before, familyOf(t, p))
 }
 
@@ -85,7 +85,7 @@ func TestTheFamilyStaysWithWhoeverStays(t *testing.T) {
 	ann, bob := someone(), someone()
 	shared := familyOf(t, ann).ID
 	bob.joins(t, ann)
-	ann.does(t, http.MethodDelete, "/family/me")
+	ann.does(t, http.MethodDelete, "/me")
 	assert.Equal(t, shared, familyOf(t, bob).ID)
 	assert.NotEqual(t, shared, familyOf(t, ann).ID)
 	assert.Equal(t, []string{ann.id}, familyOf(t, ann).Members)
@@ -98,7 +98,7 @@ func TestJoiningAnotherFamilyLeavesTheFirst(t *testing.T) {
 	bob.joins(t, cem)
 	assert.Equal(t, []string{ann.id}, familyOf(t, ann).Members)
 	assert.Equal(t, []string{cem.id, bob.id}, familyOf(t, bob).Members)
-	bob.does(t, http.MethodDelete, "/family/me")
+	bob.does(t, http.MethodDelete, "/me")
 	assert.Equal(t, bobs, familyOf(t, bob))
 }
 
@@ -116,7 +116,7 @@ func TestInvitesGoWithWhoeverSentThem(t *testing.T) {
 
 	ann.invites(t, cem.email)
 	assert.Len(t, bob.sees(t).Sent, 1)
-	ann.does(t, http.MethodDelete, "/family/me")
+	ann.does(t, http.MethodDelete, "/me")
 	assert.Empty(t, cem.sees(t).Received)
 	assert.Empty(t, bob.sees(t).Sent)
 }

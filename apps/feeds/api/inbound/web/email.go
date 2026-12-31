@@ -49,8 +49,8 @@ func NewHandler(
 
 // Routes mounts the webhook at one static path; the feed is identified by
 // the token in the "to" address.
-func (h *Handler) Routes(prefix string, r *gate.Router) {
-	r.Public("signed by Resend").HandleFunc("POST /"+prefix+"/email/inbound", h.inbound)
+func (h *Handler) Routes(_ string, r *gate.Router) {
+	r.Public("signed by Resend").HandleFunc("POST /email/inbound", h.inbound)
 }
 
 // resendInboundPayload is the "email.received" webhook body (metadata only;

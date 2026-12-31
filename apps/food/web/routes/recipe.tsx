@@ -28,7 +28,7 @@ export const loader = (visit: LoaderFunctionArgs) => getRecipe(visit)
 /** Deletes the recipe; the page has no other form that changes something. */
 export async function action(visit: ActionFunctionArgs) {
   const params = { path: { id: visit.params.id ?? '' } }
-  const answer = await foodApi(visit).DELETE('/food/recipes/{id}', { params })
+  const answer = await foodApi(visit).DELETE('/recipes/{id}', { params })
   if (answer.response.status === 409) {
     return data({ error: 'This recipe is used in a meal plan; remove it there first.' }, 409)
   }

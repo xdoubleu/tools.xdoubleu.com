@@ -54,7 +54,7 @@ func serve(t *testing.T, app *taste.Taste) client {
 	t.Helper()
 	ts := httptest.NewServer(gatetest.BuildMux(taste.Standalone{Taste: app}))
 	t.Cleanup(ts.Close)
-	return client{t: t, url: ts.URL + "/taste"}
+	return client{t: t, url: ts.URL}
 }
 
 // newClient sends requests as me, who read a book and has no profile yet, and

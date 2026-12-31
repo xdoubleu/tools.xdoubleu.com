@@ -17,7 +17,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const asked = Number(new URL(visit.request.url).searchParams.get('page'))
   const page = Number.isInteger(asked) && asked > 0 && asked < 100_000 ? asked : 1
   const query = { offset: (page - 1) * PER_PAGE, limit: PER_PAGE }
-  const answer = await pathsApi(visit).GET('/learningpaths/paths', { params: { query } })
+  const answer = await pathsApi(visit).GET('/paths', { params: { query } })
   return { page, ...answered(visit, answer) }
 }
 

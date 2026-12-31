@@ -11,7 +11,7 @@ const refuse = (): never => {
 
 /** Says how a pick landed, or takes that back. */
 function judge(visit: Visit, params: PickParams, value: string) {
-  const at = '/taste/picks/{id}/feedback'
+  const at = '/picks/{id}/feedback'
   if (value === 'none') return tasteApi(visit).DELETE(at, { params })
   const feedback = FEEDBACK.find((one) => one.value === value)?.value ?? refuse()
   return tasteApi(visit).PUT(at, { params, body: { feedback } })
@@ -21,7 +21,7 @@ function markSeen(visit: Visit, params: PickParams, form: FormData) {
   const rating = Number(text(form, 'rating'))
   if (!Number.isInteger(rating) || rating < 0 || rating > MOST_STARS) refuse()
   const body = { rating, unknownDate: form.has('longAgo') }
-  return tasteApi(visit).POST('/taste/picks/{id}/seen', { params, body })
+  return tasteApi(visit).POST('/picks/{id}/seen', { params, body })
 }
 
 const paramsOf = (visit: Visit, form: FormData) => ({
@@ -38,11 +38,11 @@ function send(visit: Visit, form: FormData) {
   const api = tasteApi(visit)
   switch (text(form, 'intent')) {
     case 'save':
-      return api.PUT('/taste/picks/{id}/saved', { params })
+      return api.PUT('/picks/{id}/saved', { params })
     case 'unsave':
-      return api.DELETE('/taste/picks/{id}/saved', { params })
+      return api.DELETE('/picks/{id}/saved', { params })
     case 'accept':
-      return api.POST('/taste/picks/{id}/accept', { params })
+      return api.POST('/picks/{id}/accept', { params })
     case 'seen':
       return markSeen(visit, params, form)
     default:

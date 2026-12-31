@@ -50,15 +50,15 @@ const series = {
   completion: 50
 }
 
-const LIBRARY = 'GET /games/library?mode=all'
-const WISHLIST = 'GET /games/wishlist'
-const SERIES = 'GET /games/series'
-const REFRESH = 'GET /games/refresh'
-const SETTINGS = 'GET /games/settings'
-const GAME = 'GET /games/library/620'
-const FAVOURITE = 'PUT /games/library/620/favourite'
-const REFRESH_GAME = 'POST /games/library/620/refresh'
-const YEAR = 'GET /games/progress?from=2028-12-28&to=2029-12-28'
+const LIBRARY = 'GET /library?mode=all'
+const WISHLIST = 'GET /wishlist'
+const SERIES = 'GET /series'
+const REFRESH = 'GET /refresh'
+const SETTINGS = 'GET /settings'
+const GAME = 'GET /library/620'
+const FAVOURITE = 'PUT /library/620/favourite'
+const REFRESH_GAME = 'POST /library/620/refresh'
+const YEAR = 'GET /progress?from=2028-12-28&to=2029-12-28'
 
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 const get = (path: string) => handle(new Request(site + path, { headers: visitor }))
@@ -85,18 +85,18 @@ beforeEach(() => {
   api.reset()
   api.answers = {
     [LIBRARY]: library,
-    'GET /games/library?mode=co-op': { ...library, notStarted: [] },
+    'GET /library?mode=co-op': { ...library, notStarted: [] },
     [WISHLIST]: [{ ...art, id: 7, name: 'Silksong' }],
     [SERIES]: [series],
     [REFRESH]: { running: false, failed: false, lastSyncedAt: '2029-12-27T10:00:00Z' },
     [SETTINGS]: { connected: true },
     [GAME]: detail,
-    'GET /games/recent': [{ ...portal, lastPlayedAt: '2029-12-26T23:30:00Z' }],
+    'GET /recent': [{ ...portal, lastPlayedAt: '2029-12-26T23:30:00Z' }],
     [YEAR]: [
       { day: '2029-11-30', rate: 20 },
       { day: '2029-12-28', rate: 25 }
     ],
-    'GET /games/distribution/5?mode=all': { label: '50–59%', games: [portal] }
+    'GET /distribution/5?mode=all': { label: '50–59%', games: [portal] }
   }
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   vi.spyOn(Temporal.Now, 'plainDateISO').mockImplementation((timeZone = 'UTC') =>
@@ -164,7 +164,7 @@ describe('the library', () => {
 describe('a refresh', () => {
   it('starts, and comes back to the page', async () => {
     const res = await post('/?mode=solo', { intent: 'refresh' })
-    expect(sent('POST /games/refresh')).toHaveLength(1)
+    expect(sent('POST /refresh')).toHaveLength(1)
     expect(leadsTo(res)).toBe('/?mode=solo')
   })
 
@@ -204,13 +204,13 @@ describe('the stats', () => {
   })
 
   it('cover another period', async () => {
-    api.answers['GET /games/progress?from=2029-01-01&to=2029-02-01'] = []
+    api.answers['GET /progress?from=2029-01-01&to=2029-02-01'] = []
     const html = await page('/stats?from=2029-01-01&to=2029-02-01')
     expect(html).toContain('No progress in this period.')
   })
 
   it('keep the play mode for another period, and can be empty', async () => {
-    api.answers['GET /games/recent'] = []
+    api.answers['GET /recent'] = []
     const html = await page('/stats?mode=co-op')
     expect(html).toMatch(/<input[^>]*name="mode"[^>]*value="co-op"/)
     expect(html).toContain('No recently played games.')
@@ -218,7 +218,7 @@ describe('the stats', () => {
 
   it('lead to the games in a range', async () => {
     expect(await page('/distribution/5')).toContain('Portal 2')
-    api.answers['GET /games/distribution/5?mode=all'] = { label: '50–59%', games: [] }
+    api.answers['GET /distribution/5?mode=all'] = { label: '50–59%', games: [] }
     expect(await page('/distribution/5')).toContain('No games in this range.')
     expect((await get('/distribution/x')).status).toBe(404)
   })
@@ -260,7 +260,7 @@ describe('a game', () => {
     expect(leadsTo(await post('/620?completed=1', { intent: 'no-co-op' }))).toBe('/620?completed=1')
     await post('/620', { intent: 'favourite' })
     await post('/620', { intent: 'refresh' })
-    expect(sent('PUT /games/library/620/co-op')).toEqual([{ coOp: false }])
+    expect(sent('PUT /library/620/co-op')).toEqual([{ coOp: false }])
     expect(sent(FAVOURITE)).toEqual([{ favourite: true }])
     expect(sent(REFRESH_GAME)).toHaveLength(1)
     expect((await post('/620', { intent: 'other' })).status).toBe(400)

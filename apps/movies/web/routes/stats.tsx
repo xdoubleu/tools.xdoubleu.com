@@ -16,7 +16,7 @@ import { isShared, listQuery, moviesApi, type Schemas } from '../lib/api.server'
 export async function loader(visit: LoaderFunctionArgs) {
   const shared = isShared(visit)
   const params = { query: listQuery(shared) }
-  const stats = await moviesApi(visit).GET('/movies/stats', { params })
+  const stats = await moviesApi(visit).GET('/stats', { params })
   return { shared, stats: answered(visit, stats) }
 }
 

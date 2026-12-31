@@ -97,14 +97,14 @@ const drop = {
   kept: false
 }
 
-const PICKS = 'GET /taste/picks?list=mine&track=more'
-const PROFILE = 'GET /taste/profile?list=mine'
-const STATS = 'GET /taste/stats?list=mine'
-const EVENTS = 'GET /taste/events?list=mine&limit=50&offset=0'
-const SHOWS = 'GET /taste/shows'
-const SEARCH = 'GET /taste/search?query=history'
-const BACKLOG = 'GET /taste/backlog?list=mine'
-const OURS = 'GET /taste/backlog?list=family'
+const PICKS = 'GET /picks?list=mine&track=more'
+const PROFILE = 'GET /profile?list=mine'
+const STATS = 'GET /stats?list=mine'
+const EVENTS = 'GET /events?list=mine&limit=50&offset=0'
+const SHOWS = 'GET /shows'
+const SEARCH = 'GET /search?query=history'
+const BACKLOG = 'GET /backlog?list=mine'
+const OURS = 'GET /backlog?list=family'
 
 const visitor = { Cookie: `time_zone=${encodeURIComponent(zone)}`, 'X-User-Id': 'u1' }
 const get = (path: string) => handle(new Request(site + path, { headers: visitor }))
@@ -178,7 +178,7 @@ describe('the picks', () => {
   })
 
   it('are narrowed by track and domain, which stay chosen', async () => {
-    api.answers['GET /taste/picks?list=family&domain=movies&saved=true'] = {
+    api.answers['GET /picks?list=family&domain=movies&saved=true'] = {
       ...run,
       picks: [{ ...book, track: 'broaden' }],
       email: false
@@ -203,7 +203,7 @@ describe('the picks', () => {
     expect(html).not.toContain('value="refresh"')
     api.answers[PICKS] = { ...run, configured: false, picks: [], email: true }
     expect(await page('/')).not.toContain('value="refresh"')
-    api.answers['GET /taste/picks?list=mine&saved=true'] = { ...run, picks: [], email: true }
+    api.answers['GET /picks?list=mine&saved=true'] = { ...run, picks: [], email: true }
     expect(await page('/?view=saved')).toContain('Nothing saved yet.')
   })
 
@@ -219,7 +219,7 @@ describe('the picks', () => {
     const res = await post('/?list=shared&view=saved', { ...form, id: 'p1', anchor: 'pick-p1' })
     expect(leadsTo(res)).toBe('/?list=shared&view=saved#pick-p1')
     const [method, what] = change.split(' ')
-    expect(changes()).toEqual([[`${method} /taste/picks/p1/${what}?list=family`, body]])
+    expect(changes()).toEqual([[`${method} /picks/p1/${what}?list=family`, body]])
   })
 
   it('refuse anything else', async () => {
@@ -233,10 +233,10 @@ describe('the picks', () => {
   })
 
   it('say when the app of a pick is away, and that a pick is gone', async () => {
-    api.failures['POST /taste/picks/p1/accept?list=mine'] = 500
+    api.failures['POST /picks/p1/accept?list=mine'] = 500
     const res = await post('/', { intent: 'accept', id: 'p1' })
     expect(await res.text()).toContain('That didn’t save. Try again.')
-    api.failures['POST /taste/picks/p1/accept?list=mine'] = 404
+    api.failures['POST /picks/p1/accept?list=mine'] = 404
     expect((await post('/', { intent: 'accept', id: 'p1' })).status).toBe(404)
   })
 
@@ -244,7 +244,7 @@ describe('the picks', () => {
     expect(await page('/')).toContain('Email me about new picks')
     const form = { intent: 'email', enabled: 'true', anchor: 'email' }
     expect(leadsTo(await post('/', form))).toBe('/#email')
-    expect(changes()).toEqual([['PUT /taste/picks/email', { enabled: true }]])
+    expect(changes()).toEqual([['PUT /picks/email', { enabled: true }]])
   })
 
   it.each([
@@ -252,7 +252,7 @@ describe('the picks', () => {
     [429, 'less than six hours ago'],
     [503, 'can’t be written here yet']
   ])('say why they can’t be refreshed after a %d', async (status, reason) => {
-    const refresh = 'POST /taste/picks/refresh?list=mine'
+    const refresh = 'POST /picks/refresh?list=mine'
     api.failures[refresh] = status
     expect(await (await post('/', { intent: 'refresh' })).text()).toContain(reason)
     api.failures[refresh] = undefined
@@ -277,11 +277,11 @@ describe('the profile', () => {
   })
 
   it('is refreshed, for the list that is open', async () => {
-    api.answers['GET /taste/profile?list=family'] = profile
+    api.answers['GET /profile?list=family'] = profile
     expect(await page('/profile?list=shared')).toContain('The family’s taste profile')
     expect(leadsTo(await post('/profile?list=shared', {}))).toBe('/profile?list=shared')
-    expect(changes()).toEqual([['POST /taste/profile/refresh?list=family', undefined]])
-    api.failures['POST /taste/profile/refresh?list=mine'] = 429
+    expect(changes()).toEqual([['POST /profile/refresh?list=family', undefined]])
+    api.failures['POST /profile/refresh?list=mine'] = 429
     expect(await (await post('/profile', {})).text()).toContain('less than six hours ago')
   })
 
@@ -347,7 +347,7 @@ describe('the history', () => {
   })
 
   it('has pages, and narrowing starts at the first', async () => {
-    api.answers['GET /taste/events?list=mine&domain=books&limit=50&offset=50'] = {
+    api.answers['GET /events?list=mine&domain=books&limit=50&offset=50'] = {
       events: [event],
       more: true
     }
@@ -371,7 +371,7 @@ describe('the favourite shows', () => {
     expect(html).not.toContain('Radiolab')
     expect(await page('/shows?q=zz')).toContain('No shows match.')
     expect(leadsTo(await post('/shows?q=carlin', { id: 's1' }))).toBe('/shows?q=carlin')
-    expect(changes()).toEqual([['DELETE /taste/shows/s1', undefined]])
+    expect(changes()).toEqual([['DELETE /shows/s1', undefined]])
   })
 
   it('can be none', async () => {
@@ -387,20 +387,20 @@ describe('the favourite shows', () => {
     expect(html).not.toContain('aria-label="Add Hardcore History"')
     const form = { itunesId: '2', anchor: 'show-2' }
     expect(leadsTo(await post('/shows/add?q=history', form))).toBe('/shows/add?q=history#show-2')
-    expect(changes()).toEqual([['POST /taste/shows', { itunesId: 2 }]])
+    expect(changes()).toEqual([['POST /shows', { itunesId: 2 }]])
   })
 
   it('need a longer search, that may find nothing', async () => {
     expect(await page('/shows/add')).not.toContain('at least two')
     expect(await page('/shows/add?q=h')).toContain('at least two characters')
-    api.answers['GET /taste/search?query=zz'] = []
+    api.answers['GET /search?query=zz'] = []
     expect(await page('/shows/add?q=zz')).toContain('No podcasts match “zz”.')
   })
 
   it('say when iTunes is away', async () => {
     api.failures[SEARCH] = 503
     expect(await page('/shows/add?q=history')).toContain('iTunes is unavailable right now.')
-    api.failures['POST /taste/shows'] = 503
+    api.failures['POST /shows'] = 503
     const res = await post('/shows/add?q=history', { itunesId: '2' })
     expect(await res.text()).toContain('That didn’t save. Try again.')
   })
@@ -421,6 +421,6 @@ describe('the backlog', () => {
   it.each(['mine', 'family'])('keeps something on the list %s', async (list) => {
     const form = { app: 'movies', item: 'm1', list, anchor: 'movies' }
     expect(leadsTo(await post('/backlog', form))).toBe('/backlog#movies')
-    expect(changes()).toEqual([[`PUT /taste/backlog/movies/m1/kept?list=${list}`, undefined]])
+    expect(changes()).toEqual([[`PUT /backlog/movies/m1/kept?list=${list}`, undefined]])
   })
 })

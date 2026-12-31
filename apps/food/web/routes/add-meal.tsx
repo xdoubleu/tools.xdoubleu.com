@@ -47,7 +47,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const params = { path: { id: place.plan }, query: { day: place.day, slot: slot ?? 'evening' } }
   const [form, suggestions] = await Promise.all([
     loadMealForm(visit),
-    foodApi(visit).GET('/food/plans/{id}/suggestions', { params })
+    foodApi(visit).GET('/plans/{id}/suggestions', { params })
   ])
   return {
     ...form,

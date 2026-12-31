@@ -74,10 +74,7 @@ describe('QuizClient', () => {
     render(<QuizClient id="lp1" moduleId="m1" />)
     expect(screen.getByRole('heading', { name: 'Quiz: Week 1' })).toBeInTheDocument()
     expect(screen.getByText('1. Q1')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Learn Go' })).toHaveAttribute(
-      'href',
-      '/learningpaths/lp1'
-    )
+    expect(screen.getByRole('link', { name: 'Learn Go' })).toHaveAttribute('href', '/lp1')
     expect(screen.queryByRole('link', { name: 'Back to path' })).not.toBeInTheDocument()
   })
 
@@ -96,9 +93,6 @@ describe('QuizClient', () => {
     mockPath({ data: pathResponse() })
     render(<QuizClient id="lp1" moduleId={moduleId} />)
     expect(screen.getByText('This module has no quiz.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Learn Go' })).toHaveAttribute(
-      'href',
-      '/learningpaths/lp1'
-    )
+    expect(screen.getByRole('link', { name: 'Learn Go' })).toHaveAttribute('href', '/lp1')
   })
 })

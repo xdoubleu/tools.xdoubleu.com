@@ -37,7 +37,7 @@ function idOf({ id = '' }: Asked): number {
 
 export async function loader(visit: LoaderFunctionArgs) {
   const params = { path: { id: idOf(visit.params) } }
-  const game = answered(visit, await gamesApi(visit).GET('/games/library/{id}', { params }))
+  const game = answered(visit, await gamesApi(visit).GET('/library/{id}', { params }))
   const asked = new URL(visit.request.url).searchParams
   return {
     game,
@@ -57,17 +57,17 @@ export async function action(visit: ActionFunctionArgs) {
     case 'favourite':
     case 'unfavourite': {
       const body = { favourite: intent === 'favourite' }
-      accepted(visit, await api.PUT('/games/library/{id}/favourite', { params, body }))
+      accepted(visit, await api.PUT('/library/{id}/favourite', { params, body }))
       break
     }
     case 'co-op':
     case 'no-co-op': {
       const body = { coOp: intent === 'co-op' }
-      accepted(visit, await api.PUT('/games/library/{id}/co-op', { params, body }))
+      accepted(visit, await api.PUT('/library/{id}/co-op', { params, body }))
       break
     }
     case 'refresh': {
-      const refreshed = await api.POST('/games/library/{id}/refresh', { params })
+      const refreshed = await api.POST('/library/{id}/refresh', { params })
       if (refreshed.response.status >= 500) {
         return data({ error: 'Could not refresh the game. Try again in a minute.' }, 502)
       }

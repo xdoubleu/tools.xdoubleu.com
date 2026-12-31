@@ -34,7 +34,7 @@ func TestTheClientOfOtherAppsUnderstandsFamily(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, mine, theirs)
 
-	partner.does(t, http.MethodDelete, "/family/me")
+	partner.does(t, http.MethodDelete, "/me")
 	people, err = client.People(t.Context(), me.id)
 	require.NoError(t, err)
 	assert.Equal(t, []string{me.id}, people)

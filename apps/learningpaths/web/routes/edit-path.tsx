@@ -17,8 +17,8 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = pathsApi(visit)
   const path = { id: String(visit.params.id) }
   const [found, links] = await Promise.all([
-    api.GET('/learningpaths/paths/{id}', { params: { path } }),
-    api.GET('/learningpaths/links')
+    api.GET('/paths/{id}', { params: { path } }),
+    api.GET('/links')
   ])
   const saved = answered(visit, found)
   return {

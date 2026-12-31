@@ -4,15 +4,15 @@
  */
 
 export interface paths {
-    "/learningpaths/books": {
+    "/books": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List learningpaths books */
-        get: operations["list-learningpaths-books"];
+        /** List books */
+        get: operations["list-books"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,15 +21,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/learningpaths/feed-items": {
+    "/feed-items": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List learningpaths feed items */
-        get: operations["list-learningpaths-feed-items"];
+        /** List feed items */
+        get: operations["list-feed-items"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/learningpaths/items/{id}/completed": {
+    "/items/{id}/completed": {
         parameters: {
             query?: never;
             header?: never;
@@ -46,8 +46,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Put learningpaths items by ID completed */
-        put: operations["put-learningpaths-items-by-id-completed"];
+        /** Put items by ID completed */
+        put: operations["put-items-by-id-completed"];
         post?: never;
         delete?: never;
         options?: never;
@@ -55,15 +55,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/learningpaths/links": {
+    "/links": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get learningpaths links */
-        get: operations["get-learningpaths-links"];
+        /** Get links */
+        get: operations["get-links"];
         put?: never;
         post?: never;
         delete?: never;
@@ -72,95 +72,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/learningpaths/paths": {
+    "/paths": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get learningpaths paths */
-        get: operations["get-learningpaths-paths"];
+        /** Get paths */
+        get: operations["get-paths"];
         put?: never;
-        /** Post learningpaths paths */
-        post: operations["post-learningpaths-paths"];
+        /** Post paths */
+        post: operations["post-paths"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/learningpaths/paths/{id}": {
+    "/paths/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get learningpaths paths by ID */
-        get: operations["get-learningpaths-paths-by-id"];
-        /** Put learningpaths paths by ID */
-        put: operations["put-learningpaths-paths-by-id"];
+        /** Get paths by ID */
+        get: operations["get-paths-by-id"];
+        /** Put paths by ID */
+        put: operations["put-paths-by-id"];
         post?: never;
-        /** Delete learningpaths paths by ID */
-        delete: operations["delete-learningpaths-paths-by-id"];
+        /** Delete paths by ID */
+        delete: operations["delete-paths-by-id"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/learningpaths/paths/{id}/modules/{moduleId}/quiz": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post learningpaths paths by ID modules by module ID quiz */
-        post: operations["post-learningpaths-paths-by-id-modules-by-module-id-quiz"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/learningpaths/paths/{id}/paused": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Put learningpaths paths by ID paused */
-        put: operations["put-learningpaths-paths-by-id-paused"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/learningpaths/todoist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get learningpaths todoist */
-        get: operations["get-learningpaths-todoist"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/learningpaths/todoist/connection": {
+    "/paths/{id}/modules/{moduleId}/quiz": {
         parameters: {
             query?: never;
             header?: never;
@@ -169,10 +118,61 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post learningpaths todoist connection */
-        post: operations["post-learningpaths-todoist-connection"];
-        /** Delete learningpaths todoist connection */
-        delete: operations["delete-learningpaths-todoist-connection"];
+        /** Post paths by ID modules by module ID quiz */
+        post: operations["post-paths-by-id-modules-by-module-id-quiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/paths/{id}/paused": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put paths by ID paused */
+        put: operations["put-paths-by-id-paused"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/todoist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get todoist */
+        get: operations["get-todoist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/todoist/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post todoist connection */
+        post: operations["post-todoist-connection"];
+        /** Delete todoist connection */
+        delete: operations["delete-todoist-connection"];
         options?: never;
         head?: never;
         patch?: never;
@@ -368,7 +368,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "list-learningpaths-books": {
+    "list-books": {
         parameters: {
             query?: {
                 query?: string;
@@ -399,7 +399,7 @@ export interface operations {
             };
         };
     };
-    "list-learningpaths-feed-items": {
+    "list-feed-items": {
         parameters: {
             query?: {
                 query?: string;
@@ -430,7 +430,7 @@ export interface operations {
             };
         };
     };
-    "put-learningpaths-items-by-id-completed": {
+    "put-items-by-id-completed": {
         parameters: {
             query?: never;
             header?: never;
@@ -463,7 +463,7 @@ export interface operations {
             };
         };
     };
-    "get-learningpaths-links": {
+    "get-links": {
         parameters: {
             query?: never;
             header?: never;
@@ -492,7 +492,7 @@ export interface operations {
             };
         };
     };
-    "get-learningpaths-paths": {
+    "get-paths": {
         parameters: {
             query?: {
                 offset?: number;
@@ -524,7 +524,7 @@ export interface operations {
             };
         };
     };
-    "post-learningpaths-paths": {
+    "post-paths": {
         parameters: {
             query?: never;
             header?: never;
@@ -557,7 +557,7 @@ export interface operations {
             };
         };
     };
-    "get-learningpaths-paths-by-id": {
+    "get-paths-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -588,7 +588,7 @@ export interface operations {
             };
         };
     };
-    "put-learningpaths-paths-by-id": {
+    "put-paths-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -621,7 +621,7 @@ export interface operations {
             };
         };
     };
-    "delete-learningpaths-paths-by-id": {
+    "delete-paths-by-id": {
         parameters: {
             query?: never;
             header?: never;
@@ -650,7 +650,7 @@ export interface operations {
             };
         };
     };
-    "post-learningpaths-paths-by-id-modules-by-module-id-quiz": {
+    "post-paths-by-id-modules-by-module-id-quiz": {
         parameters: {
             query?: never;
             header?: never;
@@ -686,7 +686,7 @@ export interface operations {
             };
         };
     };
-    "put-learningpaths-paths-by-id-paused": {
+    "put-paths-by-id-paused": {
         parameters: {
             query?: never;
             header?: never;
@@ -719,7 +719,7 @@ export interface operations {
             };
         };
     };
-    "get-learningpaths-todoist": {
+    "get-todoist": {
         parameters: {
             query?: never;
             header?: never;
@@ -748,7 +748,7 @@ export interface operations {
             };
         };
     };
-    "post-learningpaths-todoist-connection": {
+    "post-todoist-connection": {
         parameters: {
             query?: never;
             header?: never;
@@ -777,7 +777,7 @@ export interface operations {
             };
         };
     };
-    "delete-learningpaths-todoist-connection": {
+    "delete-todoist-connection": {
         parameters: {
             query?: never;
             header?: never;

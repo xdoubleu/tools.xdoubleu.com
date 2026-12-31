@@ -497,9 +497,9 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
-  /taste/backlog:
+  /backlog:
     get:
-      operationId: list-taste-backlog
+      operationId: list-backlog
       parameters:
         - explode: false
           in: query
@@ -525,10 +525,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List taste backlog
-  /taste/backlog/{app}/{id}/kept:
+      summary: List backlog
+  /backlog/{app}/{id}/kept:
     put:
-      operationId: put-taste-backlog-by-app-by-id-kept
+      operationId: put-backlog-by-app-by-id-kept
       parameters:
         - explode: false
           in: query
@@ -558,10 +558,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put taste backlog by app by ID kept
-  /taste/events:
+      summary: Put backlog by app by ID kept
+  /events:
     get:
-      operationId: get-taste-events
+      operationId: get-events
       parameters:
         - explode: false
           in: query
@@ -613,10 +613,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get taste events
-  /taste/picks:
+      summary: Get events
+  /picks:
     get:
-      operationId: get-taste-picks
+      operationId: get-picks
       parameters:
         - explode: false
           in: query
@@ -665,10 +665,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get taste picks
-  /taste/picks/email:
+      summary: Get picks
+  /picks/email:
     put:
-      operationId: put-taste-picks-email
+      operationId: put-picks-email
       requestBody:
         content:
           application/json:
@@ -684,10 +684,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put taste picks email
-  /taste/picks/refresh:
+      summary: Put picks email
+  /picks/refresh:
     post:
-      operationId: post-taste-picks-refresh
+      operationId: post-picks-refresh
       parameters:
         - explode: false
           in: query
@@ -707,10 +707,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post taste picks refresh
-  /taste/picks/{id}/accept:
+      summary: Post picks refresh
+  /picks/{id}/accept:
     post:
-      operationId: post-taste-picks-by-id-accept
+      operationId: post-picks-by-id-accept
       parameters:
         - explode: false
           in: query
@@ -739,10 +739,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post taste picks by ID accept
-  /taste/picks/{id}/feedback:
+      summary: Post picks by ID accept
+  /picks/{id}/feedback:
     delete:
-      operationId: delete-taste-picks-by-id-feedback
+      operationId: delete-picks-by-id-feedback
       parameters:
         - explode: false
           in: query
@@ -771,9 +771,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete taste picks by ID feedback
+      summary: Delete picks by ID feedback
     put:
-      operationId: put-taste-picks-by-id-feedback
+      operationId: put-picks-by-id-feedback
       parameters:
         - explode: false
           in: query
@@ -808,10 +808,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put taste picks by ID feedback
-  /taste/picks/{id}/saved:
+      summary: Put picks by ID feedback
+  /picks/{id}/saved:
     delete:
-      operationId: delete-taste-picks-by-id-saved
+      operationId: delete-picks-by-id-saved
       parameters:
         - explode: false
           in: query
@@ -840,9 +840,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete taste picks by ID saved
+      summary: Delete picks by ID saved
     put:
-      operationId: put-taste-picks-by-id-saved
+      operationId: put-picks-by-id-saved
       parameters:
         - explode: false
           in: query
@@ -871,10 +871,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Put taste picks by ID saved
-  /taste/picks/{id}/seen:
+      summary: Put picks by ID saved
+  /picks/{id}/seen:
     post:
-      operationId: post-taste-picks-by-id-seen
+      operationId: post-picks-by-id-seen
       parameters:
         - explode: false
           in: query
@@ -909,10 +909,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post taste picks by ID seen
-  /taste/profile:
+      summary: Post picks by ID seen
+  /profile:
     get:
-      operationId: get-taste-profile
+      operationId: get-profile
       parameters:
         - explode: false
           in: query
@@ -936,10 +936,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get taste profile
-  /taste/profile/refresh:
+      summary: Get profile
+  /profile/refresh:
     post:
-      operationId: post-taste-profile-refresh
+      operationId: post-profile-refresh
       parameters:
         - explode: false
           in: query
@@ -959,10 +959,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post taste profile refresh
-  /taste/search:
+      summary: Post profile refresh
+  /search:
     get:
-      operationId: list-taste-search
+      operationId: list-search
       parameters:
         - explode: false
           in: query
@@ -987,10 +987,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List taste search
-  /taste/shows:
+      summary: List search
+  /shows:
     get:
-      operationId: list-taste-shows
+      operationId: list-shows
       responses:
         "200":
           content:
@@ -1006,9 +1006,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: List taste shows
+      summary: List shows
     post:
-      operationId: post-taste-shows
+      operationId: post-shows
       requestBody:
         content:
           application/json:
@@ -1028,10 +1028,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Post taste shows
-  /taste/shows/{id}:
+      summary: Post shows
+  /shows/{id}:
     delete:
-      operationId: delete-taste-shows-by-id
+      operationId: delete-shows-by-id
       parameters:
         - in: path
           name: id
@@ -1047,10 +1047,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Delete taste shows by ID
-  /taste/stats:
+      summary: Delete shows by ID
+  /stats:
     get:
-      operationId: get-taste-stats
+      operationId: get-stats
       parameters:
         - explode: false
           in: query
@@ -1074,4 +1074,4 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
-      summary: Get taste stats
+      summary: Get stats

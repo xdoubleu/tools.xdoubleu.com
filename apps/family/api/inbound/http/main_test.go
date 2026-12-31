@@ -81,7 +81,7 @@ func (p person) does(t *testing.T, method, path string) {
 
 func (p person) sees(t *testing.T) familyhttp.Overview {
 	t.Helper()
-	status, body := p.send(t, http.MethodGet, "/family", "")
+	status, body := p.send(t, http.MethodGet, "/", "")
 	require.Equal(t, http.StatusOK, status, body)
 	var seen familyhttp.Overview
 	require.NoError(t, json.Unmarshal([]byte(body), &seen))

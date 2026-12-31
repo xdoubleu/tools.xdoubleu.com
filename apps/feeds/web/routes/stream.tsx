@@ -45,10 +45,10 @@ export async function loader(visit: LoaderFunctionArgs) {
   const api = feedsApi(visit)
   const [{ items, more }, rules, drops] = await Promise.all([
     firstOf<Schemas['StreamItem']>(shownOn(url), async (query) =>
-      answered(visit, await api.GET('/feeds/stream', { params: { query } }))
+      answered(visit, await api.GET('/stream', { params: { query } }))
     ),
-    api.GET('/feeds/suggestions/rules'),
-    api.GET('/feeds/suggestions/drops')
+    api.GET('/suggestions/rules'),
+    api.GET('/suggestions/drops')
   ])
   return {
     items,
