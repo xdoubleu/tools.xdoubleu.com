@@ -168,7 +168,7 @@ beforeEach(() => {
 describe('the plan', () => {
   it('starts today, on the clock of the visitor, and asks as them', async () => {
     const html = await page('/')
-    expect(words(html)).toContain('Today, Fri 28 Dec')
+    expect(words(html)).toContain('Today, Fri 28/12/2029')
     expect(html).toContain('href="/recipes/r1?servings=1"')
     expect(words(html)).toMatch(/1 serving .*2 servings .*Draft/)
     expect(words(html)).toContain('2 big Bread, Salt')
@@ -184,12 +184,12 @@ describe('the plan', () => {
     const html = await page('/?plan=p1&from=2030-01-04')
     expect(html).toMatch(/from=2029-12-28"[^>]*>Today</)
     expect(html).toMatch(/from=2030-01-11"[^>]*>Later</)
-    expect(words(html)).toContain('Fri 4 Jan 2030')
+    expect(words(html)).toContain('Fri 04/01/2030')
   })
 
   it('takes a wrong day for today', async () => {
-    expect(words(await page('/?from=2029-02-31'))).toContain('Today, Fri 28 Dec')
-    expect(words(await page('/?from=soon'))).toContain('Today, Fri 28 Dec')
+    expect(words(await page('/?from=2029-02-31'))).toContain('Today, Fri 28/12/2029')
+    expect(words(await page('/?from=soon'))).toContain('Today, Fri 28/12/2029')
   })
 
   it('has tabs when there is more than one, and does not find one of someone else', async () => {
@@ -315,7 +315,7 @@ describe('adding a meal', () => {
 
   it('suggests recipes', async () => {
     const text = words(await page(at('noon')))
-    expect(text).toContain('Noon, Fri 28 Dec')
+    expect(text).toContain('Noon, Fri 28/12/2029')
     expect(text).toContain('Suggestions Pasta not had lately Soup')
     expect(words(await page(at('evening')))).not.toContain('Suggestions')
   })

@@ -57,7 +57,7 @@ describe('shared poll page', () => {
     const html = await res.text()
     expect(res.status).toBe(200)
     expect(html).toContain('Dinner')
-    expect(html).toContain('5 Jan 2030, 18:00')
+    expect(html).toContain('05/01/2030, 18:00')
     expect(html).toContain('in the UTC time zone')
     expect(html).toContain('<noscript> Turn on JavaScript')
     expect(html.match(/<script[^>]*>/gi)).toEqual([
@@ -68,11 +68,11 @@ describe('shared poll page', () => {
   })
 
   it.each([
-    ['Europe%2FLondon', '5 Jan 2030, 18:00', 'Europe/London'],
-    ['Europe%2FBrussels', '5 Jan 2030, 19:00', 'Europe/Brussels'],
-    ['Asia%2FTokyo', '6 Jan 2030, 03:00', 'Asia/Tokyo'],
-    ['nowhere', '5 Jan 2030, 18:00', 'UTC'],
-    ['%E0', '5 Jan 2030, 18:00', 'UTC']
+    ['Europe%2FLondon', '05/01/2030, 18:00', 'Europe/London'],
+    ['Europe%2FBrussels', '05/01/2030, 19:00', 'Europe/Brussels'],
+    ['Asia%2FTokyo', '06/01/2030, 03:00', 'Asia/Tokyo'],
+    ['nowhere', '05/01/2030, 18:00', 'UTC'],
+    ['%E0', '05/01/2030, 18:00', 'UTC']
   ])('shows a visitor with time zone %s their own times', async (cookie, time, zone) => {
     const html = await (await get(page, { Cookie: `a=b; time_zone=${cookie}` })).text()
     expect(html).toContain(time)

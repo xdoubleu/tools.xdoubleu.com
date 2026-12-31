@@ -15,7 +15,7 @@ export function readDay(value: string | null): string | undefined {
 export const addDays = (day: string, days: number) =>
   Temporal.PlainDate.from(day).add({ days }).toString()
 
-/** "Fri 28 Dec"; with the year when that isn't this one. */
+/** "Fri 28/12/2026". */
 export function dayLabel(day: string, today: string): string {
   const weekday = WEEKDAYS[Temporal.PlainDate.from(day).dayOfWeek - 1]
   return `${weekday} ${formatDate(day, new Date(`${today}T12:00`))}`

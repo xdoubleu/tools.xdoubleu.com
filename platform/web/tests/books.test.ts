@@ -796,7 +796,7 @@ describe('the log of a Kobo', () => {
     expect(html).toContain('Log of Libra')
     expect(html.indexOf('/second')).toBeLessThan(html.indexOf('/first'))
     // Already the next day in Brussels.
-    expect(html).toContain('15 Jun')
+    expect(html).toContain('15/06/2029')
     for (const part of ['?a=1', 'upstream: 500', 'Request body', 'Response body']) {
       expect(html).toContain(part)
     }
@@ -833,7 +833,7 @@ describe('settings', () => {
   it('has devices, uploading and the catalogue for its admins', async () => {
     const html = await page('/settings?imported=3')
     // Already the next day in Brussels.
-    expect(html).toMatch(/Serial N1 · Last synced 15 Jun/)
+    expect(html).toMatch(/Serial N1 · Last synced 15\/06\/2029/)
     expect(html).toContain('Never synced')
     expect(html).toContain('id="upload-books"')
     expect(html).toContain('Imported 3 books.')
@@ -969,7 +969,7 @@ describe('the catalogue, for its admins', () => {
     const html = await page('/admin')
     expect(html).toContain('href="/admin/books?source=hardcover"')
     expect(html).toContain('href="/admin/books?source=unicat&amp;source=hardcover"')
-    expect(html).toContain('Last done 14 Jun')
+    expect(html).toContain('Last done 14/06/2029')
     api.answers[SCAN] = { running: true }
     expect(await page('/admin')).toContain('Busy now.')
   })

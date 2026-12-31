@@ -514,23 +514,28 @@ export function deployBadge(task: DeployedTask): DeployBadgeResult | undefined {
   }
 }
 
-/** A reset time as "Fri 7 Nov, 14:30" in the viewer's zone; "" for an empty or bad one. */
+/** A reset time as "Fri 07/11/2026, 14:30" in the viewer's zone; "" for an empty or bad one. */
 export function formatLimitTime(iso: string, timeZone?: string, locale?: string): string {
   const ms = Date.parse(iso)
   if (Number.isNaN(ms)) return ''
-  return new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone }).format(ms)
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
     timeZone
-  }).format(ms)
+  }).formatToParts(ms)
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? ''
+  return `${weekday} ${part('day')}/${part('month')}/${part('year')}, ${part('hour')}:${part('minute')}`
 }
 
 /**
  * The board notice while the Claude usage limit is still to lift ("Limited until Fri
- * 7 Nov, 14:30"); "" when there is none or it has already lifted.
+ * 07/11/2026, 14:30"); "" when there is none or it has already lifted.
  */
 export function limitNotice(
   until: string,
@@ -582,16 +587,17 @@ export function filterByWaitKind(tasks: Task[], kind: WaitKind): Task[] {
   return tasks.filter((t) => t.wait?.kind === kind)
 }
 
-/** "12 Dec" for a review time; "" for an empty or bad one. */
+/** "12/12/2026" for a review time; "" for an empty or bad one. */
 function reviewDate(iso: string): string {
   const ms = Date.parse(iso)
   if (Number.isNaN(ms)) return ''
-  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' }).format(ms)
+  const d = new Date(ms)
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
 }
 
 /**
  * What a task waits on, as a card chip: "T-935 · in progress" for tasks
- * (each with its status), "you: <reason> · review 12 Dec" for the owner, "deploy: <reason>",
+ * (each with its status), "you: <reason> · review 12/12/2026" for the owner, "deploy: <reason>",
  * and the wait's own text for a pull request.
  */
 export function waitChip(task: Task, all: Task[]): string {

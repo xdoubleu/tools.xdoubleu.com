@@ -6,7 +6,7 @@ import { formatDate } from '@/lib/dates'
 const onClock = (instant: string, timeZone: string) =>
   Temporal.Instant.from(instant).toZonedDateTimeISO(timeZone)
 
-/** "11 Nov 2026" on the visitor's calendar; the year is dropped in the current year. */
+/** "11/11/2026" on the visitor's calendar. */
 export function showDate(instant: string, timeZone: string): string {
   return formatDate(onClock(instant, timeZone).toPlainDate().toString())
 }
@@ -16,7 +16,7 @@ export function showTime(instant: string, timeZone: string): string {
   return onClock(instant, timeZone).toPlainTime().toString({ smallestUnit: 'minute' })
 }
 
-/** "11 Nov 2026, 14:30" on the visitor's clock. */
+/** "11/11/2026, 14:30" on the visitor's clock. */
 export function showDateTime(instant: string, timeZone: string): string {
   return `${showDate(instant, timeZone)}, ${showTime(instant, timeZone)}`
 }
