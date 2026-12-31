@@ -167,11 +167,7 @@ jobs:
             scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
             # What it had on the old server, before its first start. Later this does nothing.
             case $APP in games | movies | food | feeds | books | learningpaths | taste) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
-            # Temporary: copy Books' files to its own bucket before switching it.
-            if [ "$APP" = books ]; then scripts/copy_books_files.sh; fi
             bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
-            # Once more, for what the old version still saved during the switch.
-            if [ "$APP" = books ]; then scripts/copy_books_files.sh; fi
           done
 
       - name: Warn about leftover containers

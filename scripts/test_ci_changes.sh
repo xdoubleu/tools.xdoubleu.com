@@ -105,9 +105,6 @@ git clean -qfd
 f=config/deploy.app.yml; echo y >$f
 on_base 'apps=["polls","trains"]'; on_base deployable=false
 git checkout -q .
-f=scripts/copy_books_files.sh; echo y >$f
-on_base services=true
-git clean -qfd
 
 # Each app's own checks: for its own files, what it uses and the code they share.
 mkdir -p apps/{polls,trains,books}/{api,web} cmd/api
