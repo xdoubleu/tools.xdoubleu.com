@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -81,4 +82,31 @@ func mustURL(t *testing.T, raw string) *url.URL {
 	parsed, err := url.Parse(raw)
 	require.NoError(t, err)
 	return parsed
+}
+
+func TestRunRefusesMissingConfig(t *testing.T) {
+	err := run(env(map[string]string{}))
+	require.ErrorContains(t, err, "POCKET_ID_ADDRESS")
+}
+
+func TestServeStopsWhenContextEnds(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	err := serve(ctx, config{
+		address:  "http://pocket-id:1411",
+		resource: "http://id.test/api",
+		clientID: "gateway-api", clientSecret: "secret",
+		port: "0", upstream: mustURL(t, "http://pocket-id:1411"),
+	})
+	require.NoError(t, err)
+}
+
+func TestServeReturnsListenError(t *testing.T) {
+	err := serve(t.Context(), config{
+		address:  "http://pocket-id:1411",
+		resource: "http://id.test/api",
+		clientID: "gateway-api", clientSecret: "secret",
+		port: "not-a-port", upstream: mustURL(t, "http://pocket-id:1411"),
+	})
+	require.Error(t, err)
 }

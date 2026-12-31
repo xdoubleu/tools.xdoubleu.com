@@ -82,6 +82,26 @@ func newServer(cfg config) *http.Server {
 	}
 }
 
+func serve(ctx context.Context, cfg config) error {
+	serveErr := make(chan error, 1)
+	server := newServer(cfg)
+	go func() { serveErr <- server.ListenAndServe() }()
+	slog.InfoContext(ctx, "pocket-id-proxy listening", "port", cfg.port)
+	select {
+	case err := <-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-ctx.Done():
+		shutdown, cancel := context.WithTimeout(
+			context.Background(), shutdownTimeout,
+		)
+		defer cancel()
+		return server.Shutdown(shutdown)
+	}
+}
+
 func run(env func(string) string) error {
 	cfg, err := readConfig(env)
 	if err != nil {
@@ -91,23 +111,7 @@ func run(env func(string) string) error {
 		context.Background(), syscall.SIGINT, syscall.SIGTERM,
 	)
 	defer stop()
-	serveErr := make(chan error, 1)
-	server := newServer(cfg)
-	go func() { serveErr <- server.ListenAndServe() }()
-	slog.InfoContext(ctx, "pocket-id-proxy listening", "port", cfg.port)
-	select {
-	case serveError := <-serveErr:
-		if errors.Is(serveError, http.ErrServerClosed) {
-			return nil
-		}
-		return serveError
-	case <-ctx.Done():
-		shutdown, cancel := context.WithTimeout(
-			context.Background(), shutdownTimeout,
-		)
-		defer cancel()
-		return server.Shutdown(shutdown)
-	}
+	return serve(ctx, cfg)
 }
 
 func main() {
