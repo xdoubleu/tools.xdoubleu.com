@@ -1,26 +1,29 @@
 # infra
 
-OpenTofu for the Hetzner VPS: firewall, OS hardening (`harden.sh`), Postgres and the monitoring accessories. The server itself is created by hand.
+OpenTofu for the Hetzner VPS: firewall, OS hardening (`harden.sh`), Postgres, networks and the monitoring accessories. The server itself is created by hand.
 
 ## Decisions
 
-- **Tofu provisions the host; Kamal deploys the app.** `deploy-kamal` in `main.yml` deploys every push to `main`. App secrets live only in the `production` Environment, never as tfvars.
+- **Tofu provisions the host; Kamal deploys every app and service.** Each app is its own container built from `platform/web/Dockerfile` and deployed with `config/deploy.app.yml` (`APP=<app>`); Pocket ID, Open WebUI and the gateway have their own deploy configs, and legacy `config/deploy.api.yml` only keeps the old single server on `tools.xdoubleu.com` while it is retired. CD builds and deploys only changed apps/services, under one host lock; a new app needs `cmd/<app>` and a line in `config/app-keys.json`. App secrets live only in the `production` Environment, never as tfvars.
 - **SSH only answers over the VPN** (`infra/cloudflare/`), for deploys too. People sign in to it with their Cloudflare account, not with Pocket ID. Hetzner's console is the way in when the VPN is down. Deploys join with a Cloudflare service token (`CLOUDFLARE_DEPLOY_CLIENT_ID`, `CLOUDFLARE_DEPLOY_CLIENT_SECRET`) that lasts a year; without it a deploy stops and names the key.
-- **Apply runs in CI with no approval and no PR-time plan.** A plan needs the production credentials, which a PR can't reach. Instead `infra-apply` snapshots the VPS, applies, rebuilds from the snapshot on failure (lossy, accepted: a broken `harden.sh` has no clean undo) and keeps the newest 5 snapshots.
-- **State lives in its own R2 bucket** with a token scoped to it, separate from the app's bucket, so one leaked credential doesn't imply the other.
-- **The server updates itself.** Ubuntu's security updates, Docker and cloudflared install at 03:30 UTC; when one needs a reboot, it follows at 04:30. That is some minutes without apps. If the server stays away, Cloudflare mails (Tunnel Health Alert); if only an app does, Prometheus says so in Slack. A new Ubuntu LTS only sends an email (weekly `release-upgrade-check` timer); release upgrades are too risky unattended on a single box.
-- **Postgres is plain `postgres:17`**, loopback only, reached over an SSH tunnel. It is Tofu-managed, not a Kamal accessory.
+- **Apply runs in CI with no approval and no PR-time plan.** A plan needs production credentials, which a PR can't reach. `infra-apply` snapshots the VPS, applies, rebuilds from the snapshot on failure (lossy, accepted: a broken `harden.sh` has no clean undo) and keeps the newest 5 snapshots.
+- **Backups:** there is no scheduled database backup. Hetzner's server backups plus a fresh copy before any risky database change are the recovery plan.
+- **State lives in its own R2 bucket** matching `versions.tf`, with a token scoped to it, separate from every app bucket, so one leaked credential doesn't imply the other.
+- **One clearly named R2 bucket per service**, each with its own scoped key: `pocket-id`, `open-webui` and `books` (the old api keeps its legacy bucket until removed). Buckets share the account endpoint (`SERVICES_R2_ENDPOINT`; Books moves to the same pattern), the bucket name is fixed in the deploy config, and private files are served by the app, never through the CDN.
+- **The server updates itself.** Ubuntu's security updates, Docker and cloudflared install at 03:30 UTC; when one needs a reboot, it follows at 04:30. That is some minutes without apps. If the server stays away, Cloudflare mails (Tunnel Health Alert); if only an app does, Prometheus alerts through Alertmanager to the Alerts bridge and Web Push to the owner's devices (Slack is being retired). A new Ubuntu LTS only sends an email (weekly `release-upgrade-check` timer); release upgrades are too risky unattended on a single box.
+- **Postgres is plain `postgres:17`**, loopback only (reached over an SSH tunnel) and on the `kamal` network for containers. Each app has its own database and user; it is Tofu-managed, not a Kamal accessory.
+- **Containers are isolated.** The firewall keeps containers off SSH, monitoring runs on its own network, and every app gets its own Docker network plus only the pair networks it needs. Open WebUI's split lands first: its own network shared only with Postgres (`open-webui-db`) and the internal kamal-proxy.
+- **One public entry point (decided target).** agentgateway owns TLS, sign-in and rights, and kamal-proxy becomes internal, only choosing the healthy container per app. Today kamal-proxy still terminates public TLS and passes Pocket ID, Open WebUI and the old tools straight through while live; app and MCP hostnames go to agentgateway.
 - **Accessories recover themselves.** `prometheus-compose.timer` re-runs `docker compose up -d` every 2 minutes, because `restart: unless-stopped` never restarts a container someone stopped or killed.
 - **No log pipeline.** TLS handshake errors aren't alerted; the blackbox probe of the origin covers a broken handshake.
-- **Deploy secrets are Environment secrets, never Variables.** The repo is public and only secrets are masked. Names are listed in `.kamal/secrets`, `main.yml` and the deploy config; `make lint/kamal-secrets` checks they agree. GitHub rejects `GITHUB_*` names, hence `KAMAL_GITHUB_*`.
-- **The pentest account's credentials live in the runner's keychain** (`factory-runner config secret pentest-email|pentest-password|pentest-totp`), never in the repo.
+- **Deploy secrets are Environment secrets, never Variables.** The repo is public and only secrets are masked. Names are listed in `.kamal/secrets`, the deploy workflow step (`deploy-apps.yml` / `main.yml`) and the deploy config; `make lint/kamal-secrets` checks they agree. GitHub rejects `GITHUB_*` names, hence `KAMAL_GITHUB_*`.
 
 ## Rebuilding the box
 
 1. Hetzner Console: create the server (fsn1, Ubuntu LTS, CX23) with your SSH key. Root is used only by the first `harden.sh` run, which creates `deploy` and disables root SSH; if that run fails, run `harden.sh` by hand as root.
 2. State: an R2 bucket matching `versions.tf`, a token scoped to it, `cp backend.hcl.example backend.hcl`. Every local `tofu` command needs `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` set to that token.
 3. `cp terraform.tfvars.example terraform.tfvars`, fill it in (`deploy_ssh_public_keys` entries are paths or literal key text, never `$(cat …)`), `ssh-add` your key, then `tofu init -backend-config=backend.hcl && tofu apply`.
-4. `bundle exec kamal setup -c config/deploy.api.yml` once, to install kamal-proxy.
+4. `bundle exec kamal setup -c config/deploy.pocket-id.yml` once, to install kamal-proxy and start the first service.
 5. CI deploy key: an unencrypted ed25519 key whose public half goes in `deploy_ssh_public_keys`. Set the private half with `gh secret set KAMAL_SSH_KEY --env production < key`, not the web UI, which strips the trailing newline.
 6. `infra-apply` also needs `HCLOUD_TOKEN`, `INFRA_SERVER_ID` and `TF_STATE_R2_*` secrets, plus the `INFRA_DEPLOY_SSH_PUBLIC_KEYS` variable (JSON array of key text).
 
@@ -29,9 +32,5 @@ OpenTofu for the Hetzner VPS: firewall, OS hardening (`harden.sh`), Postgres and
 ## When CI can't
 
 - **Restore by hand** if the automatic restore didn't run: Hetzner console → Snapshots → newest `ci-pre-apply` → Rebuild.
-- **Deploy or roll back:** Ruby 3+ and `bundle install`, export `KAMAL_SERVER_IP`, `KAMAL_REGISTRY_USERNAME` and every name in `.kamal/secrets`, then `bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version=<sha>` or `kamal rollback`. `kamal config` checks the environment without deploying.
-- **Prometheus target missing:** it finds the api by the names `tools-api` and `tools-api-workers` on the `kamal` network (`network-alias` in `config/deploy.api.yml`).
-
-## Add a repo to the factory
-
-Install the factory GitHub App on it, **Add repo** on the board (red-PR scope, one Sentry project slug already picked in the Sentry connection), check `/factory/monitoring` shows its signals, then enable routines.
+- **Deploy or roll back:** Ruby 3+ and `bundle install`, export `KAMAL_SERVER_IP`, `KAMAL_REGISTRY_USERNAME` and every name in `.kamal/secrets`, then `bundle exec kamal deploy -c config/deploy.<service>.yml --skip-push --version=<sha>` or `kamal rollback`; for an app set `APP=<app>` and use `config/deploy.app.yml`. `kamal config` checks the environment without deploying.
+- **Prometheus target missing:** it finds apps by their container names on the `kamal` network (`network-alias` in `config/deploy.app.yml`), the old api as `tools-api` and `tools-api-workers`, and Alerts' metrics on port 8003.

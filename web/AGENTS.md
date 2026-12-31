@@ -1,39 +1,38 @@
 # web/ — Frontend
 
-Vite 8 SPA: React 19, React Router (data router), TypeScript strict, Vitest. The api serves the static build. Run `npm` commands from this directory; shared commands are in the root `AGENTS.md`.
+React 19 / TypeScript strict / Vite 8 / Vitest. Two frontends share this folder: the legacy browser-rendered shell in `web/` (served by the old api on `tools.xdoubleu.com`) and the React Router framework-mode page server in `platform/web/` that renders each reworked app's `apps/<name>/web/routes` on the server. Run `npm` commands from the repo root (workspaces `web`, `apps/*/web`, `platform/web`) or from `web/`; shared commands are in the root `AGENTS.md`.
 
 ## Layout
 
-- `src/` — entry (`main.tsx`), `routes.tsx`, root layout, route error/not-found states, Sentry/PostHog init.
-- `app/` — one route folder per app/domain; each `page.tsx` is a route (`[id]` → `:id`), loaded lazily by `import.meta.glob`. each app owns its stats page, with no shared dashboard folder.
-- An app's `web/pages/` is built in the browser by this SPA; its `web/routes/` is rendered on the server by `platform/web`. A page moves from the first to the second when its app is reworked.
-- `components/` — shared at root, subfolder per domain, primitives in `components/ui/`.
-- `lib/` — `apps.ts` (registry), `client.ts` (browser transport), `swrKeys.ts`, `env.ts`, `cn.ts`, per-domain subfolders; `gen/` is generated (read the `.proto` instead).
-- `hooks/` — SWR hooks per domain, client-only WebSocket hooks, and `navigation.ts`.
-- `public/` — static files. `scripts/generate-icons.mjs` renders the gitignored PNG icons (180×180 apple-touch, 192 and 512) from each app's `web/icon.svg`, copies those SVGs to `public/icons/`, and writes `platform/web/lib/iconVersions.json`; both `web` and `platform/web` dev/build run it. The page server appends that content version to icon URLs so iOS doesn't keep a cached icon.
+- `src/` — entry (`main.tsx`), `routes.tsx`, root layout, error/not-found, Sentry/PostHog init for the legacy SPA.
+- `app/` — legacy shell pages still rendered in the browser (`auth`, `account`, `oauth/consent`, `user-management`, `apps`); an app whose pages moved to `web/routes/` is redirected there from this router.
+- `components/`, `hooks/`, `lib/` — shared UI primitives, hooks and helpers used by both frontends. `lib/apps.ts` is the app registry; `lib/client.ts` is the legacy shell's API client; `lib/swrKeys.ts`, `lib/env.ts`, `lib/cn.ts`.
+- `public/` — static files shared with `platform/web` (`theme-init.js`, `time-zone.js`, `push.js`, icons). `scripts/generate-icons.mjs` renders the PNG icons from each app's `web/icon.svg`, copies the SVGs to `public/icons/`, and writes `platform/web/lib/iconVersions.json`; both `web` and `platform/web` dev/build run it. The page server appends that content version to icon URLs so iOS doesn't keep a cached icon.
+- `platform/web/` — the page server:
+  - `app/routes.ts` builds the routes from `config/pages.json` and the app's `web/routes/`; `app/root.tsx` is the document, CSP and error pages; `app/manifest.ts`, `app/push.ts` and `app/sw.ts` serve the PWA manifest, push endpoints and service worker.
+  - `lib/api.server.ts` calls the app API as the visitor; `lib/session.server.ts` forwards and renews cookies without keeping a session of its own; `lib/analytics.server.ts`, `lib/times.ts` and `lib/timeZone.server.ts` hold shared server helpers.
+  - `components/` — the shared `AppFrame`, push control and page pieces for server-rendered apps.
+- An app's `web/` has `routes/` (`page.tsx` files in the SSR page server, or legacy `pages/` in the browser), `components/`, and `lib/` with its generated `api.d.ts` and API client.
 
-## Data flow (SWR)
+## Data flow
 
-Pages render client components that fetch through SWR hooks over `lib/client.ts` (binary, `credentials: 'include'`). Nothing prefetches on a server, so a first visit shows loading states until the API answers.
+- **Server-rendered app pages** use React Router loaders for reads and form POSTs to actions for writes; state belongs in the URL and native HTML controls come first. A page works without JavaScript. `answered()` maps 401 to sign-in and 403/404 to refusal pages; `apiJson`/`passOn`/`fileOf` cover routes outside the generated OpenAPI client.
+- **Legacy SPA pages** still fetch through SWR hooks over `lib/client.ts`; nothing prefetches on a server, so they show loading states until the API answers. Every SWR key goes through `lib/swrKeys.ts` for both hooks and `mutate()`.
+- Shared links use `@/components/ui/link` (`Link` takes `href`); routing helpers live in `@/hooks/navigation`. Route params come from `useRouteParams<{ id: string }>()`; a page never receives props.
 
-- **Every SWR key goes through `lib/swrKeys.ts`**, for both hooks and `mutate()`; an inline literal splits the cache from its invalidator.
-- **Routing goes through `@/hooks/navigation` and `components/ui/link`** (`Link` takes `href`; its pending state drives `CardLinkStatus`). Don't import `react-router` hooks in components.
-- Route params come from `useRouteParams<{ id: string }>()`; a page never receives props.
-- `getApiUrl()` (`lib/env.ts`) reads `window.__ENV__`, which the api serves as `/env.js` (Vite's dev server serves the same from the shell env or `.env`). One build serves every environment.
+## Service worker and offline
 
-## Offline
-
-- `lib/offline/serviceWorker.ts` is built into `dist/sw.js` with the precache list; it must stay self-contained. The api fills in `__OFFLINE_ENABLED__`.
-- Add live-only or admin SWR keys to `NOT_PERSISTED` (`lib/offline/persist.ts`).
-- Offline writes: `enqueueWrite` with a `defineOfflineWrite` registered in `lib/offline/outbox.ts`.
+- `platform/web/app/sw.ts` is the service worker at `/sw.js`: it shows Web Push notifications (`push` event) and clears caches left by old offline pages. It intercepts no fetches, so pages stay server-rendered and work without JavaScript. Push enrolment goes through `/push/*` (`platform/web/app/push.ts`) to the app API (`platform/api/push`).
+- Offline page caching and queued writes are postponed for reworked apps; the legacy SPA's `web/lib/offline/` stays only for its old pages and must not gain new features.
 
 ## Commands
 
 ```bash
-npm ci                                  # first, in a fresh worktree
-npm run test:cov:diff                   # coverage on lines changed vs origin/main — run before pushing
-npm run generate:ui-catalog             # regenerate components/ui/README.md (lint fails if stale)
-rm -f tsconfig.tsbuildinfo              # before `npx tsc --noEmit` after a lockfile change
+npm ci                                  # at the repo root, one lockfile/workspaces
+cd web && npm run test:cov:diff         # coverage on lines changed vs origin/main
+cd web && npm run generate:ui-catalog   # regenerate components/ui/README.md (lint fails if stale)
+rm -f tsconfig.tsbuildinfo              # before npx tsc --noEmit after a lockfile change
+make openapi                            # regenerate app api.d.ts from Go routes (needs test DB)
 ```
 
 ## UI rules
@@ -48,13 +47,13 @@ rm -f tsconfig.tsbuildinfo              # before `npx tsc --noEmit` after a lock
 Talks to the local helper at `https://127.0.0.1:41132` (see `kobo-gateway/AGENTS.md`; the CSP's `connect-src` in `platform/api/spa/csp.go` allows it). The browser makes all authenticated API calls and hands the gateway only a sync URL.
 
 - Bump `REQUIRED_GATEWAY_VERSION` (with Go's `GatewayVersion`) **only for protocol breaks**; routine updates flow through `gatewayNeedsUpdate` comparing against `getKoboGatewayRelease()`.
-- `public/downloads/` is assembled in CI (the Books app image stages the kobo-gateway artifacts; the old api image redirects its helper paths to Books), **so the download 404s under `npm run dev`**.
+- The kobo-gateway downloads under `web/public` are assembled in CI (the Books app image stages the helper artifacts; the old api image redirects its old download paths to Books), **so the download 404s under `npm run dev`**.
 
 ## OAuth consent (`app/oauth/consent/`)
 
-Drives the api's embedded fosite AS from the browser (`lib/oauth2as/consentClient.ts`); the pending request's query params are echoed verbatim both ways — don't normalize or default them here.
+Drives the old api's embedded OAuth authorization server from the browser (`lib/oauth2as/consentClient.ts`); the pending request's query params are echoed verbatim both ways — don't normalize or default them here.
 
 ## Files and tests
 
 - Split TS/TSX files over ~300 lines before adding code (components by UI concern, hooks by data domain).
-- Vitest + React Testing Library; `vitest.setup.tsx` mocks `Link` and `@/hooks/navigation` for every test (a test of either calls `vi.unmock`). A `vi.mock` factory returns `{ default: … }` for a default export; use `vi.hoisted` for values it reads eagerly. ≥80% coverage on `components/`, `lib/`, `hooks/`.
+- Vitest + React Testing Library; `vitest.setup.tsx` mocks `Link` and `@/hooks/navigation` for every web test (a test of either calls `vi.unmock`). A `vi.mock` factory returns `{ default: … }` for a default export; use `vi.hoisted` for values it reads eagerly. ≥80% coverage on changed lines.
