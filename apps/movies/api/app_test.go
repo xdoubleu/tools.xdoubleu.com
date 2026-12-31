@@ -17,6 +17,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/jobqueue"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -39,6 +40,9 @@ func TestMain(m *testing.M) {
 	testCfg = testhelper.NewTestConfig()
 	testDB = movietest.Migrate()
 	testFamily = family.NewFamilyRepository(testDB)
+	if err := jobqueue.CreateTable(context.Background(), testDB); err != nil {
+		panic(err)
+	}
 	os.Exit(m.Run())
 }
 
