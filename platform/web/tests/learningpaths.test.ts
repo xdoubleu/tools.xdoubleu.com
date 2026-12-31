@@ -213,19 +213,13 @@ describe('a path', () => {
     const done = { intent: 'done', id: 'i1', anchor: 'item-i1' }
     expect(leadsTo(await post('/p1', done))).toBe('/p1#item-i1')
     await post('/p1', { ...done, intent: 'undone' })
-    expect(sent('PUT /items/i1/completed')).toEqual([
-      { completed: true },
-      { completed: false }
-    ])
+    expect(sent('PUT /items/i1/completed')).toEqual([{ completed: true }, { completed: false }])
   })
 
   it('pauses, resumes and goes', async () => {
     await post('/p1', { intent: 'pause' })
     await post('/p1', { intent: 'resume' })
-    expect(sent('PUT /paths/p1/paused')).toEqual([
-      { paused: true },
-      { paused: false }
-    ])
+    expect(sent('PUT /paths/p1/paused')).toEqual([{ paused: true }, { paused: false }])
     expect(leadsTo(await post('/p1', { intent: 'delete' }))).toBe('/')
     expect(sent('DELETE /paths/p1')).toHaveLength(1)
     expect((await post('/p1', { intent: 'other' })).status).toBe(400)
