@@ -173,18 +173,24 @@ jobs:
       # Built above in this run when Books is an affected app; its image serves
       # the helper. The old api image redirects its old download paths here.
       - if: contains(inputs.apps, '"books"')
+        id: kobo-gateway
         uses: ./.github/actions/stage-kobo-gateway
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build and check app images
         if: inputs.apps != '[]'
         env:
           APPS: ${{ inputs.apps }}
+          KOBO_GATEWAY_RELEASE: ${{ steps.kobo-gateway.outputs.release }}
         run: |
           set -euo pipefail
           for app in $(jq -r '.[]' <<<"$APPS"); do
             echo "==> image $app"
+            build_args=(--build-arg "APP=$app")
+            if [ "$app" = books ]; then
+              build_args+=(--build-arg "KOBO_GATEWAY_RELEASE=$KOBO_GATEWAY_RELEASE")
+            fi
             docker buildx build \
-              --file platform/web/Dockerfile --target app --build-arg APP="$app" \
+              --file platform/web/Dockerfile --target app "${build_args[@]}" \
               --load --tag "ci-local-$app" \
               --label "service=tools-xdoubleu-com-$app" \
               --cache-from type=gha,scope="$app" \

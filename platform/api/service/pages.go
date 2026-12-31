@@ -27,6 +27,8 @@ func runPages(ctx context.Context, command []string) error {
 		// Public: every page for someone who is signed in has it.
 		"POSTHOG_KEY=" + os.Getenv("POSTHOG_KEY"),
 		"POSTHOG_HOST=" + os.Getenv("POSTHOG_HOST"),
+		// How the Books page tells an installed helper it should update.
+		"KOBO_GATEWAY_RELEASE=" + os.Getenv("KOBO_GATEWAY_RELEASE"),
 	}
 	// Not its list of requests, which has the links to polls in it: front keeps one.
 	cmd.Stderr = os.Stderr
