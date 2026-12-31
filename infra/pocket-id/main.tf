@@ -243,8 +243,9 @@ locals {
     ])
   }
 
-  # Clients may be removed from the list only once they're gone in Pocket ID.
-  # Groups are managed here: removing one from the list deletes it.
+  # Clients and groups are managed here: removing one from the list deletes it
+  # from Pocket ID on the next apply. Clients that exist in Pocket ID but not
+  # here are left alone and reported as a warning.
   unlisted = [
     for c in data.pocketid_clients.existing.clients : "client ${c.name}"
     # Programs register themselves with a metadata document; those don't count.
@@ -284,13 +285,12 @@ check "opentofu_icon" {
   }
 }
 
-# Stops before anything changes when Pocket ID has a client this file doesn't know.
-resource "terraform_data" "complete" {
-  lifecycle {
-    precondition {
-      condition     = length(local.unlisted) == 0
-      error_message = "In Pocket ID but not in main.tf or apps.json: ${join(", ", local.unlisted)}. List it, or delete it in Pocket ID."
-    }
+# Only a warning in the log: clients that exist in Pocket ID but not here stay
+# unmanaged, while clients removed from main.tf are deleted by Terraform.
+check "unlisted_clients" {
+  assert {
+    condition     = length(local.unlisted) == 0
+    error_message = "In Pocket ID but not in main.tf or apps.json (left untouched): ${join(", ", local.unlisted)}."
   }
 }
 
@@ -349,7 +349,6 @@ resource "pocketid_client" "this" {
   )
 
   lifecycle {
-    destroy = false
     # Set by hand, if at all.
     ignore_changes = [logout_callback_urls, federated_identities]
   }
