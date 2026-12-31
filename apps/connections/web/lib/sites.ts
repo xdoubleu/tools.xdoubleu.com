@@ -40,16 +40,6 @@ const SITES = new Map<string, Site>([
       signIn: 'https://steamcommunity.com',
       manage: 'https://steamcommunity.com'
     }
-  ],
-  [
-    'todoist',
-    {
-      name: 'Todoist',
-      owner: 'personal',
-      use: 'Learning paths adds your reminders with it.',
-      signIn: 'https://app.todoist.com',
-      manage: 'https://app.todoist.com/app/settings/integrations'
-    }
   ]
 ])
 

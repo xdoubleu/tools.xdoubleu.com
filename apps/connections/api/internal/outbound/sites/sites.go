@@ -26,9 +26,8 @@ func All(
 		comma  bool
 		cancel cancel
 	}{
-		domain.GitHub:  {github.OAuthConfig, false, cancelAtGitHub},
-		domain.Sentry:  {sentryapi.OAuthConfig, false, nil},
-		domain.Todoist: {todoist, true, cancelAtTodoist},
+		domain.GitHub: {github.OAuthConfig, false, cancelAtGitHub},
+		domain.Sentry: {sentryapi.OAuthConfig, false, nil},
 	} {
 		app := registered[name]
 		if app.ID == "" || app.Secret == "" {
@@ -45,19 +44,4 @@ func All(
 
 func callback(address string, site domain.Site) string {
 	return address + "/callback/" + string(site)
-}
-
-// todoist asks what Learning paths needs: tasks and projects, also deleting.
-func todoist(id, secret, _ string) *oauth2.Config {
-	return &oauth2.Config{
-		ClientID:     id,
-		ClientSecret: secret,
-		//nolint:exhaustruct,gosec // addresses, not credentials
-		Endpoint: oauth2.Endpoint{
-			AuthURL:  "https://app.todoist.com/oauth/authorize",
-			TokenURL: "https://api.todoist.com/oauth/access_token",
-		},
-		RedirectURL: "",
-		Scopes:      []string{"data:read_write", "data:delete", "project:delete"},
-	}
 }

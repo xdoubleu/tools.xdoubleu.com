@@ -169,26 +169,22 @@ VALUES ('33333333-3333-3333-3333-333333333333', 'ONE', 1, 'Show')`
 
 const learningpathsSeed = `
 INSERT INTO learningpaths.learning_paths
-	(id, user_id, title, goal, routine, reminder_schedules, paused, todoist_section_id)
+	(id, user_id, title, goal, routine, reminder_schedules, paused)
 VALUES ('11111111-1111-1111-1111-111111111111', 'ONE', 'Go', 'Learn Go',
-	'daily', '{"read": "every day"}', false, 'section-one');
+	'daily', '{"read": "every day"}', false);
 INSERT INTO learningpaths.modules (id, learning_path_id, title, sort_order, quiz)
 VALUES ('22222222-2222-2222-2222-222222222222',
 	'11111111-1111-1111-1111-111111111111', 'Basics', 0,
 	'[{"prompt": "Q?", "options": ["A", "B"], "correct_answer_index": 0}]');
 INSERT INTO learningpaths.items
-	(id, module_id, type, description, sort_order, completed, due, todoist_task_id)
+	(id, module_id, type, description, sort_order, completed, due)
 VALUES ('33333333-3333-3333-3333-333333333333',
 	'22222222-2222-2222-2222-222222222222', 'read', 'Read chapter 1', 0,
-	true, 'every day', 'task-one');
+	true, 'every day');
 INSERT INTO learningpaths.resources
 	(id, learning_path_id, text, sort_order, linked_book_id, linked_feed_item_id)
 VALUES ('44444444-4444-4444-4444-444444444444',
 	'11111111-1111-1111-1111-111111111111', 'https://example.com', 0,
 	'55555555-5555-5555-5555-555555555555',
 	'66666666-6666-6666-6666-666666666666');
-INSERT INTO learningpaths.oauth_connections
-	(user_id, provider, access_token, requested_scope)
-VALUES ('TWO', 'todoist', '\x616263', 'task:add');
-INSERT INTO learningpaths.todoist_projects (user_id, project_id)
-VALUES ('ONE', 'project-one')`
+`

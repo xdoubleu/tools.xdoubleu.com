@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file learningpaths/v1/learningpaths.proto.
  */
 export const file_learningpaths_v1_learningpaths: GenFile = /*@__PURE__*/
-  fileDesc("CiRsZWFybmluZ3BhdGhzL3YxL2xlYXJuaW5ncGF0aHMucHJvdG8SEGxlYXJuaW5ncGF0aHMudjEimQIKBEl0ZW0SCgoCaWQYASABKAkSEQoJbW9kdWxlX2lkGAIgASgJEgwKBHR5cGUYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkSEgoKc29ydF9vcmRlchgFIAEoBRIRCgljb21wbGV0ZWQYBiABKAgSGwoObGlua2VkX2Jvb2tfaWQYByABKAlIAIgBARIxCgtsaW5rZWRfYm9vaxgIIAEoCzIcLmxlYXJuaW5ncGF0aHMudjEuTGlua2VkQm9vaxI4Cg1leHRlcm5hbF9ib29rGAkgASgLMiEubGVhcm5pbmdwYXRocy52MS5FeHRlcm5hbEJvb2tSZWYSCwoDZHVlGAogASgJQhEKD19saW5rZWRfYm9va19pZCI4Cg9FeHRlcm5hbEJvb2tSZWYSEAoIcHJvdmlkZXIYASABKAkSEwoLcHJvdmlkZXJfaWQYAiABKAkiTQoMUXVpelF1ZXN0aW9uEg4KBnByb21wdBgBIAEoCRIPCgdvcHRpb25zGAIgAygJEhwKFGNvcnJlY3RfYW5zd2VyX2luZGV4GAMgASgFIqYBCgZNb2R1bGUSCgoCaWQYASABKAkSGAoQbGVhcm5pbmdfcGF0aF9pZBgCIAEoCRINCgV0aXRsZRgDIAEoCRISCgpzb3J0X29yZGVyGAQgASgFEiUKBWl0ZW1zGAUgAygLMhYubGVhcm5pbmdwYXRocy52MS5JdGVtEiwKBHF1aXoYBiADKAsyHi5sZWFybmluZ3BhdGhzLnYxLlF1aXpRdWVzdGlvbiJYCgpMaW5rZWRCb29rEg0KBXRpdGxlGAEgASgJEg4KBnN0YXR1cxgCIAEoCRIYChBwcm9ncmVzc19wZXJjZW50GAMgASgFEhEKCWNvdmVyX3VybBgEIAEoCSJVCg5MaW5rZWRGZWVkSXRlbRINCgV0aXRsZRgBIAEoCRISCgpzb3VyY2VfdXJsGAIgASgJEgwKBHJlYWQYAyABKAgSEgoKYm9va21hcmtlZBgEIAEoCCKrAgoIUmVzb3VyY2USCgoCaWQYASABKAkSGAoQbGVhcm5pbmdfcGF0aF9pZBgCIAEoCRIMCgR0ZXh0GAMgASgJEhIKCnNvcnRfb3JkZXIYBCABKAUSGwoObGlua2VkX2Jvb2tfaWQYBSABKAlIAIgBARIgChNsaW5rZWRfZmVlZF9pdGVtX2lkGAYgASgJSAGIAQESMQoLbGlua2VkX2Jvb2sYByABKAsyHC5sZWFybmluZ3BhdGhzLnYxLkxpbmtlZEJvb2sSOgoQbGlua2VkX2ZlZWRfaXRlbRgIIAEoCzIgLmxlYXJuaW5ncGF0aHMudjEuTGlua2VkRmVlZEl0ZW1CEQoPX2xpbmtlZF9ib29rX2lkQhYKFF9saW5rZWRfZmVlZF9pdGVtX2lkIsADCgxMZWFybmluZ1BhdGgSCgoCaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRINCgV0aXRsZRgDIAEoCRIMCgRnb2FsGAQgASgJEg8KB3JvdXRpbmUYBSABKAkSEgoKY3JlYXRlZF9hdBgGIAEoCRISCgp1cGRhdGVkX2F0GAcgASgJEikKB21vZHVsZXMYCCADKAsyGC5sZWFybmluZ3BhdGhzLnYxLk1vZHVsZRItCglyZXNvdXJjZXMYCSADKAsyGi5sZWFybmluZ3BhdGhzLnYxLlJlc291cmNlElEKEnJlbWluZGVyX3NjaGVkdWxlcxgKIAMoCzI1LmxlYXJuaW5ncGF0aHMudjEuTGVhcm5pbmdQYXRoLlJlbWluZGVyU2NoZWR1bGVzRW50cnkSDgoGcGF1c2VkGAsgASgIEhQKDG1vZHVsZV9jb3VudBgMIAEoBRISCgppdGVtX2NvdW50GA0gASgFEhwKFGNvbXBsZXRlZF9pdGVtX2NvdW50GA4gASgFGjgKFlJlbWluZGVyU2NoZWR1bGVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI5ChhMaXN0TGVhcm5pbmdQYXRoc1JlcXVlc3QSDQoFbGltaXQYASABKAUSDgoGb2Zmc2V0GAIgASgFImUKGUxpc3RMZWFybmluZ1BhdGhzUmVzcG9uc2USNgoObGVhcm5pbmdfcGF0aHMYASADKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aBIQCghoYXNfbW9yZRgCIAEoCCIkChZHZXRMZWFybmluZ1BhdGhSZXF1ZXN0EgoKAmlkGAEgASgJIlAKF0dldExlYXJuaW5nUGF0aFJlc3BvbnNlEjUKDWxlYXJuaW5nX3BhdGgYASABKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aCK9AgoZQ3JlYXRlTGVhcm5pbmdQYXRoUmVxdWVzdBINCgV0aXRsZRgBIAEoCRIMCgRnb2FsGAIgASgJEg8KB3JvdXRpbmUYAyABKAkSKQoHbW9kdWxlcxgEIAMoCzIYLmxlYXJuaW5ncGF0aHMudjEuTW9kdWxlEi0KCXJlc291cmNlcxgFIAMoCzIaLmxlYXJuaW5ncGF0aHMudjEuUmVzb3VyY2USXgoScmVtaW5kZXJfc2NoZWR1bGVzGAYgAygLMkIubGVhcm5pbmdwYXRocy52MS5DcmVhdGVMZWFybmluZ1BhdGhSZXF1ZXN0LlJlbWluZGVyU2NoZWR1bGVzRW50cnkaOAoWUmVtaW5kZXJTY2hlZHVsZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlMKGkNyZWF0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlEjUKDWxlYXJuaW5nX3BhdGgYASABKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aCLJAgoZVXBkYXRlTGVhcm5pbmdQYXRoUmVxdWVzdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRnb2FsGAMgASgJEg8KB3JvdXRpbmUYBCABKAkSKQoHbW9kdWxlcxgFIAMoCzIYLmxlYXJuaW5ncGF0aHMudjEuTW9kdWxlEi0KCXJlc291cmNlcxgGIAMoCzIaLmxlYXJuaW5ncGF0aHMudjEuUmVzb3VyY2USXgoScmVtaW5kZXJfc2NoZWR1bGVzGAcgAygLMkIubGVhcm5pbmdwYXRocy52MS5VcGRhdGVMZWFybmluZ1BhdGhSZXF1ZXN0LlJlbWluZGVyU2NoZWR1bGVzRW50cnkaOAoWUmVtaW5kZXJTY2hlZHVsZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlMKGlVwZGF0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlEjUKDWxlYXJuaW5nX3BhdGgYASABKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aCInChlEZWxldGVMZWFybmluZ1BhdGhSZXF1ZXN0EgoKAmlkGAEgASgJIhwKGkRlbGV0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlIj8KGVJlY29yZEl0ZW1Qcm9ncmVzc1JlcXVlc3QSDwoHaXRlbV9pZBgBIAEoCRIRCgljb21wbGV0ZWQYAiABKAgiHAoaUmVjb3JkSXRlbVByb2dyZXNzUmVzcG9uc2UiOgocU2V0TGVhcm5pbmdQYXRoUGF1c2VkUmVxdWVzdBIKCgJpZBgBIAEoCRIOCgZwYXVzZWQYAiABKAgiVgodU2V0TGVhcm5pbmdQYXRoUGF1c2VkUmVzcG9uc2USNQoNbGVhcm5pbmdfcGF0aBgBIAEoCzIeLmxlYXJuaW5ncGF0aHMudjEuTGVhcm5pbmdQYXRoIlkKDk1vZHVsZVByb2dyZXNzEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhMKC3RvdGFsX2l0ZW1zGAMgASgFEhcKD2NvbXBsZXRlZF9pdGVtcxgEIAEoBSIsCh5HZXRMZWFybmluZ1BhdGhQcm9ncmVzc1JlcXVlc3QSCgoCaWQYASABKAkiqwEKH0dldExlYXJuaW5nUGF0aFByb2dyZXNzUmVzcG9uc2USGAoQbGVhcm5pbmdfcGF0aF9pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgt0b3RhbF9pdGVtcxgDIAEoBRIXCg9jb21wbGV0ZWRfaXRlbXMYBCABKAUSMQoHbW9kdWxlcxgFIAMoCzIgLmxlYXJuaW5ncGF0aHMudjEuTW9kdWxlUHJvZ3Jlc3MiFwoVQ29ubmVjdFRvZG9pc3RSZXF1ZXN0Ii8KFkNvbm5lY3RUb2RvaXN0UmVzcG9uc2USFQoNYXV0aG9yaXplX3VybBgBIAEoCSIaChhEaXNjb25uZWN0VG9kb2lzdFJlcXVlc3QiGwoZRGlzY29ubmVjdFRvZG9pc3RSZXNwb25zZSIjCiFHZXRUb2RvaXN0Q29ubmVjdGlvblN0YXR1c1JlcXVlc3QiZgoiR2V0VG9kb2lzdENvbm5lY3Rpb25TdGF0dXNSZXNwb25zZRIRCgljb25uZWN0ZWQYASABKAgSFAoMY29ubmVjdGVkX2F0GAIgASgJEhcKD25lZWRzX3JlY29ubmVjdBgDIAEoCCI2ChpHZXRUb2RvaXN0U3luY1N0YXRlUmVxdWVzdBIYChBsZWFybmluZ19wYXRoX2lkGAEgASgJInEKEFRvZG9pc3RJdGVtU3RhdGUSDwoHaXRlbV9pZBgBIAEoCRITCgtkZXNjcmlwdGlvbhgCIAEoCRILCgNkdWUYAyABKAkSEQoJY29tcGxldGVkGAQgASgIEhcKD3RvZG9pc3RfdGFza19pZBgFIAEoCSLYAQobR2V0VG9kb2lzdFN5bmNTdGF0ZVJlc3BvbnNlEhEKCWNvbm5lY3RlZBgBIAEoCBIXCg9uZWVkc19yZWNvbm5lY3QYAiABKAgSFwoPcmVxdWVzdGVkX3Njb3BlGAMgASgJEhoKEnRvZG9pc3RfcHJvamVjdF9pZBgEIAEoCRIVCg1hY3RpdmVfbW9kdWxlGAUgASgJEjEKBWl0ZW1zGAYgAygLMiIubGVhcm5pbmdwYXRocy52MS5Ub2RvaXN0SXRlbVN0YXRlEg4KBnBhdXNlZBgHIAEoCDKqBwoUTGVhcm5pbmdQYXRoc1NlcnZpY2USbAoRTGlzdExlYXJuaW5nUGF0aHMSKi5sZWFybmluZ3BhdGhzLnYxLkxpc3RMZWFybmluZ1BhdGhzUmVxdWVzdBorLmxlYXJuaW5ncGF0aHMudjEuTGlzdExlYXJuaW5nUGF0aHNSZXNwb25zZRJmCg9HZXRMZWFybmluZ1BhdGgSKC5sZWFybmluZ3BhdGhzLnYxLkdldExlYXJuaW5nUGF0aFJlcXVlc3QaKS5sZWFybmluZ3BhdGhzLnYxLkdldExlYXJuaW5nUGF0aFJlc3BvbnNlEm8KEkNyZWF0ZUxlYXJuaW5nUGF0aBIrLmxlYXJuaW5ncGF0aHMudjEuQ3JlYXRlTGVhcm5pbmdQYXRoUmVxdWVzdBosLmxlYXJuaW5ncGF0aHMudjEuQ3JlYXRlTGVhcm5pbmdQYXRoUmVzcG9uc2USbwoSVXBkYXRlTGVhcm5pbmdQYXRoEisubGVhcm5pbmdwYXRocy52MS5VcGRhdGVMZWFybmluZ1BhdGhSZXF1ZXN0GiwubGVhcm5pbmdwYXRocy52MS5VcGRhdGVMZWFybmluZ1BhdGhSZXNwb25zZRJvChJEZWxldGVMZWFybmluZ1BhdGgSKy5sZWFybmluZ3BhdGhzLnYxLkRlbGV0ZUxlYXJuaW5nUGF0aFJlcXVlc3QaLC5sZWFybmluZ3BhdGhzLnYxLkRlbGV0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlEm8KElJlY29yZEl0ZW1Qcm9ncmVzcxIrLmxlYXJuaW5ncGF0aHMudjEuUmVjb3JkSXRlbVByb2dyZXNzUmVxdWVzdBosLmxlYXJuaW5ncGF0aHMudjEuUmVjb3JkSXRlbVByb2dyZXNzUmVzcG9uc2USeAoVU2V0TGVhcm5pbmdQYXRoUGF1c2VkEi4ubGVhcm5pbmdwYXRocy52MS5TZXRMZWFybmluZ1BhdGhQYXVzZWRSZXF1ZXN0Gi8ubGVhcm5pbmdwYXRocy52MS5TZXRMZWFybmluZ1BhdGhQYXVzZWRSZXNwb25zZRJ+ChdHZXRMZWFybmluZ1BhdGhQcm9ncmVzcxIwLmxlYXJuaW5ncGF0aHMudjEuR2V0TGVhcm5pbmdQYXRoUHJvZ3Jlc3NSZXF1ZXN0GjEubGVhcm5pbmdwYXRocy52MS5HZXRMZWFybmluZ1BhdGhQcm9ncmVzc1Jlc3BvbnNlMuEDCg5Ub2RvaXN0U2VydmljZRJjCg5Db25uZWN0VG9kb2lzdBInLmxlYXJuaW5ncGF0aHMudjEuQ29ubmVjdFRvZG9pc3RSZXF1ZXN0GigubGVhcm5pbmdwYXRocy52MS5Db25uZWN0VG9kb2lzdFJlc3BvbnNlEmwKEURpc2Nvbm5lY3RUb2RvaXN0EioubGVhcm5pbmdwYXRocy52MS5EaXNjb25uZWN0VG9kb2lzdFJlcXVlc3QaKy5sZWFybmluZ3BhdGhzLnYxLkRpc2Nvbm5lY3RUb2RvaXN0UmVzcG9uc2UShwEKGkdldFRvZG9pc3RDb25uZWN0aW9uU3RhdHVzEjMubGVhcm5pbmdwYXRocy52MS5HZXRUb2RvaXN0Q29ubmVjdGlvblN0YXR1c1JlcXVlc3QaNC5sZWFybmluZ3BhdGhzLnYxLkdldFRvZG9pc3RDb25uZWN0aW9uU3RhdHVzUmVzcG9uc2UScgoTR2V0VG9kb2lzdFN5bmNTdGF0ZRIsLmxlYXJuaW5ncGF0aHMudjEuR2V0VG9kb2lzdFN5bmNTdGF0ZVJlcXVlc3QaLS5sZWFybmluZ3BhdGhzLnYxLkdldFRvZG9pc3RTeW5jU3RhdGVSZXNwb25zZUI5Wjd0b29scy54ZG91YmxldS5jb20vZ2VuL2xlYXJuaW5ncGF0aHMvdjE7bGVhcm5pbmdwYXRoc3YxYgZwcm90bzM");
+  fileDesc("CiRsZWFybmluZ3BhdGhzL3YxL2xlYXJuaW5ncGF0aHMucHJvdG8SEGxlYXJuaW5ncGF0aHMudjEimQIKBEl0ZW0SCgoCaWQYASABKAkSEQoJbW9kdWxlX2lkGAIgASgJEgwKBHR5cGUYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkSEgoKc29ydF9vcmRlchgFIAEoBRIRCgljb21wbGV0ZWQYBiABKAgSGwoObGlua2VkX2Jvb2tfaWQYByABKAlIAIgBARIxCgtsaW5rZWRfYm9vaxgIIAEoCzIcLmxlYXJuaW5ncGF0aHMudjEuTGlua2VkQm9vaxI4Cg1leHRlcm5hbF9ib29rGAkgASgLMiEubGVhcm5pbmdwYXRocy52MS5FeHRlcm5hbEJvb2tSZWYSCwoDZHVlGAogASgJQhEKD19saW5rZWRfYm9va19pZCI4Cg9FeHRlcm5hbEJvb2tSZWYSEAoIcHJvdmlkZXIYASABKAkSEwoLcHJvdmlkZXJfaWQYAiABKAkiTQoMUXVpelF1ZXN0aW9uEg4KBnByb21wdBgBIAEoCRIPCgdvcHRpb25zGAIgAygJEhwKFGNvcnJlY3RfYW5zd2VyX2luZGV4GAMgASgFIqYBCgZNb2R1bGUSCgoCaWQYASABKAkSGAoQbGVhcm5pbmdfcGF0aF9pZBgCIAEoCRINCgV0aXRsZRgDIAEoCRISCgpzb3J0X29yZGVyGAQgASgFEiUKBWl0ZW1zGAUgAygLMhYubGVhcm5pbmdwYXRocy52MS5JdGVtEiwKBHF1aXoYBiADKAsyHi5sZWFybmluZ3BhdGhzLnYxLlF1aXpRdWVzdGlvbiJYCgpMaW5rZWRCb29rEg0KBXRpdGxlGAEgASgJEg4KBnN0YXR1cxgCIAEoCRIYChBwcm9ncmVzc19wZXJjZW50GAMgASgFEhEKCWNvdmVyX3VybBgEIAEoCSJVCg5MaW5rZWRGZWVkSXRlbRINCgV0aXRsZRgBIAEoCRISCgpzb3VyY2VfdXJsGAIgASgJEgwKBHJlYWQYAyABKAgSEgoKYm9va21hcmtlZBgEIAEoCCKrAgoIUmVzb3VyY2USCgoCaWQYASABKAkSGAoQbGVhcm5pbmdfcGF0aF9pZBgCIAEoCRIMCgR0ZXh0GAMgASgJEhIKCnNvcnRfb3JkZXIYBCABKAUSGwoObGlua2VkX2Jvb2tfaWQYBSABKAlIAIgBARIgChNsaW5rZWRfZmVlZF9pdGVtX2lkGAYgASgJSAGIAQESMQoLbGlua2VkX2Jvb2sYByABKAsyHC5sZWFybmluZ3BhdGhzLnYxLkxpbmtlZEJvb2sSOgoQbGlua2VkX2ZlZWRfaXRlbRgIIAEoCzIgLmxlYXJuaW5ncGF0aHMudjEuTGlua2VkRmVlZEl0ZW1CEQoPX2xpbmtlZF9ib29rX2lkQhYKFF9saW5rZWRfZmVlZF9pdGVtX2lkIsADCgxMZWFybmluZ1BhdGgSCgoCaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRINCgV0aXRsZRgDIAEoCRIMCgRnb2FsGAQgASgJEg8KB3JvdXRpbmUYBSABKAkSEgoKY3JlYXRlZF9hdBgGIAEoCRISCgp1cGRhdGVkX2F0GAcgASgJEikKB21vZHVsZXMYCCADKAsyGC5sZWFybmluZ3BhdGhzLnYxLk1vZHVsZRItCglyZXNvdXJjZXMYCSADKAsyGi5sZWFybmluZ3BhdGhzLnYxLlJlc291cmNlElEKEnJlbWluZGVyX3NjaGVkdWxlcxgKIAMoCzI1LmxlYXJuaW5ncGF0aHMudjEuTGVhcm5pbmdQYXRoLlJlbWluZGVyU2NoZWR1bGVzRW50cnkSDgoGcGF1c2VkGAsgASgIEhQKDG1vZHVsZV9jb3VudBgMIAEoBRISCgppdGVtX2NvdW50GA0gASgFEhwKFGNvbXBsZXRlZF9pdGVtX2NvdW50GA4gASgFGjgKFlJlbWluZGVyU2NoZWR1bGVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASI5ChhMaXN0TGVhcm5pbmdQYXRoc1JlcXVlc3QSDQoFbGltaXQYASABKAUSDgoGb2Zmc2V0GAIgASgFImUKGUxpc3RMZWFybmluZ1BhdGhzUmVzcG9uc2USNgoObGVhcm5pbmdfcGF0aHMYASADKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aBIQCghoYXNfbW9yZRgCIAEoCCIkChZHZXRMZWFybmluZ1BhdGhSZXF1ZXN0EgoKAmlkGAEgASgJIlAKF0dldExlYXJuaW5nUGF0aFJlc3BvbnNlEjUKDWxlYXJuaW5nX3BhdGgYASABKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aCK9AgoZQ3JlYXRlTGVhcm5pbmdQYXRoUmVxdWVzdBINCgV0aXRsZRgBIAEoCRIMCgRnb2FsGAIgASgJEg8KB3JvdXRpbmUYAyABKAkSKQoHbW9kdWxlcxgEIAMoCzIYLmxlYXJuaW5ncGF0aHMudjEuTW9kdWxlEi0KCXJlc291cmNlcxgFIAMoCzIaLmxlYXJuaW5ncGF0aHMudjEuUmVzb3VyY2USXgoScmVtaW5kZXJfc2NoZWR1bGVzGAYgAygLMkIubGVhcm5pbmdwYXRocy52MS5DcmVhdGVMZWFybmluZ1BhdGhSZXF1ZXN0LlJlbWluZGVyU2NoZWR1bGVzRW50cnkaOAoWUmVtaW5kZXJTY2hlZHVsZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlMKGkNyZWF0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlEjUKDWxlYXJuaW5nX3BhdGgYASABKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aCLJAgoZVXBkYXRlTGVhcm5pbmdQYXRoUmVxdWVzdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIMCgRnb2FsGAMgASgJEg8KB3JvdXRpbmUYBCABKAkSKQoHbW9kdWxlcxgFIAMoCzIYLmxlYXJuaW5ncGF0aHMudjEuTW9kdWxlEi0KCXJlc291cmNlcxgGIAMoCzIaLmxlYXJuaW5ncGF0aHMudjEuUmVzb3VyY2USXgoScmVtaW5kZXJfc2NoZWR1bGVzGAcgAygLMkIubGVhcm5pbmdwYXRocy52MS5VcGRhdGVMZWFybmluZ1BhdGhSZXF1ZXN0LlJlbWluZGVyU2NoZWR1bGVzRW50cnkaOAoWUmVtaW5kZXJTY2hlZHVsZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlMKGlVwZGF0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlEjUKDWxlYXJuaW5nX3BhdGgYASABKAsyHi5sZWFybmluZ3BhdGhzLnYxLkxlYXJuaW5nUGF0aCInChlEZWxldGVMZWFybmluZ1BhdGhSZXF1ZXN0EgoKAmlkGAEgASgJIhwKGkRlbGV0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlIj8KGVJlY29yZEl0ZW1Qcm9ncmVzc1JlcXVlc3QSDwoHaXRlbV9pZBgBIAEoCRIRCgljb21wbGV0ZWQYAiABKAgiHAoaUmVjb3JkSXRlbVByb2dyZXNzUmVzcG9uc2UiOgocU2V0TGVhcm5pbmdQYXRoUGF1c2VkUmVxdWVzdBIKCgJpZBgBIAEoCRIOCgZwYXVzZWQYAiABKAgiVgodU2V0TGVhcm5pbmdQYXRoUGF1c2VkUmVzcG9uc2USNQoNbGVhcm5pbmdfcGF0aBgBIAEoCzIeLmxlYXJuaW5ncGF0aHMudjEuTGVhcm5pbmdQYXRoIlkKDk1vZHVsZVByb2dyZXNzEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhMKC3RvdGFsX2l0ZW1zGAMgASgFEhcKD2NvbXBsZXRlZF9pdGVtcxgEIAEoBSIsCh5HZXRMZWFybmluZ1BhdGhQcm9ncmVzc1JlcXVlc3QSCgoCaWQYASABKAkiqwEKH0dldExlYXJuaW5nUGF0aFByb2dyZXNzUmVzcG9uc2USGAoQbGVhcm5pbmdfcGF0aF9pZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgt0b3RhbF9pdGVtcxgDIAEoBRIXCg9jb21wbGV0ZWRfaXRlbXMYBCABKAUSMQoHbW9kdWxlcxgFIAMoCzIgLmxlYXJuaW5ncGF0aHMudjEuTW9kdWxlUHJvZ3Jlc3MyqgcKFExlYXJuaW5nUGF0aHNTZXJ2aWNlEmwKEUxpc3RMZWFybmluZ1BhdGhzEioubGVhcm5pbmdwYXRocy52MS5MaXN0TGVhcm5pbmdQYXRoc1JlcXVlc3QaKy5sZWFybmluZ3BhdGhzLnYxLkxpc3RMZWFybmluZ1BhdGhzUmVzcG9uc2USZgoPR2V0TGVhcm5pbmdQYXRoEigubGVhcm5pbmdwYXRocy52MS5HZXRMZWFybmluZ1BhdGhSZXF1ZXN0GikubGVhcm5pbmdwYXRocy52MS5HZXRMZWFybmluZ1BhdGhSZXNwb25zZRJvChJDcmVhdGVMZWFybmluZ1BhdGgSKy5sZWFybmluZ3BhdGhzLnYxLkNyZWF0ZUxlYXJuaW5nUGF0aFJlcXVlc3QaLC5sZWFybmluZ3BhdGhzLnYxLkNyZWF0ZUxlYXJuaW5nUGF0aFJlc3BvbnNlEm8KElVwZGF0ZUxlYXJuaW5nUGF0aBIrLmxlYXJuaW5ncGF0aHMudjEuVXBkYXRlTGVhcm5pbmdQYXRoUmVxdWVzdBosLmxlYXJuaW5ncGF0aHMudjEuVXBkYXRlTGVhcm5pbmdQYXRoUmVzcG9uc2USbwoSRGVsZXRlTGVhcm5pbmdQYXRoEisubGVhcm5pbmdwYXRocy52MS5EZWxldGVMZWFybmluZ1BhdGhSZXF1ZXN0GiwubGVhcm5pbmdwYXRocy52MS5EZWxldGVMZWFybmluZ1BhdGhSZXNwb25zZRJvChJSZWNvcmRJdGVtUHJvZ3Jlc3MSKy5sZWFybmluZ3BhdGhzLnYxLlJlY29yZEl0ZW1Qcm9ncmVzc1JlcXVlc3QaLC5sZWFybmluZ3BhdGhzLnYxLlJlY29yZEl0ZW1Qcm9ncmVzc1Jlc3BvbnNlEngKFVNldExlYXJuaW5nUGF0aFBhdXNlZBIuLmxlYXJuaW5ncGF0aHMudjEuU2V0TGVhcm5pbmdQYXRoUGF1c2VkUmVxdWVzdBovLmxlYXJuaW5ncGF0aHMudjEuU2V0TGVhcm5pbmdQYXRoUGF1c2VkUmVzcG9uc2USfgoXR2V0TGVhcm5pbmdQYXRoUHJvZ3Jlc3MSMC5sZWFybmluZ3BhdGhzLnYxLkdldExlYXJuaW5nUGF0aFByb2dyZXNzUmVxdWVzdBoxLmxlYXJuaW5ncGF0aHMudjEuR2V0TGVhcm5pbmdQYXRoUHJvZ3Jlc3NSZXNwb25zZUI5Wjd0b29scy54ZG91YmxldS5jb20vZ2VuL2xlYXJuaW5ncGF0aHMvdjE7bGVhcm5pbmdwYXRoc3YxYgZwcm90bzM");
 
 /**
  * @generated from message learningpaths.v1.Item
@@ -79,7 +79,7 @@ export type Item = Message<"learningpaths.v1.Item"> & {
   externalBook?: ExternalBookRef | undefined;
 
   /**
-   * due is the item's Todoist due string (e.g. "every day at 20:00"), used
+   * due is the item's reminder due string (e.g. "every day at 20:00"), used
    * for its reminder task; empty leaves the task undated.
    *
    * @generated from field: string due = 10;
@@ -368,16 +368,16 @@ export type LearningPath = Message<"learningpaths.v1.LearningPath"> & {
   resources: Resource[];
 
   /**
-   * reminder_schedules maps an item type (e.g. "read") to the Todoist due
-   * string (e.g. "every day at 20:00") of its reminder tasks; an item's own
-   * due overrides it.
+   * reminder_schedules maps an item type (e.g. "read") to the due string
+   * (e.g. "every day at 20:00") of its reminder tasks; an item's own due
+   * overrides it.
    *
    * @generated from field: map<string, string> reminder_schedules = 10;
    */
   reminderSchedules: { [key: string]: string };
 
   /**
-   * paused stops the path's Todoist reminders. Read-only: set it with
+   * paused stops the path's reminders. Read-only: set it with
    * SetLearningPathPaused.
    *
    * @generated from field: bool paused = 11;
@@ -679,7 +679,7 @@ export const RecordItemProgressResponseSchema: GenMessage<RecordItemProgressResp
   messageDesc(file_learningpaths_v1_learningpaths, 19);
 
 /**
- * SetLearningPathPaused pausing deletes the path's Todoist task, and resuming
+ * SetLearningPathPaused pausing deletes the path's reminder task, and resuming
  * offers its next item again.
  *
  * @generated from message learningpaths.v1.SetLearningPathPausedRequest
@@ -812,227 +812,6 @@ export const GetLearningPathProgressResponseSchema: GenMessage<GetLearningPathPr
   messageDesc(file_learningpaths_v1_learningpaths, 24);
 
 /**
- * TodoistService connects a user's own Todoist account and sends single
- * items to it as tasks, one-way (completing a task never flips `completed`).
- *
- * @generated from message learningpaths.v1.ConnectTodoistRequest
- */
-export type ConnectTodoistRequest = Message<"learningpaths.v1.ConnectTodoistRequest"> & {
-};
-
-/**
- * Describes the message learningpaths.v1.ConnectTodoistRequest.
- * Use `create(ConnectTodoistRequestSchema)` to create a new message.
- */
-export const ConnectTodoistRequestSchema: GenMessage<ConnectTodoistRequest> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 25);
-
-/**
- * @generated from message learningpaths.v1.ConnectTodoistResponse
- */
-export type ConnectTodoistResponse = Message<"learningpaths.v1.ConnectTodoistResponse"> & {
-  /**
-   * Where to send the browser to start Todoist's OAuth2 flow; the callback
-   * is a plain HTTP route (routes.go).
-   *
-   * @generated from field: string authorize_url = 1;
-   */
-  authorizeUrl: string;
-};
-
-/**
- * Describes the message learningpaths.v1.ConnectTodoistResponse.
- * Use `create(ConnectTodoistResponseSchema)` to create a new message.
- */
-export const ConnectTodoistResponseSchema: GenMessage<ConnectTodoistResponse> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 26);
-
-/**
- * @generated from message learningpaths.v1.DisconnectTodoistRequest
- */
-export type DisconnectTodoistRequest = Message<"learningpaths.v1.DisconnectTodoistRequest"> & {
-};
-
-/**
- * Describes the message learningpaths.v1.DisconnectTodoistRequest.
- * Use `create(DisconnectTodoistRequestSchema)` to create a new message.
- */
-export const DisconnectTodoistRequestSchema: GenMessage<DisconnectTodoistRequest> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 27);
-
-/**
- * @generated from message learningpaths.v1.DisconnectTodoistResponse
- */
-export type DisconnectTodoistResponse = Message<"learningpaths.v1.DisconnectTodoistResponse"> & {
-};
-
-/**
- * Describes the message learningpaths.v1.DisconnectTodoistResponse.
- * Use `create(DisconnectTodoistResponseSchema)` to create a new message.
- */
-export const DisconnectTodoistResponseSchema: GenMessage<DisconnectTodoistResponse> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 28);
-
-/**
- * @generated from message learningpaths.v1.GetTodoistConnectionStatusRequest
- */
-export type GetTodoistConnectionStatusRequest = Message<"learningpaths.v1.GetTodoistConnectionStatusRequest"> & {
-};
-
-/**
- * Describes the message learningpaths.v1.GetTodoistConnectionStatusRequest.
- * Use `create(GetTodoistConnectionStatusRequestSchema)` to create a new message.
- */
-export const GetTodoistConnectionStatusRequestSchema: GenMessage<GetTodoistConnectionStatusRequest> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 29);
-
-/**
- * @generated from message learningpaths.v1.GetTodoistConnectionStatusResponse
- */
-export type GetTodoistConnectionStatusResponse = Message<"learningpaths.v1.GetTodoistConnectionStatusResponse"> & {
-  /**
-   * @generated from field: bool connected = 1;
-   */
-  connected: boolean;
-
-  /**
-   * connected_at is RFC3339, empty when not connected.
-   *
-   * @generated from field: string connected_at = 2;
-   */
-  connectedAt: string;
-
-  /**
-   * needs_reconnect: connected, but authorized with fewer scopes than
-   * reminders need; reminders are paused until the user reconnects.
-   *
-   * @generated from field: bool needs_reconnect = 3;
-   */
-  needsReconnect: boolean;
-};
-
-/**
- * Describes the message learningpaths.v1.GetTodoistConnectionStatusResponse.
- * Use `create(GetTodoistConnectionStatusResponseSchema)` to create a new message.
- */
-export const GetTodoistConnectionStatusResponseSchema: GenMessage<GetTodoistConnectionStatusResponse> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 30);
-
-/**
- * @generated from message learningpaths.v1.GetTodoistSyncStateRequest
- */
-export type GetTodoistSyncStateRequest = Message<"learningpaths.v1.GetTodoistSyncStateRequest"> & {
-  /**
-   * @generated from field: string learning_path_id = 1;
-   */
-  learningPathId: string;
-};
-
-/**
- * Describes the message learningpaths.v1.GetTodoistSyncStateRequest.
- * Use `create(GetTodoistSyncStateRequestSchema)` to create a new message.
- */
-export const GetTodoistSyncStateRequestSchema: GenMessage<GetTodoistSyncStateRequest> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 31);
-
-/**
- * TodoistItemState is one item's reminder state.
- *
- * @generated from message learningpaths.v1.TodoistItemState
- */
-export type TodoistItemState = Message<"learningpaths.v1.TodoistItemState"> & {
-  /**
-   * @generated from field: string item_id = 1;
-   */
-  itemId: string;
-
-  /**
-   * @generated from field: string description = 2;
-   */
-  description: string;
-
-  /**
-   * @generated from field: string due = 3;
-   */
-  due: string;
-
-  /**
-   * @generated from field: bool completed = 4;
-   */
-  completed: boolean;
-
-  /**
-   * todoist_task_id is empty when the item has no task.
-   *
-   * @generated from field: string todoist_task_id = 5;
-   */
-  todoistTaskId: string;
-};
-
-/**
- * Describes the message learningpaths.v1.TodoistItemState.
- * Use `create(TodoistItemStateSchema)` to create a new message.
- */
-export const TodoistItemStateSchema: GenMessage<TodoistItemState> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 32);
-
-/**
- * GetTodoistSyncStateResponse is a path's Todoist state as stored, without
- * calling Todoist: items of the active module plus any other item with a task.
- *
- * @generated from message learningpaths.v1.GetTodoistSyncStateResponse
- */
-export type GetTodoistSyncStateResponse = Message<"learningpaths.v1.GetTodoistSyncStateResponse"> & {
-  /**
-   * @generated from field: bool connected = 1;
-   */
-  connected: boolean;
-
-  /**
-   * @generated from field: bool needs_reconnect = 2;
-   */
-  needsReconnect: boolean;
-
-  /**
-   * @generated from field: string requested_scope = 3;
-   */
-  requestedScope: string;
-
-  /**
-   * todoist_project_id is the user's shared project, empty until the first
-   * successful sync.
-   *
-   * @generated from field: string todoist_project_id = 4;
-   */
-  todoistProjectId: string;
-
-  /**
-   * active_module is empty when every module is complete or the path is
-   * paused.
-   *
-   * @generated from field: string active_module = 5;
-   */
-  activeModule: string;
-
-  /**
-   * @generated from field: repeated learningpaths.v1.TodoistItemState items = 6;
-   */
-  items: TodoistItemState[];
-
-  /**
-   * @generated from field: bool paused = 7;
-   */
-  paused: boolean;
-};
-
-/**
- * Describes the message learningpaths.v1.GetTodoistSyncStateResponse.
- * Use `create(GetTodoistSyncStateResponseSchema)` to create a new message.
- */
-export const GetTodoistSyncStateResponseSchema: GenMessage<GetTodoistSyncStateResponse> = /*@__PURE__*/
-  messageDesc(file_learningpaths_v1_learningpaths, 33);
-
-/**
  * @generated from service learningpaths.v1.LearningPathsService
  */
 export const LearningPathsService: GenService<{
@@ -1102,43 +881,4 @@ export const LearningPathsService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_learningpaths_v1_learningpaths, 0);
-
-/**
- * @generated from service learningpaths.v1.TodoistService
- */
-export const TodoistService: GenService<{
-  /**
-   * @generated from rpc learningpaths.v1.TodoistService.ConnectTodoist
-   */
-  connectTodoist: {
-    methodKind: "unary";
-    input: typeof ConnectTodoistRequestSchema;
-    output: typeof ConnectTodoistResponseSchema;
-  },
-  /**
-   * @generated from rpc learningpaths.v1.TodoistService.DisconnectTodoist
-   */
-  disconnectTodoist: {
-    methodKind: "unary";
-    input: typeof DisconnectTodoistRequestSchema;
-    output: typeof DisconnectTodoistResponseSchema;
-  },
-  /**
-   * @generated from rpc learningpaths.v1.TodoistService.GetTodoistConnectionStatus
-   */
-  getTodoistConnectionStatus: {
-    methodKind: "unary";
-    input: typeof GetTodoistConnectionStatusRequestSchema;
-    output: typeof GetTodoistConnectionStatusResponseSchema;
-  },
-  /**
-   * @generated from rpc learningpaths.v1.TodoistService.GetTodoistSyncState
-   */
-  getTodoistSyncState: {
-    methodKind: "unary";
-    input: typeof GetTodoistSyncStateRequestSchema;
-    output: typeof GetTodoistSyncStateResponseSchema;
-  },
-}> = /*@__PURE__*/
-  serviceDesc(file_learningpaths_v1_learningpaths, 1);
 

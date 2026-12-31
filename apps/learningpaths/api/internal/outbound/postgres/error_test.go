@@ -6,26 +6,21 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
-	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
-	"tools.xdoubleu.com/kit/api/crypto"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
 )
 
 // TestLearningPathsRepository_ErrorPropagation forces every method's error
 // branch with an already-canceled context.
 func TestLearningPathsRepository_ErrorPropagation(t *testing.T) {
-	testSealer, err := crypto.New(testCfg.EncryptionKey)
-	assert.NoError(t, err)
-	repos := lpdb.New(testDB, testSealer)
+	repos := lpdb.New(testDB)
 	repo := repos.LearningPaths
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, _, err = repo.ListForUser(ctx, userID, 10, 0)
+	_, _, err := repo.ListForUser(ctx, userID, 10, 0)
 	assert.Error(t, err)
 
 	_, err = repo.GetByID(ctx, uuid.New())
@@ -60,38 +55,5 @@ func TestLearningPathsRepository_ErrorPropagation(t *testing.T) {
 	assert.Error(t, err)
 
 	_, err = repo.GetItemForUser(ctx, uuid.New(), userID)
-	assert.Error(t, err)
-}
-
-// TestOAuthConnectionsRepository_ErrorPropagation does the same for the
-// OAuth connections repository.
-func TestOAuthConnectionsRepository_ErrorPropagation(t *testing.T) {
-	testSealer, err := crypto.New(testCfg.EncryptionKey)
-	assert.NoError(t, err)
-	repo := lpdb.New(testDB, testSealer).OAuthConnections
-
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-
-	_, _, err = repo.Get(ctx, userID, shareddomain.OAuthProviderTodoist)
-	assert.Error(t, err)
-
-	//nolint:exhaustruct //other fields unused by this test
-	err = repo.Upsert(
-		ctx, userID, shareddomain.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
-		"",
-	)
-	assert.Error(t, err)
-
-	//nolint:exhaustruct //other fields unused by this test
-	err = repo.UpdateToken(
-		ctx, userID, shareddomain.OAuthProviderTodoist, &oauth2.Token{AccessToken: "x"},
-	)
-	assert.Error(t, err)
-
-	err = repo.Delete(ctx, userID, shareddomain.OAuthProviderTodoist)
-	assert.Error(t, err)
-
-	_, err = repo.GetStatus(ctx, userID, shareddomain.OAuthProviderTodoist)
 	assert.Error(t, err)
 }

@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
 	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 )
 
@@ -101,26 +100,4 @@ func TestProgress_MapsCounts(t *testing.T) {
 	require.Len(t, out.Modules, 1)
 	assert.Equal(t, mid.String(), out.Modules[0].Id)
 	assert.Equal(t, int32(1), out.Modules[0].CompletedItems)
-}
-
-func TestTodoistSyncState_MapsItems(t *testing.T) {
-	task := "task-1"
-	state := &services.SyncState{
-		ProjectID:    "proj",
-		ActiveModule: "Basics",
-		Paused:       true,
-		Items: []domain.Item{
-			{ID: uuid.New(), Description: "a", TodoistTaskID: &task},
-			{ID: uuid.New(), Description: "b"},
-		},
-	}
-	state.Status.Connected = true
-
-	out := TodoistSyncState(state)
-	assert.True(t, out.Connected)
-	assert.True(t, out.Paused)
-	assert.Equal(t, "proj", out.TodoistProjectId)
-	require.Len(t, out.Items, 2)
-	assert.Equal(t, "task-1", out.Items[0].TodoistTaskId)
-	assert.Empty(t, out.Items[1].TodoistTaskId)
 }

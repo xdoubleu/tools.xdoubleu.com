@@ -113,10 +113,6 @@ type Config struct {
 	GithubOAuthClientSecret string
 	SentryOAuthClientID     string
 	SentryOAuthClientSecret string
-	// TodoistOAuthClientID/Secret: per-user connections live in
-	// learningpaths.oauth_connections.
-	TodoistOAuthClientID     string
-	TodoistOAuthClientSecret string
 	// EncryptionKey is a base64 32-byte AES-256 key for OAuth tokens at rest.
 	EncryptionKey string
 
@@ -367,8 +363,6 @@ func New(logger *slog.Logger) Config {
 	cfg.GithubOAuthClientSecret = p.envSecret("GITHUB_OAUTH_CLIENT_SECRET", "")
 	cfg.SentryOAuthClientID = p.envStr("SENTRY_OAUTH_CLIENT_ID", "")
 	cfg.SentryOAuthClientSecret = p.envSecret("SENTRY_OAUTH_CLIENT_SECRET", "")
-	cfg.TodoistOAuthClientID = p.envStr("TODOIST_OAUTH_CLIENT_ID", "")
-	cfg.TodoistOAuthClientSecret = p.envSecret("TODOIST_OAUTH_CLIENT_SECRET", "")
 	cfg.EncryptionKey = p.envSecret("ENCRYPTION_KEY", "")
 
 	cfg.ResendAPIKey = p.envSecret("RESEND_API_KEY", "")

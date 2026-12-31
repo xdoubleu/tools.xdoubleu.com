@@ -140,12 +140,6 @@ func TestMCPTools_ReadAndWrite(t *testing.T) {
 	assert.Equal(t, int32(1), progress.CompletedItems)
 	require.Len(t, progress.Modules, 1)
 	assert.Equal(t, int32(1), progress.Modules[0].CompletedItems)
-
-	var state learningpathsv1.GetTodoistSyncStateResponse
-	require.NoError(t, u.call(
-		"learningpaths_get_todoist_status", map[string]any{"id": pathID}, &state,
-	))
-	assert.False(t, state.Connected)
 }
 
 func TestMCPTools_InvalidIDs(t *testing.T) {

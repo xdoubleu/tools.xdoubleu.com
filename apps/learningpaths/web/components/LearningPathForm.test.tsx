@@ -268,7 +268,7 @@ describe('LearningPathForm (edit)', () => {
     mockUpdateLearningPath.mockResolvedValue({ learningPath: { id: 'lp-1' } })
     render(<LearningPathForm learningPath={withTypes} onSave={vi.fn()} onCancel={vi.fn()} />)
 
-    const reminders = within(screen.getByRole('group', { name: 'Todoist reminders' }))
+    const reminders = within(screen.getByRole('group', { name: 'Reminders' }))
     expect(reminders.getByLabelText('read')).toHaveValue('every day at 20:00')
     fireEvent.change(screen.getByLabelText('checkpoint'), {
       target: { value: 'every sun at 18:00' }

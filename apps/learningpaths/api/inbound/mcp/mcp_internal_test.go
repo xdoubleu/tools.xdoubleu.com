@@ -66,7 +66,7 @@ func TestToResources_OrderedByPosition(t *testing.T) {
 
 //nolint:exhaustruct // zero values are the point of these tests
 func TestTools_Unauthenticated(t *testing.T) {
-	h := &tools{paths: nil, todoist: nil}
+	h := &tools{paths: nil}
 	ctx := context.Background()
 
 	_, err := h.mcpListPaths(ctx, mcpListPathsArgs{})
@@ -74,8 +74,6 @@ func TestTools_Unauthenticated(t *testing.T) {
 	_, err = h.mcpGetPath(ctx, mcpPathIDArgs{ID: "x"})
 	require.Error(t, err)
 	_, err = h.mcpGetProgress(ctx, mcpPathIDArgs{ID: "x"})
-	require.Error(t, err)
-	_, err = h.mcpGetTodoistStatus(ctx, mcpPathIDArgs{ID: "x"})
 	require.Error(t, err)
 	_, err = h.mcpCreatePath(ctx, mcpCreatePathArgs{})
 	require.Error(t, err)

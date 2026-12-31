@@ -16,14 +16,9 @@ vi.mock('@/hooks/navigation', () => ({
   useRouter: vi.fn()
 }))
 
-vi.mock('../hooks/useTodoistConnection', () => ({
-  useTodoistConnection: vi.fn(() => ({ data: undefined }))
-}))
-
 import PathClient from './PathClient'
 import { useLearningPath } from '../hooks/useLearningPaths'
 import { useRouter } from '@/hooks/navigation'
-import { useTodoistConnection } from '../hooks/useTodoistConnection'
 import { create } from '@bufbuild/protobuf'
 import {
   LearningPathSchema,
@@ -46,8 +41,6 @@ function openDelete() {
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
 }
-
-type RenderWithTodoistStatus = { connected: boolean; needsReconnect: boolean }
 
 describe('PathClient', () => {
   it('shows loading state', () => {
@@ -348,10 +341,8 @@ describe('PathClient', () => {
     expect(mockDeleteLearningPath).not.toHaveBeenCalled()
   })
 
-  describe('Todoist reminders', () => {
-    function renderWithTodoist(status: RenderWithTodoistStatus, paused = false) {
-      // @ts-expect-error -- partial SWRResponse
-      vi.mocked(useTodoistConnection).mockReturnValue({ data: status })
+  describe('reminders', () => {
+    function renderPaused(paused = false) {
       // @ts-expect-error -- partial SWRResponse
       vi.mocked(useLearningPath).mockReturnValue({
         data: create(GetLearningPathResponseSchema, {
@@ -364,23 +355,14 @@ describe('PathClient', () => {
       render(<PathClient id="lp1" />)
     }
 
-    it('says reminders are automatic when connected', () => {
-      renderWithTodoist({ connected: true, needsReconnect: false })
-      expect(
-        screen.getByText(/next step appears in your “Learning paths” Todoist project/)
-      ).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: /Todoist/ })).not.toBeInTheDocument()
-    })
-
     it('says a paused path has no reminders', () => {
-      renderWithTodoist({ connected: true, needsReconnect: false }, true)
+      renderPaused(true)
       expect(screen.getByText(/This path is paused/)).toBeInTheDocument()
-      expect(screen.queryByText(/created automatically/)).not.toBeInTheDocument()
     })
 
     it('pauses the path and revalidates', async () => {
       mockSetLearningPathPaused.mockResolvedValue({})
-      renderWithTodoist({ connected: true, needsReconnect: false })
+      renderPaused(false)
 
       fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
 
@@ -392,7 +374,7 @@ describe('PathClient', () => {
 
     it('resumes a paused path', async () => {
       mockSetLearningPathPaused.mockResolvedValue({})
-      renderWithTodoist({ connected: false, needsReconnect: false }, true)
+      renderPaused(true)
 
       fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
 
@@ -400,15 +382,6 @@ describe('PathClient', () => {
         expect(mockSetLearningPathPaused).toHaveBeenCalledWith({ id: 'lp1', paused: false })
         expect(screen.getByRole('button', { name: 'Resume' })).toBeEnabled()
       })
-    })
-
-    it('asks to reconnect when the connection lacks scopes', () => {
-      renderWithTodoist({ connected: true, needsReconnect: true })
-      expect(screen.getByText(/paused until you reconnect/)).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Reconnect Todoist' })).toHaveAttribute(
-        'href',
-        '/settings'
-      )
     })
   })
 })

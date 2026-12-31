@@ -18,17 +18,7 @@ func (a *LearningPaths) Routes(_ string, r *gate.Router) {
 			s,
 			rpc.NewHandler(a.services.LearningPaths),
 		)
-		learningpathsv1connect.RegisterTodoistServiceHandler(
-			s,
-			rpc.NewTodoistHandler(a.services.Todoist),
-		)
 	})
-
-	// The Todoist OAuth callback is a plain HTTP redirect, not ConnectRPC.
-	r.Users().HandleFunc(
-		"GET /oauth/todoist/callback",
-		a.todoistOAuthCallbackRoute(),
-	)
 }
 
 // RegisterMCPTools adds the tools for a server that has the same users as this app.
@@ -52,6 +42,5 @@ func (a *LearningPaths) ToolsFor(account lpmcp.Account) Tools {
 
 // RegisterMCPTools adds the tools.
 func (t Tools) RegisterMCPTools(add *mcptools.Tools) {
-	lpmcp.Register(add.Users(), t.app.services.LearningPaths,
-		t.app.services.Todoist, t.account)
+	lpmcp.Register(add.Users(), t.app.services.LearningPaths, t.account)
 }

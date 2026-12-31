@@ -20,9 +20,8 @@ import (
 
 // Elsewhere is what the API asks outside the app; a nil one can't be reached.
 type Elsewhere struct {
-	Books   services.BookSearch
-	Feeds   services.FeedSearch
-	Todoist services.TodoistAccount
+	Books services.BookSearch
+	Feeds services.FeedSearch
 }
 
 // Handler serves someone's own learning paths.
@@ -62,11 +61,6 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Get(api, "/links", h.links)
 	huma.Get(api, "/books", h.books)
 	huma.Get(api, "/feed-items", h.feedItems)
-
-	const connection = "/todoist/connection"
-	huma.Get(api, "/todoist", h.todoist)
-	huma.Post(api, connection, h.connect)
-	huma.Delete(api, connection, h.disconnect, noContent)
 }
 
 type answer[T any] struct{ Body T }

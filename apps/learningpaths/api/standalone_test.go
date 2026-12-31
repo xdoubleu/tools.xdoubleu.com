@@ -13,7 +13,6 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	"tools.xdoubleu.com/platform/api/jobqueue"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
@@ -31,7 +30,6 @@ func TestStandaloneWiresTodosReminders(t *testing.T) {
 	)
 	require.Equal(t, "learningpaths", app.GetName())
 	require.NotNil(t, app.Routes)
-	require.NoError(t, jobqueue.CreateTable(context.Background(), testDB))
 	require.NoError(t, app.Start())
 	require.NoError(t, app.Shutdown(context.Background()))
 }
@@ -53,9 +51,4 @@ func TestStandaloneCallbackAndUnavailableLinks(t *testing.T) {
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		assert.Equal(t, http.StatusServiceUnavailable, rec.Code, path)
 	}
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet,
-		"/oauth/todoist/callback?state=x&code=y", nil))
-	assert.Equal(t, http.StatusFound, rec.Code)
-	assert.Contains(t, rec.Header().Get("Location"), "todoist_error=1")
 }

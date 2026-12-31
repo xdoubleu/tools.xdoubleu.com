@@ -9,7 +9,7 @@ import { CollectionGrid } from '@/components/ui/collection-grid'
 import { ItemCard } from '@/components/ui/item-card'
 import { LoadMoreButton } from '@/components/ui/LoadMoreButton'
 import { PageContainer } from '@/components/ui/page-container'
-import { PageHeader, PageHeaderSettingsLink } from '@/components/ui/page-header'
+import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 
 type LearningPathCardProps = { path: LearningPath }
@@ -60,12 +60,9 @@ export default function LearningPathsListClient() {
       <PageHeader
         title="Learning paths"
         actions={
-          <>
-            <PageHeaderSettingsLink href="/settings" />
-            <Button asChild>
-              <Link href="/new">New learning path</Link>
-            </Button>
-          </>
+          <Button asChild>
+            <Link href="/new">New learning path</Link>
+          </Button>
         }
       />
 

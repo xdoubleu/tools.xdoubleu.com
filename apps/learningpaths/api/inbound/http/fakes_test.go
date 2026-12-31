@@ -4,13 +4,11 @@ package http_test
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/google/uuid"
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -22,9 +20,8 @@ var (
 
 // elsewhere is what a test lets the app reach.
 type elsewhere struct {
-	books   *library
-	feeds   *stream
-	todoist *account
+	books *library
+	feeds *stream
 }
 
 func (e elsewhere) ports() learningpaths.Elsewhere {
@@ -34,9 +31,6 @@ func (e elsewhere) ports() learningpaths.Elsewhere {
 	}
 	if e.feeds != nil {
 		ports.Feeds = e.feeds
-	}
-	if e.todoist != nil {
-		ports.Todoist = e.todoist
 	}
 	return ports
 }
@@ -83,45 +77,4 @@ func (*stream) SearchFeedItems(
 	context.Context, string, string,
 ) ([]domain.LinkChoice, error) {
 	return []domain.LinkChoice{{ID: feedItem, Title: "The article"}}, nil
-}
-
-type account struct {
-	status services.ConnectionStatus
-	err    error
-	synced int
-}
-
-func (a *account) Status(
-	context.Context, string,
-) (services.ConnectionStatus, error) {
-	return a.status, a.err
-}
-
-func (a *account) AuthorizeURL(string) string { return "https://todoist.test/ok" }
-
-func (a *account) Disconnect(context.Context, string) error {
-	a.status.Connected = false
-	return a.err
-}
-
-func (a *account) SyncUser(context.Context, string) error {
-	a.synced++
-	return nil
-}
-
-func (a *account) ClearTasks(context.Context, string, []domain.Module) error {
-	return nil
-}
-
-func (a *account) DeletePath(
-	context.Context, string, *domain.LearningPath, []domain.Module,
-) error {
-	return nil
-}
-
-func connectedSince(at time.Time) services.ConnectionStatus {
-	return services.ConnectionStatus{
-		Connected: true, ConnectedAt: at,
-		NeedsReconnect: false, RequestedScope: "",
-	}
 }

@@ -243,20 +243,19 @@ func TestDisconnectOAuthConnection_NonAdmin(t *testing.T) {
 	requirePermissionDenied(t, err)
 }
 
-// TestProtoProviderConfig_TodoistReturnsNil hits a case unreachable via RPC.
-func TestProtoProviderConfig_TodoistReturnsNil(t *testing.T) {
-	got := obs.ProtoProviderConfig(domain.OAuthProviderTodoist, []byte(`{"x":1}`))
+// TestProtoProviderConfig_UnknownReturnsNil hits a case unreachable via RPC.
+func TestProtoProviderConfig_UnknownReturnsNil(t *testing.T) {
+	got := obs.ProtoProviderConfig(domain.OAuthProvider("unknown"), []byte(`{"x":1}`))
 	assert.Nil(t, got)
 }
 
-// TestGetProviderOptions_TodoistIsUnknown: Todoist is rejected like any
-// unknown provider.
-func TestGetProviderOptions_TodoistIsUnknown(t *testing.T) {
+// TestGetProviderOptions_UnknownIsRejected rejects any unknown provider.
+func TestGetProviderOptions_UnknownIsRejected(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	req := &observabilityv1.GetProviderOptionsRequest{
-		Provider: "todoist",
+		Provider: "unknown",
 	}
 	_, err := connectionsClient(
 		t,
@@ -264,13 +263,13 @@ func TestGetProviderOptions_TodoistIsUnknown(t *testing.T) {
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
 
-// TestSetProviderConfig_TodoistIsUnknown: same, via SetProviderConfig.
-func TestSetProviderConfig_TodoistIsUnknown(t *testing.T) {
+// TestSetProviderConfig_UnknownIsRejected: same, via SetProviderConfig.
+func TestSetProviderConfig_UnknownIsRejected(t *testing.T) {
 	promoteToAdmin(t)
 	t.Cleanup(func() { demoteToUser(t) })
 
 	req := &observabilityv1.SetProviderConfigRequest{
-		Provider: "todoist",
+		Provider: "unknown",
 	}
 	_, err := connectionsClient(
 		t,

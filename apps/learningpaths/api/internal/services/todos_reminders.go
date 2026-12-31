@@ -233,7 +233,7 @@ func (r *TodosReminders) replaceStaleTasks(
 	return nil
 }
 
-func todoistWeekday(name string) (string, bool) {
+func dueWeekday(name string) (string, bool) {
 	switch name {
 	case "mon", "monday":
 		return "monday", true
@@ -254,7 +254,7 @@ func todoistWeekday(name string) (string, bool) {
 	}
 }
 
-func todoistOrdinal(name string) bool {
+func dueOrdinal(name string) bool {
 	switch name {
 	case "first", "second", "third", "fourth", "fifth", "last":
 		return true
@@ -263,8 +263,8 @@ func todoistOrdinal(name string) bool {
 	}
 }
 
-// todosRecurrence converts a learning path's Todoist-style due string into a
-// recurrence rule Todos understands, dropping any time of day.
+// todosRecurrence converts a learning path's due string into a recurrence
+// rule Todos understands, dropping any time of day.
 func todosRecurrence(due string) string {
 	s := strings.ToLower(strings.TrimSpace(due))
 	if s == "" {
@@ -292,7 +292,7 @@ func todosRecurrence(due string) string {
 	}
 	parts := strings.Fields(rest)
 	if len(parts) == 1 {
-		if wd, ok := todoistWeekday(parts[0]); ok {
+		if wd, ok := dueWeekday(parts[0]); ok {
 			return "every " + wd
 		}
 		return ""
@@ -300,7 +300,7 @@ func todosRecurrence(due string) string {
 	if len(parts) != weekdayRuleParts {
 		return ""
 	}
-	if wd, ok := todoistWeekday(parts[1]); ok && todoistOrdinal(parts[0]) {
+	if wd, ok := dueWeekday(parts[1]); ok && dueOrdinal(parts[0]) {
 		return "every " + parts[0] + " " + wd
 	}
 	n, err := strconv.Atoi(parts[0])
@@ -425,4 +425,63 @@ func shortenRunes(text string, limit int) string {
 		return text
 	}
 	return string(runes[:limit])
+}
+
+// pathPlan is one path with its modules, loaded for a sync.
+type pathPlan struct {
+	lp      *domain.LearningPath
+	modules []domain.Module
+}
+
+// activeModule returns the index of the first module with an incomplete item,
+// or -1 when every module is done.
+func activeModule(modules []domain.Module) int {
+	for i := range modules {
+		for _, it := range modules[i].Items {
+			if !it.Completed {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
+// pathNextItem is a path's next item, or nil when paused or done: the first
+// incomplete item of the active module, unless a book in that module is
+// already being read, in which case the furthest-along one.
+func pathNextItem(p pathPlan) *domain.Item {
+	if p.lp.Paused {
+		return nil
+	}
+	active := activeModule(p.modules)
+	if active < 0 {
+		return nil
+	}
+	items := p.modules[active].Items
+	var next, started *domain.Item
+	for j := range items {
+		it := &items[j]
+		if it.Completed {
+			continue
+		}
+		if next == nil {
+			next = it
+		}
+		if bookProgress(*it) > 0 &&
+			(started == nil || bookProgress(*it) > bookProgress(*started)) {
+			started = it
+		}
+	}
+	if started != nil {
+		return started
+	}
+	return next
+}
+
+// bookProgress is a linked book's reading progress, 0 when not book-linked.
+func bookProgress(it domain.Item) int {
+	if it.LinkedBook == nil {
+		return 0
+	}
+	return it.LinkedBook.ProgressPercent
 }

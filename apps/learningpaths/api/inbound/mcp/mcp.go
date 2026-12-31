@@ -37,7 +37,7 @@ type mcpItemArg struct {
 	Type        string `json:"type,omitempty"      jsonschema:"read/do/checkpoint..."`
 	Description string `json:"description"         jsonschema:"what to do"`
 	Completed   bool   `json:"completed,omitempty" jsonschema:"already completed"`
-	Due         string `json:"due,omitempty"       jsonschema:"Todoist due string"`
+	Due         string `json:"due,omitempty"       jsonschema:"reminder due string"`
 
 	//nolint:gostruct //LinkedBook is read-only, never authored
 	LinkedBookID *string `json:"linked_book_id,omitempty" jsonschema:"auto-completes item"`
@@ -75,7 +75,7 @@ type mcpCreatePathArgs struct {
 	Resources []mcpResourceArg `json:"resources,omitempty" jsonschema:"freeform resources"`
 
 	//nolint:lll // struct tags
-	ReminderSchedules map[string]string `json:"reminder_schedules,omitempty" jsonschema:"item type -> Todoist due string"`
+	ReminderSchedules map[string]string `json:"reminder_schedules,omitempty" jsonschema:"item type -> reminder due string"`
 }
 
 type mcpUpdatePathArgs struct {
@@ -100,7 +100,6 @@ type Account func(ctx context.Context, userID string) (string, error)
 
 type tools struct {
 	paths   *services.LearningPathService
-	todoist *services.TodoistService
 	account Account
 }
 
@@ -109,16 +108,10 @@ type tools struct {
 func Register(
 	add *mcptools.Tools,
 	paths *services.LearningPathService,
-	todoist *services.TodoistService,
 	account Account,
 ) {
-	h := &tools{paths: paths, todoist: todoist, account: account}
+	h := &tools{paths: paths, account: account}
 
-	mcptools.AddReadTool(add, "learningpaths_get_todoist_status",
-		"A path's Todoist reminder state as stored (no Todoist call): connection, "+
-			"requested scope and whether it needs a reconnect, the user's shared "+
-			"project id, and the active module's items with their task ids.",
-		h.mcpGetTodoistStatus)
 	mcptools.AddReadTool(add, "learningpaths_list_paths",
 		"All learning paths owned by the calling user.", h.mcpListPaths)
 	mcptools.AddReadTool(add, "learningpaths_get_path",
@@ -300,24 +293,6 @@ func (h *tools) mcpGetPath(
 	return &learningpathsv1.GetLearningPathResponse{
 		LearningPath: protomap.LearningPath(lp),
 	}, nil
-}
-
-func (h *tools) mcpGetTodoistStatus(
-	ctx context.Context, args mcpPathIDArgs,
-) (proto.Message, error) {
-	uid, err := h.caller(ctx)
-	if err != nil {
-		return nil, err
-	}
-	id, err := parseID(args.ID, "learning path ID")
-	if err != nil {
-		return nil, err
-	}
-	state, err := h.todoist.SyncState(ctx, uid, id)
-	if err != nil {
-		return nil, connecttools.MapError(err)
-	}
-	return protomap.TodoistSyncState(state), nil
 }
 
 func (h *tools) mcpGetProgress(

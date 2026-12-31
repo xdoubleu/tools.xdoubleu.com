@@ -1,4 +1,4 @@
 import { redirect } from 'react-router'
 
-/** The list was at /learningpaths/list, and settings held only the retired Todoist connection. */
+/** The list was at /learningpaths/list, and /settings is retired. */
 export const loader = () => redirect('/')

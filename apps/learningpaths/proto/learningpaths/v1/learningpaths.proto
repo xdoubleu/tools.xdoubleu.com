@@ -27,7 +27,7 @@ message Item {
   // shelf) and becomes linked_book_id. Ignored when linked_book_id is set;
   // never returned.
   ExternalBookRef external_book = 9;
-  // due is the item's Todoist due string (e.g. "every day at 20:00"), used
+  // due is the item's reminder due string (e.g. "every day at 20:00"), used
   // for its reminder task; empty leaves the task undated.
   string due = 10;
 }
@@ -97,11 +97,11 @@ message LearningPath {
   string updated_at = 7;
   repeated Module modules = 8;
   repeated Resource resources = 9;
-  // reminder_schedules maps an item type (e.g. "read") to the Todoist due
-  // string (e.g. "every day at 20:00") of its reminder tasks; an item's own
-  // due overrides it.
+  // reminder_schedules maps an item type (e.g. "read") to the due string
+  // (e.g. "every day at 20:00") of its reminder tasks; an item's own due
+  // overrides it.
   map<string, string> reminder_schedules = 10;
-  // paused stops the path's Todoist reminders. Read-only: set it with
+  // paused stops the path's reminders. Read-only: set it with
   // SetLearningPathPaused.
   bool paused = 11;
   // Totals for list responses, which carry no modules.
@@ -164,7 +164,7 @@ message RecordItemProgressRequest {
 }
 message RecordItemProgressResponse {}
 
-// SetLearningPathPaused pausing deletes the path's Todoist task, and resuming
+// SetLearningPathPaused pausing deletes the path's reminder task, and resuming
 // offers its next item again.
 message SetLearningPathPausedRequest {
   string id = 1;
@@ -205,63 +205,4 @@ service LearningPathsService {
   rpc RecordItemProgress(RecordItemProgressRequest) returns (RecordItemProgressResponse);
   rpc SetLearningPathPaused(SetLearningPathPausedRequest) returns (SetLearningPathPausedResponse);
   rpc GetLearningPathProgress(GetLearningPathProgressRequest) returns (GetLearningPathProgressResponse);
-}
-
-// TodoistService connects a user's own Todoist account and sends single
-// items to it as tasks, one-way (completing a task never flips `completed`).
-message ConnectTodoistRequest {}
-message ConnectTodoistResponse {
-  // Where to send the browser to start Todoist's OAuth2 flow; the callback
-  // is a plain HTTP route (routes.go).
-  string authorize_url = 1;
-}
-
-message DisconnectTodoistRequest {}
-message DisconnectTodoistResponse {}
-
-message GetTodoistConnectionStatusRequest {}
-message GetTodoistConnectionStatusResponse {
-  bool connected = 1;
-  // connected_at is RFC3339, empty when not connected.
-  string connected_at = 2;
-  // needs_reconnect: connected, but authorized with fewer scopes than
-  // reminders need; reminders are paused until the user reconnects.
-  bool needs_reconnect = 3;
-}
-
-message GetTodoistSyncStateRequest {
-  string learning_path_id = 1;
-}
-
-// TodoistItemState is one item's reminder state.
-message TodoistItemState {
-  string item_id = 1;
-  string description = 2;
-  string due = 3;
-  bool completed = 4;
-  // todoist_task_id is empty when the item has no task.
-  string todoist_task_id = 5;
-}
-
-// GetTodoistSyncStateResponse is a path's Todoist state as stored, without
-// calling Todoist: items of the active module plus any other item with a task.
-message GetTodoistSyncStateResponse {
-  bool connected = 1;
-  bool needs_reconnect = 2;
-  string requested_scope = 3;
-  // todoist_project_id is the user's shared project, empty until the first
-  // successful sync.
-  string todoist_project_id = 4;
-  // active_module is empty when every module is complete or the path is
-  // paused.
-  string active_module = 5;
-  repeated TodoistItemState items = 6;
-  bool paused = 7;
-}
-
-service TodoistService {
-  rpc ConnectTodoist(ConnectTodoistRequest) returns (ConnectTodoistResponse);
-  rpc DisconnectTodoist(DisconnectTodoistRequest) returns (DisconnectTodoistResponse);
-  rpc GetTodoistConnectionStatus(GetTodoistConnectionStatusRequest) returns (GetTodoistConnectionStatusResponse);
-  rpc GetTodoistSyncState(GetTodoistSyncStateRequest) returns (GetTodoistSyncStateResponse);
 }

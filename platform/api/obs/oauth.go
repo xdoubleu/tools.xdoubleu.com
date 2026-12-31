@@ -180,9 +180,6 @@ func ProtoProviderConfig(
 				},
 			},
 		}
-	case domain.OAuthProviderTodoist:
-		// Todoist connections live in learningpaths.oauth_connections, never here.
-		return nil
 	default:
 		return nil
 	}
@@ -203,9 +200,6 @@ func (h *obsConnectHandler) GetProviderOptions(
 		resp, err = h.githubOptions(ctx)
 	case domain.OAuthProviderSentry:
 		resp, err = h.sentryOptions(ctx, req.GetSentryOrg())
-	// Todoist connections live in learningpaths.oauth_connections, never here.
-	case domain.OAuthProviderTodoist:
-		fallthrough
 	default:
 		return nil, connect.NewError(
 			connect.CodeInvalidArgument, "unknown provider",
@@ -313,9 +307,6 @@ func configJSON(
 		return json.Marshal(
 			sentryConfigJSON{Org: s.GetOrg(), Projects: s.GetProjects()},
 		)
-	// Todoist connections live in learningpaths.oauth_connections, never here.
-	case domain.OAuthProviderTodoist:
-		fallthrough
 	default:
 		return nil, errors.New("unknown provider")
 	}
