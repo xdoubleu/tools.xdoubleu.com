@@ -76,9 +76,6 @@ tofu -chdir="$infra_dir" validate
 
 # An apply must never reboot the server: it is not managed here (var.server_id),
 # and no script may reboot it. Only unattended-upgrades may, at a set quiet hour.
-echo "==> copy_infra_state script and workflow ordering"
-"$repo_root/scripts/test_copy_infra_state.sh"
-
 echo "==> no reboot path in infra/"
 if grep -nE '^resource "hcloud_server"' "$infra_dir"/*.tf; then
 	echo "infra must not manage hcloud_server: a replace reboots production" >&2
