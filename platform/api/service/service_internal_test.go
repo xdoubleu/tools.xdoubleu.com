@@ -146,7 +146,7 @@ func (testApp) Routes(_ string, r *gate.Router) {
 }
 
 func TestTheGatewaySaysWhoGetsIn(t *testing.T) {
-	h, err := apiHandler("polls", testApp{}, nil, logging.NewNopLogger())
+	h, err := apiHandler("polls", testApp{}, testKey, nil, logging.NewNopLogger())
 	require.NoError(t, err)
 
 	for want, header := range map[int][]string{
@@ -160,7 +160,7 @@ func TestTheGatewaySaysWhoGetsIn(t *testing.T) {
 }
 
 func TestWhoManagesAnAppGetsIn(t *testing.T) {
-	h, err := apiHandler("books", testApp{}, nil, logging.NewNopLogger())
+	h, err := apiHandler("books", testApp{}, testKey, nil, logging.NewNopLogger())
 	require.NoError(t, err)
 
 	for group, want := range map[string]int{

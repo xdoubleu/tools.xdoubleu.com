@@ -27,6 +27,8 @@ import (
 	"tools.xdoubleu.com/platform/api/communication/httptools"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/jobqueue"
+	platformmcp "tools.xdoubleu.com/platform/api/mcp"
+	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/middleware"
 	"tools.xdoubleu.com/platform/api/observability"
 	"tools.xdoubleu.com/platform/api/push"
@@ -77,6 +79,12 @@ type Direct interface {
 // that neither the gateway nor the pages reach.
 type Metrics interface {
 	MetricsHandler() http.Handler
+}
+
+// MCP is an App with tools for programs such as Claude. The gateway reaches them
+// at StandalonePath with the app's own key, never through the pages.
+type MCP interface {
+	RegisterMCPTools(t *mcptools.Tools)
 }
 
 // Run serves the app called name until the container is asked to stop. pages is
@@ -142,7 +150,7 @@ func run(
 	if err = startJobs(ctx, app, db); err != nil {
 		return errors.Join(err, app.Shutdown(context.WithoutCancel(ctx)))
 	}
-	api, err := apiHandler(name, app, pushSvc, logger)
+	api, err := apiHandler(name, app, set.gatewayKey, pushSvc, logger)
 	if err != nil {
 		return err
 	}
@@ -184,11 +192,17 @@ func startJobs(ctx context.Context, app App, db *pgxpool.Pool) error {
 }
 
 func apiHandler(
-	name string, app App, pushSvc *push.Service, logger *slog.Logger,
+	name string, app App, gatewayKey string, pushSvc *push.Service, logger *slog.Logger,
 ) (http.Handler, error) {
 	mux := http.NewServeMux()
 	router := gate.New(mux, logger, Visitor{}, access.Of(name))
 	app.Routes(name, router)
+	if provider, ok := app.(MCP); ok {
+		mux.Handle(
+			platformmcp.StandalonePath,
+			standaloneMCP(name, gatewayKey, provider, logger),
+		)
+	}
 	if pushSvc != nil {
 		pushSvc.Routes(router)
 	}
@@ -198,6 +212,18 @@ func apiHandler(
 	}
 	return alice.New(middleware.Minimal(logger)...).
 		Append(report, middleware.MaxBodyBytes(maxBodyBytes)).Then(mux), nil
+}
+
+// standaloneMCP builds an app's own MCP server: only its tools, behind the
+// app's gateway key and the agent rights the gateway passes on.
+func standaloneMCP(
+	name, gatewayKey string, provider MCP, logger *slog.Logger,
+) http.Handler {
+	srv := platformmcp.NewServer(logger, name)
+	provider.RegisterMCPTools(mcptools.NewTools(srv, access.Of(name)))
+	return platformmcp.GatewayAgentRoute(
+		gatewayKey, platformmcp.StreamableHandler(logger, srv),
+	)
 }
 
 func newServer(addr string, handler http.Handler) *http.Server {

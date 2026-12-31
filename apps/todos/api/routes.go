@@ -1,6 +1,7 @@
 package todos
 
 import (
+	"context"
 	"net/http"
 
 	connectv2 "connectrpc.com/connect/v2"
@@ -72,6 +73,13 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 type Tools struct {
 	todos   *Todos
 	account todosmcp.Account
+}
+
+// RegisterMCPTools adds the tools for a server that has the same users as this app.
+func (a *Todos) RegisterMCPTools(t *mcptools.Tools) {
+	a.ToolsFor(func(_ context.Context, userID string) (string, error) {
+		return userID, nil
+	}).RegisterMCPTools(t)
 }
 
 // ToolsFor returns the tools; account says who a user of the server is in Todos.
