@@ -16,19 +16,12 @@ import { todosApi } from '../lib/api.server'
 import { text } from '../lib/forms'
 import { changeTag, type TagKind } from '../lib/tags.server'
 
-/** Whether the visitor is in the Factory admin group that sees the board. */
-function isBoardAdmin(request: Request): boolean {
-  const groups = request.headers.get('X-User-Groups') ?? ''
-  return groups.split(',').includes('factory_admin')
-}
-
 export async function loader(visit: LoaderFunctionArgs) {
   const api = todosApi(visit)
   const [projects, labels] = await Promise.all([api.GET('/projects'), api.GET('/labels')])
   return {
     projects: answered(visit, projects),
-    labels: answered(visit, labels),
-    boardAdmin: isBoardAdmin(visit.request)
+    labels: answered(visit, labels)
   }
 }
 
@@ -40,7 +33,7 @@ export async function action(visit: ActionFunctionArgs) {
 }
 
 export default function ListsPage() {
-  const { projects, labels, boardAdmin } = useLoaderData<typeof loader>()
+  const { projects, labels } = useLoaderData<typeof loader>()
   const refused = useActionData<typeof action>()
   const errorOf = (kind: TagKind) => (refused?.kind === kind ? refused.error : undefined)
 
@@ -49,12 +42,7 @@ export default function ListsPage() {
       <title>Projects and labels</title>
       <PageHeader
         title="Projects and labels"
-        actions={
-          <>
-            {boardAdmin && <PageHeaderLink href="/board">Factory board</PageHeaderLink>}
-            <PageHeaderLink href="/help">Shortcuts</PageHeaderLink>
-          </>
-        }
+        actions={<PageHeaderLink href="/help">Shortcuts</PageHeaderLink>}
       />
       <SettingsSections>
         <TagSection

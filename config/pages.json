@@ -52,10 +52,6 @@
     "file": "apps/todos/web/routes/lists.tsx"
   },
   {
-    "path": "/board",
-    "file": "apps/todos/web/routes/board.tsx"
-  },
-  {
     "path": "/new",
     "file": "apps/todos/web/routes/new-task.tsx"
   },
