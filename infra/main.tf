@@ -278,7 +278,6 @@ resource "null_resource" "prometheus" {
     password_hash = sha256(random_password.postgres.result)
     # Restarts Prometheus when the /metrics bearer token rotates.
     ingest_secret_hash = sha256(var.observability_ingest_secret)
-    slack_hash         = sha256(var.slack_webhook_url)
     # Setup commands live in a file so edits change a trigger; an inline
     # remote-exec edit changes no trigger and never runs.
     setup_hash = filesha256("${path.module}/prometheus-setup.sh")
@@ -320,12 +319,6 @@ resource "null_resource" "prometheus" {
     destination = "/home/deploy/prometheus/alertmanager.yml"
   }
 
-  # Where Alertmanager posts urgent alerts; mounted read-only.
-  provisioner "file" {
-    content     = var.slack_webhook_url
-    destination = "/home/deploy/prometheus/alertmanager_slack"
-  }
-
   provisioner "file" {
     content     = <<-EOT
       DATA_SOURCE_NAME=postgresql://postgres:${random_password.postgres.result}@postgres:5432/postgres?sslmode=disable
@@ -333,7 +326,7 @@ resource "null_resource" "prometheus" {
     destination = "/home/deploy/prometheus/.env"
   }
 
-  # Bearer token for the `api` scrape job; mounted read-only.
+  # Bearer token for the `alerts` scrape job; mounted read-only.
   provisioner "file" {
     content     = var.observability_ingest_secret
     destination = "/home/deploy/prometheus/ingest_secret"

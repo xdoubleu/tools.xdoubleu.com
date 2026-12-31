@@ -14,34 +14,8 @@ alerting:
         - targets: ["alertmanager:9093"]
 
 scrape_configs:
-  # The api's containers, by their name on the `kamal` network (deploy.api.yml). One
-  # name gives every running container, so also both versions during a deploy.
-  # Not through Docker's socket: whoever has that has the whole server.
-  - job_name: api
-    # The api is the root service, so /metrics is public via kamal-proxy and
-    # gated on this token. An unset secret fails open on the api side.
-    authorization:
-      type: Bearer
-      credentials_file: /etc/prometheus/ingest_secret
-    dns_sd_configs:
-      - names: [tools-api, tools-api-workers]
-        type: A
-        port: 8000
-        refresh_interval: 15s
-    relabel_configs:
-      # `instance` is an address; this says which of the two it is.
-      - source_labels: [__meta_dns_name]
-        target_label: role
-    # job_duration_seconds' own `job` label collides with the scrape label and
-    # would become `exported_job`; rename it for queries.
-    metric_relabel_configs:
-      - source_labels: [exported_job]
-        target_label: job_name
-      - regex: exported_job
-        action: labeldrop
-
   # Alerts' issue-signal collector. It serves /metrics on an internal port that
-  # neither the gateway nor the pages reach; same bearer token as the api.
+  # neither the gateway nor the pages reach, gated on this token.
   - job_name: alerts
     authorization:
       type: Bearer
@@ -51,8 +25,8 @@ scrape_configs:
         type: A
         port: 8003
         refresh_interval: 15s
-    # Same collision as the api job: TrackedJob's `job` label would become
-    # exported_job, so rename it for queries.
+    # TrackedJob's own `job` label would become exported_job, so rename it for
+    # queries.
     metric_relabel_configs:
       - source_labels: [exported_job]
         target_label: job_name
@@ -77,7 +51,7 @@ scrape_configs:
     params:
       module: [origin]
     static_configs:
-      - targets: ["https://__SERVER_IP__/api/health"]
+      - targets: ["https://__SERVER_IP__/healthz"]
     relabel_configs: &blackbox_relabel
       - source_labels: [__address__]
         target_label: __param_target
@@ -92,7 +66,6 @@ scrape_configs:
       module: [edge]
     static_configs:
       - targets:
-          - https://tools.xdoubleu.com/api/health
           - https://id.xdoubleu.com/healthz
           - https://ai.xdoubleu.com/health
     relabel_configs: *blackbox_relabel
