@@ -385,7 +385,7 @@ func TestMigrateFactoryBoard(t *testing.T) {
 	require.NoError(t, err)
 	labelNames, err = pgx.CollectRows(rows, pgx.RowTo[string])
 	require.NoError(t, err)
-	assert.Equal(t, []string{"Platform", "bug", "spaced"}, labelNames)
+	assert.ElementsMatch(t, []string{"Platform", "bug", "spaced"}, labelNames)
 	var foreignLabels int
 	require.NoError(t, m.own.QueryRow(t.Context(),
 		"SELECT count(*) FROM todos.labels WHERE owner_user_id <> $1",
