@@ -1,64 +1,46 @@
 name: Build Kobo Gateway Workflow
 
-# macOS runner: cgo + AppKit can't cross-compile from Linux. Reusable build for
-# the Books app image, called from ci-apps.yml.
+# macOS runner: builds the native Swift menu-bar helper, runs its Swift tests,
+# and packages the signed DMG, Sparkle archive and appcast for the GitHub
+# release the main workflow publishes.
 
 on:
   workflow_call:
     secrets:
-      GATEWAY_SENTRY_DSN:
-        required: false
       KOBO_GATEWAY_SIGNING_KEY:
         required: false
+
+permissions:
+  contents: read
 
 jobs:
   build-kobo-gateway:
     name: Build kobo-gateway (macOS)
     runs-on: macos-26
-    # No `nix develop` shell: its cgo toolchain links /nix/store dylibs that
-    # users' Macs lack. Shipped binaries build with the system clang.
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: './kobo-gateway/go.mod'
-          cache-dependency-path: './kobo-gateway/go.sum'
-      # Restore only: PR and dispatch runs control their build outputs, so writing
-      # the cache here is poisoning-prone; save-kobo-gateway-cache.yml
-      # writes it. A hit reuses the last build's RELEASE stamp; a miss rebuilds.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        id: cache
-        with:
-          path: kobo-gateway/dist/kobo-gateway
-          # The public key is compiled in, so it's part of the key.
-          key: build-kobo-gateway-${{ hashFiles('kobo-gateway/**', 'selfupdate/**') }}-${{ vars.KOBO_GATEWAY_UPDATE_PUBKEY }}
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          make dist RELEASE=${{ github.sha }} SENTRY_DSN=${{ secrets.GATEWAY_SENTRY_DSN }} \
-            UPDATE_PUBLIC_KEY=${{ vars.KOBO_GATEWAY_UPDATE_PUBKEY }}
-          echo -n "${{ github.sha }}" > dist/kobo-gateway/RELEASE
-        working-directory: './kobo-gateway'
-      # Gateways only install self-updates signed by the release key. Signed
-      # only for main (what deploys), after any cache hit, never inside the
-      # cached build, so PR code never sees the key.
-      - name: Sign the self-update binary
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - name: Test kobo-gateway (Swift)
+        working-directory: './apps/books/kobo-gateway'
+        run: make test
+      # The real EdDSA key signs only main (what gets published). PR builds
+      # get a throwaway key so packaging is still exercised.
+      - name: Build and package kobo-gateway
+        working-directory: './apps/books/kobo-gateway'
         env:
-          KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
-        working-directory: './kobo-gateway'
+          KOBO_GATEWAY_SIGNING_KEY: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.KOBO_GATEWAY_SIGNING_KEY || '' }}
+          UPDATE_PUBLIC_KEY: ${{ vars.KOBO_GATEWAY_UPDATE_PUBKEY }}
         run: |
-          if [ -z "$KOBO_GATEWAY_SIGNING_KEY" ]; then
-            echo "::warning::KOBO_GATEWAY_SIGNING_KEY is unset; gateway self-update stays disabled."
-            exit 0
+          signing_key="$KOBO_GATEWAY_SIGNING_KEY"
+          if [ -z "$signing_key" ]; then
+            echo "::warning::KOBO_GATEWAY_SIGNING_KEY is unset for this run; signing preview artifacts with a throwaway key."
+            signing_key="$(openssl rand -base64 32 | tr -d '\n')"
           fi
-          go run ./cmd/kobo-sign sign dist/kobo-gateway/kobo-gateway-darwin-arm64
-      # The Books app image downloads this artifact rather than racing a cache save.
+          KOBO_GATEWAY_SIGNING_KEY="$signing_key" make dist \
+            RELEASE="${GITHUB_SHA}" BUILD="$(git rev-list --count HEAD)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: kobo-gateway-dist
-          path: kobo-gateway/dist/kobo-gateway
+          path: apps/books/kobo-gateway/dist/kobo-gateway
           retention-days: 1

@@ -18,7 +18,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 flag() { scripts/ci_changes.sh main | grep -xF "$1" >/dev/null || fail "expected $1"; }
 
 mkdir web && echo x >web/a.ts && echo x >web/README.md
-flag web=true; flag api=false; flag deployable=true; flag kobo_gateway=false
+flag web=true; flag api=false; flag deployable=true
 
 git add . && git commit -qm web
 rm -rf web/a.ts; git rm -q -r web
@@ -139,8 +139,8 @@ echo '{}' >flake.lock
 on_base flake=true; on_base workflows=false; on_base api=true; on_base web=true; on_base deployable=false; on_base app_images=false
 rm flake.lock
 
-echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
-flag kobo_gateway=true; flag deployable=true
+mkdir -p apps/books/kobo-gateway && echo x >apps/books/kobo-gateway/a.swift
+flag deployable=true
 flag pocket_id=false
 
 out=$(CI_DRY=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
@@ -219,8 +219,8 @@ grep -q '"name":"api-test","status":"pass"' "$tmp/r.json" || fail "api-test did 
 [ ! -e "$SYNC/overlap" ] || fail "CI_JOBS=1 ran DB checks concurrently"
 [ "$(wc -l <"$LOGFILE" | tr -d ' ')" = 2 ] || fail "expected two serial DB check runs"
 CI_DRY=1 CI_JOBS=0 CI_REPORT="$tmp/r.json" scripts/ci.sh main >/dev/null 2>&1 && fail "CI_JOBS=0 accepted"
-# The kobo-gateway/selfupdate modules belong to Books: changes there rebuild and
-# deploy its image (which ships the helper) without touching other apps.
+# The native Swift kobo-gateway lives under Books: changes there rebuild and
+# deploy its image without touching other apps.
 mkdir "$tmp/books"
 (
 	cd "$tmp/books"
@@ -232,9 +232,9 @@ mkdir "$tmp/books"
 	printf -- '- name: books\n' >infra/services/gateway/config.yaml
 	git add . && git commit -qm base
 	git switch -qc topic
-	for f in kobo-gateway/a.go selfupdate/a.go; do
+	for f in apps/books/kobo-gateway/a.swift; do
 		mkdir -p "$(dirname "$f")" && echo y >"$f"
-		for want in 'apps=["books"]' 'check_apps=["books"]' 'api_apps=["books"]' 'web_apps=["books"]' kobo_gateway=true deployable=true kobo_build=true; do
+		for want in 'apps=["books"]' 'check_apps=["books"]' 'api_apps=["books"]' 'web_apps=["books"]' deployable=false app_images=true; do
 			scripts/ci_changes.sh main | grep -xF "$want" >/dev/null || {
 				echo "FAIL: expected $want for $f" >&2
 				scripts/ci_changes.sh main >&2

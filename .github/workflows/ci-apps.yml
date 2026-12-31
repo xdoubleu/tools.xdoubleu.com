@@ -24,8 +24,6 @@ on:
         type: boolean
         required: true
     secrets:
-      GATEWAY_SENTRY_DSN:
-        required: false
       KOBO_GATEWAY_SIGNING_KEY:
         required: false
 
@@ -33,14 +31,6 @@ permissions:
   contents: read
 
 jobs:
-  # The old Go helper's lint and test run with Books until its retirement PR.
-  kobo-gateway:
-    if: contains(inputs.check_apps, '"books"')
-    name: Books kobo-gateway checks
-    uses: ./.github/workflows/kobo-gateway.yml
-    with:
-      lint: ${{ inputs.lint }}
-
   api-lint:
     if: inputs.lint && inputs.api_apps != '[]'
     name: API Lint
@@ -148,14 +138,6 @@ jobs:
     if: contains(inputs.apps, '"books"')
     name: Books kobo-gateway build
     uses: ./.github/workflows/build-kobo-gateway.yml
-    secrets:
-      GATEWAY_SENTRY_DSN: ${{ secrets.GATEWAY_SENTRY_DSN }}
-      KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
-
-  kobo-gateway-swift-build:
-    if: contains(inputs.apps, '"books"')
-    name: Books kobo-gateway Swift build
-    uses: ./.github/workflows/build-kobo-gateway-swift.yml
     secrets:
       KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
 

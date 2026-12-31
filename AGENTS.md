@@ -11,7 +11,7 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - `config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.pocket-id.yml`, `deploy.open-webui.yml`, `deploy.gateway.yml`; legacy `deploy.api.yml`), `app-keys.json` and `pages.json`.
 - `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests).
 - `platform/proto/` and `apps/<app>/proto/` — the remaining protos; the app contract is the Go HTTP routes and their generated OpenAPI and web types.
-- `kobo-gateway/` — the macOS menu-bar helper for Kobo devices; `selfupdate/` updates it.
+- `apps/books/kobo-gateway/` — the native Swift macOS menu-bar helper for Kobo devices; it updates through Sparkle.
 - `.agents/repo.json` — board MCP tool names, labels, gates and ops settings; `.agents/wardcase.toml` narrows the session plugins.
 
 Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit>/` before planning.
@@ -55,8 +55,8 @@ cd web && npm run dev | test | lint | lint:fix | build
 cd web && npm run test:cov:diff           # coverage on changed lines
 cd web && npm run test:mutation:diff
 
-# kobo-gateway/ (macOS only)
-make -C kobo-gateway build | dist | test | lint/fix
+# apps/books/kobo-gateway/ (macOS only)
+make -C apps/books/kobo-gateway build | dist | test
 
 # whole repo
 make ci | flake/build | lint/docs | lint/workflows | lint/infra | lint/pocket-id | lint/deploy-version | lint/kamal-secrets | lint/script-modes
@@ -70,7 +70,7 @@ cd web && npm run generate                # check: npm run generate:check
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
-**Dependencies:** manifests are `go.mod`, `{kobo-gateway,selfupdate}/go.mod` (`go get <module>@<fixed>` + `go mod tidy`, then the module's `make test lint`) and the root `package.json` workspaces (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
+**Dependencies:** manifests are `go.mod`, `apps/books/kobo-gateway/Package.swift` (pinned Sparkle download in `scripts/fetch-sparkle.sh`) and the root `package.json` workspaces (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
 
 Generated stubs and OpenAPI types are committed, not edited. Add a target for any uncovered check.
 
