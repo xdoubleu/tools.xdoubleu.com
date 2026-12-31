@@ -115,5 +115,12 @@ cat > "$FEED_DIR/appcast.xml" <<EOF
 EOF
 printf '%s' "$KOBO_GATEWAY_SIGNING_KEY" | "$SIGN_UPDATE" --ed-key-file - --disable-signing-warning "$FEED_DIR/appcast.xml" >/dev/null
 
+for artifact in \
+  "$DIST/kobo-gateway.dmg" \
+  "$FEED_DIR/$ARCHIVE_NAME" \
+  "$FEED_DIR/appcast.xml"; do
+  [[ -s "$artifact" ]] || { echo "error: missing or empty $artifact" >&2; exit 1; }
+done
+
 echo -n "$RELEASE" > "$DIST/RELEASE"
 echo "packaged $DIST/kobo-gateway.dmg and $FEED_DIR (appcast.xml + $ARCHIVE_NAME)"
