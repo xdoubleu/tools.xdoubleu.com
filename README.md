@@ -69,7 +69,8 @@ The same AS is a general OIDC provider →
 Every push to `main` builds the images and `deploy-kamal` ships them to the
 Hetzner VPS with Kamal (`config/deploy.api.yml`, ERB, read
 as-is). OpenTofu under `infra/` provisions the host,
-and under `infra/pocket-id/` Pocket ID's groups and clients.
+and under `infra/pocket-id/` Pocket ID's groups and clients, except the three
+privileged clients made by hand ([runbook](infra/pocket-id/README.md)).
 [`infra/README.md`](infra/README.md) has the host decisions, bootstrap
 and manual deploy/rollback; secret names must agree across three places →
 [platform engineering](docs/platform/engineering.md).
