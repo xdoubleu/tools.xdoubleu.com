@@ -11,7 +11,9 @@ import (
 
 	alerts "tools.xdoubleu.com/apps/alerts/api"
 	"tools.xdoubleu.com/apps/alerts/api/internal/alertstest"
+	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/factoryboard"
+	"tools.xdoubleu.com/platform/api/push"
 	"tools.xdoubleu.com/platform/api/service"
 )
 
@@ -24,6 +26,17 @@ func TestItRunsOnItsOwn(t *testing.T) {
 	// Starting again collides on the issue-signal job's ID, proving it registered.
 	assert.ErrorContains(t, app.Start(), "already exists")
 	assert.NoError(t, app.Shutdown(t.Context()))
+}
+
+func TestNewUsesTheProcessPushService(t *testing.T) {
+	set, err := alerts.ReadSettings(func(name string) string {
+		return alertstest.Env()[name]
+	})
+	require.NoError(t, err)
+	ctx := push.WithService(context.Background(),
+		push.NewService(nil, nil, "", logging.NewNopLogger()))
+	a := alerts.New(ctx, logging.NewNopLogger(), set, testDB)
+	assert.Equal(t, "alerts", a.GetName())
 }
 
 func TestItDoesNotStartWithoutAKeyToSealWith(t *testing.T) {

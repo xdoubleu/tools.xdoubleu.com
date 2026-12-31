@@ -18,5 +18,6 @@ export const tasteOn = (shared: boolean): FramedApp => ({
     { href: '/shows', label: 'Shows' },
     { href: listHref('/history', shared), label: 'History' },
     { href: '/backlog', label: 'Backlog' }
-  ]
+  ],
+  push: true
 })

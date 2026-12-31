@@ -1,15 +1,19 @@
 package alerts
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 func TestExternalIDShortAndHashed(t *testing.T) {
@@ -125,4 +129,50 @@ func TestParsedEvents(t *testing.T) {
 	assert.Equal(t, "https://posthog/x", posthog[0].SourceURL)
 	assert.Equal(t, "D", posthog[0].Description)
 	assert.Len(t, posthog[0].Fingerprint, 16)
+}
+
+type fakePush struct {
+	sent []push.Notification
+	err  error
+}
+
+func (f *fakePush) NotifyAll(
+	_ context.Context, n push.Notification,
+) (int, error) {
+	f.sent = append(f.sent, n)
+	return 1, f.err
+}
+
+func TestPushUrgentSendsCriticalAlert(t *testing.T) {
+	fake := &fakePush{sent: nil, err: nil}
+	a := &Alerts{ //nolint:exhaustruct // only push is used
+		push: fake,
+	}
+	event := domain.AlertEvent{ //nolint:exhaustruct // fixture
+		Source: "prometheus", Rule: "Down", Summary: "Server down",
+		Severity: "critical", Fingerprint: "fp1",
+	}
+	pushed, err := a.pushUrgent(context.Background(), event)
+	require.NoError(t, err)
+	assert.True(t, pushed)
+	require.Len(t, fake.sent, 1)
+	assert.Equal(t, "Urgent: Server down", fake.sent[0].Title)
+	assert.Contains(t, fake.sent[0].Body, "Source: prometheus")
+	assert.Equal(t, "alert-fp1", fake.sent[0].Tag)
+	assert.Equal(t, webURL, fake.sent[0].URL)
+
+	fake.err = errors.New("down")
+	_, err = a.pushUrgent(context.Background(), event)
+	assert.ErrorContains(t, err, "down")
+
+	warn := event
+	warn.Severity = "warning"
+	pushed, err = a.pushUrgent(context.Background(), warn)
+	require.NoError(t, err)
+	assert.False(t, pushed)
+
+	none := &Alerts{} //nolint:exhaustruct // no push service
+	pushed, err = none.pushUrgent(context.Background(), event)
+	require.NoError(t, err)
+	assert.False(t, pushed)
 }

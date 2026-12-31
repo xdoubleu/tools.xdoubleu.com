@@ -19,6 +19,7 @@ import (
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/consumption"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 func TestMain(m *testing.M) {
@@ -42,6 +43,22 @@ func TestAppMetadata(t *testing.T) {
 	assert.Equal(t, "taste", a.GetName())
 	assert.Equal(t, "Taste", a.GetDisplayName())
 	require.NoError(t, a.Start())
+}
+
+func TestNewUsesTheProcessPushService(t *testing.T) {
+	sctx := push.WithService(context.Background(),
+		push.NewService(nil, nil, "", logging.NewNopLogger()))
+	a := taste.New(
+		sctx,
+		sharedmocks.NewMockedAuthService(tastetest.UserID),
+		logging.NewNopLogger(),
+		tastetest.Cfg,
+		tastetest.DB,
+		tastetest.Family,
+		nil,
+		tastetest.NoCatalogs(),
+	)
+	assert.Equal(t, "taste", a.GetName())
 }
 
 func TestGetStats(t *testing.T) {

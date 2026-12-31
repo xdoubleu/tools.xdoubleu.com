@@ -16,8 +16,8 @@ Add these repository secrets; never commit their values:
 Generate a pair once with a standard tool, for example
 `npx web-push generate-vapid-keys`, and keep the same pair for every app that
 turns push on. Set all three per app (`config/deploy.app.yml` currently passes
-them to Feeds, the pilot). When all three are empty push is off; a partial set
-fails startup.
+them to Feeds, Taste and Alerts). When all three are empty push is off; a
+partial set fails startup.
 
 On the iPhone, open the app in Safari, use Share → Add to Home Screen, then open
 it from the Home Screen icon and tap "Turn on notifications". iOS 16.4+ only
@@ -33,5 +33,9 @@ that tap.
 - `web/public/push.js` runs the permission flow and posts the subscription
   through `platform/web/app/push.ts` to this package's API.
 - `platform/api/push` stores subscriptions per user and sends with VAPID.
-  Feeds' daily email and problem-feed notifications also call `Service.Notify`
-  through `push.FromContext`; other apps and urgent alerts hook in the same way.
+  Feeds' daily email and problem-feed notifications and Taste's new-picks
+  notification call `Service.Notify` through `push.FromContext`; Alerts sends
+  critical alerts to every subscribed device with `Service.NotifyAll`. Other
+  apps hook in the same way. Family's invite mail is not wired yet: Family sends
+  it through Connections to an email address, before the recipient has a user
+  session.

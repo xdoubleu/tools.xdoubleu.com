@@ -24,6 +24,7 @@ import (
 	"tools.xdoubleu.com/platform/api/factoryboard"
 	"tools.xdoubleu.com/platform/api/jobqueue"
 	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 // webURL is where people reach Alerts.
@@ -70,6 +71,11 @@ type store interface {
 	ListDeliveries(ctx context.Context, limit int) ([]domain.Delivery, error)
 }
 
+// pushNotifier sends a notification to every subscribed device.
+type pushNotifier interface {
+	NotifyAll(ctx context.Context, n push.Notification) (int, error)
+}
+
 // Alerts is the app.
 type Alerts struct {
 	app.Base
@@ -79,6 +85,7 @@ type Alerts struct {
 	ingestKeys   *ingestkeys.Service
 	jobQueue     *jobqueue.JobQueue
 	issueSignals *alertjobs.IssueSignalCollectorJob
+	push         pushNotifier
 }
 
 // New returns the app on db.
@@ -104,6 +111,10 @@ func New(
 		ingestKeys:   ingestkeys.New(oauth),
 		jobQueue:     nil,
 		issueSignals: newIssueSignalCollector(set, logger),
+		push:         nil,
+	}
+	if pushSvc := push.FromContext(ctx); pushSvc != nil {
+		a.push = pushSvc
 	}
 	a.jobQueue = jobqueue.NewJobQueue(
 		a.Ctx, logger, amountOfWorkers, jobQueueSize, db,

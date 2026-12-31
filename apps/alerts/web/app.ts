@@ -11,5 +11,6 @@ export const alerts: FramedApp = {
     { href: '/hooks', label: 'Todos hooks' },
     { href: '/deliveries', label: 'Deliveries' },
     { href: '/settings', label: 'Settings' }
-  ]
+  ],
+  push: true
 }

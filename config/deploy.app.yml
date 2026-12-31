@@ -139,6 +139,12 @@ env:
     - WEB_PUSH_VAPID_PRIVATE_KEY
     - WEB_PUSH_SUBJECT
     <% end %>
+    <% if %w[taste alerts].include?(app) %>
+    # Web Push: the owner's VAPID key pair and contact. All empty turns it off.
+    - WEB_PUSH_VAPID_PUBLIC_KEY
+    - WEB_PUSH_VAPID_PRIVATE_KEY
+    - WEB_PUSH_SUBJECT
+    <% end %>
     <% if app == "books" %>
     - KEY_FROM_TASTE:TASTE_BOOKS_KEY
     - HARDCOVER_API_KEY

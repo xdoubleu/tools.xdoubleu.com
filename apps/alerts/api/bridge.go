@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 // matchedRule picks the most specific enabled rule for event. Ties go to the
@@ -33,6 +34,25 @@ func earlier(a, b domain.Rule) bool {
 		return a.CreatedAt.Before(b.CreatedAt)
 	}
 	return a.ID < b.ID
+}
+
+func (a *Alerts) pushUrgent(
+	ctx context.Context, event domain.AlertEvent,
+) (bool, error) {
+	if a.push == nil || event.Severity != "critical" {
+		return false, nil
+	}
+	title := event.Summary
+	if title == "" {
+		title = event.Rule
+	}
+	_, err := a.push.NotifyAll(ctx, push.Notification{
+		Title: "Urgent: " + title,
+		Body:  slackText(event),
+		URL:   webURL,
+		Tag:   "alert-" + event.Fingerprint,
+	})
+	return true, err
 }
 
 // processEvent matches one firing alert and records exactly one delivery.
@@ -75,6 +95,11 @@ func (a *Alerts) processEvent(
 		} else {
 			results = append(results, result)
 		}
+	}
+	if pushed, sendErr := a.pushUrgent(ctx, event); sendErr != nil {
+		errs = append(errs, sendErr.Error())
+	} else if pushed {
+		results = append(results, "push")
 	}
 	status := domain.StatusSent
 	if len(errs) > 0 {

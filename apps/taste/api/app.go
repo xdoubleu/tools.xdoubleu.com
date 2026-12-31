@@ -31,6 +31,7 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/platform/api/push"
 )
 
 //go:embed migrations/*.sql
@@ -85,6 +86,9 @@ func New(
 		ctx, authService, logger, cfg, db, families, llm, sender, catalogs,
 		sources...,
 	)
+	if pushSvc := push.FromContext(ctx); pushSvc != nil {
+		a.services.Notify.SetPush(pushSvc)
+	}
 	return a
 }
 
