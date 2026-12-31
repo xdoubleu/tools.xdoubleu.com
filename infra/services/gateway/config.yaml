@@ -322,7 +322,7 @@ binds:
           clientId: polls
           clientSecret: "${POLLS_CLIENT_SECRET}"
           redirectURI: "${POLLS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           # Renewed by itself; after this long without a visit you sign in again.
           sessionTtl: 12h
           logout: {path: /sign-out}
@@ -343,7 +343,7 @@ binds:
           clientId: trains
           clientSecret: "${TRAINS_CLIENT_SECRET}"
           redirectURI: "${TRAINS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -363,7 +363,7 @@ binds:
           clientId: todos
           clientSecret: "${TODOS_CLIENT_SECRET}"
           redirectURI: "${TODOS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -383,7 +383,7 @@ binds:
           clientId: family
           clientSecret: "${FAMILY_CLIENT_SECRET}"
           redirectURI: "${FAMILY_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -403,7 +403,7 @@ binds:
           clientId: connections
           clientSecret: "${CONNECTIONS_CLIENT_SECRET}"
           redirectURI: "${CONNECTIONS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -423,7 +423,7 @@ binds:
           clientId: games
           clientSecret: "${GAMES_CLIENT_SECRET}"
           redirectURI: "${GAMES_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -443,7 +443,7 @@ binds:
           clientId: movies
           clientSecret: "${MOVIES_CLIENT_SECRET}"
           redirectURI: "${MOVIES_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -463,7 +463,7 @@ binds:
           clientId: food
           clientSecret: "${FOOD_CLIENT_SECRET}"
           redirectURI: "${FOOD_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -483,7 +483,7 @@ binds:
           clientId: feeds
           clientSecret: "${FEEDS_CLIENT_SECRET}"
           redirectURI: "${FEEDS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -503,7 +503,7 @@ binds:
           clientId: books
           clientSecret: "${BOOKS_CLIENT_SECRET}"
           redirectURI: "${BOOKS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -523,7 +523,7 @@ binds:
           clientId: alerts
           clientSecret: "${ALERTS_CLIENT_SECRET}"
           redirectURI: "${ALERTS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -543,7 +543,7 @@ binds:
           clientId: learningpaths
           clientSecret: "${LEARNINGPATHS_CLIENT_SECRET}"
           redirectURI: "${LEARNINGPATHS_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:
@@ -563,7 +563,7 @@ binds:
           clientId: taste
           clientSecret: "${TASTE_CLIENT_SECRET}"
           redirectURI: "${TASTE_URL}/oauth/callback"
-          scopes: [profile, groups]
+          scopes: [profile, groups, offline_access]
           sessionTtl: 12h
           logout: {path: /sign-out}
         transformations:

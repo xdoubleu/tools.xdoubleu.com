@@ -229,6 +229,30 @@ func (s *stack) admin(t *testing.T, method, path string, body any) object {
 	return s.ask(t, http.DefaultClient, method, "admin/"+path, body)
 }
 
+// sessions lists the Pocket ID sessions of a person.
+func (s *stack) sessions(t *testing.T, user string) []string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet,
+		"http://"+s.pocketID+"/api/admin/users/"+user+"/sessions", nil)
+	require.NoError(t, err)
+	req.Header.Set("X-Api-Key", s.adminKey)
+	res, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer res.Body.Close()
+	raw, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	require.Less(t, res.StatusCode, http.StatusMultipleChoices, "sessions: %s", raw)
+	var got []struct {
+		ID string `json:"id"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &got))
+	ids := make([]string, 0, len(got))
+	for _, session := range got {
+		ids = append(ids, session.ID)
+	}
+	return ids
+}
+
 func (s *stack) ask(
 	t *testing.T, client *http.Client, method, path string, body any,
 ) object {
