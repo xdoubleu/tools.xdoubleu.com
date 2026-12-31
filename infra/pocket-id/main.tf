@@ -241,24 +241,14 @@ locals {
     ])
   }
 
-  unlisted = concat(
-    [for name in keys(local.existing_groups) : "group ${name}" if !contains(local.groups, name)],
-    [
-      for c in data.pocketid_clients.existing.clients : "client ${c.name}"
-      # Programs register themselves with a metadata document; those don't count.
-      if c.client_type == "standard" && !contains(["opentofu", "connections-api", "gateway-api"], c.id) &&
-      !contains([for e in local.existing_clients : try(e.id, "")], c.id)
-    ],
-  )
-
-  # Groups that may sign in now and wouldn't after this.
-  losing = flatten([
-    for key, client in local.clients : [
-      for name, id in local.existing_groups : "${name} to ${client.name}"
-      if client.groups != null && !contains(coalesce(client.groups, []), name) &&
-      contains(try(local.existing_clients[key].allowed_user_groups, []), id)
-    ]
-  ])
+  # Clients may be removed from the list only once they're gone in Pocket ID.
+  # Groups are managed here: removing one from the list deletes it.
+  unlisted = [
+    for c in data.pocketid_clients.existing.clients : "client ${c.name}"
+    # Programs register themselves with a metadata document; those don't count.
+    if c.client_type == "standard" && !contains(["opentofu", "connections-api", "gateway-api"], c.id) &&
+    !contains([for e in local.existing_clients : try(e.id, "")], c.id)
+  ]
 
   # What someone set on a client in Pocket ID that is lost when Pocket ID is.
   by_hand = flatten([
@@ -292,17 +282,12 @@ check "opentofu_icon" {
   }
 }
 
-# Stops before anything changes when Pocket ID has something this file doesn't
-# know, so a list that is behind can't take anyone's access away.
+# Stops before anything changes when Pocket ID has a client this file doesn't know.
 resource "terraform_data" "complete" {
   lifecycle {
     precondition {
       condition     = length(local.unlisted) == 0
       error_message = "In Pocket ID but not in main.tf or apps.json: ${join(", ", local.unlisted)}. List it, or delete it in Pocket ID."
-    }
-    precondition {
-      condition     = length(local.losing) == 0
-      error_message = "Would lose access: ${join(", ", local.losing)}. List it, or take it away in Pocket ID first."
     }
   }
 }
@@ -327,9 +312,6 @@ resource "pocketid_group" "this" {
   friendly_name = title(replace(each.key, "_", " "))
 
   lifecycle {
-    # A group that leaves the list is only forgotten here. Delete it in Pocket ID right
-    # before merging that: the check below stops on one that is still there.
-    destroy        = false
     ignore_changes = [friendly_name, custom_claims, notes]
   }
 }
