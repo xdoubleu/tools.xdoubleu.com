@@ -4,7 +4,7 @@ terraform {
   required_version = ">= 1.10.0" # s3 backend's use_lockfile needs 1.10+
 
   backend "s3" {
-    bucket = "tools-xdoubleu-com-tfstate"
+    bucket = "infra-state"
     key    = "infra/terraform.tfstate"
     region = "auto" # R2 has no real regions; the s3 backend still requires a value
 
