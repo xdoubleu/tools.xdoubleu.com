@@ -139,6 +139,22 @@ jobs:
       flake: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.flake == 'true') }}
       services: ${{ needs.changes.outputs.services == 'true' }}
 
+  # Scans the PR's commits (or a push's range on main) for secrets with gitleaks.
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Scan the diff for secrets
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+          CI_ONLY: secret-scan
+        run: ./scripts/ci.sh "$BASE"
+
   ci-pass:
     needs:
       [
@@ -146,6 +162,7 @@ jobs:
         ci-app,
         ci-shared,
         infra,
+        secret-scan,
       ]
     if: always()
     runs-on: ubuntu-latest
