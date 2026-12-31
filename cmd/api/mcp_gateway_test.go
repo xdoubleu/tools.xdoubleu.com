@@ -4,8 +4,6 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +16,7 @@ import (
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/identity/pocketid"
 	pocketidadapters "tools.xdoubleu.com/platform/api/identity/pocketid/adapters"
+	platformmcp "tools.xdoubleu.com/platform/api/mcp"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -57,17 +56,6 @@ func (g gatewaySays) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// gatewayAddress is where the gateway brings programs, after the server's name.
-func gatewayAddress(t *testing.T) string {
-	t.Helper()
-	settings, err := os.ReadFile("../../infra/services/gateway/config.yaml")
-	require.NoError(t, err)
-	found := regexp.MustCompile(`http://\$\{MCP_ADDRESS\}([^"]+)`).
-		FindSubmatch(settings)
-	require.NotNil(t, found)
-	return string(found[1])
-}
-
 // wholeServer is the server as it runs live: with the pages in front of the API.
 func wholeServer(t *testing.T) *httptest.Server {
 	t.Helper()
@@ -79,7 +67,8 @@ func wholeServer(t *testing.T) *httptest.Server {
 }
 
 func TestMCPThroughTheGateway(t *testing.T) {
-	address := gatewayAddress(t)
+	// The legacy server still answers the gateway's old path under /api.
+	address := "/api" + platformmcp.GatewayPath
 	key := strings.Repeat("k", 32)
 	before := testApp.config
 	testApp.config.MCPGatewayKey = key
