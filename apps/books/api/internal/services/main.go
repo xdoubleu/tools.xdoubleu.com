@@ -6,7 +6,9 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
+	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
+	"tools.xdoubleu.com/apps/books/api/internal/services/gatewaykeys"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobokeys"
 	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
@@ -54,22 +56,24 @@ type readingStateRepository interface {
 }
 
 type Services struct {
-	Auth       auth.Service
-	Books      *BookService
-	Catalog    *CatalogService
-	Conversion *conversion.Service
-	KEPUBQueue *conversion.KEPUBQueue
-	Figures    *conversion.FigureService
-	Positions  *positions.PositionService
-	Physical   *positions.PhysicalService
-	Progress   *ProgressService
-	Library    *LibraryService
-	Kobo       *kobodevices.Service
-	KoboKeys   *kobokeys.Service
-	KoboLog    *kobodevices.LogStore
-	Ingest     *IngestService
-	WebSocket  *progressws.Service
-	WebPub     *webpub.Service
+	Auth        auth.Service
+	Books       *BookService
+	Catalog     *CatalogService
+	Conversion  *conversion.Service
+	KEPUBQueue  *conversion.KEPUBQueue
+	Figures     *conversion.FigureService
+	Positions   *positions.PositionService
+	Physical    *positions.PhysicalService
+	Progress    *ProgressService
+	Library     *LibraryService
+	Kobo        *kobodevices.Service
+	KoboKeys    *kobokeys.Service
+	GatewayKeys *gatewaykeys.Service
+	KoboLog     *kobodevices.LogStore
+	Ingest      *IngestService
+	WebSocket   *progressws.Service
+	WebPub      *webpub.Service
+	UpdateFeed  domain.UpdateFeed
 	// WikidataSeries is set once the app has its clients.
 	WikidataSeries *WikidataSeriesService
 }
@@ -159,7 +163,9 @@ func New(
 		},
 		Kobo:           koboSvc,
 		KoboLog:        koboLog,
+		UpdateFeed:     nil,
 		KoboKeys:       kobokeys.New(koboSvc, nil),
+		GatewayKeys:    gatewaykeys.New(nil),
 		Ingest:         ingestSvc,
 		WebPub:         webpub.NewService(stores.BookFiles, booksSvc.openStoredZip),
 		WikidataSeries: nil, // set once the app has its clients

@@ -88,27 +88,52 @@ describe('ConnectKobo', () => {
     delete replies[`${HELPER}/status`]
     const { unmount } = render(<ConnectKobo leave={leave} />)
     expect(screen.getByText('Looking for a Kobo…')).toBeInTheDocument()
-    expect(await screen.findByRole('link', { name: 'Download the Kobo helper' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Download the Kobo Gateway' })).toHaveAttribute(
       'href',
       '/downloads/kobo-gateway.dmg'
     )
     unmount()
   })
 
-  it('has an old helper update itself first', async () => {
+  it('offers a download for an old helper', async () => {
     status({ version: 1 })
-    replies[`${HELPER}/update`] = { status: 500, body: { error: 'no' } }
     render(<ConnectKobo leave={leave} />)
-    expect(await screen.findByText('Updating the Kobo helper…')).toBeInTheDocument()
-    expect(await screen.findByText(/couldn’t update itself/)).toBeInTheDocument()
+    expect(await screen.findByText(/out of date/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download the Kobo Gateway' })).toHaveAttribute(
+      'href',
+      '/downloads/kobo-gateway.dmg'
+    )
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
   })
 
-  it('updates a helper whose release differs from the bundled one', async () => {
+  it('offers a download when the helper release differs from the bundled one', async () => {
     window.__ENV__.KOBO_GATEWAY_RELEASE = 'new'
     status({ release: 'old' })
     render(<ConnectKobo leave={leave} />)
-    await waitFor(() => expect(sent).toContainEqual([`${HELPER}/update`, {}]))
-    expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull()
+    expect(await screen.findByText(/out of date/)).toBeInTheDocument()
+    expect(sent).toEqual([])
+  })
+
+  it('sets up updates for a helper that supports a key', async () => {
+    status({ version: 3, updateKey: false })
+    const { container } = render(<ConnectKobo leave={leave} />)
+    await screen.findByRole('button', { name: 'Set up Kobo Gateway updates' })
+    const form = container.querySelector('form[action="/kobo-gateway/connect"]')
+    expect(form).toHaveAttribute('method', 'post')
+  })
+
+  it('forgets the update key of a helper that has one', async () => {
+    status({ version: 3, updateKey: true })
+    replies[`${HELPER}/key`] = { body: { updateKey: false } }
+    render(<ConnectKobo leave={leave} />)
+    await press('Forget update key')
+    await waitFor(() => expect(leave).toHaveBeenCalledWith('/settings?kobo=gateway-key-forgotten'))
+  })
+
+  it('does not offer Kobo Gateway updates to an old helper', async () => {
+    status({ version: 2 })
+    render(<ConnectKobo leave={leave} />)
+    await screen.findByRole('button', { name: 'Connect' })
+    expect(screen.queryByRole('button', { name: 'Set up Kobo Gateway updates' })).toBeNull()
   })
 })

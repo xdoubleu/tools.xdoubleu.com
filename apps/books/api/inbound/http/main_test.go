@@ -56,10 +56,12 @@ var (
 func appOf(who auth.Service) *books.Books {
 	return books.NewInner(context.Background(), who, logging.NewNopLogger(),
 		testCfg, testDB, books.Clients{
-			Wikidata: nil, UniCat: nil,
+			Wikidata:         nil,
+			UniCat:           nil,
 			Hardcover:        hardcovertest.NewMockHardcoverClient(),
 			ObjectStore:      store,
 			WebFetch:         web,
+			UpdateFeed:       updates,
 			KoboStoreBaseURL: "", PublicAPIBaseURL: "",
 		})
 }
@@ -125,6 +127,27 @@ func (c client) send(method, path string, in any) (int, string) {
 	raw, err := io.ReadAll(res.Body)
 	require.NoError(c.t, err)
 	return res.StatusCode, string(raw)
+}
+
+type rawAnswer struct {
+	status int
+	header http.Header
+	body   string
+}
+
+// sendRaw returns status, headers and body for a request that has no JSON body.
+func (c client) getRaw(path string) rawAnswer {
+	c.t.Helper()
+	req, err := http.NewRequestWithContext(
+		c.t.Context(), http.MethodGet, c.url+path, http.NoBody,
+	)
+	require.NoError(c.t, err)
+	res, err := http.DefaultClient.Do(req)
+	require.NoError(c.t, err)
+	defer res.Body.Close()
+	raw, err := io.ReadAll(res.Body)
+	require.NoError(c.t, err)
+	return rawAnswer{status: res.StatusCode, header: res.Header, body: string(raw)}
 }
 
 func (c client) status(method, path string, in any) int {

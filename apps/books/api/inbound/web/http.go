@@ -30,6 +30,7 @@ func New(
 // Register mounts every route under /{prefix}/.
 func (app *Handlers) Register(prefix string, r *gate.Router) {
 	app.RegisterFiles(prefix, r)
+	app.downloadRoutes(prefix, r)
 	app.koboRoutes(prefix, r)
 }
 

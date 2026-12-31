@@ -927,6 +927,54 @@ describe('settings', () => {
     expect((await step({ step: 'x' })).status).toBe(400)
   })
 
+  it('streams Kobo Gateway release assets behind Books auth', async () => {
+    api.answers['GET /books/kobo-gateway/downloads/kobo-gateway.dmg'] = 'dmg-bytes'
+    const dmg = await get('/downloads/kobo-gateway.dmg')
+    expect(await dmg.text()).toBe('"dmg-bytes"')
+    expect(dmg.headers.get('content-security-policy')).toBe('sandbox')
+    expect(api.calls.map(({ what }) => what)).toContain(
+      'GET /books/kobo-gateway/downloads/kobo-gateway.dmg'
+    )
+
+    api.answers['GET /books/kobo-gateway/downloads/appcast.xml'] = '<rss/>'
+    expect(await (await get('/downloads/kobo-gateway/appcast.xml')).text()).toBe('"<rss/>"')
+
+    api.answers['GET /books/kobo-gateway/downloads/KoboGateway-42.zip'] = 'zip-bytes'
+    expect(await (await get('/downloads/kobo-gateway/KoboGateway-42.zip')).text()).toBe(
+      '"zip-bytes"'
+    )
+
+    api.failures['GET /books/kobo-gateway/downloads/missing.zip'] = 404
+    expect((await get('/downloads/kobo-gateway/missing.zip')).status).toBe(404)
+    expect((await get('/downloads/kobo-gateway/nested/file.zip')).status).toBe(404)
+  })
+
+  it('makes a key for the Kobo Gateway through Pocket ID', async () => {
+    api.answers['POST /books/kobo-gateway/key'] = {
+      url: 'https://id.example/authorize?client_id=kobo-gateway'
+    }
+    const res = await post('/kobo-gateway/connect', {})
+    expect(leadsTo(res)).toBe('https://id.example/authorize?client_id=kobo-gateway')
+    expect(leadsTo(await get('/kobo-gateway/connect'))).toBe('/settings')
+    expect(changes()).toEqual([['POST /books/kobo-gateway/key', undefined]])
+
+    api.answers['POST /books/kobo-gateway/key/finish'] = { token: 'gateway-key' }
+    const html = await page('/kobo-gateway/callback?state=s1&code=c1')
+    expect(html).toContain('id="connect-kobo-gateway"')
+    expect(html).toContain('data-token="gateway-key"')
+    const { headers } = await get('/kobo-gateway/callback?state=s1&code=c1')
+    expect(headers.get('Cache-Control')).toBe('no-store')
+    expect(headers.get('Content-Security-Policy')).toContain('https://127.0.0.1:41132')
+
+    api.failures['POST /books/kobo-gateway/key/finish'] = 422
+    expect(await page('/kobo-gateway/callback?state=s1&code=c1')).toContain(
+      'That Kobo Gateway key could not be made.'
+    )
+    expect(await page('/kobo-gateway/callback')).toContain(
+      'That Kobo Gateway key could not be made.'
+    )
+  })
+
   it('passes on the steps of an upload', async () => {
     const about = { filename: 'a.epub', contentType: 'application/epub+zip' }
     const step = (sent: unknown) => send('/settings/upload', JSON.stringify(sent))

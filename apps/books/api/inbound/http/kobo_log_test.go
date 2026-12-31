@@ -158,3 +158,46 @@ func TestConnectKobo(t *testing.T) {
 	nameless := c.status(post, "/kobo/key", map[string]string{"name": ""})
 	assert.Equal(t, http.StatusUnprocessableEntity, nameless)
 }
+
+// The key for the Kobo Gateway's updates is a Pocket ID key shown once.
+func TestConnectKoboHelper(t *testing.T) {
+	pocketID := httptest.NewServer(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, "/api/oidc/token", r.URL.Path)
+			require.NoError(t, r.ParseForm())
+			assert.Equal(t, "kobo-gateway", r.Form.Get("client_id"))
+			assert.Equal(t, "good", r.Form.Get("code"))
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(
+				`{"access_token":"gateway-key-123","token_type":"Bearer","expires_in":31536000}`,
+			))
+		},
+	))
+	defer pocketID.Close()
+	t.Setenv("POCKET_ID_URL", "https://id.example")
+	t.Setenv("POCKET_ID_ADDRESS", pocketID.URL)
+	me := uuid.NewString()
+	c, _ := withSync(t, me)
+
+	status, raw := c.send(post, "/kobo-gateway/key", nil)
+	require.Equal(t, ok, status, raw)
+	var start bookshttp.KoboGatewayKey
+	require.NoError(t, json.Unmarshal([]byte(raw), &start))
+	at, err := url.Parse(start.URL)
+	require.NoError(t, err)
+	assert.Equal(t, "id.example", at.Host)
+	assert.Equal(t, "kobo-gateway", at.Query().Get("client_id"))
+	state := at.Query().Get("state")
+	require.NotEmpty(t, state)
+
+	status, raw = c.send(post, "/kobo-gateway/key/finish",
+		map[string]string{"state": state, "code": "good"})
+	require.Equal(t, ok, status, raw)
+	var made bookshttp.KoboGatewayToken
+	require.NoError(t, json.Unmarshal([]byte(raw), &made))
+	assert.Equal(t, "gateway-key-123", made.Token)
+
+	// The answer works once.
+	assert.Equal(t, refused, c.status(post, "/kobo-gateway/key/finish",
+		map[string]string{"state": state, "code": "good"}))
+}

@@ -8,6 +8,7 @@ const PROPER_NOUNS = new Set([
   'Claude',
   'Google',
   'GitHub',
+  'Gateway',
   'Grafana',
   'Wikidata',
   'Hardcover',

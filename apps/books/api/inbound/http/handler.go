@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
+	"tools.xdoubleu.com/apps/books/api/internal/services/gatewaykeys"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobokeys"
 	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
 	"tools.xdoubleu.com/kit/api/constants"
@@ -47,7 +48,7 @@ func New(s *services.Services, scan Scan, logger *slog.Logger) *Handler {
 			services.ErrInvalidFormat, services.ErrUnrecognizedBook,
 			services.ErrUnknownSources, services.ErrMetadataRequired,
 			services.ErrISBNLength, services.ErrISBNDigits,
-			services.ErrSeriesNameRequired, kobokeys.ErrKoboKey,
+			services.ErrSeriesNameRequired, kobokeys.ErrKoboKey, gatewaykeys.ErrGatewayKey,
 		},
 	} {
 		for _, err := range errs {
@@ -107,6 +108,8 @@ func (h *Handler) Owned(api huma.API) {
 	huma.Get(api, "/books/kobo/devices", h.devices)
 	huma.Post(api, "/books/kobo/key", h.startKoboKey)
 	huma.Post(api, "/books/kobo/key/finish", h.finishKoboKey)
+	huma.Post(api, "/books/kobo-gateway/key", h.startKoboGatewayKey)
+	huma.Post(api, "/books/kobo-gateway/key/finish", h.finishKoboGatewayKey)
 	huma.Delete(api, "/books/kobo/devices/{id}", h.disconnect, noContent)
 
 	const device = "/books/kobo/devices/{id}"

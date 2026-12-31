@@ -256,6 +256,22 @@
     "file": "apps/books/web/routes/kobo-callback.tsx"
   },
   {
+    "path": "/kobo-gateway/connect",
+    "file": "apps/books/web/routes/kobo-gateway-connect.ts"
+  },
+  {
+    "path": "/kobo-gateway/callback",
+    "file": "apps/books/web/routes/kobo-gateway-callback.tsx"
+  },
+  {
+    "path": "/downloads/kobo-gateway.dmg",
+    "file": "apps/books/web/routes/download.ts"
+  },
+  {
+    "path": "/downloads/kobo-gateway/*",
+    "file": "apps/books/web/routes/download.ts"
+  },
+  {
     "path": "/library",
     "file": "apps/books/web/routes/library.tsx"
   },

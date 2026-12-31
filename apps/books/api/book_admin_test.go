@@ -49,6 +49,7 @@ func newAdminBooksTestClient(t *testing.T) booksTestClient {
 		testCfg,
 		testDB,
 		books.Clients{
+			UpdateFeed:       nil,
 			Wikidata:         nil,
 			UniCat:           nil,
 			WebFetch:         nil,

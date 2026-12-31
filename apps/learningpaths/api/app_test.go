@@ -51,6 +51,7 @@ func TestMain(m *testing.M) {
 		testCfg,
 		postgresDB,
 		books.Clients{
+			UpdateFeed:       nil,
 			Wikidata:         nil,
 			UniCat:           nil,
 			Hardcover:        nil,

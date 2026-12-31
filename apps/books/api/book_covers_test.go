@@ -39,6 +39,7 @@ func buildCoverApp(t *testing.T) (*books.Books, *objectstore.FakeClient) {
 	t.Helper()
 	store := objectstore.NewFake()
 	clients := books.Clients{
+		UpdateFeed:       nil,
 		Wikidata:         nil,
 		UniCat:           nil,
 		WebFetch:         nil,
@@ -208,6 +209,7 @@ func TestCoverHandler_HangingObjectStoreFailsFast(t *testing.T) {
 	ub := addTestBook(t, "CoverHandlerHangingStoreBook")
 
 	clients := books.Clients{
+		UpdateFeed:       nil,
 		Wikidata:         nil,
 		UniCat:           nil,
 		WebFetch:         nil,

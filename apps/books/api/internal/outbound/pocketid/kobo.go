@@ -8,7 +8,7 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// Kobo is the Pocket ID client a person makes a Kobo key with.
+// Kobo is the Pocket ID client a person makes a Kobo key or Kobo Gateway key with.
 type Kobo struct {
 	config *oauth2.Config
 }
@@ -16,8 +16,17 @@ type Kobo struct {
 // NewKobo returns the client that asks Pocket ID for a Kobo key. The browser
 // goes to the public address; the app asks the internal one.
 func NewKobo(publicURL, address, callback string) *Kobo {
+	return newKoboClient("kobo", publicURL, address, callback)
+}
+
+// NewKoboGateway returns the client that asks Pocket ID for a Kobo Gateway key.
+func NewKoboGateway(publicURL, address, callback string) *Kobo {
+	return newKoboClient("kobo-gateway", publicURL, address, callback)
+}
+
+func newKoboClient(clientID, publicURL, address, callback string) *Kobo {
 	return &Kobo{config: &oauth2.Config{ //nolint:exhaustruct // no secret
-		ClientID:    "kobo",
+		ClientID:    clientID,
 		RedirectURL: callback,
 		Scopes:      []string{"openid", "groups"},
 		Endpoint: oauth2.Endpoint{ //nolint:exhaustruct // only these fields are used

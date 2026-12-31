@@ -178,6 +178,15 @@ locals {
       groups                        = local.opens.books
       access_token_duration_minutes = 525600
     }
+    # Not a page in My apps: the Kobo Gateway gets this key from Books settings.
+    kobo-gateway = {
+      name                          = "Kobo Gateway"
+      url                           = null
+      callback                      = "https://books.xdoubleu.com/kobo-gateway/callback"
+      secret                        = false
+      groups                        = local.opens.books
+      access_token_duration_minutes = 525600
+    }
     # Not a page in My apps: people get a Todos hook key from Todos itself.
     todos-hooks = {
       name                          = "Todos hooks"
@@ -222,6 +231,7 @@ locals {
     cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
     calendar       = "${local.clients.food.url}/icon.svg?v=${filemd5("${path.module}/../../apps/food/web/icon.svg")}"
     kobo           = "${local.clients.books.url}/icon.svg?v=${filemd5("${path.module}/../../apps/books/web/icon.svg")}"
+    kobo-gateway   = "${local.clients.books.url}/icon.svg?v=${filemd5("${path.module}/../../apps/books/web/icon.svg")}"
     todos-hooks    = "${local.clients.todos.url}/icon.svg?v=${filemd5("${path.module}/../../apps/todos/web/icon.svg")}"
     alerts-ingest  = "${local.clients.alerts.url}/icon.svg?v=${filemd5("${path.module}/../../apps/alerts/web/icon.svg")}"
   }

@@ -33,8 +33,7 @@ permissions:
   contents: read
 
 jobs:
-  # Books ships the kobo-gateway helper, so its lint and test run with the app's
-  # checks; the macOS helpers live in the reusable kobo-gateway workflow.
+  # The old Go helper's lint and test run with Books until its retirement PR.
   kobo-gateway:
     if: contains(inputs.check_apps, '"books"')
     name: Books kobo-gateway checks
@@ -154,12 +153,7 @@ jobs:
       KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
 
   image:
-    needs: kobo-gateway-build
-    if: |
-      always() &&
-      (inputs.apps != '[]' || inputs.services) &&
-      (needs.kobo-gateway-build.result == 'success' ||
-      needs.kobo-gateway-build.result == 'skipped')
+    if: inputs.apps != '[]' || inputs.services
     name: Images
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -170,25 +164,16 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      # Built above in this run when Books is an affected app; its image serves
-      # the helper. The old api image redirects its old download paths here.
-      - if: contains(inputs.apps, '"books"')
-        id: kobo-gateway
-        uses: ./.github/actions/stage-kobo-gateway
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Build and check app images
         if: inputs.apps != '[]'
         env:
           APPS: ${{ inputs.apps }}
-          KOBO_GATEWAY_RELEASE: ${{ steps.kobo-gateway.outputs.release }}
         run: |
           set -euo pipefail
           for app in $(jq -r '.[]' <<<"$APPS"); do
             echo "==> image $app"
             build_args=(--build-arg "APP=$app")
-            if [ "$app" = books ]; then
-              build_args+=(--build-arg "KOBO_GATEWAY_RELEASE=$KOBO_GATEWAY_RELEASE")
-            fi
             docker buildx build \
               --file platform/web/Dockerfile --target app "${build_args[@]}" \
               --load --tag "ci-local-$app" \

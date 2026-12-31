@@ -212,4 +212,32 @@ func (s *stack) testKobo(t *testing.T) {
 	for _, page := range []string{"/", "/books/library", "/books/kobos", "/settings"} {
 		assert.True(t, kobo.get(t, booksURL+page).asksToSignIn(), page)
 	}
+	s.testKoboGateway(t)
+}
+
+// A Kobo Gateway key is a person's Pocket ID token sent as a bearer token: the
+// gateway checks it, passes who the person is, and strips it before Books.
+func (s *stack) testKoboGateway(t *testing.T) {
+	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+		object{"userIds": []string{s.owner}})
+	key := s.calendarKey(t, s.owner)
+	helper := s.visitor(t, http.Header{"Authorization": {"Bearer " + key}})
+	path := "/downloads/kobo-gateway/appcast.xml"
+	told := helper.told(t, booksURL+path)
+	require.NotNil(t, told)
+	assert.Equal(t, []string{s.owner}, told["X-User-Id"])
+	require.Len(t, told["X-User-Groups"], 1)
+	assert.Contains(t, told["X-User-Groups"][0], "books")
+	assert.Equal(t, []string{path}, told["X-Echo-Path"])
+	assert.Empty(t, told["Authorization"])
+	bad := s.visitor(t, nil).get(t, booksURL+path)
+	assert.NotEqual(t, http.StatusOK, bad.status)
+	// Leaving the group stops the key within seconds.
+	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+		object{"userIds": []string{s.stranger}})
+	require.Eventually(t, func() bool {
+		return helper.get(t, booksURL+path).status != http.StatusOK
+	}, soon, every)
+	s.admin(t, http.MethodPut, "user-groups/"+s.books+"/users",
+		object{"userIds": []string{}})
 }
