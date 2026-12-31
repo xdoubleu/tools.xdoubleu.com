@@ -27,7 +27,7 @@ func main() {
 
 func settingsFromEnv() books.Settings {
 	return books.Settings{
-		R2AccountID:     os.Getenv("BOOKS_R2_ACCOUNT_ID"),
+		R2Endpoint:      os.Getenv("BOOKS_R2_ENDPOINT"),
 		R2AccessKeyID:   os.Getenv("BOOKS_R2_ACCESS_KEY_ID"),
 		R2SecretKey:     os.Getenv("BOOKS_R2_SECRET_ACCESS_KEY"),
 		R2Bucket:        os.Getenv("BOOKS_R2_BUCKET"),

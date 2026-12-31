@@ -25,7 +25,7 @@ const webURL = "https://books.xdoubleu.com"
 
 // Settings are what Books needs of others.
 type Settings struct {
-	R2AccountID     string
+	R2Endpoint      string
 	R2AccessKeyID   string
 	R2SecretKey     string
 	R2Bucket        string
@@ -41,7 +41,7 @@ func NewStandalone(
 		// Always, so that an address someone typed can't lead into our own network.
 		Env:             config.ProdEnv,
 		APIURL:          webURL,
-		R2AccountID:     s.R2AccountID,
+		R2Endpoint:      s.R2Endpoint,
 		R2AccessKeyID:   s.R2AccessKeyID,
 		R2SecretKey:     s.R2SecretKey,
 		R2Bucket:        s.R2Bucket,
