@@ -55,7 +55,9 @@ describe('PWA manifest and push endpoints', () => {
     api.answers['GET /subscriptions'] = []
     const html = await (await get('/settings')).text()
     expect(html).toContain('rel="manifest" href="/app.webmanifest"')
-    expect(html).toContain('rel="apple-touch-icon" sizes="180x180" href="/icons/feeds-apple.png"')
+    expect(html).toMatch(
+      /rel="apple-touch-icon" sizes="180x180" href="\/icons\/feeds-apple\.png\?v=[0-9a-f]+"/
+    )
     expect(html).toContain('name="apple-mobile-web-app-title" content="Feeds"')
     expect(html).toContain('name="application-name" content="Feeds"')
     expect(html).toContain('name="apple-mobile-web-app-capable"')

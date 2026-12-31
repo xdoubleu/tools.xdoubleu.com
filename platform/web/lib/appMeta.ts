@@ -1,4 +1,5 @@
 import pages from '../../../config/pages.json'
+import iconVersions from './iconVersions.json'
 
 export interface AppMeta {
   id: string
@@ -27,25 +28,26 @@ const names: Record<string, string> = {
   trains: 'Trains'
 }
 
-// Apps whose icons are already in web/public/icons under another name.
-const iconSets: Record<string, string> = {
-  food: 'mealplans',
-  movies: 'watchparty'
-}
-
 const themes: Record<string, string> = {
   alerts: '#e65100',
   food: '#e23d28'
+}
+
+const versions: Record<string, string> = iconVersions
+
+/** The icon URL with its content version, so a changed icon gets a new address. */
+function iconUrl(url: string, id: string): string {
+  return `${url}?v=${versions[id]}`
 }
 
 const tools: AppMeta = {
   id: 'tools',
   name: 'tools.xdoubleu.com',
   themeColor: '#7c3aed',
-  icon192: '/icon-192.png',
-  icon512: '/icon-512.png',
-  iconApple: '/apple-icon.png',
-  iconSvg: '/icon.svg'
+  icon192: iconUrl('/icon-192.png', 'tools'),
+  icon512: iconUrl('/icon-512.png', 'tools'),
+  iconApple: iconUrl('/apple-icon.png', 'tools'),
+  iconSvg: iconUrl('/icon.svg', 'tools')
 }
 
 const known = new Set(pages.map(({ file }) => file.split('/')[1]))
@@ -63,15 +65,14 @@ function appIdFor(request: Request): string {
 export function appMetaFor(request: Request): AppMeta {
   const id = appIdFor(request)
   if (!id) return tools
-  const icon = iconSets[id] ?? id
   return {
     id,
     name: names[id] ?? id,
     themeColor: themes[id] ?? tools.themeColor,
-    icon192: `/icons/${icon}-192.png`,
-    icon512: `/icons/${icon}-512.png`,
-    iconApple: `/icons/${icon}-apple.png`,
-    iconSvg: `/icons/${icon}.svg`
+    icon192: iconUrl(`/icons/${id}-192.png`, id),
+    icon512: iconUrl(`/icons/${id}-512.png`, id),
+    iconApple: iconUrl(`/icons/${id}-apple.png`, id),
+    iconSvg: iconUrl(`/icons/${id}.svg`, id)
   }
 }
 

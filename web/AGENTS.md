@@ -10,7 +10,7 @@ Vite 8 SPA: React 19, React Router (data router), TypeScript strict, Vitest. The
 - `components/` — shared at root, subfolder per domain, primitives in `components/ui/`.
 - `lib/` — `apps.ts` (registry), `client.ts` (browser transport), `swrKeys.ts`, `env.ts`, `cn.ts`, per-domain subfolders; `gen/` is generated (read the `.proto` instead).
 - `hooks/` — SWR hooks per domain, client-only WebSocket hooks, and `navigation.ts`.
-- `public/` — static files; `scripts/generate-icons.mjs` renders the gitignored PNG icons (dev/build run it).
+- `public/` — static files. `scripts/generate-icons.mjs` renders the gitignored PNG icons (180×180 apple-touch, 192 and 512) from each app's `web/icon.svg`, copies those SVGs to `public/icons/`, and writes `platform/web/lib/iconVersions.json`; both `web` and `platform/web` dev/build run it. The page server appends that content version to icon URLs so iOS doesn't keep a cached icon.
 
 ## Data flow (SWR)
 
