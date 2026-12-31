@@ -47,7 +47,11 @@ WHERE (
 		WHEN 'inbox' THEN t.completed_at IS NULL AND t.project_id IS NULL
 		WHEN
 		    'today'
-		    THEN t.completed_at IS NULL AND t.due_date <= sqlc.arg('today')::date
+		    THEN t.completed_at IS NULL
+		        AND (
+		            t.due_date <= sqlc.arg('today')::date
+		            OR (t.due_date IS NULL AND t.recur_rule <> '')
+		        )
 		WHEN
 		    'upcoming'
 		    THEN t.completed_at IS NULL AND t.due_date > sqlc.arg('today')::date
