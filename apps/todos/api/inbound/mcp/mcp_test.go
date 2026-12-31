@@ -149,7 +149,7 @@ func TestMCPTasks(t *testing.T) {
 }
 
 func TestMCPFactoryBoardForAdmins(t *testing.T) {
-	s := mcpSessionAs(t, []string{"todos"}, []string{factoryboard.AdminGroup})
+	s := mcpSessionAs(t, []string{"todos"}, []string{"factory_admin"})
 
 	var projects todosv1.ListProjectsResponse
 	require.NoError(t, callTool(t, s, "todos_list_projects",

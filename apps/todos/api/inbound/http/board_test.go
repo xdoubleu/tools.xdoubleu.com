@@ -69,7 +69,7 @@ func (c boardClient) send(
 func (c boardClient) admin(method, path string, in any) (int, string) {
 	c.t.Helper()
 	return c.send(method, path, todostest.UserID,
-		"todos,"+factoryboard.AdminGroup, in)
+		"todos,factory_admin", in)
 }
 
 func TestStandaloneDirectPath(t *testing.T) {
@@ -182,10 +182,10 @@ func TestFactoryBoardActions(t *testing.T) {
 
 	// Another admin acts on the same board, attributed to themselves.
 	status, raw = c.send(http.MethodGet, "/tasks/"+task.ID,
-		otherUserID, "todos,"+factoryboard.AdminGroup, nil)
+		otherUserID, "todos,factory_admin", nil)
 	require.Equal(t, http.StatusOK, status, raw)
 	status, raw = c.send(http.MethodPost, "/tasks/"+task.ID+"/comments",
-		otherUserID, "todos,"+factoryboard.AdminGroup, body{"body": "A note"})
+		otherUserID, "todos,factory_admin", body{"body": "A note"})
 	require.Equal(t, http.StatusCreated, status, raw)
 	var comment todoshttp.Comment
 	require.NoError(t, json.Unmarshal([]byte(raw), &comment))
