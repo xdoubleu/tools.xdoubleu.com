@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { pageRoutes, redirectRoutes, routePath, router, serverPageRoutes } from '@/src/routes'
+import { pageRoutes, redirectRoutes, routePath, serverPageRoutes } from '@/src/routes'
 
 describe('routePath', () => {
   it.each([
@@ -77,19 +77,5 @@ describe('serverPageRoutes', () => {
       '/learningpaths/*',
       '/alerts/*'
     ])
-  })
-})
-
-describe('router', () => {
-  it("finds each app's pages and can load them", async () => {
-    const routes = router.routes[0].children ?? []
-    const factory = routes.filter((route) => route.path?.startsWith('factory'))
-    expect(factory.map((route) => route.path)).toContain('factory/repos')
-    for (const route of factory) {
-      expect(typeof route.lazy).toBe('function')
-      if (typeof route.lazy === 'function') {
-        expect((await route.lazy()).Component).toBeDefined()
-      }
-    }
   })
 })

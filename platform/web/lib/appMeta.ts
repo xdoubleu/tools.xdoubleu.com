@@ -15,7 +15,6 @@ const names: Record<string, string> = {
   alerts: 'Alerts',
   books: 'Books',
   connections: 'Connections',
-  factory: 'Factory',
   family: 'Family',
   feeds: 'Feeds',
   food: 'Food',

@@ -85,22 +85,22 @@ func TestReportDisabledApps(t *testing.T) {
 }
 
 func TestPlatformMigrationFailureIsFatal(t *testing.T) {
-	ok := Platform{&migrationApp{App: nil, name: "factory", err: nil}}
+	ok := Platform{&migrationApp{App: nil, name: "testapp", err: nil}}
 	require.NoError(t, ok.ApplyMigrations(context.Background(), nil))
 
-	bad := Platform{&migrationApp{App: nil, name: "factory", err: errors.New("boom")}}
+	bad := Platform{&migrationApp{App: nil, name: "testapp", err: errors.New("boom")}}
 	require.ErrorContains(
-		t, bad.ApplyMigrations(context.Background(), nil), "factory: boom",
+		t, bad.ApplyMigrations(context.Background(), nil), "testapp: boom",
 	)
 }
 
 func TestPlatformRoutesAndServices(t *testing.T) {
-	platform := Platform{&migrationApp{App: nil, name: "factory", err: nil}}
+	platform := Platform{&migrationApp{App: nil, name: "testapp", err: nil}}
 	mux := http.NewServeMux()
 	platform.Routes(mux, testApp.logger, testApp.auth)
 
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/factory/x", nil))
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/testapp/x", nil))
 	assert.Equal(t, http.StatusOK, rec.Code)
 
 	apps := Apps{&migrationApp{App: nil, name: "books", err: nil}}

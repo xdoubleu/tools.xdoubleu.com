@@ -7,7 +7,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -57,42 +56,7 @@ type oauth2asTestServer struct {
 	userID   string
 	logs     *recordCapture
 	// nonAdmin makes the signed-in user a person without the admin role.
-	nonAdmin  bool
-	delegator *fakeDelegator
-}
-
-// fakeDelegator delegates to agentUserID, or fails with err. It is both the
-// agent accounts and the user directory the Authorizer reads.
-type fakeDelegator struct {
-	agentUserID  string
-	err          error
-	delegated    []string
-	undelegated  []string
-	undelegateEr error
-}
-
-func (f *fakeDelegator) Delegate(
-	_ context.Context, accountID, clientID, _ string,
-) (string, error) {
-	if f.err != nil {
-		return "", f.err
-	}
-	f.delegated = append(f.delegated, clientID+"="+accountID)
-	return f.agentUserID, nil
-}
-
-func (f *fakeDelegator) Undelegate(_ context.Context, clientID string) error {
-	f.undelegated = append(f.undelegated, clientID)
-	return f.undelegateEr
-}
-
-func (f *fakeDelegator) Profile(
-	_ context.Context,
-	id string,
-) (oauth2as.ResolvedUser, error) {
-	return oauth2as.ResolvedUser{
-		ID: id, Email: "agent@agent.invalid", DisplayName: "", IsAdmin: false,
-	}, nil
+	nonAdmin bool
 }
 
 func newOAuth2asTestServer(t *testing.T) *oauth2asTestServer {
@@ -112,8 +76,6 @@ func newOAuth2asTestServerWithConfig(
 	srv := &oauth2asTestServer{
 		store: store, db: db, provider: provider, key: key, userID: userID,
 		nonAdmin: false,
-		//nolint:exhaustruct // a fake that delegates until a test sets err
-		delegator: &fakeDelegator{agentUserID: uuid.NewString()},
 	}
 
 	resolveUser := func(_ *http.Request) (oauth2as.ResolvedUser, bool) {
@@ -129,8 +91,7 @@ func newOAuth2asTestServerWithConfig(
 	logger := slog.New(logs)
 
 	authz := oauth2as.NewAuthorizer(
-		srv.delegator, srv.delegator, store, cfg.OAuthHMACSecret,
-		oauth2as.SystemClock{}, logger,
+		store, cfg.OAuthHMACSecret, oauth2as.SystemClock{}, logger,
 	)
 
 	mux := http.NewServeMux()
@@ -522,168 +483,6 @@ func TestConsentInfoHandler(t *testing.T) {
 	assert.Equal(t, "e2e test client", out["client_name"])
 	assert.Equal(t, "offline_access", out["scope"])
 	assert.Equal(t, client.ID, out["client_id"])
-	assert.Equal(t, true, out["can_delegate"])
-}
-
-func TestConsentInfoHandler_PersonCantDelegate(t *testing.T) {
-	srv := newOAuth2asTestServer(t)
-	srv.nonAdmin = true
-	client := srv.registerClient(t)
-
-	resp, err := http.Get(srv.ts.URL + "/oauth2/consent-info?client_id=" + client.ID)
-	require.NoError(t, err)
-	defer resp.Body.Close()
-
-	var out map[string]any
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&out))
-	assert.Equal(t, false, out["can_delegate"])
-}
-
-// approve posts an approval of a fresh request for client with extra params
-// and returns the response.
-func (s *oauth2asTestServer) approve(
-	t *testing.T, client *fosite.DefaultClient, challenge string, extra url.Values,
-) *http.Response {
-	t.Helper()
-	q := url.Values{
-		"response_type":         {"code"},
-		"client_id":             {client.ID},
-		"redirect_uri":          {client.RedirectURIs[0]},
-		"code_challenge":        {challenge},
-		"code_challenge_method": {"S256"},
-		"state":                 {"delegation-state-1"},
-	}
-	token := s.consentToken(t, q)
-	for k, v := range extra {
-		q[k] = v
-	}
-	q.Set("consent", "allow")
-	req, err := http.NewRequestWithContext(
-		context.Background(), http.MethodPost,
-		s.ts.URL+"/oauth2/authorize?"+q.Encode(), nil,
-	)
-	require.NoError(t, err)
-	req.Header.Set(oauth2as.ConsentTokenHeader, token)
-	resp, err := noRedirectClient().Do(req)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = resp.Body.Close() })
-	return resp
-}
-
-func TestAuthorize_DelegatedClientActsAsTheAgent(t *testing.T) {
-	srv := newOAuth2asTestServer(t)
-	client := srv.registerClient(t)
-	verifier, challenge := pkcePair(t)
-
-	code := srv.authorizeAndGetCodeWithParams(t, client, challenge, "delegate-state",
-		url.Values{oauth2http.AgentAccountParam: {"account-1"}})
-	resp, out := srv.exchangeToken(t, url.Values{
-		"grant_type":    {"authorization_code"},
-		"code":          {code},
-		"redirect_uri":  {client.RedirectURIs[0]},
-		"client_id":     {client.ID},
-		"code_verifier": {verifier},
-	})
-	require.Equal(t, http.StatusOK, resp.StatusCode)
-
-	subject, err := oauth2as.NewTokenResolver(srv.provider).
-		ResolveAccessToken(context.Background(), out.AccessToken)
-	require.NoError(t, err)
-	assert.Equal(t, srv.delegator.agentUserID, subject)
-	assert.Equal(t, []string{client.ID + "=account-1"}, srv.delegator.delegated)
-	assert.Empty(t, srv.delegator.undelegated)
-}
-
-func TestAuthorize_PersonalApprovalEndsDelegation(t *testing.T) {
-	srv := newOAuth2asTestServer(t)
-	client := srv.registerClient(t)
-	_, challenge := pkcePair(t)
-
-	srv.authorizeAndGetCode(t, client, challenge, "personal-state")
-	assert.Equal(t, []string{client.ID}, srv.delegator.undelegated)
-	assert.Empty(t, srv.delegator.delegated)
-}
-
-func TestAuthorize_DelegationRefused(t *testing.T) {
-	cases := map[string]struct {
-		setup func(*oauth2asTestServer)
-		error string
-	}{
-		"person": {
-			setup: func(s *oauth2asTestServer) { s.nonAdmin = true },
-			error: "access_denied",
-		},
-		"refused": {
-			setup: func(s *oauth2asTestServer) { s.delegator.err = errors.New("revoked") },
-			error: "invalid_request",
-		},
-		"undelegate fails": {
-			setup: func(s *oauth2asTestServer) {
-				s.delegator.undelegateEr = errors.New("db down")
-			},
-			error: "server_error",
-		},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			srv := newOAuth2asTestServer(t)
-			client := srv.registerClient(t)
-			_, challenge := pkcePair(t)
-			tc.setup(srv)
-
-			extra := url.Values{oauth2http.AgentAccountParam: {"account-1"}}
-			if name == "undelegate fails" {
-				extra = nil
-			}
-			resp := srv.approve(t, client, challenge, extra)
-			loc, err := url.Parse(resp.Header.Get("Location"))
-			require.NoError(t, err)
-			assert.Equal(t, tc.error, loc.Query().Get("error"))
-			assert.Empty(t, loc.Query().Get("code"))
-		})
-	}
-}
-
-func TestAuthorize_WithoutDelegatorSignsInAsTheUser(t *testing.T) {
-	cfg := testhelper.NewTestConfig()
-	store, _ := newTestStore(t)
-	key := testOIDCKey(t)
-	provider := oauth2as.NewProvider(oauthConfig(cfg), store, key)
-	user := oauth2as.ResolvedUser{
-		ID: uuid.NewString(), Email: "", DisplayName: "", IsAdmin: true,
-	}
-	resolve := func(_ *http.Request) (oauth2as.ResolvedUser, bool) { return user, true }
-	logger := slog.New(newRecordCapture())
-	authz := oauth2as.NewAuthorizer(
-		nil, nil, store, cfg.OAuthHMACSecret, oauth2as.SystemClock{}, logger,
-	)
-	handler := oauth2http.AuthorizeHandler(
-		provider, cfg.WebURL, resolve, authz, oauth2as.OIDCKeyID(key), logger,
-	)
-	//nolint:exhaustruct // only registerClient and approve are used
-	srv := &oauth2asTestServer{store: store}
-	mux := http.NewServeMux()
-	mux.HandleFunc("/oauth2/authorize", handler)
-	mux.HandleFunc("/oauth2/register", oauth2http.RegisterHandler(store, slog.Default()))
-	mux.HandleFunc(
-		"/oauth2/consent-info",
-		oauth2http.ConsentInfoHandler(store, authz, resolve),
-	)
-	srv.ts = httptest.NewServer(mux)
-	t.Cleanup(srv.ts.Close)
-	client := srv.registerClient(t)
-	_, challenge := pkcePair(t)
-
-	assert.Equal(t, http.StatusSeeOther, srv.approve(t, client, challenge, nil).StatusCode)
-	resp := srv.approve(
-		t,
-		client,
-		challenge,
-		url.Values{oauth2http.AgentAccountParam: {"a"}},
-	)
-	loc, err := url.Parse(resp.Header.Get("Location"))
-	require.NoError(t, err)
-	assert.Equal(t, "access_denied", loc.Query().Get("error"))
 }
 
 func TestConsentInfoHandler_UnknownClient(t *testing.T) {

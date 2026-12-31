@@ -14,7 +14,6 @@ const (
 	v049HMACSecret       = "v049-fixture-hmac-secret-32bytes"
 	v049OIDCClientID     = "v049-fixture-oidc"
 	v049OIDCClientSecret = "v049-fixture-oidc-client-secret"
-	v049RoutinesSecret   = "v049-fixture-routines-client-secret"
 	v049OIDCRedirectURI  = "https://example.com/v049/callback"
 	v049OIDCScope        = "openid profile email offline_access"
 )
@@ -45,8 +44,7 @@ type v049Fixture struct {
 	// OIDC: a confidential client granted v049OIDCScope.
 	OIDC v049Tokens `json:"oidc"`
 	// PendingCode: an unredeemed openid authorization code with PKCE.
-	PendingCode       v049Code   `json:"pending_code"`
-	ClientCredentials v049Tokens `json:"client_credentials"`
+	PendingCode v049Code `json:"pending_code"`
 	// Rows maps each auth.oauth2_* table to its rows as to_jsonb(row).
 	Rows map[string][]json.RawMessage `json:"rows"`
 }

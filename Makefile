@@ -39,15 +39,10 @@ lint/deploy-version:
 	./scripts/test_resolve_deploy_version.sh
 	./scripts/test_update_kamal_proxy.sh
 
-# The Mac sandbox probe needs macOS 26 and `container`; CI only parses it.
-lint/sandbox-probe:
-	bash -n scripts/factory_sandbox_probe.sh
-
 # Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
-# pinned commit, on its built-in defaults (no repo config). A factory job fetches
-# it through the egress proxy. Set DOC_BUDGETS_DIR to a plugin checkout to run
-# offline.
+# pinned commit, on its built-in defaults (no repo config). Set DOC_BUDGETS_DIR
+# to a plugin checkout to run offline.
 # renovate: datasource=git-refs depName=https://github.com/xdoubleu/skills
 DOC_BUDGETS_VERSION ?= f5fdc75cdaa97587711c6dec0e323e9a5c71106a
 DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDGETS_VERSION)
@@ -222,8 +217,7 @@ lint/goroutines:
 
 # One struct per file. The list is the packages that already comply; add each one
 # as it is fixed.
-ONE_STRUCT_DIRS = $(addprefix apps/factory/api/internal/,\
-	alerting ciagreement jobaccounts joblog routines slacktext)
+ONE_STRUCT_DIRS =
 
 lint/one-struct:
 	go test ./tools/onestruct
@@ -348,12 +342,6 @@ test: db/migrate
 
 test/v: db/migrate
 	TZ=UTC go test -p 1 ./... -v
-	@$(MAKE) --no-print-directory test/db/clean
-
-# Every read of an app on production-shaped data (one PR on several tasks, ...):
-# fails on any error. The seed lives in apps/factory/api/internal/messyseed.
-test/reads: db/migrate
-	TZ=UTC go test -count=1 -run TestMessyReads ./apps/factory/api
 	@$(MAKE) --no-print-directory test/db/clean
 
 test/race: db/migrate

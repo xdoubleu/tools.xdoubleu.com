@@ -73,7 +73,7 @@ describe('Sidebar', () => {
     renderSidebar()
     const headings = screen.getAllByRole('heading').map((h) => h.textContent)
     expect(headings[headings.length - 1]).toBe('Admin')
-    expect(screen.getByRole('link', { name: 'Factory' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Connections' })).toBeInTheDocument()
   })
 
   it('toggles collapse from the footer button', () => {

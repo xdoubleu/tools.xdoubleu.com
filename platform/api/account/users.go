@@ -29,7 +29,6 @@ func (r *AppUsersRepository) Upsert(ctx context.Context, id, email string) error
 func (r *AppUsersRepository) GetAll(ctx context.Context) ([]domain.User, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT id, email, role FROM global.app_users
-		WHERE role NOT IN ('service', 'agent')
 		ORDER BY last_seen DESC
 	`)
 	if err != nil {
@@ -65,19 +64,13 @@ func (r *AppUsersRepository) GetByID(
 	err := r.db.QueryRow(ctx, `
 		SELECT u.id, u.email, u.role, COALESCE(u.display_name, ''),
 		       COALESCE(array_agg(a.app_name) FILTER (WHERE a.app_name IS NOT NULL), '{}'),
-		       COALESCE(array_agg(a.app_name) FILTER (WHERE a.level = 'write'), '{}'),
-		       COALESCE((
-		           SELECT g.principal_user_id::text FROM global.agent_accounts g
-		           WHERE g.user_id::text = u.id AND g.revoked_at IS NULL AND g.job_id IS NULL
-		           LIMIT 1
-		       ), '')
+		       COALESCE(array_agg(a.app_name) FILTER (WHERE a.level = 'write'), '{}')
 		FROM global.app_users u
 		LEFT JOIN global.app_access a ON a.user_id = u.id
 		WHERE u.id = $1
 		GROUP BY u.id, u.email, u.role, u.display_name
 	`, id).Scan(
 		&u.ID, &u.Email, &u.Role, &u.DisplayName, &u.AppAccess, &u.WriteAccess,
-		&u.PrincipalID,
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
@@ -136,8 +129,7 @@ func (r *AppUsersRepository) GetAllWithAccess(
 		       COALESCE(array_agg(a.app_name) FILTER (WHERE a.app_name IS NOT NULL), '{}')
 		FROM global.app_users u
 		LEFT JOIN global.app_access a ON a.user_id = u.id
-		WHERE u.role <> 'agent'
-		  AND NOT EXISTS (
+		WHERE NOT EXISTS (
 			SELECT 1 FROM auth.users a2
 			WHERE a2.id::text = u.id AND a2.deactivated_at IS NOT NULL
 		  )
@@ -169,62 +161,10 @@ func (r *AppUsersRepository) SetRole(
 	role domain.Role,
 ) error {
 	_, err := r.db.Exec(ctx,
-		`UPDATE global.app_users SET role = $2 WHERE id = $1 AND role <> 'agent'`,
+		`UPDATE global.app_users SET role = $2 WHERE id = $1`,
 		userID, role,
 	)
 	return err
-}
-
-// Agent access levels; AgentNoAccess revokes the grant.
-const (
-	AgentNoAccess = "none"
-	AgentRead     = "read"
-	AgentWrite    = "write"
-)
-
-// SetAgentAppAccess grants a standing agent an app at AgentRead or AgentWrite,
-// or revokes it with AgentNoAccess. A person, a job's own account and a revoked
-// account hold no agent grants: the bool is false, and nothing changes, when
-// userID is not an active standing agent. The account row is locked for the
-// write, so it can't race a revoke.
-func (r *AppUsersRepository) SetAgentAppAccess(
-	ctx context.Context,
-	userID, appName, level string,
-) (bool, error) {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	var found bool
-	err = tx.QueryRow(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM global.agent_accounts
-			WHERE user_id::text = $1 AND job_id IS NULL AND revoked_at IS NULL
-			FOR UPDATE
-		)`, userID).Scan(&found)
-	if err != nil || !found {
-		return false, err
-	}
-
-	if level == AgentNoAccess {
-		_, err = tx.Exec(ctx,
-			`DELETE FROM global.app_access WHERE user_id = $1 AND app_name = $2`,
-			userID, appName,
-		)
-	} else {
-		_, err = tx.Exec(ctx, `
-			INSERT INTO global.app_access (user_id, app_name, level)
-			VALUES ($1, $2, $3)
-			ON CONFLICT (user_id, app_name) DO UPDATE SET level = EXCLUDED.level`,
-			userID, appName, level,
-		)
-	}
-	if err != nil {
-		return false, err
-	}
-	return true, tx.Commit(ctx)
 }
 
 func (r *AppUsersRepository) SetAppAccess(
@@ -238,7 +178,7 @@ func (r *AppUsersRepository) SetAppAccess(
 			ctx,
 			`INSERT INTO global.app_access (user_id, app_name)
 			SELECT id, $2 FROM global.app_users
-			WHERE id = $1 AND role <> 'agent'
+			WHERE id = $1
 			ON CONFLICT DO NOTHING`,
 			userID,
 			appName,

@@ -187,7 +187,6 @@ check() {
 		ensure_postgres
 		db_run="${name//[^A-Za-z0-9]/_}-$$-$RANDOM-$(date +%s)"
 	fi
-	# The factory runner reads these to name the checks that ran.
 	echo "==> $name"
 	if is_parallel "$name"; then
 		wait_for_slot

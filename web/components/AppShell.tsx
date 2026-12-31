@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import DeployNotification from '@/components/DeployNotification'
-import BreadcrumbRecorder from '@/components/report/BreadcrumbRecorder'
 import Navbar from '@/components/Navbar'
 import PhoneTabBar, { useTabBarVisible } from '@/components/PhoneTabBar'
 import OfflineBanner from '@/components/offline/OfflineBanner'
@@ -77,7 +76,6 @@ function Shell({ children }: ShellProps) {
         </main>
       </div>
       <PhoneTabBar />
-      {signedIn && <BreadcrumbRecorder />}
       <DeployNotification />
       <ServiceWorkerRegistrar />
       <OutboxSync />

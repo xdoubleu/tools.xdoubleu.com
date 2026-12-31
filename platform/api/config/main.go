@@ -83,9 +83,6 @@ type Config struct {
 	// OAuthOIDCPrivateKey is a PEM RSA key signing OIDC ID tokens (public half at
 	// /oauth2/jwks). Empty in dev: an ephemeral key is generated per restart.
 	OAuthOIDCPrivateKey string
-	// OAuthRoutinesClientSecret is the static "routines" machine client's
-	// secret, reconciled on startup. Empty disables the client.
-	OAuthRoutinesClientSecret string
 	// AuthIssuer is this api's OAuth 2.1 issuer URL. Defaults to APIURL.
 	AuthIssuer string
 	// PocketIDIssuer is where people sign in with Pocket ID, as the public client
@@ -114,27 +111,6 @@ type Config struct {
 	// connections themselves live in global.oauth_connections.
 	GithubOAuthClientID     string
 	GithubOAuthClientSecret string
-	// FactoryGitHubAppID and FactoryGitHubAppKey are the "factory" GitHub App's id and
-	// PEM private key. Both empty turns pushing and PRs off.
-	FactoryGitHubAppID  string
-	FactoryGitHubAppKey string
-	// FactoryGitHubWebhookSecret signs the App's webhook deliveries. Empty turns
-	// the webhook endpoint off; the poll still moves merged tasks.
-	FactoryGitHubWebhookSecret string
-	// FactorySlackWebhookURL is the Slack incoming webhook the factory posts job
-	// outcomes to. Empty, or not https, turns the notifications off.
-	FactorySlackWebhookURL string
-	// FactoryAlertWebhookSecret signs the alert deliveries to
-	// POST /factory/routine-trigger. Empty turns the endpoint off.
-	FactoryAlertWebhookSecret string
-	// SentryHookSecret is the Sentry integration's client secret, which signs its
-	// webhook deliveries to the same endpoint. Empty answers them 401.
-	SentryHookSecret string
-	// FactorySlackBotToken and FactorySlackChannel are the Slack app (chat:write)
-	// and channel id that critical alerts and their progress post to. Either empty
-	// keeps the incoming webhook.
-	FactorySlackBotToken    string
-	FactorySlackChannel     string
 	SentryOAuthClientID     string
 	SentryOAuthClientSecret string
 	// TodoistOAuthClientID/Secret: per-user connections live in
@@ -186,18 +162,6 @@ type parser struct {
 const errorMessage = "can't convert env var '%s' with value '%s' to %s"
 
 // newParser loads env vars, including from a .env file.
-// factory reads the factory's integrations: the GitHub App and the Slack webhook.
-func (c parser) factory(cfg *Config) {
-	cfg.FactoryGitHubAppID = c.envStr("FACTORY_GITHUB_APP_ID", "")
-	cfg.FactoryGitHubAppKey = c.envSecret("FACTORY_GITHUB_APP_PRIVATE_KEY", "")
-	cfg.FactoryGitHubWebhookSecret = c.envSecret("FACTORY_GITHUB_WEBHOOK_SECRET", "")
-	cfg.FactorySlackWebhookURL = c.envSecret("FACTORY_SLACK_WEBHOOK_URL", "")
-	cfg.FactoryAlertWebhookSecret = c.envSecret("FACTORY_ALERT_WEBHOOK_SECRET", "")
-	cfg.SentryHookSecret = c.envSecret("SENTRY_HOOK_SECRET", "")
-	cfg.FactorySlackBotToken = c.envSecret("FACTORY_SLACK_BOT_TOKEN", "")
-	cfg.FactorySlackChannel = c.envSecret("FACTORY_SLACK_CHANNEL", "")
-}
-
 func newParser(logger *slog.Logger) parser {
 	_ = godotenv.Load()
 
@@ -380,7 +344,6 @@ func New(logger *slog.Logger) Config {
 	cfg.JWTSecret = p.envSecret("JWT_SECRET", "")
 	cfg.OAuthHMACSecret = p.envSecret("OAUTH_HMAC_SECRET", "")
 	cfg.OAuthOIDCPrivateKey = p.envSecret("OAUTH_OIDC_PRIVATE_KEY", "")
-	cfg.OAuthRoutinesClientSecret = p.envSecret("OAUTH_ROUTINES_CLIENT_SECRET", "")
 	cfg.AuthIssuer = p.envStr("AUTH_ISSUER", "")
 	if cfg.AuthIssuer == "" {
 		cfg.AuthIssuer = cfg.APIURL
@@ -402,7 +365,6 @@ func New(logger *slog.Logger) Config {
 
 	cfg.GithubOAuthClientID = p.envStr("GITHUB_OAUTH_CLIENT_ID", "")
 	cfg.GithubOAuthClientSecret = p.envSecret("GITHUB_OAUTH_CLIENT_SECRET", "")
-	p.factory(&cfg)
 	cfg.SentryOAuthClientID = p.envStr("SENTRY_OAUTH_CLIENT_ID", "")
 	cfg.SentryOAuthClientSecret = p.envSecret("SENTRY_OAUTH_CLIENT_SECRET", "")
 	cfg.TodoistOAuthClientID = p.envStr("TODOIST_OAUTH_CLIENT_ID", "")

@@ -256,8 +256,7 @@
       enabled: false,
     },
     // Rules that hold a PR for the owner add the `owner-review` label and a
-    // `Held for owner review:` note; the factory lists such a PR in Needs you with
-    // that reason, so a new hold needs only its note here.
+    // `Held for owner review:` note, so a new hold needs only its note here.
     // A major needs a pg_upgrade of the production volume (and PG18 moves the
     // mount to /var/lib/postgresql); CI and dev move with production.
     {

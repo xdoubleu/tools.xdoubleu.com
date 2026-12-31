@@ -22,10 +22,6 @@
     "verifier": "wPrYD0Ps9G1OPiVTKZUsD5EGKSto-3hTDpG_pxSyJmE",
     "redirect_uri": "https://example.com/v049/callback"
   },
-  "client_credentials": {
-    "client_id": "routines",
-    "access_token": "ory_at_dZVHb0QNnDjwfrgQIIqJwb1wg8tF9h5E2lOkMNQQ7G4.iKTviR6NwG_DEkGYaXyS-4Esrfa_Ko6_70XKQs9kstg"
-  },
   "rows": {
     "oauth2_access_tokens": [
       {
@@ -266,54 +262,6 @@
         "signature": "hYvs9e4HbuhL6TS691Vo5UwkTirqG1j8J73sRgAaxzY",
         "created_at": "2026-10-26T15:38:38.223062+00:00",
         "expires_at": "2026-10-26T16:38:38+00:00"
-      },
-      {
-        "active": true,
-        "request": {
-          "id": "88a305c7-1d8e-4229-86d3-0a45d19d08ce",
-          "form": {
-            "grant_type": [
-              "client_credentials"
-            ]
-          },
-          "session": {
-            "headers": {
-              "extra": null
-            },
-            "subject": "131220c3-7027-4f72-b714-b6ecb114d19d",
-            "username": "",
-            "expires_at": {
-              "access_token": "2026-10-26T16:38:38.598692712Z"
-            },
-            "id_token_claims": {
-              "acr": "",
-              "amr": null,
-              "aud": null,
-              "exp": "0001-01-01T00:00:00Z",
-              "ext": null,
-              "iat": "0001-01-01T00:00:00Z",
-              "iss": "",
-              "jti": "",
-              "rat": "2026-10-26T15:38:38.251080849Z",
-              "sub": "",
-              "nonce": "",
-              "c_hash": "",
-              "at_hash": "",
-              "auth_time": "0001-01-01T00:00:00Z"
-            }
-          },
-          "client_id": "routines",
-          "requested_at": "2026-10-26T15:38:38.251083243Z",
-          "granted_scope": [],
-          "requested_scope": null,
-          "granted_audience": [],
-          "requested_audience": null
-        },
-        "user_id": "131220c3-7027-4f72-b714-b6ecb114d19d",
-        "client_id": "routines",
-        "signature": "iKTviR6NwG_DEkGYaXyS-4Esrfa_Ko6_70XKQs9kstg",
-        "created_at": "2026-10-26T15:38:38.599077+00:00",
-        "expires_at": "2026-10-26T16:38:38.598692+00:00"
       }
     ],
     "oauth2_auth_codes": [

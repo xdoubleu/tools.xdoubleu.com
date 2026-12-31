@@ -39,12 +39,12 @@ func TestWhoMayDoWhat(t *testing.T) {
 		"with Learning paths": {
 			someone("polls,learningpaths"), ok, refused, ok, refused, refused, notFound,
 		},
-		// Using the factory is not managing its accounts.
-		"with the factory": {
-			someone("factory"), ok, refused, refused, refused, refused, notFound,
+		// Using Alerts is not managing platform connections.
+		"with Alerts": {
+			someone("alerts"), ok, refused, refused, refused, refused, notFound,
 		},
-		"who manages the factory": {
-			someone("factory,factory_admin"), ok, refused, refused, ok, ok, notFound,
+		"who manages Alerts": {
+			someone("alerts,factory_admin"), ok, refused, refused, ok, ok, notFound,
 		},
 		// Who manages an app may also use it, so one group does the same as both.
 		"who has only the group of who manages it": {
@@ -196,7 +196,7 @@ func TestAServiceThatIsNotSetUp(t *testing.T) {
 	status, _ := w.send(admin, http.MethodPost, "/platform/github/sign-in", "")
 	assert.Equal(t, http.StatusConflict, status)
 	assert.Equal(t, http.StatusConflict, w.finishes(admin, "/platform/github", nil))
-	status, _ = w.ask("factory", "/platform/github/token")
+	status, _ = w.ask("alerts", "/platform/github/token")
 	assert.Equal(t, notFound, status)
 }
 

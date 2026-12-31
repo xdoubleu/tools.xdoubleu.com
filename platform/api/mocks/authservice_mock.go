@@ -72,7 +72,7 @@ func (m *MockedAuthService) withUser(r *http.Request) context.Context {
 // mockApps is every app, so a test only has to choose between user and admin.
 func mockApps() []string {
 	return []string{
-		"books", "factory", "feeds", "food", "games", "learningpaths", "movies",
+		"books", "feeds", "food", "games", "learningpaths", "movies",
 		"polls", "taste", "todos", "trains",
 	}
 }

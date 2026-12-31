@@ -94,14 +94,11 @@ func TestV049Tokens_StillWork(t *testing.T) {
 		f := loadV049Fixture(t, srv.db)
 		applyBackfill(t, srv.db)
 		resolver := oauth2as.NewTokenResolver(srv.provider)
-		for _, tok := range []v049Tokens{f.MCP, f.Rotated, f.OIDC, f.ClientCredentials} {
+		for _, tok := range []v049Tokens{f.MCP, f.Rotated, f.OIDC} {
 			subject, err := resolver.ResolveAccessToken(ctx, tok.AccessToken)
 			require.NoError(t, err, tok.ClientID)
 			assert.NotEmpty(t, subject)
 		}
-		subject, err := resolver.ResolveAccessToken(ctx, f.ClientCredentials.AccessToken)
-		require.NoError(t, err)
-		assert.Equal(t, oauth2as.RoutinesServiceUserID, subject)
 	})
 
 	t.Run("MCP refresh token rotates", func(t *testing.T) {

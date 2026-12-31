@@ -7,7 +7,7 @@ import (
 )
 
 func TestForProgram(t *testing.T) {
-	groups := []string{"food", "books", "factory", "books_admin"}
+	groups := []string{"food", "books", "todos", "books_admin"}
 	for name, test := range map[string]struct {
 		groups, scopes, read, write []string
 	}{
@@ -20,13 +20,13 @@ func TestForProgram(t *testing.T) {
 			[]string{"food"}, []string{"food"},
 		},
 		"write alone":   {groups, []string{"food:write"}, []string{}, []string{}},
-		"not the group": {groups, []string{"todos:read"}, []string{}, []string{}},
+		"not the group": {groups, []string{"feeds:read"}, []string{}, []string{}},
 		"no groups":     {[]string{""}, []string{"food:read"}, []string{}, []string{}},
 		"a right the app doesn't offer": {
 			groups, []string{"books:read", "books:write"}, []string{"books"}, []string{},
 		},
-		"never the factory": {
-			groups, []string{"factory:read", "factory:write"}, []string{}, []string{},
+		"not offered": {
+			[]string{"polls"}, []string{"polls:read"}, []string{}, []string{},
 		},
 	} {
 		got := ForProgram(test.groups, test.scopes)

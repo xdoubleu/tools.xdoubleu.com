@@ -387,111 +387,6 @@ func (x *SetAppAccessResponse) GetUser() *AppUser {
 	return nil
 }
 
-type SetAgentAppAccessRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	UserId  string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	AppName string                 `protobuf:"bytes,2,opt,name=app_name,json=appName,proto3" json:"app_name,omitempty"`
-	// level is "read", "write" or "none" (revoke).
-	Level         string `protobuf:"bytes,3,opt,name=level,proto3" json:"level,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SetAgentAppAccessRequest) Reset() {
-	*x = SetAgentAppAccessRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetAgentAppAccessRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetAgentAppAccessRequest) ProtoMessage() {}
-
-func (x *SetAgentAppAccessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SetAgentAppAccessRequest.ProtoReflect.Descriptor instead.
-func (*SetAgentAppAccessRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *SetAgentAppAccessRequest) GetUserId() string {
-	if x != nil {
-		return x.UserId
-	}
-	return ""
-}
-
-func (x *SetAgentAppAccessRequest) GetAppName() string {
-	if x != nil {
-		return x.AppName
-	}
-	return ""
-}
-
-func (x *SetAgentAppAccessRequest) GetLevel() string {
-	if x != nil {
-		return x.Level
-	}
-	return ""
-}
-
-type SetAgentAppAccessResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	User          *AppUser               `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SetAgentAppAccessResponse) Reset() {
-	*x = SetAgentAppAccessResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetAgentAppAccessResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetAgentAppAccessResponse) ProtoMessage() {}
-
-func (x *SetAgentAppAccessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SetAgentAppAccessResponse.ProtoReflect.Descriptor instead.
-func (*SetAgentAppAccessResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *SetAgentAppAccessResponse) GetUser() *AppUser {
-	if x != nil {
-		return x.User
-	}
-	return nil
-}
-
 type SetDisplayNameRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -502,7 +397,7 @@ type SetDisplayNameRequest struct {
 
 func (x *SetDisplayNameRequest) Reset() {
 	*x = SetDisplayNameRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[9]
+	mi := &file_access_v1_access_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -514,7 +409,7 @@ func (x *SetDisplayNameRequest) String() string {
 func (*SetDisplayNameRequest) ProtoMessage() {}
 
 func (x *SetDisplayNameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[9]
+	mi := &file_access_v1_access_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -527,7 +422,7 @@ func (x *SetDisplayNameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDisplayNameRequest.ProtoReflect.Descriptor instead.
 func (*SetDisplayNameRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{9}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SetDisplayNameRequest) GetUserId() string {
@@ -553,7 +448,7 @@ type SetDisplayNameResponse struct {
 
 func (x *SetDisplayNameResponse) Reset() {
 	*x = SetDisplayNameResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[10]
+	mi := &file_access_v1_access_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -565,7 +460,7 @@ func (x *SetDisplayNameResponse) String() string {
 func (*SetDisplayNameResponse) ProtoMessage() {}
 
 func (x *SetDisplayNameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[10]
+	mi := &file_access_v1_access_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -578,7 +473,7 @@ func (x *SetDisplayNameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDisplayNameResponse.ProtoReflect.Descriptor instead.
 func (*SetDisplayNameResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{10}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SetDisplayNameResponse) GetUser() *AppUser {
@@ -597,7 +492,7 @@ type DeactivateUserRequest struct {
 
 func (x *DeactivateUserRequest) Reset() {
 	*x = DeactivateUserRequest{}
-	mi := &file_access_v1_access_proto_msgTypes[11]
+	mi := &file_access_v1_access_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -609,7 +504,7 @@ func (x *DeactivateUserRequest) String() string {
 func (*DeactivateUserRequest) ProtoMessage() {}
 
 func (x *DeactivateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[11]
+	mi := &file_access_v1_access_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -622,7 +517,7 @@ func (x *DeactivateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeactivateUserRequest.ProtoReflect.Descriptor instead.
 func (*DeactivateUserRequest) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{11}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DeactivateUserRequest) GetUserId() string {
@@ -640,7 +535,7 @@ type DeactivateUserResponse struct {
 
 func (x *DeactivateUserResponse) Reset() {
 	*x = DeactivateUserResponse{}
-	mi := &file_access_v1_access_proto_msgTypes[12]
+	mi := &file_access_v1_access_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -652,7 +547,7 @@ func (x *DeactivateUserResponse) String() string {
 func (*DeactivateUserResponse) ProtoMessage() {}
 
 func (x *DeactivateUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_access_v1_access_proto_msgTypes[12]
+	mi := &file_access_v1_access_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -665,7 +560,7 @@ func (x *DeactivateUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeactivateUserResponse.ProtoReflect.Descriptor instead.
 func (*DeactivateUserResponse) Descriptor() ([]byte, []int) {
-	return file_access_v1_access_proto_rawDescGZIP(), []int{12}
+	return file_access_v1_access_proto_rawDescGZIP(), []int{10}
 }
 
 var File_access_v1_access_proto protoreflect.FileDescriptor
@@ -694,12 +589,6 @@ const file_access_v1_access_proto_rawDesc = "" +
 	"\bapp_name\x18\x02 \x01(\tR\aappName\x12\x14\n" +
 	"\x05grant\x18\x03 \x01(\bR\x05grant\">\n" +
 	"\x14SetAppAccessResponse\x12&\n" +
-	"\x04user\x18\x01 \x01(\v2\x12.access.v1.AppUserR\x04user\"d\n" +
-	"\x18SetAgentAppAccessRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x19\n" +
-	"\bapp_name\x18\x02 \x01(\tR\aappName\x12\x14\n" +
-	"\x05level\x18\x03 \x01(\tR\x05level\"C\n" +
-	"\x19SetAgentAppAccessResponse\x12&\n" +
 	"\x04user\x18\x01 \x01(\v2\x12.access.v1.AppUserR\x04user\"S\n" +
 	"\x15SetDisplayNameRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12!\n" +
@@ -708,13 +597,12 @@ const file_access_v1_access_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\v2\x12.access.v1.AppUserR\x04user\"0\n" +
 	"\x15DeactivateUserRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x18\n" +
-	"\x16DeactivateUserResponse2\xf8\x03\n" +
+	"\x16DeactivateUserResponse2\x98\x03\n" +
 	"\rAccessService\x12F\n" +
 	"\tListUsers\x12\x1b.access.v1.ListUsersRequest\x1a\x1c.access.v1.ListUsersResponse\x12@\n" +
 	"\aSetRole\x12\x19.access.v1.SetRoleRequest\x1a\x1a.access.v1.SetRoleResponse\x12O\n" +
 	"\fSetAppAccess\x12\x1e.access.v1.SetAppAccessRequest\x1a\x1f.access.v1.SetAppAccessResponse\x12U\n" +
-	"\x0eSetDisplayName\x12 .access.v1.SetDisplayNameRequest\x1a!.access.v1.SetDisplayNameResponse\x12^\n" +
-	"\x11SetAgentAppAccess\x12#.access.v1.SetAgentAppAccessRequest\x1a$.access.v1.SetAgentAppAccessResponse\x12U\n" +
+	"\x0eSetDisplayName\x12 .access.v1.SetDisplayNameRequest\x1a!.access.v1.SetDisplayNameResponse\x12U\n" +
 	"\x0eDeactivateUser\x12 .access.v1.DeactivateUserRequest\x1a!.access.v1.DeactivateUserResponseB+Z)tools.xdoubleu.com/gen/access/v1;accessv1b\x06proto3"
 
 var (
@@ -729,45 +617,40 @@ func file_access_v1_access_proto_rawDescGZIP() []byte {
 	return file_access_v1_access_proto_rawDescData
 }
 
-var file_access_v1_access_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_access_v1_access_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_access_v1_access_proto_goTypes = []any{
-	(*AppUser)(nil),                   // 0: access.v1.AppUser
-	(*ListUsersRequest)(nil),          // 1: access.v1.ListUsersRequest
-	(*ListUsersResponse)(nil),         // 2: access.v1.ListUsersResponse
-	(*SetRoleRequest)(nil),            // 3: access.v1.SetRoleRequest
-	(*SetRoleResponse)(nil),           // 4: access.v1.SetRoleResponse
-	(*SetAppAccessRequest)(nil),       // 5: access.v1.SetAppAccessRequest
-	(*SetAppAccessResponse)(nil),      // 6: access.v1.SetAppAccessResponse
-	(*SetAgentAppAccessRequest)(nil),  // 7: access.v1.SetAgentAppAccessRequest
-	(*SetAgentAppAccessResponse)(nil), // 8: access.v1.SetAgentAppAccessResponse
-	(*SetDisplayNameRequest)(nil),     // 9: access.v1.SetDisplayNameRequest
-	(*SetDisplayNameResponse)(nil),    // 10: access.v1.SetDisplayNameResponse
-	(*DeactivateUserRequest)(nil),     // 11: access.v1.DeactivateUserRequest
-	(*DeactivateUserResponse)(nil),    // 12: access.v1.DeactivateUserResponse
+	(*AppUser)(nil),                // 0: access.v1.AppUser
+	(*ListUsersRequest)(nil),       // 1: access.v1.ListUsersRequest
+	(*ListUsersResponse)(nil),      // 2: access.v1.ListUsersResponse
+	(*SetRoleRequest)(nil),         // 3: access.v1.SetRoleRequest
+	(*SetRoleResponse)(nil),        // 4: access.v1.SetRoleResponse
+	(*SetAppAccessRequest)(nil),    // 5: access.v1.SetAppAccessRequest
+	(*SetAppAccessResponse)(nil),   // 6: access.v1.SetAppAccessResponse
+	(*SetDisplayNameRequest)(nil),  // 7: access.v1.SetDisplayNameRequest
+	(*SetDisplayNameResponse)(nil), // 8: access.v1.SetDisplayNameResponse
+	(*DeactivateUserRequest)(nil),  // 9: access.v1.DeactivateUserRequest
+	(*DeactivateUserResponse)(nil), // 10: access.v1.DeactivateUserResponse
 }
 var file_access_v1_access_proto_depIdxs = []int32{
 	0,  // 0: access.v1.ListUsersResponse.users:type_name -> access.v1.AppUser
 	0,  // 1: access.v1.SetRoleResponse.user:type_name -> access.v1.AppUser
 	0,  // 2: access.v1.SetAppAccessResponse.user:type_name -> access.v1.AppUser
-	0,  // 3: access.v1.SetAgentAppAccessResponse.user:type_name -> access.v1.AppUser
-	0,  // 4: access.v1.SetDisplayNameResponse.user:type_name -> access.v1.AppUser
-	1,  // 5: access.v1.AccessService.ListUsers:input_type -> access.v1.ListUsersRequest
-	3,  // 6: access.v1.AccessService.SetRole:input_type -> access.v1.SetRoleRequest
-	5,  // 7: access.v1.AccessService.SetAppAccess:input_type -> access.v1.SetAppAccessRequest
-	9,  // 8: access.v1.AccessService.SetDisplayName:input_type -> access.v1.SetDisplayNameRequest
-	7,  // 9: access.v1.AccessService.SetAgentAppAccess:input_type -> access.v1.SetAgentAppAccessRequest
-	11, // 10: access.v1.AccessService.DeactivateUser:input_type -> access.v1.DeactivateUserRequest
-	2,  // 11: access.v1.AccessService.ListUsers:output_type -> access.v1.ListUsersResponse
-	4,  // 12: access.v1.AccessService.SetRole:output_type -> access.v1.SetRoleResponse
-	6,  // 13: access.v1.AccessService.SetAppAccess:output_type -> access.v1.SetAppAccessResponse
-	10, // 14: access.v1.AccessService.SetDisplayName:output_type -> access.v1.SetDisplayNameResponse
-	8,  // 15: access.v1.AccessService.SetAgentAppAccess:output_type -> access.v1.SetAgentAppAccessResponse
-	12, // 16: access.v1.AccessService.DeactivateUser:output_type -> access.v1.DeactivateUserResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	0,  // 3: access.v1.SetDisplayNameResponse.user:type_name -> access.v1.AppUser
+	1,  // 4: access.v1.AccessService.ListUsers:input_type -> access.v1.ListUsersRequest
+	3,  // 5: access.v1.AccessService.SetRole:input_type -> access.v1.SetRoleRequest
+	5,  // 6: access.v1.AccessService.SetAppAccess:input_type -> access.v1.SetAppAccessRequest
+	7,  // 7: access.v1.AccessService.SetDisplayName:input_type -> access.v1.SetDisplayNameRequest
+	9,  // 8: access.v1.AccessService.DeactivateUser:input_type -> access.v1.DeactivateUserRequest
+	2,  // 9: access.v1.AccessService.ListUsers:output_type -> access.v1.ListUsersResponse
+	4,  // 10: access.v1.AccessService.SetRole:output_type -> access.v1.SetRoleResponse
+	6,  // 11: access.v1.AccessService.SetAppAccess:output_type -> access.v1.SetAppAccessResponse
+	8,  // 12: access.v1.AccessService.SetDisplayName:output_type -> access.v1.SetDisplayNameResponse
+	10, // 13: access.v1.AccessService.DeactivateUser:output_type -> access.v1.DeactivateUserResponse
+	9,  // [9:14] is the sub-list for method output_type
+	4,  // [4:9] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_access_v1_access_proto_init() }
@@ -781,7 +664,7 @@ func file_access_v1_access_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_access_v1_access_proto_rawDesc), len(file_access_v1_access_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -11,47 +11,47 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	factoryv1 "tools.xdoubleu.com/gen/factory/v1"
-	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
+	accessv1 "tools.xdoubleu.com/gen/access/v1"
+	"tools.xdoubleu.com/gen/access/v1/accessv1connect"
 	"tools.xdoubleu.com/platform/api/connecttools"
 )
 
-// probe is a RunnerService that records what the helpers read from the request
-// it serves: the only way to get a Connect server context.
+// probe is a ListUsers service that records what the helpers read from the
+// request it serves: the only way to get a Connect server context.
 type probe struct {
-	factoryv1connect.UnimplementedRunnerServiceHandler
+	accessv1connect.UnimplementedAccessServiceHandler
 
 	cookie    string
 	hasCookie bool
 	header    string
 }
 
-func (p *probe) Heartbeat(
-	ctx context.Context, _ *factoryv1.HeartbeatRequest,
-) (*factoryv1.HeartbeatResponse, error) {
+func (p *probe) ListUsers(
+	ctx context.Context, _ *accessv1.ListUsersRequest,
+) (*accessv1.ListUsersResponse, error) {
 	p.cookie, p.hasCookie = connecttools.RequestCookie(ctx, "accessToken")
 	p.header = connecttools.RequestHeader(ctx, "Authorization")
-	return &factoryv1.HeartbeatResponse{}, nil
+	return &accessv1.ListUsersResponse{}, nil
 }
 
-// call sends one Heartbeat with the given Cookie and Authorization headers.
+// call sends one ListUsers with the given Cookie and Authorization headers.
 func call(t *testing.T, cookie, authorization string) *probe {
 	t.Helper()
-	stub := factoryv1connect.UnimplementedRunnerServiceHandler{}
+	stub := accessv1connect.UnimplementedAccessServiceHandler{}
 	p := &probe{
-		UnimplementedRunnerServiceHandler: stub,
+		UnimplementedAccessServiceHandler: stub,
 		cookie:                            "",
 		hasCookie:                         false,
 		header:                            "",
 	}
 	server := connect.NewServer()
-	factoryv1connect.RegisterRunnerServiceHandler(server, p)
+	accessv1connect.RegisterAccessServiceHandler(server, p)
 	mux := http.NewServeMux()
 	connecthttp.Mount(postMux{mux}, server)
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
 
-	client := factoryv1connect.NewRunnerServiceClient(connect.NewClient(
+	client := accessv1connect.NewAccessServiceClient(connect.NewClient(
 		connecthttp.NewTransport(ts.Client(), ts.URL, connecthttp.WithReadMaxBytes(0)),
 	))
 	ctx, info := connect.NewClientContext(context.Background())
@@ -61,7 +61,7 @@ func call(t *testing.T, cookie, authorization string) *probe {
 	if authorization != "" {
 		info.RequestHeader().Set("Authorization", authorization)
 	}
-	_, err := client.Heartbeat(ctx, &factoryv1.HeartbeatRequest{})
+	_, err := client.ListUsers(ctx, &accessv1.ListUsersRequest{})
 	require.NoError(t, err)
 	return p
 }

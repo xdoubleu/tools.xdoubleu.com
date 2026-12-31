@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/gen/auth/v1/authv1connect"
-	"tools.xdoubleu.com/gen/factory/v1/factoryv1connect"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/communication/httptools"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
@@ -81,11 +80,11 @@ func TestMiddlewareLongRouteOutlivesWriteTimeout(t *testing.T) {
 	srv.Start()
 	t.Cleanup(srv.Close)
 
-	body, err := post(t, srv, factoryv1connect.RunnerServiceClaimJobProcedure)
+	body, err := post(t, srv, authv1connect.AuthServiceMFAEnrollVerifyProcedure)
 	require.NoError(t, err)
 	assert.Equal(t, "ok", body)
 
-	_, err = post(t, srv, factoryv1connect.RunnerServiceCheckInProcedure)
+	_, err = post(t, srv, authv1connect.AuthServiceSignInProcedure)
 	require.Error(t, err)
 }
 
@@ -134,14 +133,6 @@ func TestIsLongRequest(t *testing.T) {
 		authv1connect.AuthServiceMFAEnrollProcedure:               false,
 		authv1connect.AuthServiceMFAChallengeProcedure:            false,
 		authv1connect.AuthServiceSignInProcedure:                  false,
-		// The runner's heartbeat and job claim are held open for 20 seconds; its
-		// other calls are ordinary.
-		factoryv1connect.RunnerServiceHeartbeatProcedure:        true,
-		factoryv1connect.RunnerServiceClaimJobProcedure:         true,
-		factoryv1connect.RunnerServiceCheckInProcedure:          false,
-		factoryv1connect.RunnerServiceCompleteJobProcedure:      false,
-		factoryv1connect.RunnerServicePairProcedure:             false,
-		factoryv1connect.RunnerAdminServiceListRunnersProcedure: false,
 	} {
 		r := httptest.NewRequest(http.MethodPost, path, nil)
 		assert.Equal(t, want, isLongRequest(r), path)

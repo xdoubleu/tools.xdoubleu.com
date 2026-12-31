@@ -15,7 +15,6 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	factory "tools.xdoubleu.com/apps/factory/api"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/kit/api/crypto"
 	"tools.xdoubleu.com/kit/api/database/postgres"
@@ -39,7 +38,6 @@ import (
 	"tools.xdoubleu.com/platform/api/obs"
 	"tools.xdoubleu.com/platform/api/observability"
 	"tools.xdoubleu.com/platform/api/observability/jobs"
-	"tools.xdoubleu.com/platform/api/reposignals"
 	platformrepositories "tools.xdoubleu.com/platform/api/repositories"
 	"tools.xdoubleu.com/platform/api/sentryapi"
 )
@@ -81,7 +79,6 @@ type Application struct {
 	oauthConnRepo                 *oauthconn.OAuthConnectionsRepository
 	oauthState                    *oauthconn.StateStore
 	platformSignalsJob            *jobs.PlatformSignalsJob
-	repoSignals                   reposignals.Source
 	transactionLatencyRepo        *platformrepositories.TransactionLatencyRepository
 	transactionLatencySnapshotJob *jobs.TransactionLatencySnapshotJob
 	weeklyDigestJob               *jobs.WeeklyDigestJob
@@ -155,7 +152,7 @@ func (app *Application) obsDeps() *obs.Deps {
 		OAuthState:               app.oauthState,
 		GithubClient:             app.githubClient,
 		SentryClient:             app.sentryClient,
-		Repos:                    app.repoSignals,
+		Repos:                    nil,
 		AppNames:                 appNames,
 	}
 }
@@ -557,8 +554,6 @@ func NewApplication(
 		dbStatsRepo,
 	)
 
-	repoSignals := factory.NewRepoSignals(db)
-
 	logsRepo := platformrepositories.NewLogsRepository(db)
 	oauthState := oauthconn.NewStateStore()
 
@@ -589,7 +584,6 @@ func NewApplication(
 		githubClient:                  githubClient,
 		sentryClient:                  sentryClient,
 		platformSignalsJob:            platformSignalsJob,
-		repoSignals:                   repoSignals,
 		transactionLatencyRepo:        transactionLatencyRepo,
 		transactionLatencySnapshotJob: transactionLatencySnapshotJob,
 		globalJobQueue: jobqueue.NewJobQueue(
@@ -603,8 +597,8 @@ func NewApplication(
 	spanDB := postgres.NewSpanDB(db)
 	var feedsApp *feeds.Feeds
 	app.platform, app.apps, feedsApp = NewApps(
-		ctx, app.auth, logger, config, spanDB, notificationsSvc, appUsersRepo,
-		familyRepo, authSealer, sentryClient,
+		ctx, app.auth, logger, config, spanDB, notificationsSvc,
+		familyRepo, authSealer,
 	)
 	app.feedsApp = feedsApp
 	app.weeklyDigestJob = newWeeklyDigestJob(
@@ -631,12 +625,6 @@ func NewApplication(
 		Store: oauth2Store, Provider: oauth2Provider, OIDCKey: oidcKey,
 	}
 	app.auth.OAuth2TokenResolver = oauth2as.NewTokenResolver(oauth2Provider)
-
-	if err = oauth2as.EnsureRoutinesClientSecret(
-		ctx, spanDB, config.OAuthRoutinesClientSecret, logger,
-	); err != nil {
-		panic(err)
-	}
 
 	if !config.IsWorkers() {
 		// Flush request counts for the process lifetime.

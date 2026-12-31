@@ -306,7 +306,7 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 	}
 	s.food = group("food")
 	s.books = group("books")
-	s.owner = person("owner", s.group, s.food, group("factory"))
+	s.owner = person("owner", s.group, s.food, group("alerts"))
 	s.member, s.outsider = person("member", s.group), person("outsider")
 	s.stranger = person("stranger", s.food)
 	s.movies = group("movies")

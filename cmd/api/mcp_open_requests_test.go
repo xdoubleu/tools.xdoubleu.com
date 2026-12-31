@@ -46,7 +46,7 @@ func noopListChanged[R any](context.Context, R) {}
 // answered no POST may stay open: the request budget would cut it at 25s and
 // the client would open it again.
 func TestAppsMCPLeavesNoRequestOpen(t *testing.T) {
-	token := routinesClientToken(t)
+	token := freshTestUser(t)
 	served := &inFlight{n: atomic.Int32{}, next: testApp.Routes()}
 	ts := httptest.NewServer(served)
 	t.Cleanup(ts.Close)

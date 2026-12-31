@@ -122,15 +122,12 @@ linters:
             # Domain code may import shared domain code.
             - tools.xdoubleu.com/platform/api/domain
             - tools.xdoubleu.com/platform/api/consumption
-            - tools.xdoubleu.com/apps/factory/api/internal/domain
-        # The identity core (agent accounts, the OAuth 2.1 server) imports only
-        # kit and its own ports, so it can be extracted; adapters live in
-        # identity/adapters and the connect/http subpackages.
+        # The identity core (the OAuth 2.1 server) imports only kit and its own
+        # ports, so it can be extracted; adapters live in identity/adapters and
+        # the connect/http subpackages.
         identity-core:
           files:
-            - "**/platform/api/identity/agentaccounts/**"
             - "**/platform/api/identity/oauth2as/**"
-            - "!**/platform/api/identity/agentaccounts/connect/**"
             - "!**/platform/api/identity/oauth2as/http/**"
             - "!**/*_test.go"
           list-mode: lax
@@ -168,16 +165,6 @@ linters:
               desc: apps never import each other
           allow:
             - tools.xdoubleu.com/apps/connections
-        app-factory:
-          files:
-            - "**/apps/factory/**"
-            - "!**/*_test.go"
-          list-mode: lax
-          deny:
-            - pkg: tools.xdoubleu.com/apps
-              desc: apps never import each other
-          allow:
-            - tools.xdoubleu.com/apps/factory
         app-family:
           files:
             - "**/apps/family/**"
@@ -334,71 +321,6 @@ linters:
               desc: services reach storage through their own interfaces
             - pkg: net/http
               desc: services know no transport
-        hexagonal-platform-factory-adapters:
-          files:
-            - "**/apps/factory/api/inbound/rpc/**"
-            - "**/apps/factory/api/inbound/mcp/**"
-            - "**/apps/factory/api/inbound/web/**"
-            - "!**/*_test.go"
-          deny:
-            - pkg: tools.xdoubleu.com/apps/factory/api/internal/outbound/postgres
-              desc: adapters call services, never repositories
-            - pkg: github.com/jackc/pgx
-              desc: adapters do not touch the database
-            - pkg: tools.xdoubleu.com/kit/api/database/postgres
-              desc: adapters do not touch the database
-        hexagonal-platform-factory-services:
-          files:
-            - "**/apps/factory/api/internal/services/**"
-            - "!**/*_test.go"
-          deny:
-            - pkg: connectrpc.com/connect
-              desc: services know no transport
-            - pkg: tools.xdoubleu.com/gen
-              desc: services use domain types, not generated protos
-            - pkg: github.com/jackc/pgx
-              desc: services reach storage through their own interfaces
-            - pkg: net/http
-              desc: services know no transport
-        # The board core imports only its own packages; the api's store, auth,
-        # GitHub, Slack and transport reach it through ports the platform adapts.
-        factory-core:
-          files:
-            - "**/apps/factory/api/internal/domain/**"
-            - "**/apps/factory/api/internal/services/**"
-            - "**/apps/factory/api/inbound/boardmcp/**"
-            - "**/apps/factory/api/inbound/webhook/**"
-            - "**/apps/factory/api/internal/domain/reviewpolicy/**"
-            - "**/apps/factory/api/internal/joblog/**"
-            - "**/apps/factory/api/internal/routines/**"
-            - "**/apps/factory/api/internal/alerting/**"
-            - "**/apps/factory/api/internal/slacktext/**"
-            - "**/apps/factory/api/internal/ciagreement/**"
-            - "**/apps/factory/api/internal/jobaccounts/**"
-            - "!**/*_test.go"
-          list-mode: lax
-          deny:
-            - pkg: tools.xdoubleu.com/internal
-              desc: the board core never imports the product around it
-            - pkg: tools.xdoubleu.com/kit
-              desc: the board core never imports the product around it
-            - pkg: tools.xdoubleu.com/platform
-              desc: the board core never imports the product around it
-            - pkg: tools.xdoubleu.com/apps
-              desc: the board core never imports the product around it
-          allow:
-            - tools.xdoubleu.com/kit/api/database$
-            - tools.xdoubleu.com/apps/factory/api/internal/joblog
-            - tools.xdoubleu.com/apps/factory/api/internal/routines
-            - tools.xdoubleu.com/apps/factory/api/internal/alerting
-            - tools.xdoubleu.com/apps/factory/api/internal/slacktext
-            - tools.xdoubleu.com/apps/factory/api/internal/ciagreement
-            - tools.xdoubleu.com/apps/factory/api/internal/jobaccounts
-            - tools.xdoubleu.com/apps/factory/api/internal/domain
-            - tools.xdoubleu.com/apps/factory/api/internal/services
-            - tools.xdoubleu.com/apps/factory/api/internal/domain/reviewpolicy
-            - tools.xdoubleu.com/apps/factory/api/inbound/webhook
-            - tools.xdoubleu.com/apps/factory/api/outbound/githubapp
         apps-books-internal:
           files:
             - "!**/apps/books/**"

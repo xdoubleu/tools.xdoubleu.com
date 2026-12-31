@@ -13,16 +13,12 @@ import (
 	"tools.xdoubleu.com/platform/api/domain"
 )
 
-// factoryApp owns the factory_ tools, for agents and people holding the grant.
-const factoryApp = "factory"
-
 var errUnknownTool = errors.New("unknown tool")
 
-// AgentGrants limits an agent account to the apps it holds a grant on.
-// A tool belongs to an app by its "<app>_" prefix, a resource by its "<app>://"
-// scheme; anything else (admin tools, prompts, an app without a grant) is left
-// out of the lists and refused as if it didn't exist. A person's tool
-// list leaves out the factory_ tools unless they hold the factory app.
+// AgentGrants limits a program acting for a person to the apps it holds a
+// grant on. A tool belongs to an app by its "<app>_" prefix, a resource by its
+// "<app>://" scheme; anything else (admin tools, prompts, an app without a
+// grant) is left out of the lists and refused as if it didn't exist.
 func AgentGrants() mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(
@@ -30,7 +26,7 @@ func AgentGrants() mcp.Middleware {
 		) (mcp.Result, error) {
 			user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 			if user == nil || user.Role != domain.RoleAgent {
-				return hideAgentTools(ctx, method, req, next)
+				return next(ctx, method, req)
 			}
 			ctx = actAsPrincipal(ctx, user, method, req)
 			return agentCall(ctx, user.AppAccess, method, req, next)
@@ -40,8 +36,8 @@ func AgentGrants() mcp.Middleware {
 
 // actAsPrincipal makes a call to a per-user app's tool or resource run as the
 // person the agent acts for, so the app's handlers scope to their data; the
-// role and grants stay the agent's. factory_ tools, admin and observability
-// tools keep the agent's own identity.
+// role and grants stay the agent's. Admin and observability tools keep the
+// agent's own identity.
 func actAsPrincipal(
 	ctx context.Context, user *domain.User, method string, req mcp.Request,
 ) context.Context {
@@ -60,7 +56,7 @@ func actAsPrincipal(
 		}
 	}
 	for _, app := range user.AppAccess {
-		if app != factoryApp && strings.HasPrefix(name, app+sep) {
+		if strings.HasPrefix(name, app+sep) {
 			acting := *user
 			acting.ID = user.PrincipalID
 			return context.WithValue(ctx, constants.UserContextKey, acting)
@@ -121,23 +117,4 @@ func held(apps []string, name, sep string) bool {
 	return slices.ContainsFunc(apps, func(app string) bool {
 		return strings.HasPrefix(name, app+sep)
 	})
-}
-
-// hideAgentTools leaves the factory_ tools out of a non-agent's tool list unless
-// they are an admin or hold the factory app. A service identity never sees them.
-func hideAgentTools(
-	ctx context.Context, method string, req mcp.Request, next mcp.MethodHandler,
-) (mcp.Result, error) {
-	res, err := next(ctx, method, req)
-	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
-	if user != nil && user.Role != domain.RoleService &&
-		(user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, factoryApp)) {
-		return res, err
-	}
-	if list, ok := res.(*mcp.ListToolsResult); ok && err == nil && method == "tools/list" {
-		list.Tools = slices.DeleteFunc(slices.Clone(list.Tools), func(t *mcp.Tool) bool {
-			return strings.HasPrefix(t.Name, factoryApp+"_")
-		})
-	}
-	return res, err
 }

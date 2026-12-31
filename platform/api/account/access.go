@@ -11,7 +11,6 @@ import (
 	accessv1connect "tools.xdoubleu.com/gen/access/v1/accessv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
-	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/domain"
 )
@@ -41,39 +40,6 @@ func protoAppUser(u domain.User) *accessv1.AppUser {
 	}
 }
 
-// SetAgentAppAccess is the only way to change what a standing agent reaches;
-// SetAppAccess and SetRole keep refusing agents.
-func (h *accessConnectHandler) SetAgentAppAccess(
-	ctx context.Context,
-	req *accessv1.SetAgentAppAccessRequest,
-) (*accessv1.SetAgentAppAccessResponse, error) {
-	switch req.Level {
-	case AgentRead, AgentWrite, AgentNoAccess:
-	default:
-		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid level")
-	}
-	if req.AppName == "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "app_name required")
-	}
-
-	ok, err := h.app.AppUsers.SetAgentAppAccess(
-		ctx, req.UserId, req.AppName, req.Level,
-	)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
-	}
-	if !ok {
-		return nil, connect.NewError(connect.CodeNotFound, "agent account not found")
-	}
-	h.app.Auth.InvalidateUserCache()
-
-	user, err := h.app.AppUsers.GetByID(ctx, req.UserId)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
-	}
-	return &accessv1.SetAgentAppAccessResponse{User: protoAppUser(*user)}, nil
-}
-
 func (h *accessConnectHandler) ListUsers(
 	ctx context.Context,
 	_ *accessv1.ListUsersRequest,
@@ -91,24 +57,6 @@ func (h *accessConnectHandler) ListUsers(
 	return &accessv1.ListUsersResponse{Users: protoUsers}, nil
 }
 
-// refuseAgent denies a role or access change to an agent account: its
-// identity is fixed to the factory tools.
-func (h *accessConnectHandler) refuseAgent(ctx context.Context, userID string) error {
-	target, err := h.app.AppUsers.GetByID(ctx, userID)
-	if errors.Is(err, database.ErrResourceNotFound) {
-		return connect.NewError(connect.CodeNotFound, "user not found").WithCause(err)
-	}
-	if err != nil {
-		return connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
-	}
-	if target.Role == domain.RoleAgent {
-		return connect.NewError(
-			connect.CodePermissionDenied, "agent accounts can't be changed here",
-		)
-	}
-	return nil
-}
-
 func (h *accessConnectHandler) SetRole(
 	ctx context.Context,
 	req *accessv1.SetRoleRequest,
@@ -121,9 +69,6 @@ func (h *accessConnectHandler) SetRole(
 		)
 	}
 
-	if err := h.refuseAgent(ctx, req.UserId); err != nil {
-		return nil, err
-	}
 	if err := h.app.AppUsers.SetRole(ctx, req.UserId, role); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
@@ -141,9 +86,6 @@ func (h *accessConnectHandler) SetAppAccess(
 	ctx context.Context,
 	req *accessv1.SetAppAccessRequest,
 ) (*accessv1.SetAppAccessResponse, error) {
-	if err := h.refuseAgent(ctx, req.UserId); err != nil {
-		return nil, err
-	}
 	if err := h.app.AppUsers.SetAppAccess(
 		ctx, req.UserId, req.AppName, req.Grant,
 	); err != nil {
@@ -171,9 +113,6 @@ func (h *accessConnectHandler) SetDisplayName(
 		)
 	}
 
-	if err := h.refuseAgent(ctx, req.UserId); err != nil {
-		return nil, err
-	}
 	if err := h.app.AppUsers.SetDisplayName(ctx, req.UserId, name); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err.Error()).WithCause(err)
 	}
@@ -196,9 +135,6 @@ func (h *accessConnectHandler) DeactivateUser(
 		return nil, connect.NewError(
 			connect.CodeInvalidArgument, "you can't deactivate yourself",
 		)
-	}
-	if err := h.refuseAgent(ctx, req.UserId); err != nil {
-		return nil, err
 	}
 
 	err := h.app.Auth.DeactivateUser(ctx, req.UserId)

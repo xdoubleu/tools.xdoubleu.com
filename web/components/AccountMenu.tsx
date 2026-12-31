@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { CircleUser } from 'lucide-react'
-import ReportProblemDialog from '@/components/report/ReportProblemDialog'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/components/ui/link'
 import { MenuItem } from '@/components/ui/menu-item'
@@ -27,7 +26,6 @@ type AccountMenuProps = {
 export default function AccountMenu({ align = 'right', className }: AccountMenuProps) {
   const signOut = useSignOut()
   const [open, setOpen] = useState(false)
-  const [reporting, setReporting] = useState(false)
   const [theme, setThemeState] = useState<Theme>(getTheme)
 
   const handleSignOut = async () => {
@@ -85,22 +83,12 @@ export default function AccountMenu({ align = 'right', className }: AccountMenuP
             ))}
           </div>
           <div className="border-t border-border/60 pt-1">
-            <MenuItem
-              role="menuitem"
-              onClick={() => {
-                setOpen(false)
-                setReporting(true)
-              }}
-            >
-              Report a problem
-            </MenuItem>
             <MenuItem role="menuitem" onClick={handleSignOut}>
               Sign out
             </MenuItem>
           </div>
         </div>
       </Popover>
-      {reporting && <ReportProblemDialog onClose={() => setReporting(false)} />}
     </>
   )
 }

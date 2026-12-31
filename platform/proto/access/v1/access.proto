@@ -8,8 +8,6 @@ service AccessService {
   rpc SetAppAccess(SetAppAccessRequest) returns (SetAppAccessResponse);
   // SetDisplayName sets a person's full name; admin only.
   rpc SetDisplayName(SetDisplayNameRequest) returns (SetDisplayNameResponse);
-  // SetAgentAppAccess grants or revokes a standing agent's access to an app.
-  rpc SetAgentAppAccess(SetAgentAppAccessRequest) returns (SetAgentAppAccessResponse);
   // DeactivateUser blocks a person's sign-in and signs them out everywhere.
   // Admin only.
   rpc DeactivateUser(DeactivateUserRequest) returns (DeactivateUserResponse);
@@ -48,17 +46,6 @@ message SetAppAccessRequest {
 }
 
 message SetAppAccessResponse {
-  AppUser user = 1;
-}
-
-message SetAgentAppAccessRequest {
-  string user_id = 1;
-  string app_name = 2;
-  // level is "read", "write" or "none" (revoke).
-  string level = 3;
-}
-
-message SetAgentAppAccessResponse {
   AppUser user = 1;
 }
 

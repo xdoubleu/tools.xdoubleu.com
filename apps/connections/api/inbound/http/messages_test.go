@@ -61,8 +61,8 @@ func TestAMessageGoesToTheChosenChannel(t *testing.T) {
 	w.answers(postAt, ok, arrived)
 	hello := `{"text":"hello"}`
 
-	status, _ := w.tell("factory", toAgents, hello)
-	assert.Equal(t, conflict, status, "nothing chosen yet")
+	status, _ := w.tell("alerts", toAgents, hello)
+	assert.Equal(t, refused, status, "Alerts may not send Slack messages")
 	assert.Empty(t, w.asked(postAt))
 
 	require.Equal(t, noContent, w.chooses(admin, "agents", "C1"))
@@ -75,51 +75,31 @@ func TestAMessageGoesToTheChosenChannel(t *testing.T) {
 		{ID: "C1", Name: "agents"}, {ID: "C2", Name: "noise"},
 	}, page.Channels)
 
-	status, body := w.tell("factory", toAgents, hello)
-	assert.Equal(t, ok, status)
-	assert.Contains(t, body, `"C1:17.1"`)
 	posts := w.asked(postAt)
-	require.Len(t, posts, 2, "the test message, and this one")
-	assert.JSONEq(t, `{"channel":"C1","text":"hello"}`, posts[1].Sent)
-	assert.Equal(t, "Bearer slack-token", posts[1].Header.Get("Authorization"))
-}
-
-func TestAnAnswerStaysInItsThreadAndItsChannel(t *testing.T) {
-	w := newWorld(t)
-	admin := someone("factory_admin")
-	w.answers(postAt, ok, arrived)
-	require.Equal(t, noContent, w.chooses(admin, "agents", "C1"))
-	for thread, want := range map[string]string{
-		"C1:16.5": `{"channel":"C1","text":"x","thread_ts":"16.5"}`,
-		// The channel changed meanwhile, or the app made one up.
-		"C9:16.5": `{"channel":"C1","text":"x"}`,
-		"C9":      `{"channel":"C1","text":"x"}`,
-	} {
-		status, _ := w.tell("factory", toAgents, `{"text":"x","thread":"`+thread+`"}`)
-		require.Equal(t, ok, status)
-		posts := w.asked(postAt)
-		assert.JSONEq(t, want, posts[len(posts)-1].Sent, thread)
-	}
+	require.Len(t, posts, 1, "the channel's test message")
+	assert.JSONEq(t,
+		`{"channel":"C1","text":"Messages for agents arrive here from now on."}`,
+		posts[0].Sent)
+	assert.Equal(t, "Bearer slack-token", posts[0].Header.Get("Authorization"))
 }
 
 func TestAnAppSendsOnlyWhatIsListed(t *testing.T) {
 	w := newWorld(t)
-	me := someone("games,feeds,factory")
-	w.inPocketID(me, false, "games", "feeds", "factory")
-	mail := "/people/" + me.id + "/mail"
 	for _, tt := range []struct {
 		app        asker
 		path, body string
 		want       int
 	}{
 		{"games", toAgents, `{"text":"x"}`, refused},
-		{"factory", "/messages/apps", `{"text":"x"}`, refused},
-		{"factory", "/messages/mail", `{"text":"x"}`, notFound},
-		{"factory", "/messages/urgent", `{"text":"x"}`, notFound},
-		{"factory", toAgents, `{"text":""}`, invalid},
-		{"factory", mail, `{"subject":"s","text":"x"}`, refused},
-		{"games", mail, `{"subject":"s","text":"x"}`, refused},
-		{"", mail, `{"subject":"s","text":"x"}`, refused},
+		{"alerts", toAgents, `{"text":"x"}`, refused},
+		{"feeds", toAgents, `{"text":"x"}`, refused},
+		{"alerts", "/messages/apps", `{"text":"x"}`, refused},
+		{"alerts", "/messages/mail", `{"text":"x"}`, notFound},
+		{"alerts", "/messages/urgent", `{"text":"x"}`, notFound},
+		{"alerts", toAgents, `{"text":""}`, invalid},
+		{"feeds", "/messages/mail", `{"subject":"s","text":"x"}`, invalid},
+		{"games", "/messages/mail", `{"subject":"s","text":"x"}`, invalid},
+		{"", "/messages/mail", `{"subject":"s","text":"x"}`, invalid},
 	} {
 		status, _ := w.tell(tt.app, tt.path, tt.body)
 		assert.Equal(t, tt.want, status, "%s %s", tt.app, tt.path)
@@ -130,7 +110,7 @@ func TestAnAppSendsOnlyWhatIsListed(t *testing.T) {
 func TestOnlyAnAdminChoosesAChannelThatWorks(t *testing.T) {
 	w := newWorld(t)
 	admin := someone("factory_admin")
-	user := someone("factory")
+	user := someone("alerts")
 	assert.Equal(t, refused, w.chooses(user, "agents", "C1"))
 	status, _ := w.send(user, http.MethodGet, "/slack", "")
 	assert.Equal(t, refused, status)
@@ -160,10 +140,7 @@ func TestWhenSlackIsDown(t *testing.T) {
 
 	w.answers(postAt, http.StatusBadGateway, "<html>")
 	w.answers(listAt, http.StatusBadGateway, "<html>")
-	status, body := w.tell("factory", toAgents, `{"text":"x"}`)
-	assert.Equal(t, outOfOrder, status)
-	assert.NotContains(t, body, "slack")
-	assert.Len(t, w.asked(postAt), 4, "the choice, and three tries")
+	assert.Equal(t, outOfOrder, w.chooses(admin, "agents", "C2"))
 	page := w.slackPage(admin)
 	assert.True(t, page.SetUp)
 	assert.Empty(t, page.Channels)
@@ -175,11 +152,9 @@ func TestWithoutASlackAppOrMail(t *testing.T) {
 	admin := someone("factory_admin")
 	assert.False(t, w.slackPage(admin).SetUp)
 	assert.Equal(t, conflict, w.chooses(admin, "agents", "C1"))
-	status, _ := w.tell("factory", toAgents, `{"text":"x"}`)
-	assert.Equal(t, conflict, status)
 	me := someone("feeds")
 	w.withAddress(me, true, "feeds")
-	status, _ = w.tell("feeds", "/people/"+me.id+"/mail", `{"subject":"s","text":"x"}`)
+	status, _ := w.tell("feeds", "/people/"+me.id+"/mail", `{"subject":"s","text":"x"}`)
 	assert.Equal(t, conflict, status)
 }
 

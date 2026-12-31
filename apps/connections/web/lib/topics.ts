@@ -1,5 +1,5 @@
 const TOPICS = new Map([
-  ['agents', { name: 'Factory and agents', use: 'What the factory and its agents report.' }],
+  ['agents', { name: 'Agents', use: 'What apps and agents report.' }],
   ['apps', { name: 'Apps', use: 'What the other apps tell. None of them does yet.' }]
 ])
 

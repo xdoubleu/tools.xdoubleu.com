@@ -4,12 +4,6 @@ import AccountMenu from '@/components/AccountMenu'
 
 vi.mock('@/hooks/useAuth', () => ({ useSignOut: vi.fn() }))
 
-type ReportProblemDialogProps = { onClose: () => void }
-vi.mock('@/components/report/ReportProblemDialog', () => ({
-  default: ({ onClose }: ReportProblemDialogProps) => (
-    <button onClick={onClose}>report dialog</button>
-  )
-}))
 vi.mock('@/lib/offline/session', () => ({ clearOfflineData: vi.fn(async () => {}) }))
 vi.mock('@/lib/offline/outbox', () => ({ flushOutbox: vi.fn(async () => {}) }))
 
@@ -35,14 +29,6 @@ beforeEach(() => {
 })
 
 describe('AccountMenu', () => {
-  it('opens the report dialog from the menu and closes it again', () => {
-    openMenu()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Report a problem' }))
-    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'report dialog' }))
-    expect(screen.queryByRole('button', { name: 'report dialog' })).not.toBeInTheDocument()
-  })
-
   it('stays closed until the button is pressed', () => {
     render(
       <MemoryRouter>

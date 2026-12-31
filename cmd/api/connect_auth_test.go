@@ -410,9 +410,9 @@ func TestSetTabPins_Rejects(t *testing.T) {
 		},
 		"duplicate": {[]string{"books", "books"}, connect.CodeInvalidArgument},
 		"empty id":  {[]string{""}, connect.CodeInvalidArgument},
-		"no access": {[]string{"factory-not-granted"}, connect.CodePermissionDenied},
+		"no access": {[]string{"feeds-not-granted"}, connect.CodePermissionDenied},
 		"mixed access": {
-			[]string{"books", "factory-not-granted"},
+			[]string{"books", "feeds-not-granted"},
 			connect.CodePermissionDenied,
 		},
 	}

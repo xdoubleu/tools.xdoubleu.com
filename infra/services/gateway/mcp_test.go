@@ -52,7 +52,7 @@ func (s *stack) startTools(t *testing.T, key string) string {
 	done := func(context.Context, mcptools.NoArgs) (proto.Message, error) {
 		return &emptypb.Empty{}, nil
 	}
-	for _, app := range []string{"books", "factory", "food"} {
+	for _, app := range []string{"books", "todos", "food"} {
 		tools := mcptools.NewTools(server, access.Of(app)).Users()
 		mcptools.AddReadTool(tools, app+"_see", "see", done)
 		mcptools.AddWriteTool(tools, app+"_change", "change", done)
@@ -179,7 +179,7 @@ func (p asProgram) RoundTrip(r *http.Request) (*http.Response, error) {
 	r.URL.Host, r.Host = p.address, mcpHost
 	// Nobody can say who they are.
 	r.Header.Set("X-User-Id", "someone")
-	r.Header.Set("X-User-Groups", "food,books,factory")
+	r.Header.Set("X-User-Groups", "food,books,todos")
 	r.Header.Set("X-User-Scopes", "food:read food:write books:read")
 	if p.token != "" {
 		r.Header.Set("Authorization", "Bearer "+p.token)
@@ -219,7 +219,7 @@ func (s *stack) usable(t *testing.T, token string) ([]string, []string) {
 	for _, tool := range tools.Tools {
 		listed = append(listed, tool.Name)
 	}
-	for _, app := range []string{"books", "factory", "food"} {
+	for _, app := range []string{"books", "todos", "food"} {
 		for _, name := range []string{app + "_see", app + "_change"} {
 			//nolint:exhaustruct // the defaults are fine
 			res, callErr := session.CallTool(t.Context(), &mcp.CallToolParams{Name: name})

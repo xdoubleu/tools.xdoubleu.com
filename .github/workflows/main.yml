@@ -340,7 +340,6 @@ jobs:
           MCP_GATEWAY_KEY: ${{ secrets.MCP_GATEWAY_KEY }}
           # See config/deploy.api.yml.
           OAUTH_OIDC_PRIVATE_KEY: ${{ secrets.OAUTH_OIDC_PRIVATE_KEY }}
-          OAUTH_ROUTINES_CLIENT_SECRET: ${{ secrets.OAUTH_ROUTINES_CLIENT_SECRET }}
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
           HARDCOVER_API_KEY: ${{ secrets.HARDCOVER_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -353,14 +352,6 @@ jobs:
           # GitHub Actions rejects secret names starting with GITHUB_.
           GITHUB_OAUTH_CLIENT_ID: ${{ secrets.KAMAL_GITHUB_OAUTH_CLIENT_ID }}
           GITHUB_OAUTH_CLIENT_SECRET: ${{ secrets.KAMAL_GITHUB_OAUTH_CLIENT_SECRET }}
-          FACTORY_GITHUB_APP_ID: ${{ secrets.FACTORY_GITHUB_APP_ID }}
-          FACTORY_GITHUB_APP_PRIVATE_KEY: ${{ secrets.FACTORY_GITHUB_APP_PRIVATE_KEY }}
-          FACTORY_GITHUB_WEBHOOK_SECRET: ${{ secrets.FACTORY_GITHUB_WEBHOOK_SECRET }}
-          FACTORY_SLACK_WEBHOOK_URL: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
-          FACTORY_SLACK_BOT_TOKEN: ${{ secrets.FACTORY_SLACK_BOT_TOKEN }}
-          FACTORY_SLACK_CHANNEL: ${{ secrets.FACTORY_SLACK_CHANNEL }}
-          FACTORY_ALERT_WEBHOOK_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
-          SENTRY_HOOK_SECRET: ${{ secrets.SENTRY_HOOK_SECRET }}
           SENTRY_OAUTH_CLIENT_ID: ${{ secrets.SENTRY_OAUTH_CLIENT_ID }}
           SENTRY_OAUTH_CLIENT_SECRET: ${{ secrets.SENTRY_OAUTH_CLIENT_SECRET }}
           TODOIST_OAUTH_CLIENT_ID: ${{ secrets.TODOIST_OAUTH_CLIENT_ID }}

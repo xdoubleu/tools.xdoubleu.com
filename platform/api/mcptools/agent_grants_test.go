@@ -18,9 +18,8 @@ type noArgs struct{}
 
 func toolsOnServer() []string {
 	return []string{
-		"factory_list_tasks", "books_get_library", "books_get_shelf",
-		"movies_list_backlog", "get_logs", "get_alerts",
-		"get_slow_transactions",
+		"books_get_library", "books_get_shelf", "movies_list_backlog",
+		"get_logs", "get_alerts", "get_slow_transactions",
 	}
 }
 
@@ -126,7 +125,6 @@ func TestAgentReachesOnlyTheAppsItHolds(t *testing.T) {
 	ctx := context.Background()
 	for grant, want := range map[string][]string{
 		"":          {},
-		"factory":   {"factory_list_tasks"},
 		"books":     {"books_get_library", "books_get_shelf"},
 		"movies":    {"movies_list_backlog"},
 		"trains":    {},
@@ -183,39 +181,10 @@ func TestAgentResourcesFollowItsGrants(t *testing.T) {
 }
 
 func TestAgentCannotUsePrompts(t *testing.T) {
-	session := connectAs(t, agent("books", "factory"))
+	session := connectAs(t, agent("books", "movies"))
 
 	_, err := session.ListPrompts(context.Background(), nil)
 	assert.Error(t, err)
-}
-
-func TestCallersWithoutTheGrantDoNotSeeTheBoardTools(t *testing.T) {
-	for name, u := range map[string]*domain.User{
-		"user":    user(domain.RoleUser),
-		"service": user(domain.RoleService),
-		"nobody":  nil,
-	} {
-		session := connectAs(t, u)
-		assert.ElementsMatch(t,
-			[]string{
-				"books_get_library", "books_get_shelf", "movies_list_backlog",
-				"get_logs", "get_alerts", "get_slow_transactions",
-			},
-			toolNames(t, session), name)
-		_, err := session.CallTool(context.Background(), callParams("books_get_library"))
-		assert.NoError(t, err, name)
-	}
-}
-
-func TestAdminsAndGrantedPeopleSeeTheBoardTools(t *testing.T) {
-	granted := user(domain.RoleUser)
-	granted.AppAccess = []string{"factory"}
-	for name, u := range map[string]*domain.User{
-		"admin":   user(domain.RoleAdmin),
-		"granted": granted,
-	} {
-		assert.Contains(t, toolNames(t, connectAs(t, u)), "factory_list_tasks", name)
-	}
 }
 
 func ctxWith(u *domain.User) context.Context {
@@ -254,14 +223,14 @@ func TestWriteNeedsTheWriteLevelForAnAgentAndAnyAccessForAPerson(t *testing.T) {
 }
 
 // The observability grant opens only the tools-apps-native observability
-// tools, and nothing else: not the board's own tools it wasn't granted, not
-// another app's tools, and not the retired vendor wrappers.
+// tools, and nothing else: not another app's tools, and not the retired
+// vendor wrappers.
 func TestObservabilityGrantOpensOnlyItsTools(t *testing.T) {
-	session := connectAs(t, agent("factory", mcptools.ObservabilityGrant))
+	session := connectAs(t, agent("books", mcptools.ObservabilityGrant))
 
 	assert.ElementsMatch(t,
 		[]string{
-			"factory_list_tasks", "get_logs", "get_alerts",
+			"books_get_library", "books_get_shelf", "get_logs", "get_alerts",
 			"get_slow_transactions",
 		},
 		toolNames(t, session))
@@ -275,9 +244,10 @@ func TestObservabilityGrantOpensOnlyItsTools(t *testing.T) {
 }
 
 func TestWithoutTheObservabilityGrantAnAgentSeesNoObservabilityTools(t *testing.T) {
-	session := connectAs(t, agent("factory"))
+	session := connectAs(t, agent("books"))
 
-	assert.Equal(t, []string{"factory_list_tasks"}, toolNames(t, session))
+	assert.ElementsMatch(t,
+		[]string{"books_get_library", "books_get_shelf"}, toolNames(t, session))
 }
 
 func TestCanObserveByRoleAndGrant(t *testing.T) {
@@ -291,14 +261,14 @@ func TestCanObserveByRoleAndGrant(t *testing.T) {
 	assert.True(t, mcptools.CanObserve(withRole(user(domain.RoleService)), "get_logs"))
 	assert.False(t, mcptools.CanObserve(withRole(user(domain.RoleUser)), "get_logs"))
 	assert.False(t, mcptools.CanObserve(withRole(nil), "get_logs"))
-	assert.False(t, mcptools.CanObserve(withRole(agent("factory")), "get_logs"))
+	assert.False(t, mcptools.CanObserve(withRole(agent("books")), "get_logs"))
 	granted := agent(mcptools.ObservabilityGrant)
 	assert.True(t, mcptools.CanObserve(withRole(granted), "prom_query"))
 	assert.False(t, mcptools.CanObserve(withRole(granted), "get_failing_pull_requests"))
 }
 
 // A per-user app's tools and resources run as the person the agent acts for,
-// while factory_ and admin tools keep the agent's own identity.
+// while admin and observability tools keep the agent's own identity.
 func TestAgentActsAsItsPrincipalOnPerUserApps(t *testing.T) {
 	ctx := context.Background()
 	seen := map[string]string{}
@@ -309,7 +279,7 @@ func TestAgentActsAsItsPrincipalOnPerUserApps(t *testing.T) {
 
 	//nolint:exhaustruct // only Name/Version identify the test server
 	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	for _, name := range []string{"learningpaths_list_paths", "factory_list_tasks"} {
+	for _, name := range []string{"learningpaths_list_paths", "admin_tool"} {
 		//nolint:exhaustruct // name and description are all a tool needs
 		mcp.AddTool(srv, &mcp.Tool{Name: name, Description: name},
 			func(c context.Context, _ *mcp.CallToolRequest, _ noArgs) (
@@ -328,7 +298,7 @@ func TestAgentActsAsItsPrincipalOnPerUserApps(t *testing.T) {
 			record(c, "resource")
 			return echoResource(c, req)
 		})
-	acting := agent("learningpaths", "factory")
+	acting := agent("learningpaths")
 	acting.PrincipalID = "owner"
 	srv.AddReceivingMiddleware(withUser(acting), mcptools.AgentGrants())
 
@@ -342,10 +312,8 @@ func TestAgentActsAsItsPrincipalOnPerUserApps(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = session.Close() })
 
-	for _, name := range []string{"learningpaths_list_paths", "factory_list_tasks"} {
-		_, err = session.CallTool(ctx, callParams(name))
-		require.NoError(t, err)
-	}
+	_, err = session.CallTool(ctx, callParams("learningpaths_list_paths"))
+	require.NoError(t, err)
 	_, err = session.ReadResource(ctx, &mcp.ReadResourceParams{
 		Meta: nil, URI: "learningpaths://guide", InputResponses: nil, RequestState: "",
 	})
@@ -353,5 +321,4 @@ func TestAgentActsAsItsPrincipalOnPerUserApps(t *testing.T) {
 
 	assert.Equal(t, "owner/agent", seen["learningpaths_list_paths"])
 	assert.Equal(t, "owner/agent", seen["resource"])
-	assert.Equal(t, "u/agent", seen["factory_list_tasks"])
 }

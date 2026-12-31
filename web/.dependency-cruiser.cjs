@@ -15,7 +15,6 @@ const SHARED_HOOKS = [
   'useAuth',
   'useCopyFeedback',
   'useFormFields',
-  'useNow',
   'useKeyboardInset',
   'useLocalStorage',
   'usePaginatedList',
@@ -24,12 +23,9 @@ const SHARED_HOOKS = [
   'useScrolledTitle'
 ]
 
-// The only cross-domain edges, importer → imported: the oauth consent page
-// delegates to agent accounts.
-// Shared code (outside any domain) may import every domain.
-const ALLOWED_EDGES = {
-  oauth: ['user-management']
-}
+// The only cross-domain edges, importer → imported. Shared code (outside any
+// domain) may import every domain.
+const ALLOWED_EDGES = {}
 const UNRESTRICTED_IMPORTERS = []
 
 const subfolders = (dir) =>

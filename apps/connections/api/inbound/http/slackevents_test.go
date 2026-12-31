@@ -113,7 +113,7 @@ func TestAnAdminChoosesAChannelInSlack(t *testing.T) {
 
 func TestInSlackOnlyAnAdminOfPocketIDSeesAndChoosesChannels(t *testing.T) {
 	for name, tt := range map[string]struct{ user, group string }{
-		"no admin": {fullMember, "factory"},
+		"no admin": {fullMember, "alerts"},
 		"another workspace": {
 			strings.Replace(fullMember, "T1", "T2", 1), "factory_admin",
 		},
@@ -133,7 +133,7 @@ func TestInSlackOnlyAnAdminOfPocketIDSeesAndChoosesChannels(t *testing.T) {
 		p := someone("")
 		w.member(p, tt.user, tt.group)
 		w.slackSays(choice("C1"))
-		assert.Contains(t, w.lastPage(), "Only admins", name)
+		assert.Contains(t, w.lastPage(), "Only Connections admins", name)
 		assert.NotContains(t, w.lastPage(), "C1", name)
 		assert.Empty(t, w.asked(postAt), name)
 	}
@@ -145,7 +145,7 @@ func TestInSlackNoClearAnswerIsNo(t *testing.T) {
 		w.member(someone(""), fullMember, "factory_admin")
 		w.answers(at, http.StatusForbidden, `{"ok":false,"error":"missing_scope"}`)
 		w.slackSays(choice("C1"))
-		assert.Contains(t, w.lastPage(), "Only admins", at)
+		assert.Contains(t, w.lastPage(), "Only Connections admins", at)
 		assert.Empty(t, w.asked(postAt), at)
 	}
 	w := newWorld(t)
@@ -153,10 +153,11 @@ func TestInSlackNoClearAnswerIsNo(t *testing.T) {
 	w.member(p, fullMember, "factory_admin")
 	w.withAddress(p, false, "factory_admin")
 	w.slackSays(opened)
-	assert.Contains(t, w.lastPage(), "Only admins", "not verified in Pocket ID")
+	assert.Contains(t, w.lastPage(), "Only Connections admins",
+		"not verified in Pocket ID")
 	w.answers(usersAt, ok, `{"data":[]}`)
 	w.slackSays(opened)
-	assert.Contains(t, w.lastPage(), "Only admins", "unknown in Pocket ID")
+	assert.Contains(t, w.lastPage(), "Only Connections admins", "unknown in Pocket ID")
 }
 
 func TestOnlyWhatSlackSignedNowCounts(t *testing.T) {

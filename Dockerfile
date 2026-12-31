@@ -17,8 +17,7 @@ COPY --parents apps/*/web/package.json platform/web/package.json ./
 RUN npm ci
 
 # The old api redirects /downloads/kobo-gateway* to Books, which now builds and
-# serves the helper. Any other files staged into web/public/downloads are copied
-# through by Vite as before.
+# serves the helper.
 COPY config/pages.json ./config/
 COPY web ./web
 COPY --parents apps/*/web ./
