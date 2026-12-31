@@ -1,11 +1,14 @@
 package services_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games/api/internal/services"
 	"tools.xdoubleu.com/kit/api/logging"
@@ -56,4 +59,19 @@ func TestRefresherRunsOncePerPerson(t *testing.T) {
 	r.Start(t.Context(), "a")
 	starter.run(t.Context())
 	assert.False(t, r.State("a").Failed)
+}
+
+func TestRefresherFailureNamesThePerson(t *testing.T) {
+	var logged bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+	starter := &later{work: nil}
+	r := services.NewRefresher(logger, starter,
+		func(context.Context, string) error { return errors.New("steam is down") })
+
+	r.Start(t.Context(), "someone")
+	starter.run(t.Context())
+
+	require.True(t, r.State("someone").Failed)
+	assert.Contains(t, logged.String(), "userID=someone")
+	assert.Contains(t, logged.String(), "steam is down")
 }

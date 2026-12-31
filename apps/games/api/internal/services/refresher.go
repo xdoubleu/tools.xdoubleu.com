@@ -54,7 +54,8 @@ func (r *Refresher) Start(ctx context.Context, userID string) {
 		result := Refresh{Running: false, Failed: true}
 		defer func() { r.finish(userID, result) }()
 		if err := r.sync(ctx, userID); err != nil {
-			r.logger.ErrorContext(ctx, "steam refresh failed", slog.Any("error", err))
+			r.logger.ErrorContext(ctx, "steam refresh failed",
+				slog.String("userID", userID), slog.Any("error", err))
 			return
 		}
 		result.Failed = false

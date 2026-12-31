@@ -26,6 +26,7 @@ func NewAccountsService(source SteamAccounts) *AccountsService {
 }
 
 // SteamID returns the person's Steam account; not connected counts as none.
+// A missing key is a configuration error, not someone without an account.
 func (s *AccountsService) SteamID(
 	ctx context.Context, userID string,
 ) (string, error) {
@@ -33,8 +34,7 @@ func (s *AccountsService) SteamID(
 		return "", nil
 	}
 	id, err := s.source.SteamID(ctx, userID)
-	if errors.Is(err, connections.ErrNotConnected) ||
-		errors.Is(err, connections.ErrNoKey) {
+	if errors.Is(err, connections.ErrNotConnected) {
 		return "", nil
 	}
 	return id, err
@@ -46,8 +46,7 @@ func (s *AccountsService) SteamPlayers(ctx context.Context) ([]string, error) {
 		return nil, nil
 	}
 	people, err := s.source.SteamPlayers(ctx)
-	if errors.Is(err, connections.ErrNoKey) ||
-		errors.Is(err, connections.ErrNotConnected) {
+	if errors.Is(err, connections.ErrNotConnected) {
 		return nil, nil
 	}
 	return people, err
