@@ -211,7 +211,8 @@ binds:
     - name: books-public
       hostnames: ["${BOOKS_HOST}"]
       matches:
-      - {path: {pathPrefix: /downloads/kobo-gateway}}
+      # The path prefix matches whole segments, so cover every helper download.
+      - {path: {pathPrefix: /downloads/}}
       - {path: {exact: /icon.svg}}
       - {path: {exact: /healthz}}
       policies:
