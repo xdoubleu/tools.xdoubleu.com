@@ -46,7 +46,6 @@ CREATE TABLE games.progress (
 
 CREATE TABLE games.user_integrations (
     user_id TEXT PRIMARY KEY,
-    steam_user_id TEXT,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

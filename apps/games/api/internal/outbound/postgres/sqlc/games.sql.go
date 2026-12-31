@@ -702,26 +702,6 @@ func (q *Queries) GetInProgress(ctx context.Context, userID string) ([]GetInProg
 	return items, nil
 }
 
-const getIntegration = `-- name: GetIntegration :one
-SELECT
-user_id,
-COALESCE(steam_user_id, '') AS steam_user_id
-FROM games.user_integrations
-WHERE user_id = $1
-`
-
-type GetIntegrationRow struct {
-	UserID      string
-	SteamUserID string
-}
-
-func (q *Queries) GetIntegration(ctx context.Context, userID string) (GetIntegrationRow, error) {
-	row := q.db.QueryRow(ctx, getIntegration, userID)
-	var i GetIntegrationRow
-	err := row.Scan(&i.UserID, &i.SteamUserID)
-	return i, err
-}
-
 const getLastProgressValueBefore = `-- name: GetLastProgressValueBefore :one
 SELECT value
 FROM games.progress
@@ -1193,33 +1173,6 @@ func (q *Queries) SteamAppIDs(ctx context.Context) ([]int64, error) {
 	return items, nil
 }
 
-const steamPlayers = `-- name: SteamPlayers :many
-SELECT user_id
-FROM games.user_integrations
-WHERE steam_user_id <> ''
-ORDER BY user_id
-`
-
-func (q *Queries) SteamPlayers(ctx context.Context) ([]string, error) {
-	rows, err := q.db.Query(ctx, steamPlayers)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var user_id string
-		if err := rows.Scan(&user_id); err != nil {
-			return nil, err
-		}
-		items = append(items, user_id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const upsertAchievement = `-- name: UpsertAchievement :exec
 INSERT INTO games.steam_achievements
     (name, display_name, description, icon_url, user_id, game_id,
@@ -1301,24 +1254,6 @@ func (q *Queries) UpsertGame(ctx context.Context, arg UpsertGameParams) error {
 		arg.HeaderUrl,
 		arg.LastPlayed,
 	)
-	return err
-}
-
-const upsertIntegration = `-- name: UpsertIntegration :exec
-INSERT INTO games.user_integrations (user_id, steam_user_id, updated_at)
-VALUES ($1, $2, NOW())
-ON CONFLICT (user_id) DO UPDATE SET
-	steam_user_id = excluded.steam_user_id,
-	updated_at = NOW()
-`
-
-type UpsertIntegrationParams struct {
-	UserID      string
-	SteamUserID pgtype.Text
-}
-
-func (q *Queries) UpsertIntegration(ctx context.Context, arg UpsertIntegrationParams) error {
-	_, err := q.db.Exec(ctx, upsertIntegration, arg.UserID, arg.SteamUserID)
 	return err
 }
 

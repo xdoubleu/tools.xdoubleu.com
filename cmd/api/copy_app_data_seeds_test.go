@@ -25,8 +25,8 @@ INSERT INTO games.steam_wishlist (game_id, user_id, name, priority)
 VALUES (20, 'TWO', 'Wanted', 1);
 INSERT INTO games.progress (user_id, date, value)
 VALUES ('ONE', '2026-01-02', '40.00');
-INSERT INTO games.user_integrations (user_id, steam_user_id, updated_at)
-VALUES ('ONE', '7656', '2026-01-02 10:00+00');
+INSERT INTO games.user_integrations (user_id, updated_at)
+VALUES ('ONE', '2026-01-02 10:00+00');
 INSERT INTO games.wikidata_series (steam_app_id, wikidata_qid, fetched_at)
 VALUES (10, 'Q1', '2026-01-02 10:00+00')`
 
