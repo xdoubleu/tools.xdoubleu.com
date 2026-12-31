@@ -43,19 +43,13 @@ variable "release_check_email_to" {
 }
 
 variable "observability_ingest_secret" {
-  description = "Shared secret the `api` container requires as a bearer token on GET /metrics (internal/platform/observability/metrics.go). null_resource.prometheus writes it to a file on the VPS that infra/prometheus.yml's `api` scrape job reads via credentials_file — host-level, not passed to any container by Tofu. Reuses the api's own OBSERVABILITY_INGEST_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_observability_ingest_secret from that secret — see infra/README.md. Empty is allowed: the gate then fails open on the api side too."
+  description = "Shared secret the `alerts` container requires as a bearer token on GET /metrics (internal/platform/observability/metrics.go). null_resource.prometheus writes it to a file on the VPS that infra/prometheus.yml's `alerts` scrape job reads via credentials_file — host-level, not passed to any container by Tofu. Reuses the OBSERVABILITY_INGEST_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_observability_ingest_secret from that secret — see infra/README.md. Empty is allowed: the gate then fails open on the app side too."
   type        = string
   sensitive   = true
 }
 
 variable "alerts_webhook_url" {
   description = "Full Alertmanager webhook URL for the Alerts bridge, holding a person's Pocket ID ingest key: https://alerts.xdoubleu.com/ingest/<token>/alertmanager. infra/main.tf substitutes it for __ALERTS_WEBHOOK_URL__ in infra/alertmanager.yml. The ALERTS_ALERTMANAGER_URL repo Secret; supplied in the infra-apply CI job as TF_VAR_alerts_webhook_url."
-  type        = string
-  sensitive   = true
-}
-
-variable "slack_webhook_url" {
-  description = "Slack incoming webhook that Alertmanager posts urgent alerts to, without our own server in between. The FACTORY_SLACK_WEBHOOK_URL repo Secret; supplied in the infra-apply CI job as TF_VAR_slack_webhook_url."
   type        = string
   sensitive   = true
 }

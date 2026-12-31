@@ -1,7 +1,7 @@
 services:
   prometheus:
-    # Internal networks only, no host port; the api's
-    # prom_query tool and Alertmanager reach it at prometheus:9090.
+    # Internal networks only, no host port; internal clients reach it at
+    # prometheus:9090.
     image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     restart: unless-stopped
     # Long-range queries push the Go heap near 500 MiB; this leaves 2× that.
@@ -18,17 +18,17 @@ services:
       - "--storage.tsdb.retention.time=30d"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      # Bearer token for the `api` scrape job (written by infra/main.tf).
+      # Bearer token for the `alerts` scrape job (written by infra/main.tf).
       - ./ingest_secret:/etc/prometheus/ingest_secret:ro
       - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     networks:
       - monitoring
-      # The api: Prometheus reads its figures, and it asks Prometheus.
+      # The apps' containers: Prometheus scrapes Alerts' metrics over it.
       - kamal
 
   alertmanager:
-    # Delivers firing rules (alerts.yml) to Slack and the Alerts bridge
+    # Delivers firing rules (alerts.yml) to the Alerts bridge
     # (alertmanager.yml). No host port; Prometheus reaches alertmanager:9093.
     image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
     restart: unless-stopped
@@ -43,8 +43,6 @@ services:
       - "--storage.path=/alertmanager"
     volumes:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
-      # Slack's address for urgent alerts, a secret too.
-      - ./alertmanager_slack:/etc/alertmanager/slack_webhook:ro
       - alertmanager_data:/alertmanager
     networks:
       - monitoring

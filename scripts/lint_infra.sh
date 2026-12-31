@@ -13,7 +13,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 echo "==> promtool check config (infra/prometheus.yml)"
-# promtool fails if the `api` job's credentials_file is missing; stub it.
+# promtool fails if the `alerts` job's credentials_file is missing; stub it.
 if command -v promtool >/dev/null 2>&1; then
 	stub="$work/prometheus"
 	mkdir -p "$stub"
@@ -42,13 +42,27 @@ run_amtool() {
 	if command -v amtool >/dev/null 2>&1; then
 		command amtool "$@" --config.file="$alert_config"
 	else
-		docker run --rm --entrypoint amtool -v "$alert_config:/a.yml:ro" \
-			"$alert_image" "$@" --config.file=/a.yml
+		# Read the config over stdin: a host temp file isn't shared with every
+		# Docker VM (Colima shares only /Users).
+		docker run --rm -i --entrypoint amtool "$alert_image" \
+			"$@" --config.file=/dev/stdin <"$alert_config"
 	fi
 }
-echo "==> urgent alerts go to Slack and the bridge, the rest only to the bridge"
-run_amtool config routes test --verify.receivers=slack,alerts severity=critical
+echo "==> all alerts go to the Alerts bridge"
+run_amtool config routes test --verify.receivers=alerts severity=critical
 run_amtool config routes test --verify.receivers=alerts severity=warning
+
+echo "==> monitoring does not reference the retired api"
+if grep -nE 'tools\.xdoubleu\.com/api/health|tools-api|job="api"' \
+	"$infra_dir/prometheus.yml" "$infra_dir/blackbox.yml" \
+	"$infra_dir/prometheus-rules/alerts.yml"; then
+	echo "monitoring still references the retired api" >&2
+	exit 1
+fi
+if grep -niE 'slack|alertmanager_slack' "$infra_dir/alertmanager.yml"; then
+	echo "Alertmanager still configures direct Slack delivery" >&2
+	exit 1
+fi
 
 echo "==> tofu fmt -check (infra/)"
 tofu -chdir="$infra_dir" fmt -check -diff

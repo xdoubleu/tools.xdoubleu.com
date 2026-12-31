@@ -8,6 +8,9 @@ set -euo pipefail
 exec 9>.compose.lock
 flock 9
 
+# Left over from when Alertmanager posted critical alerts to Slack directly.
+rm -f alertmanager_slack
+
 # Same pull as main.tf's local.compose_up: a failed pull keeps the local images.
 # The timer below never pulls.
 timeout 300 docker compose pull --quiet || echo 'docker compose pull failed; keeping the local images' >&2
