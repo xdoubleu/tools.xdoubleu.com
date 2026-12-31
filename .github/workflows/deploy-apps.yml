@@ -166,6 +166,8 @@ jobs:
             scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" "$APP"
             # What it had on the old server, before its first start. Later this does nothing.
             case $APP in games | movies | food | feeds | books | learningpaths | taste) scripts/copy_app_data.sh "deploy@$KAMAL_SERVER_IP" "$APP" ;; esac
+            # The legacy factory board moves into Todos once; later deploys do nothing.
+            case $APP in todos) scripts/migrate_factory_board.sh "deploy@$KAMAL_SERVER_IP" ;; esac
             bundle exec kamal deploy -c config/deploy.app.yml --skip-push --version="$GITHUB_SHA"
           done
 
