@@ -44,10 +44,10 @@ make openapi                            # regenerate app api.d.ts from Go routes
 
 ## kobo-gateway client (`apps/books/web/lib/gatewayClient.ts`)
 
-Talks to the local helper at `https://127.0.0.1:41132` (see `kobo-gateway/AGENTS.md`; the CSP's `connect-src` in `platform/api/spa/csp.go` allows it). The browser makes all authenticated API calls and hands the gateway only a sync URL.
+Talks to the local helper at `https://127.0.0.1:41132` (see `apps/books/kobo-gateway/AGENTS.md`; the CSP's `connect-src` in `platform/api/spa/csp.go` allows it). The browser makes all authenticated API calls and hands the gateway only a sync URL or its update key. Protocol v3 (native Swift/Sparkle) updates itself through Sparkle; older Go gateways are manual-update only.
 
-- Bump `REQUIRED_GATEWAY_VERSION` (with Go's `GatewayVersion`) **only for protocol breaks**; routine updates flow through `gatewayNeedsUpdate` comparing against `getKoboGatewayRelease()`.
-- The kobo-gateway downloads under `web/public` are assembled in CI (the Books app image stages the helper artifacts; the old api image redirects its old download paths to Books), **so the download 404s under `npm run dev`**.
+- Bump `REQUIRED_GATEWAY_VERSION` **only for protocol breaks**; version 3 updates through Sparkle, older Go releases compare against `getKoboGatewayRelease()`.
+- Books streams the Kobo Gateway's GitHub release assets through its authenticated API (`/downloads/kobo-gateway.dmg` and `/downloads/kobo-gateway/*`); the image bundles no downloads, and the feed route requires the helper's Pocket ID bearer key.
 
 ## OAuth consent (`app/oauth/consent/`)
 

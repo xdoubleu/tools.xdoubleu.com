@@ -152,6 +152,13 @@ jobs:
       GATEWAY_SENTRY_DSN: ${{ secrets.GATEWAY_SENTRY_DSN }}
       KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
 
+  kobo-gateway-swift-build:
+    if: contains(inputs.apps, '"books"')
+    name: Books kobo-gateway Swift build
+    uses: ./.github/workflows/build-kobo-gateway-swift.yml
+    secrets:
+      KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
+
   image:
     if: inputs.apps != '[]' || inputs.services
     name: Images

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>KoboGateway</string>
+	<key>CFBundleDisplayName</key>
+	<string>Kobo Gateway</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.xdoubleu.tools.kobo-gateway</string>
+	<key>CFBundleVersion</key>
+	<string>__BUILD__</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
+	<key>KGRelease</key>
+	<string>__RELEASE__</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleExecutable</key>
+	<string>kobo-gateway</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://books.xdoubleu.com/downloads/kobo-gateway/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>__UPDATE_PUBKEY__</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+</dict>
+</plist>
