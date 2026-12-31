@@ -41,19 +41,17 @@ function day(date: Date): Day {
   return { year: date.getFullYear(), month: date.getMonth(), day: date.getDate() }
 }
 
-function dayLabel(d: Day, now: Date): string {
-  const base = `${d.day} ${MONTHS[d.month]}`
-  return d.year === now.getFullYear() ? base : `${base} ${d.year}`
-}
-
 function pad(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/** "11 Nov 2026"; the year is dropped in the current year ("11 Nov"). '' for empty or unparseable input. */
-export function formatDate(value: string | Date, now: Date = new Date()): string {
+/** "11/11/2026" — day first, as the owner prefers. '' for empty or unparseable input. */
+export function formatDate(value: string | Date, _now: Date = new Date()): string {
+  void _now
   const date = parseDate(value)
-  return date ? dayLabel(day(date), now) : ''
+  if (!date) return ''
+  const d = day(date)
+  return `${pad(d.day)}/${pad(d.month + 1)}/${d.year}`
 }
 
 /** "14:30" in the viewer's zone. '' for empty or unparseable input. */
@@ -62,13 +60,13 @@ export function formatTime(value: string | Date): string {
   return date ? `${pad(date.getHours())}:${pad(date.getMinutes())}` : ''
 }
 
-/** "11 Nov 2026, 14:30" (no seconds). '' for empty or unparseable input. */
+/** "11/11/2026, 14:30" (no seconds). '' for empty or unparseable input. */
 export function formatDateTime(value: string | Date, now: Date = new Date()): string {
   const date = parseDate(value)
-  return date ? `${dayLabel(day(date), now)}, ${formatTime(date)}` : ''
+  return date ? `${formatDate(date, now)}, ${formatTime(date)}` : ''
 }
 
-/** "11–17 Nov 2026" within a month, "28 Oct – 3 Nov 2026" across months; each end in full across years. */
+/** "11/11/2026 – 17/11/2026"; a single day is shown once. */
 export function formatDateRange(
   start: string | Date,
   end: string | Date,
@@ -80,14 +78,9 @@ export function formatDateRange(
     const one = a ?? b
     return one ? formatDate(one, now) : ''
   }
-  const da = day(a)
-  const db = day(b)
-  if (da.year !== db.year) return `${dayLabel(da, now)} – ${dayLabel(db, now)}`
-  if (da.month !== db.month) {
-    return `${da.day} ${MONTHS[da.month]} – ${dayLabel(db, now)}`
-  }
-  if (da.day === db.day) return dayLabel(da, now)
-  return `${da.day}–${dayLabel(db, now)}`
+  const da = formatDate(a, now)
+  const db = formatDate(b, now)
+  return da === db ? da : `${da} – ${db}`
 }
 
 const MINUTE = 60_000

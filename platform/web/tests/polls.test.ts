@@ -106,7 +106,7 @@ describe('the owner', () => {
   it('sees their polls', async () => {
     const html = await (await get('/')).text()
     expect(html).toContain('href="/p1"')
-    expect(html).toContain('1 vote · created 1 Dec 2029')
+    expect(html).toContain('1 vote · created 01/12/2029')
     expect(called(LIST)[0].headers.cookie).toBe(session.Cookie)
   })
 

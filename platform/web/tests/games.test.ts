@@ -111,7 +111,7 @@ describe('the library', () => {
       expect(html).toContain(text)
     }
     expect(html).toContain('Total backlog: 2 games')
-    expect(html).toContain('Last refresh: 27 Dec 2029, 11:00')
+    expect(html).toContain('Last refresh: 27/12/2029, 11:00')
     expect(api.calls.find((c) => c.what === LIBRARY)?.headers['x-user-id']).toBe('u1')
   })
 
@@ -198,9 +198,9 @@ describe('the stats', () => {
   it('cover the year up to today, where the visitor is', async () => {
     const html = await page('/stats')
     expect(sent(YEAR)).toHaveLength(1)
-    expect(html).toContain('Last played 27 Dec 2029')
+    expect(html).toContain('Last played 27/12/2029')
     expect(html).toContain('href="/distribution/0"')
-    expect(html).toContain('From 20% on 30 Nov 2029 to 25% on 28 Dec 2029')
+    expect(html).toContain('From 20% on 30/11/2029 to 25% on 28/12/2029')
   })
 
   it('cover another period', async () => {

@@ -13,7 +13,7 @@ describe('todos format', () => {
     expect(dueLabel('2026-11-29', '2026-11-29')).toBe('Today')
     expect(dueLabel('2026-11-30', '2026-11-29')).toBe('Tomorrow')
     expect(dueLabel('2026-11-28', '2026-11-29')).toBe('Yesterday')
-    expect(dueLabel('2026-12-05', '2026-11-29')).toBe('5 Dec')
+    expect(dueLabel('2026-12-05', '2026-11-29')).toBe('05/12/2026')
   })
 
   it('splits shortcut tokens from plain text', () => {

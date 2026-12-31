@@ -561,8 +561,8 @@ describe('adding a task', () => {
       '#home',
       '@bills',
       'P1',
-      'Due 5 Jan 2030',
-      'Deadline 6 Jan 2030',
+      'Due 05/01/2030',
+      'Deadline 06/01/2030',
       'Repeats every thursday'
     ]) {
       expect(html).toContain(`>${part}</span>`)
@@ -723,8 +723,8 @@ describe('comments on a task', () => {
     expect(html.indexOf('From the store')).toBeLessThan(html.indexOf('Checked the fridge'))
     expect(html).toContain('>You<')
     expect(html).toContain('>agent<')
-    expect(html).toContain('2 Jan 2030, 11:00')
-    expect(html).toContain('2 Jan 2030, 13:00')
+    expect(html).toContain('02/01/2030, 11:00')
+    expect(html).toContain('02/01/2030, 13:00')
     expect(html).toContain('value="add-comment"')
   })
 

@@ -110,7 +110,7 @@ describe('planning', () => {
     expect(page).toContain('Direct · IC 530')
     expect(page).toContain('href="/abc"')
     expect(page).toContain(`value="${north.name}"`)
-    expect(page).toContain('5 Jan 2030')
+    expect(page).toContain('05/01/2030')
   })
 
   it('reads and shows times abroad on the clock there', async () => {
@@ -118,9 +118,9 @@ describe('planning', () => {
     const see = async (path: string) => (await handle(new Request(site + path, abroad))).text()
     const page = await see('/?from=1&to=3&when=2030-01-06T02%3A30')
     expect(page).toContain('03:00 → 04:05')
-    expect(page).toContain('6 Jan 2030')
+    expect(page).toContain('06/01/2030')
     expect(page).toContain('in the Asia/Tokyo time zone')
-    expect(await see('/abc')).toContain('6 Jan 2030, 03:00 → 04:05')
+    expect(await see('/abc')).toContain('06/01/2030, 03:00 → 04:05')
   })
 
   it('counts the changes, and looks for an arrival', async () => {
@@ -220,7 +220,7 @@ describe('a journey', () => {
   it('shows its live state, and a script keeps it so', async () => {
     const page = await html('/abc')
     expect(page).toContain(`${north.name} → ${liege.name}</h1>`)
-    expect(page).toContain('5 Jan 2030, 19:00 → 20:05')
+    expect(page).toContain('05/01/2030, 19:00 → 20:05')
     expect(page).toContain('19:00 · Platform 3')
     expect(page).toContain('On time')
     expect(page).toContain('Delayed 4m')

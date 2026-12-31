@@ -162,7 +162,7 @@ describe('the picks', () => {
     expect(html).not.toContain('via d.example')
     expect(html).toContain('On your services')
     // Past midnight in Brussels already.
-    expect(html).toMatch(/Picked 25 Dec( 2029)?, 00:30/)
+    expect(html).toMatch(/Picked 25\/12\/2029, 00:30/)
     expect(api.calls.find(({ what }) => what === PICKS)?.headers['x-user-id']).toBe('u1')
   })
 
@@ -313,7 +313,7 @@ describe('the profile', () => {
 describe('the stats', () => {
   it('count everything, or one domain a month', async () => {
     const html = await page('/stats')
-    expect(html).toMatch(/2 liked · 1 disliked · last 25 Dec/)
+    expect(html).toMatch(/2 liked · 1 disliked · last 25\/12\/2029/)
     expect(html).toContain('>5</span>')
     expect(html).toContain('sci-fi')
     expect(html).toContain('No liked creators yet.')
@@ -339,7 +339,7 @@ describe('the history', () => {
       more: false
     }
     const html = await page('/history')
-    expect(html).toMatch(/Books · Frank Herbert · 25 Dec/)
+    expect(html).toMatch(/Books · Frank Herbert · 25\/12\/2029/)
     expect(html).toContain('rated 5★')
     expect(html).toContain('Loved')
     expect(html).toContain('>Books</p>')
