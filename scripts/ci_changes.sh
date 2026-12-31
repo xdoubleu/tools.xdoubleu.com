@@ -32,8 +32,6 @@ api=0; any "$go_paths" "$md|$app_web" || api=1
 web_paths="^web/|$app_web|^redocly\.yaml$|^apps/[a-z]+/api/openapi\.yaml$|^config/(pages\.json|deploy\.pages\.yml)$|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
 # This list of components is generated from web/, and web-lint compares it.
 web=0; any "$web_paths" "$md" || any '^web/components/ui/README\.md$' '' || web=1
-kobo=0; any '^kobo-gateway/' "$md" || kobo=1
-selfupdate=0; any '^selfupdate/' '' || selfupdate=1
 infra=0; any '^infra/' "$md|^infra/(cloudflare|pocket-id|services)/" || infra=1
 cloudflare=0; any '^infra/cloudflare/' "$md" || cloudflare=1
 migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
@@ -55,9 +53,6 @@ for main in cmd/*/main.go; do
 	own_apps+=("\"$app\"")
 	if any "$shared|^(apps|cmd)/$app/" "$md|_test\.go$|\.test\.tsx?$"; then
 		changed_apps+=("\"$app\"")
-	elif [ "$app" = books ] && { [ "$kobo" = 0 ] || [ "$selfupdate" = 0 ]; }; then
-		# The Books image ships the kobo-gateway helper built from both modules.
-		changed_apps+=("\"$app\"")
 	fi
 done
 # The old server doesn't have the page server, nor the apps that left it.
@@ -72,7 +67,6 @@ uses() { grep -rqE "$1" "apps/$2" --include='*.go' --include='*.ts' --include='*
 for dir in apps/*/; do
 	app=$(basename "$dir")
 	hit=1; any "^(apps|cmd)/$app/" "$md" && hit=0
-	if [ "$app" = books ] && { [ "$kobo" = 0 ] || [ "$selfupdate" = 0 ]; }; then hit=0; fi
 	for other in apps/*/; do
 		other=$(basename "$other")
 		[ $hit = 1 ] && [ "$other" != "$app" ] && any "^apps/$other/" "$md|_test\.go$|\.test\.tsx?$" &&
@@ -102,12 +96,10 @@ on() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; w; }
 direct() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; return 1; }
 yn() { if "$@"; then echo true; else echo false; fi; }
 
-kobo_t() { on "$kobo" "$selfupdate"; }
 
 echo "proto=$(yn on "$proto")"
 echo "api=$(yn on "$api" "$proto" "$config_api")"
 echo "web=$(yn on "$web" "$proto")"
-echo "kobo_gateway=$(yn kobo_t)"
 echo "infra=$(yn on "$infra")"
 # Never on a workflow edit: it applies to the live Pocket ID.
 echo "pocket_id=$(yn direct "$pocket_id")"
@@ -117,7 +109,7 @@ echo "migrations=$(yn direct "$migrations")"
 echo "services=$(yn direct "$services")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
-deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$config_api")
+deployable=$(yn direct "$old" "$proto" "$config_api")
 echo "deployable=$deployable"
 list() { local IFS=,; echo "[$*]"; }
 # A flake.lock bump runs every app's checks; workflow edits do not.
@@ -141,8 +133,5 @@ echo "all_check_apps=[$(printf '%s\n' ${all_api[@]+"${all_api[@]}"} ${all_web[@]
 echo "all_apps=$(list ${own_apps[@]+"${own_apps[@]}"})"
 echo "app_images=$(yn [ ${#changed_apps[@]} -gt 0 ])"
 echo "apps=$(list ${changed_apps[@]+"${changed_apps[@]}"})"
-kobo_build=false
-printf '%s\n' ${changed_apps[@]+"${changed_apps[@]}"} | grep -qxF '"books"' && kobo_build=true
-echo "kobo_build=$kobo_build"
 echo "config_api=$(yn direct "$config_api")"
 echo "workflows=$(yn direct "$workflows")"

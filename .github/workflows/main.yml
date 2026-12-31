@@ -31,7 +31,6 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       proto: ${{ steps.filter.outputs.proto }}
       workflows: ${{ steps.filter.outputs.workflows }}
-      kobo_gateway: ${{ steps.filter.outputs.kobo_gateway }}
       infra: ${{ steps.filter.outputs.infra }}
       pocket_id: ${{ steps.filter.outputs.pocket_id }}
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
@@ -101,7 +100,6 @@ jobs:
       services: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.services == 'true' }}
       lint: ${{ github.event_name != 'push' }}
     secrets:
-      GATEWAY_SENTRY_DSN: ${{ secrets.GATEWAY_SENTRY_DSN }}
       KOBO_GATEWAY_SIGNING_KEY: ${{ secrets.KOBO_GATEWAY_SIGNING_KEY }}
 
   ci-shared:
@@ -206,26 +204,10 @@ jobs:
           set -euo pipefail
           tag="kobo-gateway-${GITHUB_SHA}"
           mkdir -p assets
-          swift=""
-          if [ -d release-artifacts/kobo-gateway-swift-dist ]; then
-            swift=release-artifacts/kobo-gateway-swift-dist
-          elif [ -d release-artifacts/kobo-gateway-dist/feed ]; then
-            swift=release-artifacts/kobo-gateway-dist
-          fi
-          if [ -n "$swift" ]; then
-            cp "$swift/kobo-gateway.dmg" assets/kobo-gateway.dmg
-            cp "$swift/feed/appcast.xml" assets/appcast.xml
-            cp "$swift"/feed/KoboGateway-*.zip assets/
-          fi
-          old=release-artifacts/kobo-gateway-dist
-          if [ -n "$swift" ] && [ "$swift" = "$old" ]; then
-            old=""
-          fi
-          if [ -n "$old" ] && [ -f "$old/kobo-gateway-darwin-arm64" ]; then
-            [ -f assets/kobo-gateway.dmg ] || cp "$old/kobo-gateway.dmg" assets/kobo-gateway.dmg
-            cp "$old/kobo-gateway-darwin-arm64" assets/
-            cp "$old/kobo-gateway-darwin-arm64.sig" assets/
-          fi
+          dist=release-artifacts/kobo-gateway-dist
+          cp "$dist/kobo-gateway.dmg" assets/kobo-gateway.dmg
+          cp "$dist/feed/appcast.xml" assets/appcast.xml
+          cp "$dist"/feed/KoboGateway-*.zip assets/
           printf '%s\n' "$GITHUB_SHA" > assets/kobo-gateway-release.txt
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" assets/* --clobber
