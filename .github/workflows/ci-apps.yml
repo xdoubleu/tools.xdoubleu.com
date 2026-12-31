@@ -201,7 +201,9 @@ jobs:
         if: inputs.services
         run: |
           set -euo pipefail
-          for svc in pocket-id open-webui gateway; do
+          for svc in pocket-id open-webui gateway pocket-id-proxy; do
+            ctx="infra/services/$svc"
+            [ "$svc" = pocket-id-proxy ] && ctx=.
             echo "==> image $svc"
             docker buildx build \
               --file "infra/services/$svc/Dockerfile" \
@@ -209,7 +211,7 @@ jobs:
               --label "service=$svc" \
               --cache-from type=gha,scope="$svc" \
               --cache-to type=gha,scope="$svc",mode=max \
-              "infra/services/$svc"
+              "$ctx"
           done
       # Only main deploys; PRs just build and check.
       - name: Save images for deploy
@@ -224,7 +226,7 @@ jobs:
             docker save --output "deploy-images/$app.tar" "ci-local-$app"
           done
           if [ "$SERVICES" = true ]; then
-            for svc in pocket-id open-webui gateway; do
+            for svc in pocket-id open-webui gateway pocket-id-proxy; do
               docker save --output "deploy-images/$svc.tar" "ci-local-$svc"
             done
           fi

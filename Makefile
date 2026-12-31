@@ -405,7 +405,7 @@ COVERAGE ?= coverage.out
 
 # -count=1: a cached package result would leave stale blocks in the profile.
 test/cov/report: db/migrate
-	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
 
@@ -417,7 +417,7 @@ test/cov/apps: db/migrate
 	./scripts/diff_coverage.sh go $(foreach a,$(APPS),--include 'apps/$(a)/**') $(COVERAGE)
 
 test/cov/shared: db/migrate
-	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $$(go list ./... | grep -v '^tools.xdoubleu.com/apps/') -coverpkg=./cmd/api,./kit/...,./platform/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $$(go list ./... | grep -v '^tools.xdoubleu.com/apps/') -coverpkg=./cmd/api,./cmd/pocket-id-proxy,./kit/...,./platform/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
 	./scripts/diff_coverage.sh go --exclude 'apps/**' $(COVERAGE)
@@ -440,7 +440,7 @@ test/cov/diff:
 ifndef COV_REUSE
 	@pg_isready -q -h 127.0.0.1 || { echo "no Postgres on 127.0.0.1: DB-backed tests cannot run, changed-line coverage would be overstated (scripts/sandbox_postgres.sh starts one)"; exit 1; }
 	@$(MAKE) --no-print-directory db/migrate > /dev/null
-	@TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
+	@TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/api,./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
 		|| { grep -v -e '^ok ' -e 'no test files' -e '^coverage:' $(COVERAGE).log; echo "tests failed (full log: $(COVERAGE).log)"; exit 1; }
 	@$(MAKE) --no-print-directory test/cov/merge > /dev/null
 	@$(MAKE) --no-print-directory test/db/clean

@@ -30,7 +30,7 @@ const (
 type stack struct {
 	id, adminKey, sessionKey, pollsKey string
 	// Where this computer reaches each of them.
-	pocketID, gateway, secondStep, app string
+	pocketID, gateway, secondStep, app, proxy string
 	// People: owner and member are in the group for Polls, outsider isn't.
 	owner, member, outsider, group string
 	// The owner is in the group for food; the stranger has no user of ours.
@@ -65,6 +65,7 @@ func (s *stack) port(t *testing.T, container, port string) string {
 	return first
 }
 
+//nolint:funlen // starts the whole gateway stack in order
 func startStack(t *testing.T) *stack {
 	t.Helper()
 	id := "gateway-test-" + random(t)[:8]
@@ -75,6 +76,8 @@ func startStack(t *testing.T) *stack {
 	require.NoError(t, err)
 	docker(t, "build", "-q", "-t", id+"-gateway", root+"/infra/services/gateway")
 	docker(t, "build", "-q", "-t", id+"-pocket-id", root+"/infra/services/pocket-id")
+	docker(t, "build", "-q", "-t", id+"-pocket-id-proxy", "--file",
+		root+"/infra/services/pocket-id-proxy/Dockerfile", root)
 	docker(t, "build", "-q", "-t", id+"-polls", "--target", "app",
 		"--build-arg", "APP=polls", "-f", root+"/platform/web/Dockerfile", root)
 	docker(t, "network", "create", id)
@@ -99,7 +102,15 @@ func startStack(t *testing.T) *stack {
 	s.pocketID = s.port(t, "pocket-id", "1411")
 	s.healthy(t, s.pocketID)
 
-	secret, readKey := s.fillPocketID(t)
+	secret, gatewaySecret := s.fillPocketID(t)
+	proxyHost := "pocket-id-proxy.test:8080"
+	s.run(t, "pocket-id-proxy", id+"-pocket-id-proxy",
+		"--network-alias", "pocket-id-proxy.test", "-p", "127.0.0.1::8080",
+		"-e", "POCKET_ID_ADDRESS="+pocketIDURL,
+		"-e", "POCKET_ID_URL="+pocketIDURL,
+		"-e", "POCKET_ID_CLIENT_SECRET="+gatewaySecret)
+	s.proxy = s.port(t, "pocket-id-proxy", "8080")
+	s.healthy(t, s.proxy)
 	echo := "host.docker.internal:" + startEcho(t)
 	gatewayKey := random(t)
 	s.pollsKey = gatewayKey
@@ -119,7 +130,7 @@ func startStack(t *testing.T) *stack {
 		"-p", "127.0.0.1::3000", "-p", "127.0.0.1::3001",
 		"-e", "OIDC_COOKIE_SECRET="+s.sessionKey,
 		"-e", "POCKET_ID_URL="+pocketIDURL, "-e", "POCKET_ID_ADDRESS="+pocketIDHost,
-		"-e", "POCKET_ID_READ_KEY="+readKey,
+		"-e", "POCKET_ID_PROXY_ADDRESS="+proxyHost,
 		"-e", "POLLS_URL="+pollsURL, "-e", "POLLS_HOST=polls.localhost",
 		"-e", "POLLS_ADDRESS=polls:8000",
 		"-e", "POLLS_CLIENT_SECRET="+secret, "-e", "POLLS_GATEWAY_KEY="+gatewayKey,
@@ -185,7 +196,7 @@ func (s *stack) deployPolls(t *testing.T) {
 // remove prints what the containers said when a test failed, and cleans up.
 func (s *stack) remove(t *testing.T) {
 	for _, name := range []string{
-		"gateway", "polls-next", "polls", "pocket-id", "postgres",
+		"gateway", "polls-next", "polls", "pocket-id-proxy", "pocket-id", "postgres",
 	} {
 		if t.Failed() {
 			out, _ := exec.Command(
@@ -283,7 +294,7 @@ func (s *stack) ask(
 }
 
 // fillPocketID adds the people, their group and the entry for Polls. It returns
-// the entry's secret and a key that can only read users, as the gateway gets.
+// the entry's secret and the sidecar's client secret, which can only read users.
 func (s *stack) fillPocketID(t *testing.T) (string, string) {
 	t.Helper()
 	text := func(o object, key string) string {
@@ -334,11 +345,46 @@ func (s *stack) fillPocketID(t *testing.T) (string, string) {
 		t, http.MethodPost, "clients/polls/secrets", object{},
 	), "secret")
 
-	browser := s.visitor(t, nil)
-	s.signIn(t, browser, s.owner)
-	readKey := text(s.ask(t, browser.client, http.MethodPost, "api-keys", object{
-		"name": "gateway", "expiresAt": time.Now().AddDate(1, 0, 0),
-		"scopes": []string{"users:read"},
-	}), "token")
-	return secret, readKey
+	readID := s.usersReadPermission(t)
+	s.admin(t, http.MethodPost, "clients", object{
+		"id": "gateway-api", "name": "Gateway API", "isPublic": false,
+		"pkceEnabled": false, "callbackURLs": []string{},
+	})
+	gatewaySecret := text(s.admin(
+		t, http.MethodPost, "clients/gateway-api/secrets", object{},
+	), "secret")
+	s.admin(t, http.MethodPut,
+		"apis/00000000-0000-0000-0000-000000000000/clients/gateway-api", object{
+			"userDelegatedAccess": false, "clientAccess": true,
+			"userDelegatedPermissionIds": []string{},
+			"clientPermissionIds":        []string{readID},
+		})
+	return secret, gatewaySecret
+}
+
+// usersReadPermission returns the id of users:read on Pocket ID's built-in API.
+func (s *stack) usersReadPermission(t *testing.T) string {
+	t.Helper()
+	apis, ok := s.admin(t, http.MethodGet, "apis", nil)["data"].([]any)
+	require.True(t, ok, "apis")
+	for _, raw := range apis {
+		api, isObject := raw.(object)
+		require.True(t, isObject)
+		if api["id"] != "00000000-0000-0000-0000-000000000000" {
+			continue
+		}
+		permissions, isList := api["permissions"].([]any)
+		require.True(t, isList)
+		for _, rawPermission := range permissions {
+			permission, isPermissionObject := rawPermission.(object)
+			require.True(t, isPermissionObject)
+			if permission["key"] == "users:read" {
+				id, isString := permission["id"].(string)
+				require.True(t, isString)
+				return id
+			}
+		}
+	}
+	t.Fatal("users:read permission not found")
+	return ""
 }

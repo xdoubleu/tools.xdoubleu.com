@@ -1,0 +1,49 @@
+# Kamal config for the Pocket ID read proxy beside the gateway. Same shape as
+# deploy.gateway.yml; it is never public and only the gateway reaches it.
+
+service: pocket-id-proxy
+image: xdoubleu/tools.xdoubleu.com/pocket-id-proxy
+retain_containers: 2
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("KAMAL_SERVER_IP") %>
+    proxy: false
+    options:
+      memory: 64m
+      cap-drop: ALL
+      security-opt: no-new-privileges
+      pids-limit: 512
+      # How the gateway reaches it.
+      network-alias: pocket-id-proxy
+
+ssh:
+  user: deploy
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("KAMAL_REGISTRY_USERNAME") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch:
+    - amd64
+  context: .
+  dockerfile: infra/services/pocket-id-proxy/Dockerfile
+
+logging:
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+env:
+  clear:
+    POCKET_ID_URL: https://id.xdoubleu.com
+    POCKET_ID_ADDRESS: http://pocket-id:1411
+    POCKET_ID_CLIENT_ID: gateway-api
+    PORT: "8080"
+  secret:
+    - POCKET_ID_CLIENT_SECRET:GATEWAY_POCKET_ID_CLIENT_SECRET

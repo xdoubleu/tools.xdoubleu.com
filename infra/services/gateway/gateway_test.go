@@ -30,6 +30,7 @@ func random(t *testing.T) string {
 	return hex.EncodeToString(raw)
 }
 
+//nolint:funlen // one flow covers the gateway from sign-in to sign-out
 func TestGateway(t *testing.T) {
 	if os.Getenv("GATEWAY_TEST") == "" {
 		t.Skip("needs Docker: GATEWAY_TEST=1")
@@ -46,6 +47,24 @@ func TestGateway(t *testing.T) {
 		visitor := s.visitor(t, nil)
 		assert.True(t, visitor.get(t, list).asksToSignIn())
 		visitor.asksEverywhere(t)
+	})
+	t.Run("a disabled person is refused", func(t *testing.T) {
+		created := s.admin(t, http.MethodPost, "users", object{
+			"username": "disabled", "firstName": "disabled", "displayName": "disabled",
+			"email": "disabled@example.com", "emailVerified": true,
+			"userGroupIds": []string{s.group},
+		})
+		disabled, ok := created["id"].(string)
+		require.True(t, ok)
+		person := s.signedIn(t, disabled)
+		require.True(t, person.get(t, list).inside())
+		s.admin(t, http.MethodPut, "users/"+disabled, object{
+			"username": "disabled", "firstName": "disabled", "displayName": "disabled",
+			"email": "disabled@example.com", "emailVerified": true, "disabled": true,
+		})
+		require.Eventually(t, func() bool {
+			return !person.get(t, list).inside()
+		}, soon, every)
 	})
 	t.Run("nobody can say who they are", func(t *testing.T) {
 		as := http.Header{
@@ -109,6 +128,15 @@ func TestGateway(t *testing.T) {
 		require.True(t, owner.get(t, list).inside())
 		s.deployPolls(t)
 		assert.True(t, owner.get(t, list).inside())
+	})
+	t.Run("a restart of the proxy keeps it working", func(t *testing.T) {
+		require.True(t, owner.get(t, list).inside())
+		docker(t, "restart", "-t", "1", s.name("pocket-id-proxy"))
+		s.proxy = s.port(t, "pocket-id-proxy", "8080")
+		s.healthy(t, s.proxy)
+		require.Eventually(t, func() bool {
+			return owner.get(t, list).inside()
+		}, soon, every)
 	})
 	t.Run("signing out of Pocket ID signs out here", func(t *testing.T) {
 		s.admin(t, http.MethodDelete, "users/"+s.owner+"/sessions", nil)

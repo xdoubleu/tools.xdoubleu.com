@@ -38,7 +38,7 @@ infra=0; any '^infra/' "$md|^infra/(cloudflare|pocket-id|services)/" || infra=1
 cloudflare=0; any '^infra/cloudflare/' "$md" || cloudflare=1
 migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
 pocket_id=0; any '^(infra/pocket-id/|config/app-keys\.json$|platform/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
-services=0; any '^(infra/services/|config/app-keys\.json$|scripts/(app_keys|copy_books_files)\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|config/deploy\.(pocket-id|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
+services=0; any '^(infra/services/|config/app-keys\.json$|scripts/(app_keys|copy_books_files)\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|cmd/pocket-id-proxy/|config/deploy\.(pocket-id|pocket-id-proxy|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 # The old server signs in to Todos' database too, until Todos' tools leave it.
 config_api=0; any '^config/(deploy\.api\.yml|app-keys\.json)$' '' || config_api=1
 # Apps with a program of their own (cmd/<app>) that the gateway sends visitors to.

@@ -52,6 +52,8 @@ env:
     POCKET_ID_URL: https://id.xdoubleu.com
     # Straight to the containers (deploy.pocket-id.yml, deploy.app.yml).
     POCKET_ID_ADDRESS: pocket-id:1411
+    # The sidecar that adds its Pocket ID client token to admin reads.
+    POCKET_ID_PROXY_ADDRESS: pocket-id-proxy:8080
     POLLS_URL: https://polls.xdoubleu.com
     POLLS_HOST: polls.xdoubleu.com
     POLLS_ADDRESS: polls:8000
@@ -101,8 +103,6 @@ env:
   secret:
     # Encrypts the sign-in cookies; replacing it asks everyone to sign in again.
     - OIDC_COOKIE_SECRET:GATEWAY_COOKIE_SECRET
-    # A Pocket ID API key that can only read people and their groups.
-    - POCKET_ID_READ_KEY
     - POLLS_CLIENT_SECRET
     - POLLS_GATEWAY_KEY
     - TRAINS_CLIENT_SECRET

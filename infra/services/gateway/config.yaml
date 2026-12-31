@@ -637,11 +637,11 @@ binds:
       authorization:
         rules: ['request.headers["x-gateway-key"] == "${POLLS_GATEWAY_KEY}"']
       extAuthz: &session
-        host: "${POCKET_ID_ADDRESS}"
+        host: "${POCKET_ID_PROXY_ADDRESS}"
         protocol:
           http:
             path: '"/api/admin/users/" + request.headers["x-user-id"] + "/sessions"'
-            addRequestHeaders: {':method': '"GET"', x-api-key: '"${POCKET_ID_READ_KEY}"'}
+            addRequestHeaders: {':method': '"GET"'}
             metadata: {sessions: 'json(response.body).map(s, s.id)'}
         cache:
           key: ['request.headers["x-user-id"]', 'request.headers["x-user-session"]']
@@ -657,11 +657,11 @@ binds:
         headers: [{name: x-session, value: {exact: live}}]
       policies:
         extAuthz: &person
-          host: "${POCKET_ID_ADDRESS}"
+          host: "${POCKET_ID_PROXY_ADDRESS}"
           protocol:
             http:
               path: '"/api/admin/users/" + request.headers["x-user-id"]'
-              addRequestHeaders: {':method': '"GET"', x-api-key: '"${POCKET_ID_READ_KEY}"'}
+              addRequestHeaders: {':method': '"GET"'}
               metadata:
                 groups: 'json(response.body).disabled ? [] : json(response.body).userGroups.map(g, g.name)'
           cache: {key: ['request.headers["x-user-id"]'], ttl: 5s}
@@ -745,11 +745,11 @@ binds:
         # Also the email address, but only one that Pocket ID has checked: an invite
         # is for whoever has that address.
         extAuthz:
-          host: "${POCKET_ID_ADDRESS}"
+          host: "${POCKET_ID_PROXY_ADDRESS}"
           protocol:
             http:
               path: '"/api/admin/users/" + request.headers["x-user-id"]'
-              addRequestHeaders: {':method': '"GET"', x-api-key: '"${POCKET_ID_READ_KEY}"'}
+              addRequestHeaders: {':method': '"GET"'}
               metadata:
                 groups: 'json(response.body).disabled ? [] : json(response.body).userGroups.map(g, g.name)'
                 email: 'json(response.body).emailVerified ? json(response.body).email : ""'
