@@ -90,12 +90,14 @@ done
 # The tests of the shared code and the old server; an app with a program of its own touches neither.
 api_rest=0; any "$go_paths" "$md|$app_web$own_paths" || api_rest=1
 web_rest=0; any "$web_paths|^config/pages\.json$" "$md$own_paths" || web_rest=1
-# flake.lock moves nixpkgs (Go and every tool), so it runs every job like a workflow edit.
-workflows=0; any '^(\.github/(workflows|actions)/|flake\.lock$)' '' || workflows=1
+# Workflow edits only need the workflow lint; they neither deploy nor force every check.
+workflows=0; any '^\.github/(workflows|actions)/' '' || workflows=1
 flake=0; any '^(flake\.nix|flake\.lock)$' '' || flake=1
+# flake.lock moves nixpkgs (Go and every tool), so it still runs every module job.
+nixpkgs=0; any '^flake\.lock$' '' || nixpkgs=1
 
-# Which checks run (workflow edits run every module job).
-w() { [ "$workflows" = 0 ]; }
+# Which checks run (a flake.lock bump runs every module job).
+w() { [ "$nixpkgs" = 0 ]; }
 on() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; w; }
 direct() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; return 1; }
 yn() { if "$@"; then echo true; else echo false; fi; }
@@ -115,13 +117,11 @@ echo "migrations=$(yn direct "$migrations")"
 echo "services=$(yn direct "$services")"
 echo "flake=$(yn on "$flake")"
 # Anything baked into the api image (build-api and the macOS builds it bundles).
-# A workflow edit rebuilds the image; a flake.lock bump alone does not.
-edited=0; any '^\.github/(workflows|actions)/' '' || edited=1
-deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$config_api" "$edited")
+deployable=$(yn direct "$old" "$proto" "$kobo" "$selfupdate" "$config_api")
 echo "deployable=$deployable"
 list() { local IFS=,; echo "[$*]"; }
-# A workflow edit runs every app's checks.
-if [ "$workflows" = 0 ]; then
+# A flake.lock bump runs every app's checks; workflow edits do not.
+if [ "$nixpkgs" = 0 ]; then
 	api_apps=(${all_api[@]+"${all_api[@]}"}) web_apps=(${all_web[@]+"${all_web[@]}"})
 fi
 echo "app_api=$(yn [ ${#api_apps[@]} -gt 0 ])"
@@ -139,12 +139,10 @@ echo "all_api_apps=$(list ${all_api[@]+"${all_api[@]}"})"
 echo "all_web_apps=$(list ${all_web[@]+"${all_web[@]}"})"
 echo "all_check_apps=[$(printf '%s\n' ${all_api[@]+"${all_api[@]}"} ${all_web[@]+"${all_web[@]}"} | sort -u | paste -sd, -)]"
 echo "all_apps=$(list ${own_apps[@]+"${own_apps[@]}"})"
-# A workflow edit rebuilds them too.
-if [ "$edited" = 0 ]; then changed_apps=(${own_apps[@]+"${own_apps[@]}"}); fi
 echo "app_images=$(yn [ ${#changed_apps[@]} -gt 0 ])"
 echo "apps=$(list ${changed_apps[@]+"${changed_apps[@]}"})"
 kobo_build=false
 printf '%s\n' ${changed_apps[@]+"${changed_apps[@]}"} | grep -qxF '"books"' && kobo_build=true
 echo "kobo_build=$kobo_build"
 echo "config_api=$(yn direct "$config_api")"
-echo "workflows=$(yn w)"
+echo "workflows=$(yn direct "$workflows")"

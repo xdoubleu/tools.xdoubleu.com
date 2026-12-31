@@ -127,12 +127,17 @@ f=README.md
 expect 'check_apps=[]' shared_api=false shared_web=false
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
-flag cloudflare=false; flag migrations=false
-flag api=true; flag web=true; flag flake=true; flag deployable=true; flag workflows=true
-flag 'check_apps=["books","polls","trains"]'; flag shared_api=true; flag shared_web=true
+on_base cloudflare=false; on_base migrations=false
+on_base api=false; on_base web=false; on_base flake=false; on_base deployable=false; on_base workflows=true
+on_base check_apps=[]; on_base shared_api=false; on_base shared_web=false; on_base app_images=false
 
 rm -r .github; mkdir -p .github/actions/a && echo x >.github/actions/a/action.yml
-flag cloudflare=false; flag workflows=true; flag shared_api=true
+on_base cloudflare=false; on_base workflows=true; on_base shared_api=false; on_base deployable=false; on_base app_images=false
+rm -r .github
+
+echo '{}' >flake.lock
+on_base flake=true; on_base workflows=false; on_base api=true; on_base web=true; on_base deployable=false; on_base app_images=false
+rm flake.lock
 
 echo x >selfupdate.txt; mkdir selfupdate && echo x >selfupdate/a.go
 flag kobo_gateway=true; flag deployable=true

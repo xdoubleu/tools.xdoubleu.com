@@ -127,14 +127,13 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
       needs.changes.outputs.infra == 'true' ||
       needs.changes.outputs.pocket_id == 'true' ||
-      needs.changes.outputs.flake == 'true' ||
-      needs.changes.outputs.workflows == 'true')))
+      needs.changes.outputs.flake == 'true')))
     name: Infra
     permissions:
       contents: read
     uses: ./.github/workflows/ci-infra.yml
     with:
-      infra: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true') }}
+      infra: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.infra == 'true') }}
       pocket_id: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.pocket_id == 'true') }}
       flake: ${{ github.event_name != 'push' && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.flake == 'true') }}
       services: ${{ needs.changes.outputs.services == 'true' }}
@@ -502,7 +501,7 @@ jobs:
       always() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      (needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.cloudflare == 'true') &&
+      (needs.changes.outputs.infra == 'true' || needs.changes.outputs.cloudflare == 'true') &&
       needs.ci-pass.result == 'success' &&
       (needs.push-images.result == 'success' || needs.push-images.result == 'skipped')
     # Shares deploy-kamal's group: both SSH into the same host.
@@ -521,7 +520,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+      - if: needs.changes.outputs.infra == 'true'
         uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           # renovate: datasource=github-releases depName=opentofu/opentofu
@@ -557,7 +556,7 @@ jobs:
 
       # Before the snapshot: a failure from there on puts the whole server back.
       - name: Check that alerts can be delivered
-        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+        if: needs.changes.outputs.infra == 'true'
         env:
           ALERTS_ALERTMANAGER_URL: ${{ secrets.ALERTS_ALERTMANAGER_URL }}
           FACTORY_SLACK_WEBHOOK_URL: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
@@ -568,7 +567,7 @@ jobs:
 
       # Temporary: remove once the state in infra-state is verified.
       - name: Copy OpenTofu state to the new bucket
-        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+        if: needs.changes.outputs.infra == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
@@ -578,7 +577,7 @@ jobs:
       # endpoints.s3 embeds the Cloudflare account ID (see infra/backend.hcl.example).
       # Retried: provider zips download from GitHub releases, which fail transiently.
       - name: tofu init
-        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+        if: needs.changes.outputs.infra == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_R2_SECRET_ACCESS_KEY }}
@@ -598,7 +597,7 @@ jobs:
       # so pruning only touches CI snapshots.
       - name: Snapshot the VPS before applying
         id: snapshot
-        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+        if: needs.changes.outputs.infra == 'true'
         env:
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
           INFRA_SERVER_ID: ${{ secrets.INFRA_SERVER_ID }}
@@ -625,7 +624,7 @@ jobs:
           echo "image_id=$image_id" >> "$GITHUB_OUTPUT"
 
       - name: tofu apply
-        if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
+        if: needs.changes.outputs.infra == 'true'
         env:
           # apply doesn't inherit init's env, so repeat the R2 credentials.
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_R2_ACCESS_KEY_ID }}
@@ -660,7 +659,7 @@ jobs:
 
       # Keep the newest 5 CI snapshots (label-scoped, never manual ones).
       - name: Prune old CI snapshots
-        if: always() && (needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true')
+        if: always() && (needs.changes.outputs.infra == 'true')
         env:
           HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
         run: |
