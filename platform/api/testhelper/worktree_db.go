@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -31,7 +32,17 @@ const (
 
 	templateBusyRetries = 50
 	templateBusyWait    = 200 * time.Millisecond
+
+	// Serializes creating the template and copying it. Concurrent
+	// CREATE DATABASE ... TEMPLATE calls can block each other until the retry
+	// loop gives up, which must never happen: falling back to the admin
+	// database would let test packages share one schema.
+	dbSetupLock = "testhelper.worktree_db.setup"
 )
+
+// errWorktreeDBUnavailable means there is no reachable test Postgres at all;
+// callers may keep their default DSN so tests that need no database still run.
+var errWorktreeDBUnavailable = errors.New("test database unavailable")
 
 //nolint:gochecknoglobals // one database per test process, resolved once
 var worktreeDSN = sync.OnceValues(func() (string, error) {
@@ -64,9 +75,19 @@ func resolveWorktreeDSN(
 	ctx := context.Background()
 	conn, err := pgx.Connect(ctx, adminDSN)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", errWorktreeDBUnavailable, err)
 	}
 	defer func() { _ = conn.Close(ctx) }()
+
+	_, err = conn.Exec(ctx,
+		"SELECT pg_advisory_lock(hashtext($1))", dbSetupLock)
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		_, _ = conn.Exec(context.Background(),
+			"SELECT pg_advisory_unlock(hashtext($1))", dbSetupLock)
+	}()
 
 	root := checkoutRoot(dir)
 	base := WorktreeDBName(root)

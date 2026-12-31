@@ -24,6 +24,22 @@ func TestResolveWorktreeDSNGetwdError(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestConfigDSN(t *testing.T) {
+	dsn, ok := configDSN(func() (string, error) { return "postgres://x/y", nil })
+	assert.True(t, ok)
+	assert.Equal(t, "postgres://x/y", dsn)
+
+	dsn, ok = configDSN(func() (string, error) {
+		return "", errWorktreeDBUnavailable
+	})
+	assert.False(t, ok)
+	assert.Empty(t, dsn)
+
+	assert.Panics(t, func() {
+		configDSN(func() (string, error) { return "", errors.New("copy failed") })
+	})
+}
+
 func TestEveryPackageGetsAFreshCopyOfTheTemplate(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()
