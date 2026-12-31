@@ -18,12 +18,12 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 flag() { scripts/ci_changes.sh main | grep -xF "$1" >/dev/null || fail "expected $1"; }
 
 mkdir web && echo x >web/a.ts && echo x >web/README.md
-flag web=true; flag api=false; flag deployable=true
+flag web=true; flag api=false
 
 git add . && git commit -qm web
 rm -rf web/a.ts; git rm -q -r web
 mkdir -p apps && echo x >apps/README.md
-flag api=false; flag deployable=false
+flag api=false
 
 # The generated component list is Markdown that web-lint checks.
 mkdir -p web/components/ui && echo x >web/components/ui/README.md
@@ -32,23 +32,23 @@ rm -r web
 
 # An app's web folder is web, not the Go server.
 mkdir -p apps/x/web && echo x >apps/x/web/a.ts
-flag web=true; flag api=false; flag deployable=true
+flag web=true; flag api=false
 rm -r apps/x
 mkdir -p platform/web && echo x >platform/web/a.ts
-flag web=true; flag api=false; flag deployable=false
+flag web=true; flag api=false
 rm -r platform
 
 # The shared Go code and contracts count like an app's own.
 for f in platform/api/a.go kit/api/a.go platform/proto/x/v1/x.proto; do
 	mkdir -p "$(dirname "$f")" && echo x >"$f"
-	flag api=true; flag deployable=true
+	flag api=true
 	case $f in *.proto) flag proto=true; flag web=true ;; *) flag proto=false; flag web=false ;; esac
 	rm -r "${f%%/*}"
 done
 
 # The list of server-rendered pages is built into the web app and the page server.
 mkdir config && echo '[]' >config/pages.json
-flag web=true; flag deployable=true; flag api=false
+flag web=true; flag api=false
 rm -r config
 
 # Pocket ID follows the apps' group list, and never infra-apply, which can
@@ -57,7 +57,7 @@ mkdir -p platform/api/access && echo '{}' >platform/api/access/apps.json
 flag pocket_id=true; flag infra=false; flag api=true
 rm -r platform
 mkdir -p infra/pocket-id && echo x >infra/pocket-id/main.tf
-flag pocket_id=true; flag infra=false; flag deployable=false
+flag pocket_id=true; flag infra=false
 rm -r infra/pocket-id
 
 # A Cloudflare change must not run infra-apply, which can rebuild the server.
@@ -74,17 +74,15 @@ mkdir -p apps/polls/web && echo x >apps/polls/web/icon.svg
 flag pocket_id=true; flag web=true
 rm apps/polls/web/icon.svg
 
-# An app with a program and deploy config of its own leaves the old server alone,
-# and the other way round; what they share ships both.
-mkdir -p cmd/{api,polls,trains,todos,wiring} apps/{polls,trains,todos,books} config infra/services/gateway
+# An app with a program of its own is built and deployed for its own files.
+mkdir -p cmd/{polls,trains,todos,wiring} apps/{polls,trains,todos,books} config infra/services/gateway
 printf -- '- name: polls\n- name: trains\n' >infra/services/gateway/config.yaml
-printf 'import "tools.xdoubleu.com/apps/todos/api"\n' >cmd/api/apps.go
-echo x | tee cmd/{api,polls,trains,todos,wiring}/main.go apps/{polls,trains,todos,books}/README.md config/deploy.{api,app}.yml >/dev/null
+echo x | tee cmd/{polls,trains,todos,wiring}/main.go apps/{polls,trains,todos,books}/README.md config/deploy.{pocket-id,app}.yml >/dev/null
 git add . && git commit -qm apps
 on_base() { scripts/ci_changes.sh HEAD | grep -xF "$1" >/dev/null || fail "expected $1 for $f"; }
 for f in apps/polls/api/a.go apps/polls/web/a.tsx cmd/polls/main.go; do
 	mkdir -p "$(dirname "$f")" && echo y >"$f"
-	on_base 'apps=["polls"]'; on_base deployable=false
+	on_base 'apps=["polls"]'
 	git clean -qfd && git checkout -q .
 done
 for f in apps/polls/api/a_test.go apps/books/api/a.go; do
@@ -92,22 +90,22 @@ for f in apps/polls/api/a_test.go apps/books/api/a.go; do
 	on_base 'apps=[]'
 	git clean -qfd && git checkout -q .
 done
-# One that is being written: not deployed yet, and the old server still has it.
+# One that is being written: not deployed yet, and not shared code.
 f=apps/todos/api/a.go; mkdir -p apps/todos/api && echo y >$f
-on_base 'apps=[]'; on_base deployable=true; on_base shared_api=true
+on_base 'apps=[]'; on_base shared_api=false
 git clean -qfd
 f=platform/api/a.go; mkdir -p platform/api && echo y >$f
-on_base 'apps=["polls","trains"]'; on_base deployable=true
+on_base 'apps=["polls","trains"]'
 git clean -qfd
 f=config/app-keys.json; echo y >$f
-on_base 'apps=["polls","trains"]'; on_base pocket_id=true; on_base services=true; on_base deployable=true
+on_base 'apps=["polls","trains"]'; on_base pocket_id=true; on_base services=true
 git clean -qfd
 f=config/deploy.app.yml; echo y >$f
-on_base 'apps=["polls","trains"]'; on_base deployable=false
+on_base 'apps=["polls","trains"]'
 git checkout -q .
 
 # Each app's own checks: for its own files, what it uses and the code they share.
-mkdir -p apps/{polls,trains,books}/{api,web} cmd/api
+mkdir -p apps/{polls,trains,books}/{api,web}
 printf 'import "tools.xdoubleu.com/apps/books/api"\n' | tee apps/trains/api/uses.go >apps/polls/api/own.go
 echo x | tee apps/polls/api/own.go apps/{polls,trains,books}/web/a.ts apps/books/api/a.go >/dev/null
 git add . && git commit -qm checks
@@ -128,19 +126,18 @@ expect 'check_apps=[]' shared_api=false shared_web=false
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 on_base cloudflare=false; on_base migrations=false
-on_base api=false; on_base web=false; on_base flake=false; on_base deployable=false; on_base workflows=true
+on_base api=false; on_base web=false; on_base flake=false; on_base workflows=true
 on_base check_apps=[]; on_base shared_api=false; on_base shared_web=false; on_base app_images=false
 
 rm -r .github; mkdir -p .github/actions/a && echo x >.github/actions/a/action.yml
-on_base cloudflare=false; on_base workflows=true; on_base shared_api=false; on_base deployable=false; on_base app_images=false
+on_base cloudflare=false; on_base workflows=true; on_base shared_api=false; on_base app_images=false
 rm -r .github
 
 echo '{}' >flake.lock
-on_base flake=true; on_base workflows=false; on_base api=true; on_base web=true; on_base deployable=false; on_base app_images=false
+on_base flake=true; on_base workflows=false; on_base api=true; on_base web=true; on_base app_images=false
 rm flake.lock
 
 mkdir -p apps/books/kobo-gateway && echo x >apps/books/kobo-gateway/a.swift
-flag deployable=true
 flag pocket_id=false
 
 out=$(CI_DRY=1 CI_REPORT="$tmp/r.json" scripts/ci.sh main)
@@ -234,7 +231,7 @@ mkdir "$tmp/books"
 	git switch -qc topic
 	for f in apps/books/kobo-gateway/a.swift; do
 		mkdir -p "$(dirname "$f")" && echo y >"$f"
-		for want in 'apps=["books"]' 'check_apps=["books"]' 'api_apps=["books"]' 'web_apps=["books"]' deployable=false app_images=true; do
+		for want in 'apps=["books"]' 'check_apps=["books"]' 'api_apps=["books"]' 'web_apps=["books"]' app_images=true; do
 			scripts/ci_changes.sh main | grep -xF "$want" >/dev/null || {
 				echo "FAIL: expected $want for $f" >&2
 				scripts/ci_changes.sh main >&2

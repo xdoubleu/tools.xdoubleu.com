@@ -12,8 +12,6 @@ paths = [
   '''_test\.go$''',
   '''\.test\.tsx?$''',
   '''^web/__tests__/''',
-  # Azure AD application GUIDs, not credentials.
-  '''^platform/api/auth/aaguids/aaguids\.json$''',
   # Kobo store API URL map, including the public Zendesk widget key.
   '''^apps/books/api/inbound/kobo/resources\.json$''',
 ]

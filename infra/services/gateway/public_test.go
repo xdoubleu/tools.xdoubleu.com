@@ -118,10 +118,9 @@ func TestWhatNeedsNoAccount(t *testing.T) {
 		}
 	}
 	assert.Equal(t, map[string][]string{
-		"health":              {"exact /healthz"},
-		"pocket-id-public":    {"pathPrefix /"},
-		"open-webui-public":   {"pathPrefix /"},
-		"legacy-tools-public": {"pathPrefix /"},
+		"health":            {"exact /healthz"},
+		"pocket-id-public":  {"pathPrefix /"},
+		"open-webui-public": {"pathPrefix /"},
 		"polls-public": {
 			"pathPrefix /vote",
 			"pathPrefix /polls/vote",

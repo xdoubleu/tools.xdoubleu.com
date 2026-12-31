@@ -106,7 +106,6 @@ func TestGateway(t *testing.T) {
 	})
 	t.Run("Pocket ID signs in without the gateway", s.testPocketIDPassThrough)
 	t.Run("Open WebUI passes uploads and streams", s.testOpenWebUIPassThrough)
-	t.Run("the old tools keep their redirects", s.testLegacyToolsPassThrough)
 	t.Run("the limit on votes is per visitor", func(t *testing.T) {
 		busy := s.visitor(t, http.Header{"X-Forwarded-For": {"203.0.113.1"}})
 		assert.Eventually(t, func() bool {

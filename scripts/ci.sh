@@ -8,7 +8,7 @@
 # without running; CI_ONLY=a,b runs exactly those checks, whatever the diff, and
 # fails on an unknown name or a missing tool (how the workflows call it); CI_JOBS
 # bounds concurrent DB test checks (default 2).
-# The api tests start a throwaway Postgres when none is listening.
+# DB tests start a throwaway Postgres when none is listening.
 # Re-runs itself in `nix develop` when nix is present and it isn't already.
 # Usage: scripts/ci.sh [base-ref]   Exit 0 only when no check failed.
 set -uo pipefail
@@ -34,7 +34,7 @@ esac
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
-	for k in proto api web app_api app_web shared_api shared_web books infra pocket_id cloudflare flake deployable app_images; do f[$k]=true; done
+	for k in proto api web app_api app_web shared_api shared_web books infra pocket_id cloudflare flake app_images; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi
@@ -237,7 +237,6 @@ check lint/workflows workflows actionlint . make lint/workflows
 check secret-scan always gitleaks . ./scripts/scan_secrets.sh "$base"
 
 # builds
-check build-api deployable buildx . docker build -f Dockerfile -t ci-local-api .
 check build-apps app_images buildx . sh_ 'for app in $(scripts/ci_changes.sh | sed -n "s/^apps=//p" | jq -r ".[]"); do make -C apps/$app image || exit 1; done'
 
 IFS=, read -ra wanted <<<"${CI_ONLY:-}"

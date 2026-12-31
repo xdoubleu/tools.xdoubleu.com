@@ -209,7 +209,7 @@ func startStack(t *testing.T) *stack {
 	for _, app := range mcpApps {
 		s.proxyDeploy(t, "app-"+app, app+".xdoubleu.com", s.appAddresses[app], "/")
 	}
-	passThrough := []string{"id.xdoubleu.com", "ai.xdoubleu.com", "tools.xdoubleu.com"}
+	passThrough := []string{"id.xdoubleu.com", "ai.xdoubleu.com"}
 	for _, host := range passThrough {
 		s.proxyDeploy(t, "pass-"+strings.Split(host, ".")[0], host, echo, "/healthz")
 	}
@@ -223,7 +223,7 @@ func startStack(t *testing.T) *stack {
 		"-e", "OIDC_COOKIE_SECRET=" + s.sessionKey,
 		"-e", "POCKET_ID_URL=" + pocketIDURL, "-e", "POCKET_ID_ADDRESS=" + pocketIDHost,
 		"-e", "POCKET_ID_HOST=id.xdoubleu.com",
-		"-e", "OPEN_WEBUI_HOST=ai.xdoubleu.com", "-e", "LEGACY_TOOLS_HOST=tools.xdoubleu.com",
+		"-e", "OPEN_WEBUI_HOST=ai.xdoubleu.com",
 		"-e", "KAMAL_PROXY_ADDRESS=kamal-proxy:80",
 		"-e", "POCKET_ID_PROXY_ADDRESS=" + proxyHost,
 		"-e", "POLLS_URL=" + pollsURL, "-e", "POLLS_HOST=polls.xdoubleu.com",

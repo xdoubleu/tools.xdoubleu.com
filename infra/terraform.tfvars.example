@@ -20,9 +20,7 @@ release_check_resend_api_key = ""
 release_check_email_from     = ""
 release_check_email_to       = ""
 
-# That's everything else. The app's own secrets (DB_DSN, JWT_SECRET,
-# OAUTH_HMAC_SECRET, R2_*, SENTRY_*, the OAuth client pairs, ENCRYPTION_KEY,
-# EMAIL_*, ...) are NOT tfvars — Tofu only provisions the host. They live
-# solely in repo Secrets, read by .github/workflows/main.yml's deploy-kamal
-# job; see README.md's "Automate Kamal deploys in CI" section for the full
+# That's everything else. The app's own secrets (DB_DSN, *_GATEWAY_KEY,
+# *_CLIENT_SECRET, BOOKS_R2_*, SENTRY_*, EMAIL_*, ...) are NOT tfvars — Tofu only provisions the host. They live
+# solely in repo Secrets, read by the deploy steps in .github/workflows/; see README.md's "Automate Kamal deploys in CI" section for the full
 # list.

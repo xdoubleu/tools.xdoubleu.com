@@ -16,7 +16,7 @@ import (
 var ErrItemNotFiltered = errors.New("item is not filtered or expired")
 
 // restoreFetchTimeout keeps RestoreItem's content fetch under the server's
-// write timeout (httpWriteTimeout in cmd/api/main.go), so the client always
+// write timeout, so the client always
 // gets a response; a timed-out fetch restores without content.
 const restoreFetchTimeout = 7 * time.Second
 

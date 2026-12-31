@@ -1,5 +1,5 @@
-# Kamal config for Pocket ID, the sign-in for every app. Same shape as
-# deploy.api.yml, which explains the shared settings.
+# Kamal config for Pocket ID, the sign-in for every app. Other deploy configs follow
+# its shape.
 
 service: pocket-id
 image: xdoubleu/tools.xdoubleu.com/pocket-id

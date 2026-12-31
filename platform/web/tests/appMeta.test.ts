@@ -42,10 +42,10 @@ describe('app metadata for home screen and manifest', () => {
     expect(alerts.themeColor).toBe('#e65100')
   })
 
-  it('falls back to the shared tools manifest when the host is not an app', () => {
+  it('falls back to the shared manifest when the host is not an app', () => {
     vi.stubEnv('APP', 'unknown')
     const meta = appMetaFor(request('localhost'))
-    expect(meta.id).toBe('tools')
+    expect(meta.id).toBe('apps')
     expect(meta.icon192).toMatch(/^\/icon-192\.png\?v=[0-9a-f]+$/)
     const manifest = manifestFor(meta)
     expect(manifest.display).toBe('standalone')

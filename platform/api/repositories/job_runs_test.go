@@ -23,7 +23,7 @@ func TestMain(m *testing.M) {
 	postgresDB := testhelper.ConnectTestDB(cfg.DBDsn)
 	testDB = postgresDB
 
-	// Mirror the global migrations so these tests run before cmd/api applies them.
+	// Create the shared global tables these tests need.
 	ctx := context.Background()
 	if _, err := postgresDB.Exec(ctx, globalSchema); err != nil {
 		panic(err)
@@ -214,7 +214,7 @@ CREATE TABLE IF NOT EXISTS global.oauth_connections (
 	config        JSONB,
 	scope         TEXT
 );
--- Mirrors cmd/api/migrations/00014_transaction_latency.sql.
+-- Transaction latency history table.
 CREATE TABLE IF NOT EXISTS global.transaction_latency_daily (
 	day DATE NOT NULL,
 	project TEXT NOT NULL,

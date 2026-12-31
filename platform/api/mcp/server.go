@@ -9,10 +9,12 @@ import (
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
+const serverVersion = "1.0.0"
+
 // StreamableHandler serves srv statelessly over streamable HTTP, logging
-// slow requests. The real boundary is Resource.BearerRoute's token check, so the
-// go-sdk's loopback DNS-rebinding guard is disabled (kamal-proxy doesn't
-// reach us over loopback anyway).
+// slow requests. The gateway's key check is the real boundary, so the go-sdk's
+// loopback DNS-rebinding guard is disabled (kamal-proxy doesn't reach us over
+// loopback anyway).
 func StreamableHandler(logger *slog.Logger, srv *mcp.Server) http.Handler {
 	//nolint:exhaustruct // only Stateless/DisableLocalhostProtection are set
 	return mcptools.LogSlowRequests(logger, mcptools.KeepRequestDeadline(

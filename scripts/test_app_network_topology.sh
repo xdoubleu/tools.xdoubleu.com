@@ -64,8 +64,6 @@ pocket_apps=()
 while IFS= read -r line; do pocket_apps+=("$line"); done < <(jq -r '.pocket_id_apps[]' "$manifest")
 metrics_apps=()
 while IFS= read -r line; do metrics_apps+=("$line"); done < <(jq -r '.metrics_apps[]' "$manifest")
-legacy_apps=()
-while IFS= read -r line; do legacy_apps+=("$line"); done < <(jq -r '.legacy_api_apps[]' "$manifest")
 pair_names=()
 for pair in "${pairs[@]}"; do
 	read -r a b <<<"$pair"
@@ -170,7 +168,6 @@ wait_http() {
 start_postgres --network kamal
 start_py topo-gateway gateway 3000 --network kamal
 start_py topo-pocket-id pocket-id 1411 --network kamal --network-alias pocket-id
-start_py topo-api tools-xdoubleu-com-api 8000 --network kamal
 start_py topo-proxy "" 8080 --network kamal
 start_py topo-open-webui open-webui 8080 --network kamal --network open-webui
 start_py topo-prometheus prometheus 9090 --network topo-monitoring --network kamal --network app-alerts
@@ -186,7 +183,6 @@ done
 echo "==> hooks"
 run_hook gateway
 run_hook pocket-id
-run_hook tools-xdoubleu-com-api
 for app in "${apps[@]}"; do
 	run_hook "tools-xdoubleu-com-$app"
 done
@@ -271,7 +267,7 @@ for app in "${apps[@]}"; do
 		fail "$app: $(cat "$work/probe-$app.log")"
 done
 
-echo "==> Postgres, Pocket ID, legacy api"
+echo "==> Postgres, Pocket ID"
 for app in "${apps[@]}"; do
 	can_connect "topo-$app" postgres 5432 ||
 		fail "$app cannot reach Postgres at postgres"
@@ -285,10 +281,6 @@ for app in "${apps[@]}"; do
 		cannot_resolve "topo-$app" pocket-id 1411 ||
 			fail "$app resolves Pocket ID without using it"
 	fi
-done
-for app in "${legacy_apps[@]}"; do
-	can_connect topo-api "$app" 8002 ||
-		fail "old api cannot reach $app:8002"
 done
 
 echo "==> gateway, Open WebUI, Prometheus"

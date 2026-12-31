@@ -54,7 +54,7 @@ func (s *stack) visitor(t *testing.T, header http.Header) *browser {
 			"feeds.xdoubleu.com:443": s.gateway, "alerts.xdoubleu.com:443": s.gateway,
 			"learningpaths.xdoubleu.com:443": s.gateway, "taste.xdoubleu.com:443": s.gateway,
 			"id.xdoubleu.com:443": s.gateway, "ai.xdoubleu.com:443": s.gateway,
-			"tools.xdoubleu.com:443": s.gateway, "mcp.xdoubleu.com:443": s.gateway,
+			"mcp.xdoubleu.com:443": s.gateway,
 		},
 	}
 

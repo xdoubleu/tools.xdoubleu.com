@@ -29,14 +29,13 @@ The owner also runs Open WebUI at `ai.xdoubleu.com` and Pocket ID at
 `id.xdoubleu.com`; Pocket ID's **My apps** page is the landing page. MCP clients
 connect to `mcp.xdoubleu.com`, one address serving every app's tools with
 Pocket ID OAuth and per-app rights. The old combined server at
-`tools.xdoubleu.com`, its first-party sign-in, its SPA and its `/apps/mcp`
-endpoint are being retired.
+The old combined server at `tools.xdoubleu.com` is retired.
 
 ## Quick Start
 
 ```bash
-docker-compose up -d                 # local Postgres (tests migrate themselves)
-make run                             # Go api server
+docker-compose up -d                 # local Postgres (tests create their schemas)
+make -C apps/polls test              # one app
 npm run dev -w platform/web          # page server dev on :3100 (set API_URL)
 make test                            # all Go tests
 cd web && npm test                   # web tests
@@ -52,8 +51,8 @@ committing web or Go changes.
 
 Every push to `main` runs CI and then deploys what changed with Kamal. Each app
 is built, pushed and deployed from `config/deploy.app.yml` for its own files or
-for shared changes; the gateway, Pocket ID, Open WebUI and the legacy old server
-use their own `config/deploy.*.yml`. OpenTofu in `infra/` provisions the host
+for shared changes; the gateway, Pocket ID and Open WebUI use their own
+`config/deploy.*.yml`. OpenTofu in `infra/` provisions the host
 and monitoring, Pocket ID's groups and clients are applied from
 `infra/pocket-id/` (except the three privileged clients made by hand; see the
 [runbook](infra/pocket-id/README.md)), and Cloudflare's tunnel and VPN settings

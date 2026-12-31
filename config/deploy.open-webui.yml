@@ -1,5 +1,4 @@
-# Kamal config for Open WebUI. Same shape as deploy.api.yml, which explains the
-# shared settings.
+# Kamal config for Open WebUI. Same shape as deploy.pocket-id.yml.
 
 service: open-webui
 image: xdoubleu/tools.xdoubleu.com/open-webui

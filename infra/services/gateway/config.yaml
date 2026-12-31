@@ -51,16 +51,6 @@ binds:
         urlRewrite: &open-webui-name {authority: {full: "${OPEN_WEBUI_HOST}"}}
         timeout: {requestTimeout: 300s, responseIdleTimeout: 300s}
       backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
-    # The old tools server still owns its routes, redirects and health check.
-    - name: legacy-tools-public
-      hostnames: ["${LEGACY_TOOLS_HOST}"]
-      matches: [{path: {pathPrefix: /}}]
-      policies:
-        transformations:
-          request:
-            remove: [x-user-id, x-user-groups, x-user-email, x-user-session, x-session, x-gateway-key]
-        urlRewrite: &legacy-tools-name {authority: {full: "${LEGACY_TOOLS_HOST}"}}
-      backends: [{host: "${KAMAL_PROXY_ADDRESS}"}]
     # Without signing in: voting with a poll's link, what the page needs for it, and
     # whether the app works.
     - name: polls-public

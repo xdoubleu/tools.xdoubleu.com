@@ -20,14 +20,6 @@ sites ([`docs/engineering.md`](../../../docs/engineering.md#web)).
 
 Spinner inside a card's (relative) `<Link>` while its navigation is pending.
 
-### `LoadMoreButton.tsx`
-
-#### `LoadMoreButton`
-
-### `PageLoading.tsx`
-
-#### `PageLoading`
-
 ### `alert.tsx`
 
 #### `Alert`
@@ -138,20 +130,6 @@ Styled native checkbox; pass `label` to get the wrapping `<label>` (a bare one i
 
 Also accepts: `Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>`
 
-### `collapsible.tsx`
-
-#### `Collapsible`
-
-Disclosure section with a chevron trigger and its own open state.
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `title` | `ReactNode` | yes |  |
-| `defaultCollapsed` | `boolean` |  |  |
-| `children` | `ReactNode` | yes |  |
-| `className` | `string` |  |  |
-| `triggerClassName` | `string` |  | Applied to the trigger, e.g. to change its type scale. |
-
 ### `collection-grid.tsx`
 
 #### `CollectionGrid`
@@ -162,21 +140,6 @@ The responsive grid of a collection's `ItemCard`s: one column on phones, two, th
 |---|---|---|---|
 | `children` | `ReactNode` | yes |  |
 | `columns` | `keyof typeof COLUMNS` |  | Widest column count; `1` for a collection in a narrow column. |
-
-### `collection-toolbar.tsx`
-
-#### `CollectionToolbar`
-
-Search, facet chips and the result count above a collection. The search filters the list; adding from a catalogue is a separate control with its own label.
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `noun` | `string` | yes | What the search looks through, e.g. "recipes": names the field "Search recipes". |
-| `query` | `string` | yes |  |
-| `onQueryChange` | `(query: string) => void` | yes |  |
-| `facets` | `CollectionFacet[]` |  |  |
-| `children` | `ReactNode` |  | Extra controls (selects, a sort) after the facets. |
-| `count` | `number` | yes | Items shown after search and filters. |
 
 ### `connection-row.tsx`
 
@@ -191,21 +154,6 @@ One third-party integration with its connection status and controls.
 | `detail` | `ReactNode` |  | Muted line under the name, e.g. when it was connected. |
 | `actions` | `ReactNode` |  | Connect/disconnect controls; they wrap under the name on narrow screens. |
 | `className` | `string` |  |  |
-
-### `date-input.tsx`
-
-#### `DateInput`
-
-Native date input on every viewport; its value is always 'YYYY-MM-DD' or ''.
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `value` | `string` | yes | 'YYYY-MM-DD' or '' |
-| `onChange` | `(value: string) => void` | yes |  |
-| `onBlur` | `() => void` |  |  |
-| `id` | `string` |  |  |
-| `className` | `string` |  |  |
-| `'aria-label'` | `string` |  |  |
 
 ### `detail-header.tsx`
 
@@ -572,12 +520,6 @@ One group on a settings page. Stack them in `SettingsSections`, which owns the s
 
 Vertical stack of `SettingsSection`s with the standard gap between them.
 
-### `skeleton.tsx`
-
-#### `Skeleton`
-
-Placeholder block that reserves a loading region's final size so content doesn't shift in.
-
 ### `stat.tsx`
 
 #### `ChartCard`
@@ -641,18 +583,6 @@ Fetch failure message: "Failed to load {what}."
 
 Loading placeholder; `label` names what is loading ("recipe" → "Loading recipe…").
 
-### `tab-bar.tsx`
-
-#### `TabBar`
-
-The global phone bar: equal slots, each an icon over a short label, fixed to the bottom edge above the home indicator. Hidden from `lg`, where the sidebar takes over. The shell reserves `--tab-bar-height` below the page so nothing sits underneath it.
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `items` | `TabBarItem[]` | yes |  |
-| `'aria-label'` | `string` | yes | Names the landmark for screen readers. |
-| `className` | `string` |  |  |
-
 ### `table.tsx`
 
 #### `SortableHeader`
@@ -680,25 +610,6 @@ Also accepts: `Omit<ThHTMLAttributes<HTMLTableCellElement>, 'dir'>`
 
 #### `Textarea`
 
-### `toggle-icon-button.tsx`
-
-#### `ToggleIconButton`
-
-On/off glyph button; `aria-pressed` makes it announce as a toggle.
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `active` | `boolean` | yes | Current state — drives `aria-pressed` and the amber treatment. |
-| `onToggle` | `(event: MouseEvent<HTMLButtonElement>) => void` | yes |  |
-| `label` | `string` | yes | `aria-label` while off, e.g. "Add to favourites". |
-| `activeLabel` | `string` | yes | `aria-label` while on, e.g. "Remove from favourites". |
-| `children` | `ReactNode` | yes |  |
-| `className` | `string` |  |  |
-
-#### `toggleGlyphClass`
-
-Amber-when-on treatment shared by every glyph toggle.
-
 ### `toggle-pill.tsx`
 
 #### `TogglePill`
@@ -712,18 +623,4 @@ Filter chip for selectable attributes: a light outline when off, a tinted accent
 | `className` | `string` |  |  |
 
 Also accepts: `Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>`
-
-### `toolbar.tsx`
-
-#### `Toolbar`
-
-The search-and-filter row between `PageHeader` and a list; every list page uses this one.
-
-| Prop | Type | Required | Notes |
-|---|---|---|---|
-| `search` | `ReactNode` |  | Leading search field; it takes the remaining width and wraps to its own row on phones. |
-| `children` | `ReactNode` |  | Filter controls (`Select`, `TogglePill`s, `SegmentedTabs`) after the search. |
-| `trailing` | `ReactNode` |  | Right-aligned trailing slot: a result count or a view toggle. |
-| `'aria-label'` | `string` |  | Names the toolbar for screen readers, e.g. "Filter books". |
-| `className` | `string` |  |  |
 

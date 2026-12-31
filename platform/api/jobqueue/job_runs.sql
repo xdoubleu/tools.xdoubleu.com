@@ -1,5 +1,5 @@
 -- For an app with a database of its own. The old server's same table is in
--- cmd/api/migrations/00005_observability.sql.
+-- the shared job runs table.
 CREATE SCHEMA IF NOT EXISTS global;
 
 CREATE TABLE IF NOT EXISTS global.job_runs (

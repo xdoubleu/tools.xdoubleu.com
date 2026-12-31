@@ -57,7 +57,7 @@ type Taste struct {
 }
 
 // New builds the app over sources, which must already be constructed
-// (registration order in cmd/api/apps.go). Its favourite shows are looked up
+// . Its favourite shows are looked up
 // on iTunes and feed the podcasts domain.
 func New(
 	ctx context.Context,

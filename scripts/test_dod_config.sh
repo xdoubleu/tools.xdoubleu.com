@@ -32,7 +32,6 @@ for file in \
 	scripts/test_ci_changes.sh \
 	flake.nix \
 	flake.lock \
-	Dockerfile \
 	docker-compose.yml \
 	go.mod \
 	go.sum \
@@ -42,7 +41,6 @@ for file in \
 	.sqlfluff \
 	infra/prometheus.yml \
 	.kamal/secrets \
-	config/deploy.api.yml \
 	config/deploy.app.yml \
 	config/app-keys.json \
 	.agents/repo.json \

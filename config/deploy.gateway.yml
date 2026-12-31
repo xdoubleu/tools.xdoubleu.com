@@ -1,5 +1,5 @@
 # Kamal config for the gateway in front of the apps (infra/services/gateway). Same shape
-# as deploy.api.yml, which explains the shared settings.
+# as deploy.pocket-id.yml.
 
 service: gateway
 image: xdoubleu/tools.xdoubleu.com/gateway
@@ -51,7 +51,6 @@ env:
     POCKET_ID_PROXY_ADDRESS: pocket-id-proxy:8080
     POCKET_ID_HOST: id.xdoubleu.com
     OPEN_WEBUI_HOST: ai.xdoubleu.com
-    LEGACY_TOOLS_HOST: tools.xdoubleu.com
     # Every app and the pass-through projects are picked by hostname here; the
     # internal kamal-proxy chooses each app's healthy container.
     KAMAL_PROXY_ADDRESS: kamal-proxy:80

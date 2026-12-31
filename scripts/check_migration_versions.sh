@@ -20,7 +20,7 @@ dirs() {
 			[ -d "$dir" ] && printf '%s\n' "$dir"
 		done
 	else
-		for dir in cmd/api/migrations apps/*/migrations apps/*/api/migrations apps/food/api/migrations/*; do
+		for dir in apps/*/migrations apps/*/api/migrations apps/food/api/migrations/*; do
 			[ -d "$dir" ] && printf '%s\n' "$dir"
 		done
 	fi
@@ -48,7 +48,7 @@ done < <(dirs)
 
 if [ "$status" -ne 0 ]; then
 	echo
-	echo "goose refuses duplicate versions and the API won't start — rename the newer file."
+	echo "goose refuses duplicate versions and the app won't start — rename the newer file."
 fi
 
 # Format check: any migration added since the branch point, committed or

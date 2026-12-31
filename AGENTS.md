@@ -5,12 +5,12 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 ## Map
 
 - The repo root is the Go module `tools.xdoubleu.com` (Go 1.27). Every app is its own service in its own container: `apps/<name>/{api,web}`, a program in `cmd/<name>/`, a plain HTTP API and React Router pages rendered by `platform/web`. An app never imports another app; shared Go code is `platform/api` and `kit/api`, shared frontend code is `platform/web` and `web/`.
-- `cmd/api/` — the legacy single server still serving `tools.xdoubleu.com` (old SPA, OAuth server, moved app tools/APIs) until it is retired; it registers apps in `cmd/api/apps.go` (**migrations run in registration order**).
+- `cmd/<name>/` — one program per app; its own migrations run in the app's database.
 - `platform/web/` — React Router framework-mode page server shared by every app's `apps/<name>/web/routes` (listed in `config/pages.json`). Each app image bundles its own copy, so no page server is shared at runtime.
-- `web/` — React 19 / Vite SPA still serving the old shell pages (auth, account, OAuth consent, factory) and the shared components, hooks and libraries both frontends use.
-- `config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.pocket-id.yml`, `deploy.open-webui.yml`, `deploy.gateway.yml`; legacy `deploy.api.yml`), `app-keys.json` and `pages.json`.
+- `web/` — shared React components, hooks and libraries used by `platform/web` and `apps/*/web`.
+- `config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.pocket-id.yml`, `deploy.open-webui.yml`, `deploy.gateway.yml`), `app-keys.json` and `pages.json`.
 - `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests).
-- `platform/proto/` and `apps/<app>/proto/` — the remaining protos; the app contract is the Go HTTP routes and their generated OpenAPI and web types.
+- `apps/<app>/proto/` — each app's protos; the app contract is the Go HTTP routes and their generated OpenAPI and web types.
 - `apps/books/kobo-gateway/` — the native Swift macOS menu-bar helper for Kobo devices; it updates through Sparkle.
 - `.agents/repo.json` — board MCP tool names, labels, gates and ops settings; `.agents/wardcase.toml` narrows the session plugins.
 
@@ -43,7 +43,7 @@ make lint/apps APPS="polls trains"
 make lint/shared                          # shared Go + repo lint
 
 # server / SQL / whole repo, from the root (docker-compose up -d for Postgres)
-make run | build | test | lint | lint/fix | lint/vuln | test/cov/report
+make test | lint | lint/fix | lint/vuln | test/cov/report
 make openapi                              # regenerate OpenAPI and platform/web types (needs test DB)
 make migration/new app=<name> name=<slug> # or app=global
 make test/mutation/diff

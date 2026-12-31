@@ -54,7 +54,7 @@ main() {
 
 	if [ "$publishes" = 1 ]; then
 		# Routes live in the proxy's config volume, so they survive the reboot.
-		(cd "$ROOT_DIR" && bundle exec kamal proxy reboot -y -c config/deploy.api.yml)
+		(cd "$ROOT_DIR" && bundle exec kamal proxy reboot -y -c config/deploy.pocket-id.yml)
 		"$APP_NETWORKS_SCRIPT" attach-proxy "$host"
 	fi
 }

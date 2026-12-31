@@ -16,7 +16,7 @@ const topN = 15
 // monthsShown is how many months the timeline covers, this one included.
 const monthsShown = 12
 
-// statsLocation is the timezone months are bucketed in; cmd/api embeds
+// statsLocation is the timezone months are bucketed in; the binary embeds
 // time/tzdata.
 //
 //nolint:gochecknoglobals // loaded once

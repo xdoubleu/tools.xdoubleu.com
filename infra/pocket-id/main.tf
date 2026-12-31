@@ -55,13 +55,6 @@ locals {
   # Not here: clients made by hand with access to Pocket ID's own API
   # (`opentofu`, `connections-api`, `gateway-api`); only an admin can change them.
   clients = {
-    tools = {
-      name     = "Tools (legacy)"
-      url      = "https://tools.xdoubleu.com"
-      callback = "https://tools.xdoubleu.com/api/auth/pocket-id/callback"
-      secret   = false
-      groups   = null
-    }
     open-webui = {
       name     = "Open WebUI"
       url      = "https://ai.xdoubleu.com"
@@ -219,14 +212,13 @@ locals {
   # An app of our own serves its icon itself. Pocket ID downloads it again when the
   # address changes, so the address names the content.
   own_icons = {
-    for app in setsubtract(setintersection(keys(local.clients), keys(local.apps)), ["tools"]) :
+    for app in setintersection(keys(local.clients), keys(local.apps)) :
     app => "${local.clients[app].url}/icon.svg?v=${filemd5("${path.module}/../../apps/${app}/web/icon.svg")}"
   }
 
   # From Pocket ID's own icon library, at a fixed version.
   library = "https://cdn.jsdelivr.net/gh/selfhst/icons@806af680effd2115b0a45d2947c393a706b83116/svg"
   other_icons = {
-    tools          = "https://tools.xdoubleu.com/icon.svg"
     open-webui     = "${local.library}/open-webui.svg"
     cloudflare-one = "${local.library}/cloudflare-zero-trust.svg"
     calendar       = "${local.clients.food.url}/icon.svg?v=${filemd5("${path.module}/../../apps/food/web/icon.svg")}"

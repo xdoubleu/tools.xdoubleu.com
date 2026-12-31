@@ -36,7 +36,6 @@ jobs:
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
       migrations: ${{ steps.filter.outputs.migrations }}
       services: ${{ steps.filter.outputs.services }}
-      config_api: ${{ steps.filter.outputs.config_api }}
       shared_api: ${{ steps.filter.outputs.shared_api }}
       shared_web: ${{ steps.filter.outputs.shared_web }}
       # The apps whose own checks run, as JSON lists.
@@ -46,8 +45,6 @@ jobs:
       # The apps with a container of their own to build and deploy, as a JSON list.
       apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_apps || steps.filter.outputs.apps }}
       flake: ${{ steps.filter.outputs.flake }}
-      # Anything baked into the api image: build-api and the macOS builds it bundles.
-      deployable: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.deployable == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -61,20 +58,6 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
         run: scripts/ci_changes.sh "$BASE" >> "$GITHUB_OUTPUT"
-
-  # The old api image runs alongside shared and app checks. Its kobo-gateway
-  # download paths redirect to Books, which now builds the helper.
-  build-api:
-    needs: changes
-    if: |
-      always() &&
-      needs.changes.outputs.deployable == 'true'
-    name: Build API Workflow
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/build-api.yml
-    secrets: inherit
 
   # Every app that changed, or that uses what changed, in one job. Waits for
   # shared checks when those run so a shared failure doesn't waste app jobs.
@@ -155,7 +138,6 @@ jobs:
   ci-pass:
     needs:
       [
-        build-api,
         ci-app,
         ci-shared,
         infra,
@@ -238,203 +220,12 @@ jobs:
       apps: ${{ needs.changes.outputs.apps }}
       services: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.services == 'true' }}
 
-  # The only production deploy of the api. Runs `kamal deploy`, so the host must have been
-  # bootstrapped once with `kamal setup` (infra/README.md). Waits for ci-pass,
-  # push-images and infra-apply (success-or-skipped).
-  # The concurrency group is not ref-scoped: concurrent `kamal deploy`s on one
-  # host fail on the lock or racing pulls, and cancelling mid-deploy would leave
-  # a half-applied release.
-  deploy-kamal:
-    needs: [ci-pass, infra-apply, push-images]
-    if: |
-      always() &&
-      github.ref == 'refs/heads/main' &&
-      needs.ci-pass.result == 'success' &&
-      (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
-      (needs.push-images.result == 'success' || needs.push-images.result == 'skipped')
-    concurrency:
-      group: hetzner-vps-deploy
-      cancel-in-progress: false
-      queue: max
-    name: Deploy to Hetzner via Kamal
-    runs-on: ubuntu-latest
-    environment: production
-    # actions: read lets the version resolver see other runs' job conclusions.
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        with:
-          ruby-version: "4.0.10"
-          bundler-cache: true
-
-      - uses: ./.github/actions/server-vpn
-        with:
-          client-id: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_ID }}
-          client-secret: ${{ secrets.CLOUDFLARE_DEPLOY_CLIENT_SECRET }}
-          callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
-          server-ip: ${{ secrets.KAMAL_SERVER_IP }}
-
-      # Not webfactory/ssh-agent: it breaks on a secret missing its trailing
-      # newline. printf restores it, tr drops CRs; the agent keeps net-ssh from
-      # parsing the ed25519 key itself.
-      - name: Load the deploy SSH key
-        env:
-          KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
-        run: |
-          eval "$(ssh-agent -s)"
-          if ! printf '%s\n' "$KAMAL_SSH_KEY" | tr -d '\r' | ssh-add -; then
-            echo "::error::KAMAL_SSH_KEY is not a loadable unencrypted private key. Re-set it with: gh secret set KAMAL_SSH_KEY --env production < ~/.ssh/kamal_ci_deploy"
-            exit 1
-          fi
-          {
-            echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK"
-            echo "SSH_AGENT_PID=$SSH_AGENT_PID"
-          } >> "$GITHUB_ENV"
-
-      # KAMAL_SERVER_IP/KAMAL_REGISTRY_USERNAME are Secrets (public repo; only
-      # Secrets are masked), always routed through `env:`.
-      # No `-H`: SSHKit's known_hosts parser stops at the first matching hashed
-      # line, so only ssh-rsa would be trusted.
-      - name: Trust the VPS host key
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-        run: mkdir -p ~/.ssh && ssh-keyscan "$KAMAL_SERVER_IP" >> ~/.ssh/known_hosts
-
-      # The group runs jobs in build-finish order, so this run may not be main's
-      # newest. Ships the newest built commit
-      # instead, or skips when it is already live with the current deploy config
-      # (scripts/resolve_deploy_version.sh); force_deploy redeploys the live versions.
-      # A manual dispatch deploys the commit it was started from, which this run built.
-      # Its checkout is this run's, so it refuses a tip that changed deploy config.
-      - name: Resolve the versions to deploy
-        id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-          FORCE_DEPLOY: ${{ inputs.force_deploy }}
-        run: ./scripts/resolve_deploy_version.sh api
-
-      # Kamal's own pull error on a missing tag names no cause; this tells a
-      # never-published image from a registry login problem on the VPS.
-      - name: Check the image is published
-        if: steps.version.outputs.api != 'skip'
-        env:
-          API: ${{ steps.version.outputs.api }}
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}/api:$API"
-          if ! docker manifest inspect "$image" >/dev/null 2>&1; then
-            echo "::error::$image is not published: its build job did not push it. Re-run the build for that commit, or dispatch main.yml."
-            exit 1
-          fi
-
-      # Before the deploy, so a bad key never ships a release; api
-      # itself only logs one and falls back to an ephemeral key.
-      - name: Validate OAUTH_OIDC_PRIVATE_KEY
-        if: steps.version.outputs.api != 'skip'
-        env:
-          OAUTH_OIDC_PRIVATE_KEY: ${{ secrets.OAUTH_OIDC_PRIVATE_KEY }}
-        run: |
-          if [ -z "$OAUTH_OIDC_PRIVATE_KEY" ]; then
-            echo "::warning::OAUTH_OIDC_PRIVATE_KEY is unset; api will sign ID tokens with an ephemeral key"
-            exit 0
-          fi
-          if ! printf '%s\n' "$OAUTH_OIDC_PRIVATE_KEY" | openssl rsa -check -noout -passin pass: >/dev/null 2>&1; then
-            echo "::error::OAUTH_OIDC_PRIVATE_KEY is not an unencrypted RSA private key in PEM. Re-set it with: openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | gh secret set OAUTH_OIDC_PRIVATE_KEY --env production"
-            exit 1
-          fi
-
-      # A Kamal upgrade can require a newer kamal-proxy, which `kamal deploy`
-      # never installs itself. Rebooting it is a brief outage.
-      - name: Update kamal-proxy if Kamal requires it
-        if: steps.version.outputs.api != 'skip'
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-        run: ./scripts/update_kamal_proxy.sh config/deploy.api.yml
-
-      # Kamal evaluates config/deploy.api.yml as ERB with the env below; --version
-      # is the resolved commit's full SHA, which the build jobs tag with.
-      - name: Deploy api via Kamal
-        if: steps.version.outputs.api != 'skip'
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
-          KAMAL_VERSION: ${{ steps.version.outputs.api }}
-          RELEASE: ${{ steps.version.outputs.api }}
-          DEPLOY_CONFIG_HASH: ${{ steps.version.outputs.api_config_hash }}
-          DB_PASSWORD: ${{ secrets.TOOLS_DB_PASSWORD }}
-          DB_DSN: postgres://tools:${{ secrets.TOOLS_DB_PASSWORD }}@postgres:5432/postgres
-          APPS_KEY: ${{ secrets.APPS_KEY }}
-          KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-          # See config/deploy.api.yml.
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          OAUTH_HMAC_SECRET: ${{ secrets.OAUTH_HMAC_SECRET }}
-          MCP_GATEWAY_KEY: ${{ secrets.MCP_GATEWAY_KEY }}
-          # See config/deploy.api.yml.
-          OAUTH_OIDC_PRIVATE_KEY: ${{ secrets.OAUTH_OIDC_PRIVATE_KEY }}
-          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
-          HARDCOVER_API_KEY: ${{ secrets.HARDCOVER_API_KEY }}
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          TASTE_OPENROUTER_API_KEY: ${{ secrets.TASTE_OPENROUTER_API_KEY }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          # GitHub Actions rejects secret names starting with GITHUB_.
-          GITHUB_OAUTH_CLIENT_ID: ${{ secrets.KAMAL_GITHUB_OAUTH_CLIENT_ID }}
-          GITHUB_OAUTH_CLIENT_SECRET: ${{ secrets.KAMAL_GITHUB_OAUTH_CLIENT_SECRET }}
-          SENTRY_OAUTH_CLIENT_ID: ${{ secrets.SENTRY_OAUTH_CLIENT_ID }}
-          SENTRY_OAUTH_CLIENT_SECRET: ${{ secrets.SENTRY_OAUTH_CLIENT_SECRET }}
-          ENCRYPTION_KEY: ${{ secrets.ENCRYPTION_KEY }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
-          NOTIFY_EMAIL_TO: ${{ secrets.NOTIFY_EMAIL_TO }}
-          EMAIL_INBOUND_DOMAIN: ${{ secrets.EMAIL_INBOUND_DOMAIN }}
-          EMAIL_INBOUND_SECRET: ${{ secrets.EMAIL_INBOUND_SECRET }}
-          # Reach the browser through /env.js; see config/deploy.api.yml.
-          SENTRY_DSN_WEB: ${{ secrets.SENTRY_DSN_WEB }}
-          POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
-          # See config/deploy.api.yml.
-          OBSERVABILITY_INGEST_SECRET: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
-          # Cloudflare Origin CA certificate for kamal-proxy; see config/deploy.api.yml.
-          ORIGIN_CERT_PEM: ${{ secrets.ORIGIN_CERT_PEM }}
-          ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
-        run: |
-          scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" tools postgres
-          # The api doesn't start without these databases, and the apps are deployed later.
-          source scripts/app_keys.sh
-          DB_PASSWORD=$TODOS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" todos
-          DB_PASSWORD=$GAMES_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" games
-          DB_PASSWORD=$MOVIES_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" movies
-          DB_PASSWORD=$FOOD_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" food
-          DB_PASSWORD=$FEEDS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" feeds
-          DB_PASSWORD=$BOOKS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" books
-          DB_PASSWORD=$LEARNINGPATHS_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" learningpaths
-          DB_PASSWORD=$TASTE_DB_PASSWORD scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" taste
-          export TODOS_DB_DSN="postgres://todos:$TODOS_DB_PASSWORD@postgres:5432/todos"
-          export GAMES_DB_DSN="postgres://games:$GAMES_DB_PASSWORD@postgres:5432/games"
-          export MOVIES_DB_DSN="postgres://movies:$MOVIES_DB_PASSWORD@postgres:5432/movies"
-          export FOOD_DB_DSN="postgres://food:$FOOD_DB_PASSWORD@postgres:5432/food"
-          export FEEDS_DB_DSN="postgres://feeds:$FEEDS_DB_PASSWORD@postgres:5432/feeds"
-          export BOOKS_DB_DSN="postgres://books:$BOOKS_DB_PASSWORD@postgres:5432/books"
-          export LEARNINGPATHS_DB_DSN="postgres://learningpaths:$LEARNINGPATHS_DB_PASSWORD@postgres:5432/learningpaths"
-          export TASTE_DB_DSN="postgres://taste:$TASTE_DB_PASSWORD@postgres:5432/taste"
-          bundle exec kamal deploy -c config/deploy.api.yml --skip-push --version="$KAMAL_VERSION"
-
   # Every app with a container of its own that this commit changed, each in its own
   # version. A new app needs cmd/<app> and a line in config/app-keys.json; nothing
   # here.
   deploy-app:
-    # After infra-apply, whose rebuild would drop what this just deployed, and after
-    # the old server, which has to stop writing an app's data before it is copied.
-    needs: [changes, ci-pass, infra-apply, deploy-kamal, push-images]
+    # After infra-apply, whose rebuild would drop what this just deployed.
+    needs: [changes, ci-pass, infra-apply, push-images]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
@@ -443,7 +234,6 @@ jobs:
       github.event_name == 'workflow_dispatch') &&
       needs.ci-pass.result == 'success' &&
       (needs.infra-apply.result == 'success' || needs.infra-apply.result == 'skipped') &&
-      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped') &&
       (needs.push-images.result == 'success' || needs.push-images.result == 'skipped')
     name: Deploy services and apps
     permissions:
@@ -458,14 +248,13 @@ jobs:
     # After the deploys: Pocket ID downloads an app's icon from the app itself.
     # Also after a deploy of only an app: an earlier one that failed skipped this, and
     # then nobody can sign in to a new app.
-    needs: [changes, deploy-kamal, deploy-app]
+    needs: [changes, deploy-app]
     if: |
       always() &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       github.ref == 'refs/heads/main' &&
       (needs.changes.outputs.pocket_id == 'true' ||
       (needs.changes.outputs.apps != '[]' && needs.deploy-app.result == 'success')) &&
-      (needs.deploy-kamal.result == 'success' || needs.deploy-kamal.result == 'skipped') &&
       (needs.deploy-app.result == 'success' || needs.deploy-app.result == 'skipped')
     concurrency:
       group: pocket-id-apply
@@ -524,7 +313,7 @@ jobs:
       (needs.changes.outputs.infra == 'true' || needs.changes.outputs.cloudflare == 'true') &&
       needs.ci-pass.result == 'success' &&
       (needs.push-images.result == 'success' || needs.push-images.result == 'skipped')
-    # Shares deploy-kamal's group: both SSH into the same host.
+    # Shares the deploy group: both SSH into the same host.
     concurrency:
       group: hetzner-vps-deploy
       cancel-in-progress: false
@@ -554,7 +343,7 @@ jobs:
           callback-url: ${{ secrets.CLOUDFLARE_ACCESS_CALLBACK_URL }}
           server-ip: ${{ secrets.KAMAL_SERVER_IP }}
 
-      # Same key as deploy-kamal; already authorized for Tofu's provisioners.
+      # Same key as the app deploy; already authorized for Tofu's provisioners.
       - name: Load the deploy SSH key
         env:
           KAMAL_SSH_KEY: ${{ secrets.KAMAL_SSH_KEY }}
