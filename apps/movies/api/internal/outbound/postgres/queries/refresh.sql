@@ -38,3 +38,30 @@ ORDER BY
     ),
     display_priority,
     provider_name;
+
+-- name: DeleteTitleProviders :exec
+DELETE FROM movies.title_providers
+WHERE title_id = sqlc.arg('title_id')::UUID;
+
+-- name: InsertTitleProviders :exec
+INSERT INTO movies.title_providers
+    (title_id, offer_type, provider_id, provider_name, logo_path,
+     display_priority)
+SELECT
+    sqlc.arg('title_id')::UUID AS title_id,
+    offer_type,
+    provider_id,
+    provider_name,
+    logo_path,
+    display_priority
+FROM unnest(sqlc.arg('offer_types')::TEXT[]) WITH ORDINALITY
+    AS o (offer_type, ord)
+INNER JOIN unnest(sqlc.arg('provider_ids')::BIGINT[]) WITH ORDINALITY
+    AS i (provider_id, ord) ON o.ord = i.ord
+INNER JOIN unnest(sqlc.arg('provider_names')::TEXT[]) WITH ORDINALITY
+    AS n (provider_name, ord) ON o.ord = n.ord
+INNER JOIN unnest(sqlc.arg('logo_paths')::TEXT[]) WITH ORDINALITY
+    AS l (logo_path, ord) ON o.ord = l.ord
+INNER JOIN unnest(sqlc.arg('display_priorities')::INT[]) WITH ORDINALITY
+    AS d (display_priority, ord) ON o.ord = d.ord
+ON CONFLICT DO NOTHING;

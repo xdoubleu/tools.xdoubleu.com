@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
+	"tools.xdoubleu.com/apps/feeds/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -21,60 +22,29 @@ func (repo *FilterRulesRepository) ListSuggestions(
 	userID string,
 	c domain.SuggestionCriteria,
 ) ([]domain.FilterRuleSuggestion, error) {
-	query := `
-		WITH counts AS (
-		    SELECT i.feed_id, lower(c.label) AS key, min(c.label) AS category,
-		        count(*) AS item_count,
-		        count(*) FILTER (WHERE i.read_at IS NOT NULL) AS read_count
-		    FROM feeds.items i
-		    JOIN feeds.feeds f ON f.id = i.feed_id
-		    CROSS JOIN LATERAL unnest(i.categories) AS c (label)
-		    WHERE f.user_id = $1 AND i.published_at >= $2
-		      AND i.ingest_error IS NULL AND i.filtered_at IS NULL
-		      AND i.restored_at IS NULL AND i.expired_at IS NULL
-		    GROUP BY i.feed_id, lower(c.label)
-		)
-		SELECT s.feed_id, f.title, COALESCE(f.url, ''), s.category,
-		    s.item_count, s.read_count
-		FROM counts s
-		JOIN feeds.feeds f ON f.id = s.feed_id
-		WHERE s.item_count >= $3 AND s.read_count * 100 <= s.item_count * $4
-		  AND octet_length(s.category) <= $5
-		  AND NOT EXISTS (
-		      SELECT 1 FROM feeds.filter_rules r
-		      WHERE r.user_id = $1 AND r.kind = 'category'
-		        AND (r.feed_id IS NULL OR r.feed_id = s.feed_id)
-		        AND lower(r.value) = s.key
-		  )
-		  AND NOT EXISTS (
-		      SELECT 1 FROM feeds.dismissed_rule_suggestions d
-		      WHERE d.user_id = $1 AND d.feed_id = s.feed_id
-		        AND lower(d.category) = s.key
-		  )
-		ORDER BY s.read_count::float8 / s.item_count, s.item_count DESC,
-		    f.title, s.key
-	`
-	rows, err := repo.db.Query(
-		ctx, query, userID, c.Since, c.MinItems, c.MaxReadPct, c.MaxCategoryLen,
+	rows, err := sqlc.New(repo.db).ListFilterRuleSuggestions(
+		ctx, sqlc.ListFilterRuleSuggestionsParams{
+			UserID:         userID,
+			Since:          c.Since,
+			MinItems:       int64(c.MinItems),
+			MaxReadPct:     int64(c.MaxReadPct),
+			MaxCategoryLen: int32(c.MaxCategoryLen), //nolint:gosec // small limit
+		},
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	var out []domain.FilterRuleSuggestion
-	for rows.Next() {
-		var s domain.FilterRuleSuggestion
-		if scanErr := rows.Scan(
-			&s.FeedID, &s.FeedTitle, &s.FeedURL, &s.Category,
-			&s.ItemCount, &s.ReadCount,
-		); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		out = append(out, s)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	for _, row := range rows {
+		out = append(out, domain.FilterRuleSuggestion{
+			FeedID:    row.FeedID,
+			FeedTitle: row.Title,
+			FeedURL:   row.Url,
+			Category:  row.Category,
+			ItemCount: int(row.ItemCount),
+			ReadCount: int(row.ReadCount),
+		})
 	}
 	return out, nil
 }
@@ -88,21 +58,12 @@ func (repo *FilterRulesRepository) DismissSuggestion(
 	feedID uuid.UUID,
 	category string,
 ) error {
-	query := `
-		WITH f AS (
-		    SELECT id FROM feeds.feeds WHERE id = $2 AND user_id = $1
-		),
-		ins AS (
-		    INSERT INTO feeds.dismissed_rule_suggestions
-		        (user_id, feed_id, category)
-		    SELECT $1, f.id, $3 FROM f
-		    ON CONFLICT (user_id, feed_id, lower(category)) DO NOTHING
-		)
-		SELECT EXISTS (SELECT 1 FROM f)
-	`
-	var owned bool
-	if err := repo.db.QueryRow(ctx, query, userID, feedID, category).
-		Scan(&owned); err != nil {
+	owned, err := sqlc.New(repo.db).DismissFilterRuleSuggestion(
+		ctx, sqlc.DismissFilterRuleSuggestionParams{
+			FeedID: feedID, UserID: userID, Category: category,
+		},
+	)
+	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
 	if !owned {

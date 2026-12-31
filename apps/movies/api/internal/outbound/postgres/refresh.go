@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres/sqlc"
@@ -49,19 +48,15 @@ func (r *MoviesRepository) ReplaceProviders(
 		priorities[i] = int32(p.DisplayPriority) //nolint:gosec // small priorities
 	}
 
-	batch := &pgx.Batch{} //nolint:exhaustruct //QueuedQueries populated via Queue()
-	batch.Queue(`DELETE FROM movies.title_providers WHERE title_id = $1`, titleID)
-	batch.Queue(`
-		INSERT INTO movies.title_providers (title_id, offer_type, provider_id,
-			provider_name, logo_path, display_priority)
-		SELECT $1, offer_type, provider_id, provider_name, logo_path,
-			display_priority
-		FROM unnest($2::text[], $3::bigint[], $4::text[], $5::text[], $6::int[])
-			AS p(offer_type, provider_id, provider_name, logo_path, display_priority)
-		ON CONFLICT DO NOTHING`,
-		titleID, offers, ids, names, logos, priorities,
-	)
-	return r.db.SendBatch(ctx, batch).Close()
+	q := sqlc.New(r.db)
+	if err := q.DeleteTitleProviders(ctx, titleID); err != nil {
+		return err
+	}
+	return q.InsertTitleProviders(ctx, sqlc.InsertTitleProvidersParams{
+		TitleID: titleID, OfferTypes: offers, ProviderIds: ids,
+		ProviderNames: names, LogoPaths: logos,
+		DisplayPriorities: priorities,
+	})
 }
 
 // ListProviders returns a title's providers by offer type (streaming first),

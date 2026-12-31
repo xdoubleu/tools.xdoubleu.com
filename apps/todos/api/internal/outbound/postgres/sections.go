@@ -6,46 +6,36 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
+	"tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
+
+func sectionFromValues(id, projectID, name string, position int32) domain.Section {
+	return domain.Section{
+		ID: id, ProjectID: projectID, Name: name, Position: int(position),
+	}
+}
 
 func (r *Repository) ListSections(
 	ctx context.Context,
 	caller domain.Caller,
 	projectID uuid.NullUUID,
 ) ([]domain.Section, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT s.id::text, s.project_id::text, s.name, s.position
-		FROM todos.sections AS s
-		JOIN todos.projects AS p ON p.id = s.project_id
-		WHERE (
-			p.owner_user_id = $1
-			OR $2::boolean
-			OR EXISTS (
-				SELECT 1 FROM todos.project_shares AS ps
-				WHERE ps.project_id = p.id
-					AND ps.group_name = ANY($3::text[])
-			)
-		)
-			AND ($4::uuid IS NULL OR s.project_id = $4)
-		ORDER BY s.position, s.created_at, s.id`,
-		caller.UserID, caller.Admin, caller.Groups, projectID,
-	)
+	rows, err := sqlc.New(r.db).ListSections(ctx, sqlc.ListSectionsParams{
+		Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+		ProjectID: optionalID(projectID),
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	var result []domain.Section
-	for rows.Next() {
-		var s domain.Section
-		if err = rows.Scan(&s.ID, &s.ProjectID, &s.Name, &s.Position); err != nil {
-			return nil, err
-		}
-		result = append(result, s)
+	for _, row := range rows {
+		result = append(result, sectionFromValues(
+			row.SID, row.SProjectID, row.Name, row.Position,
+		))
 	}
-	return result, rows.Err()
+	return result, nil
 }
 
 func (r *Repository) GetSection(
@@ -53,27 +43,15 @@ func (r *Repository) GetSection(
 	caller domain.Caller,
 	id uuid.UUID,
 ) (domain.Section, error) {
-	var s domain.Section
-	err := r.db.QueryRow(ctx, `
-		SELECT s.id::text, s.project_id::text, s.name, s.position
-		FROM todos.sections AS s
-		JOIN todos.projects AS p ON p.id = s.project_id
-		WHERE s.id = $1
-			AND (
-				p.owner_user_id = $2
-				OR $3::boolean
-				OR EXISTS (
-					SELECT 1 FROM todos.project_shares AS ps
-					WHERE ps.project_id = p.id
-						AND ps.group_name = ANY($4::text[])
-				)
-			)`,
-		id, caller.UserID, caller.Admin, caller.Groups,
-	).Scan(&s.ID, &s.ProjectID, &s.Name, &s.Position)
+	row, err := sqlc.New(r.db).GetSection(ctx, sqlc.GetSectionParams{
+		ID: id, Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return domain.Section{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return sectionFromValues(
+		row.SID, row.SProjectID, row.Name, row.Position,
+	), nil
 }
 
 // CreateSection inserts a section in a project the caller can use; a valid id
@@ -86,32 +64,18 @@ func (r *Repository) CreateSection(
 	name string,
 	position int,
 ) (domain.Section, error) {
-	var s domain.Section
-	err := r.db.QueryRow(ctx, `
-		INSERT INTO todos.sections AS s (
-			id, owner_user_id, project_id, name, position
-		)
-		SELECT COALESCE($1::uuid, gen_random_uuid()), $2, p.id, $4, $5
-		FROM todos.projects AS p
-		WHERE p.id = $3
-			AND (
-				p.owner_user_id = $2
-				OR $6::boolean
-				OR EXISTS (
-					SELECT 1 FROM todos.project_shares AS ps
-					WHERE ps.project_id = p.id
-						AND ps.group_name = ANY($7::text[])
-				)
-			)
-		ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
-			WHERE s.owner_user_id = EXCLUDED.owner_user_id
-		RETURNING id::text, project_id::text, name, position`,
-		id, caller.UserID, projectID, name, position, caller.Admin, caller.Groups,
-	).Scan(&s.ID, &s.ProjectID, &s.Name, &s.Position)
+	row, err := sqlc.New(r.db).CreateSection(ctx, sqlc.CreateSectionParams{
+		NewID: optionalID(id), Owner: caller.UserID, Name: name,
+		Position:  int32(position), //nolint:gosec // small position
+		ProjectID: projectID,
+		Admin:     caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return domain.Section{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return sectionFromValues(
+		row.ID, row.ProjectID, row.Name, row.Position,
+	), nil
 }
 
 func (r *Repository) UpdateSection(
@@ -121,31 +85,17 @@ func (r *Repository) UpdateSection(
 	name string,
 	position int,
 ) (domain.Section, error) {
-	var s domain.Section
-	err := r.db.QueryRow(ctx, `
-		UPDATE todos.sections AS s
-		SET name = $3, position = $4
-		WHERE s.id = $1
-			AND EXISTS (
-				SELECT 1 FROM todos.projects AS p
-				WHERE p.id = s.project_id
-					AND (
-						p.owner_user_id = $2
-						OR $5::boolean
-						OR EXISTS (
-							SELECT 1 FROM todos.project_shares AS ps
-							WHERE ps.project_id = p.id
-								AND ps.group_name = ANY($6::text[])
-						)
-					)
-			)
-		RETURNING s.id::text, s.project_id::text, s.name, s.position`,
-		id, caller.UserID, name, position, caller.Admin, caller.Groups,
-	).Scan(&s.ID, &s.ProjectID, &s.Name, &s.Position)
+	row, err := sqlc.New(r.db).UpdateSection(ctx, sqlc.UpdateSectionParams{
+		Name: name, Position: int32(position), //nolint:gosec // small position
+		ID:    id,
+		Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return domain.Section{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return s, nil
+	return sectionFromValues(
+		row.SID, row.SProjectID, row.Name, row.Position,
+	), nil
 }
 
 // DeleteSection removes the section; its tasks stay in their project.
@@ -154,28 +104,13 @@ func (r *Repository) DeleteSection(
 	caller domain.Caller,
 	id uuid.UUID,
 ) error {
-	result, err := r.db.Exec(ctx, `
-		DELETE FROM todos.sections AS s
-		WHERE s.id = $1
-			AND EXISTS (
-				SELECT 1 FROM todos.projects AS p
-				WHERE p.id = s.project_id
-					AND (
-						p.owner_user_id = $2
-						OR $3::boolean
-						OR EXISTS (
-							SELECT 1 FROM todos.project_shares AS ps
-							WHERE ps.project_id = p.id
-								AND ps.group_name = ANY($4::text[])
-						)
-					)
-			)`,
-		id, caller.UserID, caller.Admin, caller.Groups,
-	)
+	done, err := sqlc.New(r.db).DeleteSection(ctx, sqlc.DeleteSectionParams{
+		ID: id, Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return err
 	}
-	if result.RowsAffected() == 0 {
+	if done == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil

@@ -30,6 +30,153 @@ func (q *Queries) DismissBacklogVerdict(ctx context.Context, arg DismissBacklogV
 	return result.RowsAffected(), nil
 }
 
+const feedbackBacklogVerdicts = `-- name: FeedbackBacklogVerdicts :many
+SELECT
+subject,
+scope,
+domain,
+app,
+item_id,
+title,
+verdict,
+reason,
+       confidence,
+profile_hash,
+dismissed,
+scored_at,
+removed_at
+FROM taste.backlog_verdicts
+WHERE subject = $1::text
+  AND (dismissed OR removed_at IS NOT NULL) AND title <> ''
+ORDER BY COALESCE(removed_at, scored_at) DESC, app, item_id ASC
+LIMIT NULLIF($2::int, 0)
+`
+
+type FeedbackBacklogVerdictsParams struct {
+	Subject string
+	Limit   int32
+}
+
+type FeedbackBacklogVerdictsRow struct {
+	Subject     string
+	Scope       string
+	Domain      string
+	App         string
+	ItemID      string
+	Title       string
+	Verdict     string
+	Reason      string
+	Confidence  int32
+	ProfileHash string
+	Dismissed   bool
+	ScoredAt    time.Time
+	RemovedAt   *time.Time
+}
+
+func (q *Queries) FeedbackBacklogVerdicts(ctx context.Context, arg FeedbackBacklogVerdictsParams) ([]FeedbackBacklogVerdictsRow, error) {
+	rows, err := q.db.Query(ctx, feedbackBacklogVerdicts, arg.Subject, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FeedbackBacklogVerdictsRow{}
+	for rows.Next() {
+		var i FeedbackBacklogVerdictsRow
+		if err := rows.Scan(
+			&i.Subject,
+			&i.Scope,
+			&i.Domain,
+			&i.App,
+			&i.ItemID,
+			&i.Title,
+			&i.Verdict,
+			&i.Reason,
+			&i.Confidence,
+			&i.ProfileHash,
+			&i.Dismissed,
+			&i.ScoredAt,
+			&i.RemovedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBacklogVerdicts = `-- name: ListBacklogVerdicts :many
+SELECT
+subject,
+scope,
+domain,
+app,
+item_id,
+title,
+verdict,
+reason,
+       confidence,
+profile_hash,
+dismissed,
+scored_at,
+removed_at
+FROM taste.backlog_verdicts
+WHERE subject = $1::text AND removed_at IS NULL
+ORDER BY app, item_id
+`
+
+type ListBacklogVerdictsRow struct {
+	Subject     string
+	Scope       string
+	Domain      string
+	App         string
+	ItemID      string
+	Title       string
+	Verdict     string
+	Reason      string
+	Confidence  int32
+	ProfileHash string
+	Dismissed   bool
+	ScoredAt    time.Time
+	RemovedAt   *time.Time
+}
+
+func (q *Queries) ListBacklogVerdicts(ctx context.Context, subject string) ([]ListBacklogVerdictsRow, error) {
+	rows, err := q.db.Query(ctx, listBacklogVerdicts, subject)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBacklogVerdictsRow{}
+	for rows.Next() {
+		var i ListBacklogVerdictsRow
+		if err := rows.Scan(
+			&i.Subject,
+			&i.Scope,
+			&i.Domain,
+			&i.App,
+			&i.ItemID,
+			&i.Title,
+			&i.Verdict,
+			&i.Reason,
+			&i.Confidence,
+			&i.ProfileHash,
+			&i.Dismissed,
+			&i.ScoredAt,
+			&i.RemovedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markBacklogVerdictRemoved = `-- name: MarkBacklogVerdictRemoved :exec
 UPDATE taste.backlog_verdicts SET removed_at = $4
 WHERE subject = $1 AND app = $2 AND item_id = $3

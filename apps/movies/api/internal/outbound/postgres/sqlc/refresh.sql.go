@@ -29,6 +29,16 @@ func (q *Queries) DeleteOrphanTitles(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const deleteTitleProviders = `-- name: DeleteTitleProviders :exec
+DELETE FROM movies.title_providers
+WHERE title_id = $1::UUID
+`
+
+func (q *Queries) DeleteTitleProviders(ctx context.Context, titleID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTitleProviders, titleID)
+	return err
+}
+
 const dueTitles = `-- name: DueTitles :many
 SELECT
     t.media_type,
@@ -69,6 +79,51 @@ func (q *Queries) DueTitles(ctx context.Context) ([]DueTitlesRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const insertTitleProviders = `-- name: InsertTitleProviders :exec
+INSERT INTO movies.title_providers
+    (title_id, offer_type, provider_id, provider_name, logo_path,
+     display_priority)
+SELECT
+    $1::UUID AS title_id,
+    offer_type,
+    provider_id,
+    provider_name,
+    logo_path,
+    display_priority
+FROM unnest($2::TEXT[]) WITH ORDINALITY
+    AS o (offer_type, ord)
+INNER JOIN unnest($3::BIGINT[]) WITH ORDINALITY
+    AS i (provider_id, ord) ON o.ord = i.ord
+INNER JOIN unnest($4::TEXT[]) WITH ORDINALITY
+    AS n (provider_name, ord) ON o.ord = n.ord
+INNER JOIN unnest($5::TEXT[]) WITH ORDINALITY
+    AS l (logo_path, ord) ON o.ord = l.ord
+INNER JOIN unnest($6::INT[]) WITH ORDINALITY
+    AS d (display_priority, ord) ON o.ord = d.ord
+ON CONFLICT DO NOTHING
+`
+
+type InsertTitleProvidersParams struct {
+	TitleID           uuid.UUID
+	OfferTypes        []string
+	ProviderIds       []int64
+	ProviderNames     []string
+	LogoPaths         []string
+	DisplayPriorities []int32
+}
+
+func (q *Queries) InsertTitleProviders(ctx context.Context, arg InsertTitleProvidersParams) error {
+	_, err := q.db.Exec(ctx, insertTitleProviders,
+		arg.TitleID,
+		arg.OfferTypes,
+		arg.ProviderIds,
+		arg.ProviderNames,
+		arg.LogoPaths,
+		arg.DisplayPriorities,
+	)
+	return err
 }
 
 const listProviders = `-- name: ListProviders :many

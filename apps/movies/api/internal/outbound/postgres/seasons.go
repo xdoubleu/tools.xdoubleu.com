@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres/sqlc"
@@ -20,29 +19,27 @@ func (r *MoviesRepository) UpsertSeasons(
 	titleID uuid.UUID,
 	seasons []domain.Season,
 ) error {
-	numbers := make([]int, len(seasons))
+	numbers := make([]int32, len(seasons))
 	for i, s := range seasons {
-		numbers[i] = s.Number
+		numbers[i] = int32(s.Number) //nolint:gosec // season number
 	}
-	batch := &pgx.Batch{} //nolint:exhaustruct //QueuedQueries populated via Queue()
-	batch.Queue(`
-		DELETE FROM movies.seasons
-		WHERE title_id = $1 AND season_number <> ALL($2)`,
-		titleID, numbers,
-	)
+	q := sqlc.New(r.db)
+	if err := q.DeleteSeasons(ctx, sqlc.DeleteSeasonsParams{
+		TitleID: titleID, SeasonNumbers: numbers,
+	}); err != nil {
+		return err
+	}
 	for _, s := range seasons {
-		batch.Queue(`
-			INSERT INTO movies.seasons
-				(title_id, season_number, name, air_date, episode_count)
-			VALUES ($1, $2, $3, $4, $5)
-			ON CONFLICT (title_id, season_number) DO UPDATE SET
-				name = EXCLUDED.name,
-				air_date = EXCLUDED.air_date,
-				episode_count = EXCLUDED.episode_count`,
-			titleID, s.Number, s.Name, s.AirDate, s.EpisodeCount,
-		)
+		if err := q.UpsertSeason(ctx, sqlc.UpsertSeasonParams{
+			TitleID:      titleID,
+			SeasonNumber: int32(s.Number), //nolint:gosec // season number
+			Name:         s.Name, AirDate: dateOf(s.AirDate),
+			EpisodeCount: int32(s.EpisodeCount), //nolint:gosec // episode count
+		}); err != nil {
+			return err
+		}
 	}
-	return r.db.SendBatch(ctx, batch).Close()
+	return nil
 }
 
 // ListSeasons returns the entry's catalog seasons with the user's watches, in

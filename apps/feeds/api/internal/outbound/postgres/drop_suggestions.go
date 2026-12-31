@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
+	"tools.xdoubleu.com/apps/feeds/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -20,62 +21,32 @@ func (repo *FeedsRepository) ListDropSuggestions(
 	userID string,
 	c domain.DropCriteria,
 ) ([]domain.DropSuggestion, error) {
-	query := `
-		WITH counts AS (
-		    SELECT i.feed_id, count(*) AS item_count,
-		        count(*) FILTER (WHERE NOT ` + notDismissedCond + `) AS dismissed_count
-		    FROM feeds.items i
-		    JOIN feeds.feeds f ON f.id = i.feed_id
-		    WHERE f.user_id = $1 AND i.published_at >= $2
-		      AND i.ingest_error IS NULL AND i.filtered_at IS NULL
-		    GROUP BY i.feed_id
-		),
-		candidates AS (
-		    SELECT f.id, f.title, COALESCE(f.url, '') AS url,
-		        f.consecutive_failures, COALESCE(f.last_error, '') AS last_error,
-		        COALESCE(c.item_count, 0) AS item_count,
-		        COALESCE(c.dismissed_count, 0) AS dismissed_count,
-		        f.consecutive_failures >= $3 AS failing
-		    FROM feeds.feeds f
-		    LEFT JOIN counts c ON c.feed_id = f.id
-		    WHERE f.user_id = $1
-		)
-		SELECT id, title, url,
-		    CASE WHEN failing THEN $6 ELSE $7 END,
-		    consecutive_failures, last_error, item_count, dismissed_count
-		FROM candidates
-		WHERE (failing OR (item_count >= $4
-		        AND dismissed_count * 100 >= item_count * $5))
-		  AND NOT EXISTS (
-		      SELECT 1 FROM feeds.dismissed_drop_suggestions d
-		      WHERE d.user_id = $1 AND d.feed_id = candidates.id
-		  )
-		ORDER BY failing DESC,
-		    dismissed_count::float8 / NULLIF(item_count, 0) DESC NULLS LAST,
-		    title, id
-	`
-	rows, err := repo.db.Query(
-		ctx, query, userID, c.Since, c.MinFailures, c.MinItems,
-		c.MinDismissedPct, domain.DropReasonFailing, domain.DropReasonDismissed,
+	rows, err := sqlc.New(repo.db).ListDropSuggestions(
+		ctx, sqlc.ListDropSuggestionsParams{
+			UserID:          userID,
+			Since:           c.Since,
+			MinFailures:     int32(c.MinFailures), //nolint:gosec // small threshold
+			FailingReason:   domain.DropReasonFailing,
+			DismissedReason: domain.DropReasonDismissed,
+			MinItems:        int64(c.MinItems),
+			MinDismissedPct: int64(c.MinDismissedPct),
+		},
 	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
-
 	var out []domain.DropSuggestion
-	for rows.Next() {
-		var s domain.DropSuggestion
-		if scanErr := rows.Scan(
-			&s.FeedID, &s.FeedTitle, &s.FeedURL, &s.Reason,
-			&s.ConsecutiveFailures, &s.LastError, &s.ItemCount, &s.DismissedCount,
-		); scanErr != nil {
-			return nil, postgres.PgxErrorToHTTPError(scanErr)
-		}
-		out = append(out, s)
-	}
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
+	for _, row := range rows {
+		out = append(out, domain.DropSuggestion{
+			FeedID:              row.ID,
+			FeedTitle:           row.Title,
+			FeedURL:             row.Url,
+			Reason:              row.Reason,
+			ConsecutiveFailures: int(row.ConsecutiveFailures),
+			LastError:           row.LastError,
+			ItemCount:           int(row.ItemCount),
+			DismissedCount:      int(row.DismissedCount),
+		})
 	}
 	return out, nil
 }
@@ -88,19 +59,10 @@ func (repo *FeedsRepository) DismissDropSuggestion(
 	userID string,
 	feedID uuid.UUID,
 ) error {
-	query := `
-		WITH f AS (
-		    SELECT id FROM feeds.feeds WHERE id = $2 AND user_id = $1
-		),
-		ins AS (
-		    INSERT INTO feeds.dismissed_drop_suggestions (user_id, feed_id)
-		    SELECT $1, f.id FROM f
-		    ON CONFLICT DO NOTHING
-		)
-		SELECT EXISTS (SELECT 1 FROM f)
-	`
-	var owned bool
-	if err := repo.db.QueryRow(ctx, query, userID, feedID).Scan(&owned); err != nil {
+	owned, err := sqlc.New(repo.db).DismissDropSuggestion(
+		ctx, sqlc.DismissDropSuggestionParams{FeedID: feedID, UserID: userID},
+	)
+	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
 	if !owned {
