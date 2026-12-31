@@ -1,9 +1,10 @@
 # Urgent alerts (severity=critical) go straight to Slack, so they arrive when our
-# own server is down. Every alert goes to the factory, which queues the routine its
-# `routine` label names; that files a card in the agents' Backlog.
+# own server is down. Every alert also goes to the Alerts bridge, which routes and
+# formats it for Todos and/or Slack; the bridge is a separate app and can be down
+# without stopping the direct urgent path.
 # scripts/lint_infra.sh tests who gets what.
 route:
-  receiver: factory
+  receiver: alerts
   group_by: [alertname]
   group_wait: 30s
   group_interval: 5m
@@ -12,7 +13,7 @@ route:
     - receiver: slack
       matchers: [severity="critical"]
       continue: true
-    - receiver: factory
+    - receiver: alerts
 
 receivers:
   - name: slack
@@ -24,13 +25,10 @@ receivers:
         # Its own page isn't reachable from outside.
         title_link: ''
         text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ with .Labels.instance }} ({{ . }}){{ end }}{{ "\n" }}{{ end }}'
-  - name: factory
+  - name: alerts
     webhook_configs:
-      - url: https://tools.xdoubleu.com/api/factory/routine-trigger
-        # The factory queues nothing for a resolved one.
+      # Full URL with a Pocket ID ingest key; infra/main.tf writes
+      # ALERTS_ALERTMANAGER_URL here.
+      - url: __ALERTS_WEBHOOK_URL__
+        # The bridge ignores resolved alerts for now.
         send_resolved: true
-        http_config:
-          authorization:
-            type: Bearer
-            # FACTORY_ALERT_WEBHOOK_SECRET, written by infra/main.tf.
-            credentials_file: /etc/alertmanager/webhook_secret

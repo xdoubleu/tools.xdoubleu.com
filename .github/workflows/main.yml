@@ -535,10 +535,10 @@ jobs:
       - name: Check that alerts can be delivered
         if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.workflows == 'true'
         env:
-          FACTORY_ALERT_WEBHOOK_SECRET: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
+          ALERTS_ALERTMANAGER_URL: ${{ secrets.ALERTS_ALERTMANAGER_URL }}
           FACTORY_SLACK_WEBHOOK_URL: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
         run: |
-          for name in FACTORY_ALERT_WEBHOOK_SECRET FACTORY_SLACK_WEBHOOK_URL; do
+          for name in ALERTS_ALERTMANAGER_URL FACTORY_SLACK_WEBHOOK_URL; do
             [ -n "${!name}" ] || { echo "::error::The GitHub secret $name is missing, so alerts would not arrive."; exit 1; }
           done
 
@@ -606,8 +606,8 @@ jobs:
           TF_VAR_release_check_email_to: ${{ secrets.NOTIFY_EMAIL_TO }}
           # Lets infra/prometheus.yml's `web` job authenticate GET /metrics.
           TF_VAR_observability_ingest_secret: ${{ secrets.OBSERVABILITY_INGEST_SECRET }}
-          # Alertmanager's bearer token for POST /factory/routine-trigger.
-          TF_VAR_factory_alert_webhook_secret: ${{ secrets.FACTORY_ALERT_WEBHOOK_SECRET }}
+          # Alertmanager's full Alerts bridge webhook URL, with a Pocket ID ingest key.
+          TF_VAR_alerts_webhook_url: ${{ secrets.ALERTS_ALERTMANAGER_URL }}
           # Where Alertmanager posts urgent alerts.
           TF_VAR_slack_webhook_url: ${{ secrets.FACTORY_SLACK_WEBHOOK_URL }}
         run: tofu apply -auto-approve -input=false

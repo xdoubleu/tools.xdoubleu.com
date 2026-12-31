@@ -1,4 +1,4 @@
-# Prometheus alert rules, delivered by Alertmanager (alertmanager.yml) to the factory.
+# Prometheus alert rules, delivered by Alertmanager (alertmanager.yml) to the Alerts bridge.
 # Every rule carries a `routine` label (the factory routine its firing queues) and a
 # `severity`; only critical ones also reach Slack.
 # A rule whose metric can vanish has an explicit absent() branch, since Prometheus has
@@ -68,7 +68,7 @@ groups:
     annotations:
       summary: Alerts do not arrive through {{ $labels.integration }}
       description: Alertmanager has failed to deliver through {{ $labels.integration }} for over 10 minutes. Its
-        log says why; a 401 or 503 from the factory is a missing or wrong FACTORY_ALERT_WEBHOOK_SECRET.
+        log says why; a 401 or 403 from the Alerts bridge is a missing, wrong or revoked ingest key (ALERTS_ALERTMANAGER_URL).
   - alert: OriginCertExpiring
     expr: probe_ssl_earliest_cert_expiry{job="blackbox-origin"} - time() < 86400 * 30
     for: 5m
@@ -159,56 +159,6 @@ groups:
     annotations:
       summary: One or more open pull requests have failing CI
       description: '{{ $value }} open pull request(s) with failing checks.'
-  - alert: FactoryPRRed
-    expr: max(factory_pull_requests_red) > 0
-    for: 30m
-    keep_firing_for: 15m
-    labels:
-      severity: warning
-      routine: red-pr-repair
-    annotations:
-      summary: A factory pull request has had failing CI for over 30 minutes
-      description: '{{ $value }} open task pull request(s) with failing CI.'
-  - alert: FactoryPRUnmergeable
-    expr: max(factory_pull_requests_unmergeable) > 0
-    keep_firing_for: 15m
-    labels:
-      severity: warning
-      routine: red-pr-repair
-    annotations:
-      summary: An armed pull request has not been able to merge for over an hour
-      description: '{{ $value }} open task pull request(s) with auto-merge armed conflict with or are
-        behind main. red-pr-repair rebases them or moves the task to Needs you.'
-  - alert: FactoryMergedUndeployed
-    expr: max(factory_merged_tasks_undeployed) > 0
-    keep_firing_for: 15m
-    labels:
-      severity: warning
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: A merged task is still not deployed an hour later
-      description: '{{ $value }} task(s) merged over an hour ago are not live.'
-  - alert: FactoryJobNoPR
-    expr: factory_jobs_finished_without_pr_info > 0
-    labels:
-      severity: warning
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: A factory job finished without opening a pull request
-      description: 'Task {{ $labels.task }} (job {{ $labels.job }}) has a non-routine job that succeeded in the last 6 hours with
-        no PR and no Already-fixed:/Sandbox-fix:/Blocked: outcome (jobs superseded by a later job that opened the
-        PR are ignored). Find it on that task''s job list.'
-  - alert: FactoryJobUnverified
-    expr: max(factory_jobs_unverified_outcome) > 0
-    keep_firing_for: 15m
-    labels:
-      severity: warning
-      routine: nightly-maintenance-sweep
-    annotations:
-      summary: A factory job says its work was not verified or could not run
-      description: '{{ $value }} non-routine job outcome(s) in the last 6 hours admit that (superseded
-        jobs are ignored). Find them on the factory board job list (outcome says not verified / could
-        not run).'
   - alert: IssueSentryUnresolved
     expr: max(sentry_unresolved_issues) > 0
     keep_firing_for: 15m

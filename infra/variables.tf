@@ -48,8 +48,8 @@ variable "observability_ingest_secret" {
   sensitive   = true
 }
 
-variable "factory_alert_webhook_secret" {
-  description = "Bearer token Alertmanager sends to POST /factory/routine-trigger (internal/platform/factory/http/routine_trigger.go). null_resource.prometheus writes it to a file on the VPS that infra/alertmanager.yml reads via credentials_file. Reuses the api's FACTORY_ALERT_WEBHOOK_SECRET repo Secret (same value, one place to rotate); supplied in the infra-apply CI job as TF_VAR_factory_alert_webhook_secret."
+variable "alerts_webhook_url" {
+  description = "Full Alertmanager webhook URL for the Alerts bridge, holding a person's Pocket ID ingest key: https://alerts.xdoubleu.com/ingest/<token>/alertmanager. infra/main.tf substitutes it for __ALERTS_WEBHOOK_URL__ in infra/alertmanager.yml. The ALERTS_ALERTMANAGER_URL repo Secret; supplied in the infra-apply CI job as TF_VAR_alerts_webhook_url."
   type        = string
   sensitive   = true
 }

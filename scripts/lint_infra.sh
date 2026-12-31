@@ -9,11 +9,14 @@ infra_dir="$repo_root/infra"
 # Keep in step with infra/prometheus-compose.yml's image tag.
 prom_image="prom/prometheus:v3.17.0"
 
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
 echo "==> promtool check config (infra/prometheus.yml)"
 # promtool fails if the `api` job's credentials_file is missing; stub it.
 if command -v promtool >/dev/null 2>&1; then
-	stub="$(mktemp -d)"
-	trap 'rm -rf "$stub"' EXIT
+	stub="$work/prometheus"
+	mkdir -p "$stub"
 	sed "s#/etc/prometheus/#$stub/#g" "$infra_dir/prometheus.yml" >"$stub/prometheus.yml"
 	: >"$stub/ingest_secret"
 	cp "$infra_dir/prometheus-rules/alerts.yml" "$stub/alerts.yml"
@@ -31,17 +34,21 @@ fi
 
 # Keep in step with infra/prometheus-compose.yml's image tag.
 alert_image="prom/alertmanager:v0.35.1"
+# Tofu fills in the real ingest URL at apply time; amtool only needs a valid URL.
+alert_config="$work/alertmanager.yml"
+sed "s#__ALERTS_WEBHOOK_URL__#https://alerts.xdoubleu.com/ingest/placeholder/alertmanager#g" \
+	"$infra_dir/alertmanager.yml" >"$alert_config"
 run_amtool() {
 	if command -v amtool >/dev/null 2>&1; then
-		command amtool "$@" --config.file="$infra_dir/alertmanager.yml"
+		command amtool "$@" --config.file="$alert_config"
 	else
-		docker run --rm --entrypoint amtool -v "$infra_dir/alertmanager.yml:/a.yml:ro" \
+		docker run --rm --entrypoint amtool -v "$alert_config:/a.yml:ro" \
 			"$alert_image" "$@" --config.file=/a.yml
 	fi
 }
-echo "==> urgent alerts go to Slack and the factory, the rest only to the factory"
-run_amtool config routes test --verify.receivers=slack,factory severity=critical
-run_amtool config routes test --verify.receivers=factory severity=warning
+echo "==> urgent alerts go to Slack and the bridge, the rest only to the bridge"
+run_amtool config routes test --verify.receivers=slack,alerts severity=critical
+run_amtool config routes test --verify.receivers=alerts severity=warning
 
 echo "==> tofu fmt -check (infra/)"
 tofu -chdir="$infra_dir" fmt -check -diff
