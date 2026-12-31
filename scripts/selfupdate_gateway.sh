@@ -17,7 +17,7 @@ main() {
 	local image=$1 port=${PORT:-443} temp_port=${TEMP_PORT:-4443}
 	local health_timeout=${HEALTH_TIMEOUT:-30} grace=${GRACE_SECONDS:-15}
 	local old new version env_file networks network
-	old=$(docker ps -q --filter label=service=gateway --filter status=running | head -1)
+	old=$(docker ps -q --filter label=service=gateway --filter status=running | sed -n 1p)
 	[ -n "$old" ] || die "no running gateway container"
 
 	version=${2:-${image##*:}}
