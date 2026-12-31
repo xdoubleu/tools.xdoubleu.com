@@ -4,9 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/platform/api/progresshistory"
 )
@@ -21,35 +20,22 @@ func (repo *ProgressRepository) GetByDates(
 	dateStart time.Time,
 	dateEnd time.Time,
 ) ([]progresshistory.Record, error) {
-	query := `
-		SELECT value, date
-		FROM books.progress
-		WHERE user_id = $1 AND date >= $2 AND date <= $3
-		ORDER BY date ASC
-	`
-
-	rows, err := repo.db.Query(ctx, query, userID, dateStart, dateEnd)
+	rows, err := sqlc.New(repo.db).ListProgressByDates(
+		ctx,
+		sqlc.ListProgressByDatesParams{
+			UserID: userID, DateStart: dateStart, DateEnd: dateEnd,
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
-	records := []progresshistory.Record{}
-	for rows.Next() {
-		var record progresshistory.Record
-
-		err = rows.Scan(&record.Value, &record.Date)
-		if err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-
-		records = append(records, record)
+	records := make([]progresshistory.Record, 0, len(rows))
+	for _, row := range rows {
+		records = append(records, progresshistory.Record{
+			Value: row.Value, Date: row.Date,
+		})
 	}
-
-	if err = rows.Err(); err != nil {
-		return nil, postgres.PgxErrorToHTTPError(err)
-	}
-
 	return records, nil
 }
 
@@ -58,20 +44,13 @@ func (repo *ProgressRepository) GetLastValueBefore(
 	userID string,
 	date time.Time,
 ) (string, error) {
-	query := `
-		SELECT value
-		FROM books.progress
-		WHERE user_id = $1 AND date < $2::date
-		ORDER BY date DESC
-		LIMIT 1
-	`
-
-	var value string
-	err := repo.db.QueryRow(ctx, query, userID, date).Scan(&value)
+	value, err := sqlc.New(repo.db).GetLastProgressBefore(
+		ctx,
+		sqlc.GetLastProgressBeforeParams{UserID: userID, Date: date},
+	)
 	if err != nil {
 		return "", postgres.PgxErrorToHTTPError(err)
 	}
-
 	return value, nil
 }
 
@@ -81,24 +60,15 @@ func (repo *ProgressRepository) Upsert(
 	dates []string,
 	values []string,
 ) error {
-	query := `
-		INSERT INTO books.progress (user_id, date, value)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (user_id, date)
-		DO UPDATE SET value = $3
-	`
-
-	//nolint:exhaustruct //fields are optional
-	b := &pgx.Batch{}
+	q := sqlc.New(repo.db)
 	for i := range dates {
 		date, _ := time.Parse(domain.ProgressDateFormat, dates[i])
-		b.Queue(query, userID, date, values[i])
+		err := q.UpsertProgress(ctx, sqlc.UpsertProgressParams{
+			UserID: userID, Date: date, Value: values[i],
+		})
+		if err != nil {
+			return postgres.PgxErrorToHTTPError(err)
+		}
 	}
-
-	err := repo.db.SendBatch(ctx, b).Close()
-	if err != nil {
-		return postgres.PgxErrorToHTTPError(err)
-	}
-
 	return nil
 }

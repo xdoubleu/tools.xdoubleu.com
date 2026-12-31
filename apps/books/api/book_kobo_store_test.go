@@ -417,10 +417,10 @@ func TestKoboSync_StoreDBFailures_LeaveLibraryAlone(t *testing.T) {
 		"upsert":      {failSQL: "INSERT INTO books.kobo_store_books"},
 		"isbn lookup": {failSQL: "AND b.isbn13 = $2"},
 		"library": {
-			failSQL: "WHERE ub.user_id = $1\n\t\tORDER BY b.title", noISBN: true,
+			failSQL: "WHERE ub.user_id = $1\nORDER BY b.title", noISBN: true,
 		},
-		"tag":           {failSQL: "SET tags = $3"},
-		"progress mode": {failSQL: "SET progress_mode = $3", wantsBol: true},
+		"tag":           {failSQL: "SET tags = $1"},
+		"progress mode": {failSQL: "SET progress_mode = $1", wantsBol: true},
 		"store lookup":  {failSQL: "FROM books.kobo_store_books", wantsBol: true},
 		"reading match": {failSQL: "AND b.isbn13 = $2", ent: notOwned},
 	} {

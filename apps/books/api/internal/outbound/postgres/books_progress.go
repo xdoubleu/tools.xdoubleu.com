@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -21,21 +22,17 @@ func (repo *BooksRepository) UpdateLibraryProgress(
 	bookID uuid.UUID,
 	percent int,
 ) error {
-	query := `
-		UPDATE books.user_books
-		SET progress_percent = $3,
-		    progress_mode = $4,
-		    status = CASE WHEN status IN ($6, $7) THEN $5 ELSE status END,
-		    updated_at = now()
-		WHERE user_id = $1 AND book_id = $2
-	`
-	_, err := repo.db.Exec(
-		ctx, query,
-		userID, bookID, percent,
-		domain.ProgressModePercent,
-		domain.StatusReading,
-		domain.StatusToRead,
-		domain.StatusDropped,
+	err := sqlc.New(repo.db).UpdateLibraryProgress(
+		ctx,
+		sqlc.UpdateLibraryProgressParams{
+			UserID:        userID,
+			BookID:        bookID,
+			Percent:       int16(percent), //nolint:gosec // clamped percent fits int16
+			Mode:          domain.ProgressModePercent,
+			StatusToRead:  domain.StatusToRead,
+			StatusDropped: domain.StatusDropped,
+			StatusReading: domain.StatusReading,
+		},
 	)
 	return postgres.PgxErrorToHTTPError(err)
 }
@@ -50,16 +47,12 @@ func (repo *BooksRepository) UpdateProgress(
 	currentPage int,
 	progressPercent int,
 ) error {
-	query := `
-		UPDATE books.user_books
-		SET progress_mode = $3,
-		    current_page = $4,
-		    progress_percent = $5,
-		    updated_at = now()
-		WHERE user_id = $1 AND book_id = $2
-	`
-	_, err := repo.db.Exec(
-		ctx, query, userID, bookID, mode, currentPage, progressPercent,
-	)
+	err := sqlc.New(repo.db).UpdateProgress(ctx, sqlc.UpdateProgressParams{
+		UserID:          userID,
+		BookID:          bookID,
+		Mode:            mode,
+		CurrentPage:     int32(currentPage),     //nolint:gosec // page fits int32
+		ProgressPercent: int16(progressPercent), //nolint:gosec // percent fits int16
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }

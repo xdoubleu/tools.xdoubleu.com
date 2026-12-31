@@ -40,16 +40,13 @@ func TestSharedReadsOfTheLibrary(t *testing.T) {
 func TestDatabaseFailuresOfReadsAreReturned(t *testing.T) {
 	ctx := context.Background()
 	ub := addTestBook(t, "Scanned "+uuid.NewString())
-	for calls := 0; calls < 2; calls++ {
-		f := &testhelper.Fuse{Left: calls, Err: errors.New("injected"), Blown: false}
-		repo := booksdb.New(testhelper.FailingDB{DB: testDB, Fuse: f}).Books
-		_, err := repo.GetUserBook(ctx, userID, ub.BookID)
-		assert.Error(t, err, "database call %d", calls+1)
-	}
-
 	f := &testhelper.Fuse{Left: 0, Err: errors.New("injected"), Blown: false}
+	repo := booksdb.New(testhelper.FailingDB{DB: testDB, Fuse: f}).Books
+	_, err := repo.GetUserBook(ctx, userID, ub.BookID)
+	assert.Error(t, err)
+
 	devices := booksdb.New(testhelper.FailingDB{DB: testDB, Fuse: f}).KoboDevices
-	_, err := kobodevices.NewService(devices).
+	_, err = kobodevices.NewService(devices).
 		RegisterKoboDevice(ctx, userID, "k", "s")
 	assert.Error(t, err)
 }

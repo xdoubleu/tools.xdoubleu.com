@@ -2,13 +2,13 @@ package postgres
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
@@ -20,23 +20,25 @@ func (repo *BooksRepository) GetPhysicalCopy(
 	userID string,
 	bookID uuid.UUID,
 ) (*domain.PhysicalCopy, error) {
-	query := `
-		SELECT COALESCE(ub.physical_page_count, b.page_count, 0),
-		       COALESCE(ub.physical_text_start_page, 1),
-		       ub.physical_anchors,
-		       $3 = ANY(ub.tags)
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1 AND ub.book_id = $2
-	`
-	var c domain.PhysicalCopy
-	err := repo.db.QueryRow(ctx, query, userID, bookID, domain.TagOwnPhysical).Scan(
-		&c.PageCount, &c.TextStartPage, &c.Anchors, &c.Syncable)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, database.ErrResourceNotFound
-	}
+	row, err := sqlc.New(repo.db).GetPhysicalCopy(
+		ctx,
+		sqlc.GetPhysicalCopyParams{
+			Tag: domain.TagOwnPhysical, UserID: userID, BookID: bookID,
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	c := domain.PhysicalCopy{ //nolint:exhaustruct // Anchors unmarshalled below
+		PageCount:     int(row.PhysicalPageCount),
+		TextStartPage: int(row.PhysicalTextStartPage),
+		Syncable:      row.Syncable,
+	}
+	if len(row.PhysicalAnchors) > 0 {
+		unmarshalErr := json.Unmarshal(row.PhysicalAnchors, &c.Anchors)
+		if unmarshalErr != nil {
+			return nil, postgres.PgxErrorToHTTPError(unmarshalErr)
+		}
 	}
 	return &c, nil
 }
@@ -53,18 +55,24 @@ func (repo *BooksRepository) UpdatePhysicalCopy(
 	if anchors == nil {
 		anchors = []domain.PhysicalAnchor{}
 	}
-	tag, err := repo.db.Exec(ctx, `
-		UPDATE books.user_books
-		SET physical_page_count = NULLIF($3, 0),
-		    physical_text_start_page = NULLIF($4, 0),
-		    physical_anchors = $5,
-		    updated_at = now()
-		WHERE user_id = $1 AND book_id = $2
-	`, userID, bookID, c.PageCount, c.TextStartPage, anchors)
+	anchorsJSON, err := json.Marshal(anchors)
+	if err != nil {
+		return err
+	}
+	affected, err := sqlc.New(repo.db).UpdatePhysicalCopy(
+		ctx,
+		sqlc.UpdatePhysicalCopyParams{
+			UserID:        userID,
+			BookID:        bookID,
+			PageCount:     c.PageCount,
+			TextStartPage: c.TextStartPage,
+			Anchors:       anchorsJSON,
+		},
+	)
 	if err != nil {
 		return postgres.PgxErrorToHTTPError(err)
 	}
-	if tag.RowsAffected() == 0 {
+	if affected == 0 {
 		return database.ErrResourceNotFound
 	}
 	return nil
@@ -80,15 +88,15 @@ func (repo *BooksRepository) SetCurrentPageIfLatest(
 	page int,
 	stateUpdatedAt time.Time,
 ) error {
-	_, err := repo.db.Exec(ctx, `
-		UPDATE books.user_books ub
-		SET current_page = $3, updated_at = now()
-		WHERE ub.user_id = $1 AND ub.book_id = $2
-		  AND EXISTS (
-		      SELECT 1 FROM books.book_reading_state rs
-		      WHERE rs.user_id = $1 AND rs.book_id = $2
-		        AND rs.source <> $5 AND rs.updated_at = $4
-		  )
-	`, userID, bookID, page, stateUpdatedAt, domain.ReadingSourcePhysical)
+	err := sqlc.New(repo.db).SetCurrentPageIfLatest(
+		ctx,
+		sqlc.SetCurrentPageIfLatestParams{
+			UserID:         userID,
+			BookID:         bookID,
+			Page:           int32(page), //nolint:gosec // page fits int32
+			StateUpdatedAt: stateUpdatedAt,
+			PhysicalSource: domain.ReadingSourcePhysical,
+		},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }

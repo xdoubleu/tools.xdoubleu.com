@@ -2,11 +2,13 @@ package postgres
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
+	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 )
 
@@ -16,17 +18,14 @@ func (repo *BooksRepository) SetBookSeries(
 	bookID uuid.UUID,
 	series *domain.BookSeries,
 ) error {
-	query := `
-		UPDATE books.books
-		SET series_name     = $2,
-		    series_position = $3,
-		    series_total    = $4,
-		    series_position_end = $5,
-		    updated_at      = now()
-		WHERE id = $1
-	`
 	name, position, positionEnd, total := seriesColumns(series)
-	_, err := repo.db.Exec(ctx, query, bookID, name, position, total, positionEnd)
+	err := sqlc.New(repo.db).SetBookSeries(ctx, sqlc.SetBookSeriesParams{
+		BookID:            bookID,
+		SeriesName:        name,
+		SeriesPosition:    pgFloat(position),
+		SeriesTotal:       pgInt(total),
+		SeriesPositionEnd: pgFloat(positionEnd),
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -40,18 +39,15 @@ func (repo *BooksRepository) SetSeriesTotals(
 		return nil
 	}
 	names := make([]string, 0, len(totals))
-	counts := make([]int, 0, len(totals))
+	counts := make([]int32, 0, len(totals))
 	for name, total := range totals {
 		names = append(names, name)
-		counts = append(counts, total)
+		counts = append(counts, int32(total)) //nolint:gosec // volume counts fit int32
 	}
-	_, err := repo.db.Exec(ctx, `
-		UPDATE books.books b
-		SET series_total = t.total
-		FROM unnest($1::text[], $2::int[]) AS t(name, total)
-		WHERE b.series_name = t.name
-		  AND b.series_total IS DISTINCT FROM t.total
-	`, names, counts)
+	err := sqlc.New(repo.db).SetSeriesTotals(
+		ctx,
+		sqlc.SetSeriesTotalsParams{Names: names, Totals: counts},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -62,16 +58,20 @@ func (repo *BooksRepository) ListUserBooksInSeriesNames(
 	userID string,
 	names []string,
 ) (map[string][]domain.UserBook, error) {
-	query := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1 AND b.series_name = ANY($2)
-		ORDER BY b.series_position NULLS LAST, b.title
-	`
-	books, err := repo.queryUserBooks(ctx, query, userID, names)
+	rows, err := sqlc.New(repo.db).ListUserBooksInSeriesNames(
+		ctx,
+		sqlc.ListUserBooksInSeriesNamesParams{UserID: userID, Names: names},
+	)
 	if err != nil {
-		return nil, err
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	books, err := userBookListFromRows(rows, func(r sqlc.ListUserBooksInSeriesNamesRow) (
+		sqlc.BooksUserBook, sqlc.BooksBook,
+	) {
+		return r.BooksUserBook, r.BooksBook
+	})
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
 	}
 	out := make(map[string][]domain.UserBook, len(names))
 	for _, ub := range books {
@@ -88,14 +88,27 @@ func (repo *BooksRepository) ListUserBooksInSeries(
 	userID string,
 	name string,
 ) ([]domain.UserBook, error) {
-	query := `
-		SELECT ` + userBookColumns + `
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1 AND b.series_name = $2
-		ORDER BY b.series_position NULLS LAST, b.title
-	`
-	return repo.queryUserBooks(ctx, query, userID, name)
+	rows, err := sqlc.New(repo.db).ListUserBooksInSeries(
+		ctx,
+		sqlc.ListUserBooksInSeriesParams{UserID: userID, Name: &name},
+	)
+	if err != nil {
+		return nil, postgres.PgxErrorToHTTPError(err)
+	}
+	return userBookListFromRows(rows, func(r sqlc.ListUserBooksInSeriesRow) (
+		sqlc.BooksUserBook, sqlc.BooksBook,
+	) {
+		return r.BooksUserBook, r.BooksBook
+	})
+}
+
+// seriesBackfillRow is one row of ApplySeriesBackfill's JSON payload.
+type seriesBackfillRow struct {
+	ID          uuid.UUID `json:"id"`
+	Name        *string   `json:"name"`
+	Position    *float64  `json:"position"`
+	PositionEnd *float64  `json:"position_end"`
+	Total       *int      `json:"total"`
 }
 
 // ApplySeriesBackfill stores the series found for books and marks every book in
@@ -105,40 +118,31 @@ func (repo *BooksRepository) ApplySeriesBackfill(
 	series map[uuid.UUID]*domain.BookSeries,
 	checked []uuid.UUID,
 ) error {
+	q := sqlc.New(repo.db)
 	if len(series) > 0 {
-		ids := make([]uuid.UUID, 0, len(series))
-		names := make([]*string, 0, len(series))
-		positions := make([]*float64, 0, len(series))
-		ends := make([]*float64, 0, len(series))
-		totals := make([]*int, 0, len(series))
+		payload := make([]seriesBackfillRow, 0, len(series))
 		for id, ser := range series {
 			name, position, positionEnd, total := seriesColumns(ser)
-			ids = append(ids, id)
-			names = append(names, name)
-			positions = append(positions, position)
-			ends = append(ends, positionEnd)
-			totals = append(totals, total)
+			payload = append(payload, seriesBackfillRow{
+				ID:          id,
+				Name:        name,
+				Position:    position,
+				PositionEnd: positionEnd,
+				Total:       total,
+			})
 		}
-		_, err := repo.db.Exec(ctx, `
-			UPDATE books.books b
-			SET series_name         = t.name,
-			    series_position     = t.position,
-			    series_total        = t.total,
-			    series_position_end = t.position_end,
-			    updated_at          = now()
-			FROM unnest($1::uuid[], $2::text[], $3::float8[], $4::float8[], $5::int[])
-			     AS t(id, name, position, position_end, total)
-			WHERE b.id = t.id
-		`, ids, names, positions, ends, totals)
+		encoded, err := json.Marshal(payload)
 		if err != nil {
+			return err
+		}
+		if err = q.ApplySeriesBackfill(ctx, encoded); err != nil {
 			return postgres.PgxErrorToHTTPError(err)
 		}
 	}
 	if len(checked) == 0 {
 		return nil
 	}
-	_, err := repo.db.Exec(ctx,
-		`UPDATE books.books SET series_checked_at = now() WHERE id = ANY($1)`, checked)
+	err := q.MarkSeriesChecked(ctx, checked)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -148,30 +152,21 @@ func (repo *BooksRepository) ListBooksForSeriesBackfill(
 	ctx context.Context,
 	limit int,
 ) ([]domain.Book, error) {
-	query := `
-		SELECT id, isbn13
-		FROM books.books
-		WHERE series_name IS NULL
-		  AND series_checked_at IS NULL
-		  AND isbn13 IS NOT NULL AND isbn13 <> ''
-		ORDER BY created_at
-		LIMIT $1
-	`
-	rows, err := repo.db.Query(ctx, query, limit)
+	rows, err := sqlc.New(repo.db).ListBooksForSeriesBackfill(
+		ctx,
+		int32(limit), //nolint:gosec // limit fits int32
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	var books []domain.Book
-	for rows.Next() {
-		var book domain.Book
-		if err = rows.Scan(&book.ID, &book.ISBN13); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		books = append(books, book)
+	for _, row := range rows {
+		books = append(books, domain.Book{ //nolint:exhaustruct // partial query row
+			ID: row.ID, ISBN13: row.Isbn13,
+		})
 	}
-	return books, postgres.PgxErrorToHTTPError(rows.Err())
+	return books, nil
 }
 
 // SetBookTitle overwrites a book's title.
@@ -180,9 +175,10 @@ func (repo *BooksRepository) SetBookTitle(
 	bookID uuid.UUID,
 	title string,
 ) error {
-	_, err := repo.db.Exec(ctx,
-		`UPDATE books.books SET title = $2, updated_at = now() WHERE id = $1`,
-		bookID, title)
+	err := sqlc.New(repo.db).SetBookTitle(
+		ctx,
+		sqlc.SetBookTitleParams{BookID: bookID, Title: title},
+	)
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -194,32 +190,27 @@ func (repo *BooksRepository) ListBooksForWikidataSeries(
 	staleBefore time.Time,
 	limit int,
 ) ([]domain.Book, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT id, title, authors, isbn13
-		FROM books.books
-		WHERE wikidata_checked_at IS NULL OR wikidata_checked_at < $1
-		ORDER BY wikidata_checked_at NULLS FIRST, created_at
-		LIMIT $2
-	`, staleBefore, limit)
+	rows, err := sqlc.New(repo.db).ListBooksForWikidataSeries(
+		ctx,
+		sqlc.ListBooksForWikidataSeriesParams{
+			StaleBefore: &staleBefore,
+			LimitValue:  int32(limit), //nolint:gosec // limit fits int32
+		},
+	)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	var books []domain.Book
-	for rows.Next() {
-		var book domain.Book
-		if err = rows.Scan(
-			&book.ID,
-			&book.Title,
-			&book.Authors,
-			&book.ISBN13,
-		); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		books = append(books, book)
+	for _, row := range rows {
+		books = append(books, domain.Book{ //nolint:exhaustruct // partial query row
+			ID:      row.ID,
+			Title:   row.Title,
+			Authors: row.Authors,
+			ISBN13:  row.Isbn13,
+		})
 	}
-	return books, postgres.PgxErrorToHTTPError(rows.Err())
+	return books, nil
 }
 
 // SetWikidataSeries stores the series Wikidata gave the book (nil for none)
@@ -230,13 +221,11 @@ func (repo *BooksRepository) SetWikidataSeries(
 	series *domain.BookSeries,
 ) error {
 	name, position, _, _ := seriesColumns(series)
-	_, err := repo.db.Exec(ctx, `
-		UPDATE books.books
-		SET wikidata_series_name = $2,
-		    wikidata_series_position = $3,
-		    wikidata_checked_at = now()
-		WHERE id = $1
-	`, bookID, name, position)
+	err := sqlc.New(repo.db).SetWikidataSeries(ctx, sqlc.SetWikidataSeriesParams{
+		BookID:         bookID,
+		SeriesName:     name,
+		SeriesPosition: pgFloat(position),
+	})
 	return postgres.PgxErrorToHTTPError(err)
 }
 
@@ -246,32 +235,26 @@ func (repo *BooksRepository) ListSeriesSources(
 	ctx context.Context,
 	userID string,
 ) ([]domain.SeriesSources, error) {
-	rows, err := repo.db.Query(ctx, `
-		SELECT b.id, b.title, b.authors, b.isbn13, b.series_name, b.series_position,
-		       b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
-		FROM books.user_books ub
-		JOIN books.books b ON b.id = ub.book_id
-		WHERE ub.user_id = $1
-		ORDER BY b.title
-	`, userID)
+	rows, err := sqlc.New(repo.db).ListSeriesSources(ctx, userID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	defer rows.Close()
 
 	var out []domain.SeriesSources
-	for rows.Next() {
-		var s domain.SeriesSources
-		if err = rows.Scan(
-			&s.BookID, &s.Title, &s.Authors, &s.ISBN13,
-			&s.HardcoverName, &s.HardcoverPosition,
-			&s.WikidataName, &s.WikidataPosition, &s.WikidataCheckedAt,
-		); err != nil {
-			return nil, postgres.PgxErrorToHTTPError(err)
-		}
-		out = append(out, s)
+	for _, row := range rows {
+		out = append(out, domain.SeriesSources{
+			BookID:            row.ID,
+			Title:             row.Title,
+			Authors:           row.Authors,
+			ISBN13:            row.Isbn13,
+			HardcoverName:     row.SeriesName,
+			HardcoverPosition: floatPtrFromPg(row.SeriesPosition),
+			WikidataName:      row.WikidataSeriesName,
+			WikidataPosition:  floatPtrFromPg(row.WikidataSeriesPosition),
+			WikidataCheckedAt: row.WikidataCheckedAt,
+		})
 	}
-	return out, postgres.PgxErrorToHTTPError(rows.Err())
+	return out, nil
 }
 
 // GetSeriesSources returns one book's series from each source.
@@ -279,19 +262,19 @@ func (repo *BooksRepository) GetSeriesSources(
 	ctx context.Context,
 	bookID uuid.UUID,
 ) (*domain.SeriesSources, error) {
-	var s domain.SeriesSources
-	err := repo.db.QueryRow(ctx, `
-		SELECT id, title, authors, isbn13, series_name, series_position,
-		       wikidata_series_name, wikidata_series_position, wikidata_checked_at
-		FROM books.books
-		WHERE id = $1
-	`, bookID).Scan(
-		&s.BookID, &s.Title, &s.Authors, &s.ISBN13,
-		&s.HardcoverName, &s.HardcoverPosition,
-		&s.WikidataName, &s.WikidataPosition, &s.WikidataCheckedAt,
-	)
+	row, err := sqlc.New(repo.db).GetSeriesSources(ctx, bookID)
 	if err != nil {
 		return nil, postgres.PgxErrorToHTTPError(err)
 	}
-	return &s, nil
+	return &domain.SeriesSources{
+		BookID:            row.ID,
+		Title:             row.Title,
+		Authors:           row.Authors,
+		ISBN13:            row.Isbn13,
+		HardcoverName:     row.SeriesName,
+		HardcoverPosition: floatPtrFromPg(row.SeriesPosition),
+		WikidataName:      row.WikidataSeriesName,
+		WikidataPosition:  floatPtrFromPg(row.WikidataSeriesPosition),
+		WikidataCheckedAt: row.WikidataCheckedAt,
+	}, nil
 }
