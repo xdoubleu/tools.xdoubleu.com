@@ -1,7 +1,8 @@
 name: CI Apps Workflow
 
 # One job per check, each looping the affected apps: separate CI sections
-# without a per-app matrix fan-out. The image job loops the apps that need one.
+# without a per-app matrix fan-out. The image job builds the apps that need one
+# in one bake solve so shared Dockerfile stages build once.
 on:
   workflow_call:
     inputs:
@@ -160,17 +161,8 @@ jobs:
           APPS: ${{ inputs.apps }}
         run: |
           set -euo pipefail
-          for app in $(jq -r '.[]' <<<"$APPS"); do
-            echo "==> image $app"
-            build_args=(--build-arg "APP=$app")
-            docker buildx build \
-              --file platform/web/Dockerfile --target app "${build_args[@]}" \
-              --load --tag "ci-local-$app" \
-              --label "service=tools-xdoubleu-com-$app" \
-              --cache-from type=gha,scope="$app" \
-              --cache-to type=gha,scope="$app",mode=max .
-            scripts/check_app_starts.sh "ci-local-$app" "$app"
-          done
+          mapfile -t apps < <(jq -r '.[]' <<<"$APPS")
+          scripts/build_app_images.sh "${apps[@]}"
       - name: Build service images
         if: inputs.services
         run: |
