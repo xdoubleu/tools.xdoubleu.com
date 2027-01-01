@@ -16,6 +16,8 @@ interface ShelvesProps {
   /** Null when they could not be loaded. */
   wishlist: Schemas['WishlistGame'][] | null
   series: Schemas['Series'][] | null
+  /** Already shown as playing now at the top of the page. */
+  omitInProgress?: boolean
 }
 
 interface ShelfProps {
@@ -53,7 +55,7 @@ function ownedShelves({ notStarted, inProgress, completed }: Schemas['Library'])
 }
 
 /** The games on the chosen shelf, or a glimpse of every shelf. */
-export function Shelves({ view, library, wishlist, series }: ShelvesProps) {
+export function Shelves({ view, library, wishlist, series, omitInProgress = false }: ShelvesProps) {
   const { shelf, search } = view
   const all = shelf === 'all'
   const nothing = search ? 'No games match your search.' : 'No games on this shelf.'
@@ -66,7 +68,7 @@ export function Shelves({ view, library, wishlist, series }: ShelvesProps) {
   }
 
   const owned = ownedShelves(library)
-    .filter(({ id }) => all || id === shelf)
+    .filter(({ id }) => (all || id === shelf) && !(omitInProgress && id === 'in-progress'))
     .map((one) => ({ ...one, games: named(one.games, search) }))
     .filter(({ games }) => games.length > 0)
   const wished = all || shelf === 'wishlist' ? named(wishlist ?? [], search) : []

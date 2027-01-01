@@ -108,7 +108,7 @@ beforeEach(() => {
 describe('the library', () => {
   it('shows every shelf, and asks as the visitor', async () => {
     const html = await page('/')
-    for (const text of ['Favourites (1)', 'In progress (1)', 'Not started (1)', 'Wishlist (1)']) {
+    for (const text of ['Playing now (1)', 'Favourites (1)', 'Not started (1)', 'Wishlist (1)']) {
       expect(html).toContain(text)
     }
     expect(html).toContain('Total backlog: 2 games')
@@ -118,6 +118,7 @@ describe('the library', () => {
 
   it('shows one shelf, of one play mode', async () => {
     const html = await page('/?shelf=in-progress&mode=co-op')
+    expect(html).toContain('In progress (1)')
     expect(html).toContain('Portal 2')
     expect(html).not.toContain('Silksong</a>')
     expect(html).toContain('href="/620?from=%2F%3Fshelf%3Din-progress%26mode%3Dco-op"')
@@ -202,6 +203,7 @@ describe('the stats', () => {
     expect(html).toContain('Last played 27/12/2029')
     expect(html).toContain('href="/distribution/0"')
     expect(html).toContain('From 20% on 30/11/2029 to 25% on 28/12/2029')
+    expect(html).toContain('30/11/2029: 20%')
   })
 
   it('cover another period', async () => {

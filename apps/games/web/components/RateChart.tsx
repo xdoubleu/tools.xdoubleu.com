@@ -20,11 +20,14 @@ export function RateChart({ rates }: RateChartProps) {
   const y = (rate: number) => HEIGHT - ((rate - low) / Math.max(1, high - low)) * HEIGHT
   const line = values.map((rate, i) => `${x(i).toFixed(2)},${y(rate).toFixed(2)}`).join(' ')
 
+  const ticks = monthEnds(rates)
+  const tickIndex = (day: string) => rates.findIndex((rate) => rate.day === day)
   return (
     <figure className="space-y-1 text-xs text-muted">
       <div className="flex gap-2">
         <div aria-hidden className="flex flex-col justify-between text-right tabular-nums">
           <span>{formatPercent(high)}</span>
+          <span>{formatPercent((high + low) / 2)}</span>
           <span>{formatPercent(low)}</span>
         </div>
         <svg
@@ -34,6 +37,31 @@ export function RateChart({ rates }: RateChartProps) {
           preserveAspectRatio="none"
           className="h-48 min-w-0 flex-1 overflow-visible border-y border-border"
         >
+          <line
+            x1={0}
+            x2={WIDTH}
+            y1={HEIGHT / 2}
+            y2={HEIGHT / 2}
+            stroke="currentColor"
+            strokeWidth={1}
+            strokeDasharray="2 2"
+            vectorEffect="non-scaling-stroke"
+            opacity={0.5}
+          />
+          {ticks.map(({ day }) => (
+            <line
+              key={day}
+              x1={x(tickIndex(day))}
+              x2={x(tickIndex(day))}
+              y1={0}
+              y2={HEIGHT}
+              stroke="currentColor"
+              strokeWidth={1}
+              strokeDasharray="2 2"
+              vectorEffect="non-scaling-stroke"
+              opacity={0.3}
+            />
+          ))}
           <polyline
             points={line}
             fill="none"
@@ -42,11 +70,23 @@ export function RateChart({ rates }: RateChartProps) {
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
+          {ticks.map(({ day, rate }) => (
+            <circle
+              key={day}
+              cx={x(tickIndex(day))}
+              cy={y(rate)}
+              r={1.5}
+              fill="rgb(var(--series-1-rgb))"
+            >
+              <title>{`${formatDate(day)}: ${formatPercent(rate)}`}</title>
+            </circle>
+          ))}
         </svg>
       </div>
-      <div aria-hidden className="flex justify-between">
-        <span>{formatDate(first.day)}</span>
-        <span>{formatDate(last.day)}</span>
+      <div aria-hidden className="flex flex-wrap justify-between gap-x-2">
+        {ticks.map(({ day }) => (
+          <span key={day}>{formatDate(day)}</span>
+        ))}
       </div>
       <details>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium">
