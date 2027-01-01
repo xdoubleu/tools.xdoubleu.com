@@ -67,6 +67,9 @@ func TestToolsRejectMalformedIDs(t *testing.T) {
 
 	_, err = tl.mcpGetItem(ctx, mcpGetItemArgs{ItemID: "nope"})
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	_, err = tl.mcpListItems(ctx, mcpListItemsArgs{View: "bogus"})
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
 
 func sameAccount(_ context.Context, userID string) (string, error) {

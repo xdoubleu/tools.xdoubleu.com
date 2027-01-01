@@ -15,10 +15,12 @@ func TestMCPSectionsAndComments(t *testing.T) {
 	s := mcpSession(t, []string{"todos"})
 	projectID := todostest.NewProject(t, testDB, "Home")
 
+	sectionID := "7f0cc9f8-1c1b-4a3e-bf5f-1c8a0a5b0c12"
 	var created todosmcp.CreateSectionResponse
 	require.NoError(t, callTool(t, s, "todos_create_section", map[string]any{
-		"project_id": projectID, "name": " Todo ", "position": 2,
+		"id": sectionID, "project_id": projectID, "name": " Todo ", "position": 2,
 	}, &created))
+	assert.Equal(t, sectionID, created.Section.ID)
 	assert.Equal(t, projectID, created.Section.ProjectID)
 	assert.Equal(t, "Todo", created.Section.Name)
 	assert.EqualValues(t, 2, created.Section.Position)
@@ -99,6 +101,10 @@ func TestMCPSectionAndCommentErrors(t *testing.T) {
 	require.ErrorContains(t, callTool(t, s, "todos_create_section",
 		map[string]any{"project_id": uuid.NewString(), "name": " "}, &section),
 		"name is required")
+	require.ErrorContains(t, callTool(t, s, "todos_create_section",
+		map[string]any{
+			"id": "not-a-uuid", "project_id": uuid.NewString(), "name": "x",
+		}, &section), "invalid section ID")
 
 	var updated todosmcp.UpdateSectionResponse
 	require.ErrorContains(t, callTool(t, s, "todos_update_section",

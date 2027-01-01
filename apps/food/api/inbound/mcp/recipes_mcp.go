@@ -11,8 +11,10 @@ import (
 )
 
 type mcpListRecipesArgs struct {
-	Limit  int32 `json:"limit,omitempty"  jsonschema:"max recipes, default 50"`
-	Offset int32 `json:"offset,omitempty" jsonschema:"pagination offset"`
+	MealType string `json:"meal_type,omitempty" jsonschema:"light_meal or main_meal"`
+	Effort   string `json:"effort,omitempty"    jsonschema:"low or high"`
+	Limit    int32  `json:"limit,omitempty"     jsonschema:"max recipes, default 50"`
+	Offset   int32  `json:"offset,omitempty"    jsonschema:"pagination offset"`
 }
 
 type mcpRecipeArgs struct {
@@ -66,8 +68,8 @@ func (h *recipesTools) mcpListRecipes(
 	list, hasMore, err := h.recipes.List(
 		ctx,
 		userID,
-		"",
-		"",
+		args.MealType,
+		args.Effort,
 		args.Limit,
 		args.Offset,
 	)

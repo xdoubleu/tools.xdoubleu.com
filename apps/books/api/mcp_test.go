@@ -137,7 +137,7 @@ func TestMCPLibraryTools_ReadOwnData(t *testing.T) {
 			"date_start": "2024-01-01",
 			"date_end":   "2024-02-01",
 		},
-		"books_search_library":         {"query": "anything"},
+		"books_search_library":         {"query": "anything", "page": 2},
 		"books_search_external":        {"query": ""},
 		"books_get_reading_state":      {"book_id": uuid.NewString()},
 		"books_list_kobo_devices":      {},

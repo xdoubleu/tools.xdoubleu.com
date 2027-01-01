@@ -191,6 +191,24 @@ func TestMCPAddTitle_DefaultsToWantAndIsIdempotent(t *testing.T) {
 	assert.Len(t, u.backlog(false), 1)
 }
 
+func TestMCPListBacklog_Search(t *testing.T) {
+	u := newMCPUser(t, "mcp-list-search", writeTMDB{})
+	_, err := u.add(map[string]any{"tmdb_id": 680, "media_type": "movie"})
+	require.NoError(t, err)
+	_, err = u.add(map[string]any{"tmdb_id": 70523, "media_type": "series"})
+	require.NoError(t, err)
+
+	var resp moviesmcp.ListBacklogResponse
+	require.NoError(t, u.call("movies_list_backlog",
+		map[string]any{"search": "pulp"}, &resp))
+	require.Len(t, resp.Entries, 1)
+	assert.Equal(t, "Pulp Fiction", resp.Entries[0].Title)
+	require.NoError(t, u.call("movies_list_backlog",
+		map[string]any{"search": "dark"}, &resp))
+	require.Len(t, resp.Entries, 1)
+	assert.Equal(t, "Dark", resp.Entries[0].Title)
+}
+
 func TestMCPAddTitle_WatchedIsDatedAndCountsInStats(t *testing.T) {
 	u := newMCPUser(t, "mcp-write-watched", writeTMDB{})
 	today := time.Now().Format(time.DateOnly)
@@ -213,6 +231,34 @@ func TestMCPAddTitle_WatchedIsDatedAndCountsInStats(t *testing.T) {
 	var stats moviesmcp.GetStatsResponse
 	require.NoError(t, u.call("movies_get_stats", map[string]any{}, &stats))
 	assert.Equal(t, 1, stats.MoviesWatched)
+}
+
+func TestMCPAddTitle_UnknownDate(t *testing.T) {
+	u := newMCPUser(t, "mcp-write-unknown", writeTMDB{})
+
+	e, err := u.add(map[string]any{
+		"tmdb_id": 680, "media_type": "movie", "status": "watched",
+		"unknown_date": true,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "watched", e.Status)
+	require.Len(t, e.WatchedAt, 1)
+	assert.Empty(t, e.WatchedAt[0])
+
+	series, err := u.add(map[string]any{"tmdb_id": 70523, "media_type": "series"})
+	require.NoError(t, err)
+	updated, err := u.update(map[string]any{
+		"id": series.ID, "status": "watched", "unknown_date": true,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "watched", updated.Status)
+
+	var title moviesmcp.GetTitleResponse
+	require.NoError(t, u.call("movies_get_title",
+		map[string]any{"id": series.ID}, &title))
+	require.NotEmpty(t, title.Seasons)
+	require.Len(t, title.Seasons[0].WatchedAt, 1)
+	assert.Empty(t, title.Seasons[0].WatchedAt[0])
 }
 
 func TestMCPAddTitle_Validation(t *testing.T) {
@@ -250,6 +296,20 @@ func TestMCPAddTitle_Validation(t *testing.T) {
 				"watched_at": "2024-01-02",
 			},
 			"watched_at is for movies",
+		},
+		"unknown date without watched": {
+			map[string]any{
+				"tmdb_id": 680, "media_type": "movie", "status": "want",
+				"unknown_date": true,
+			},
+			"needs status watched",
+		},
+		"unknown date and date": {
+			map[string]any{
+				"tmdb_id": 680, "media_type": "movie", "status": "watched",
+				"watched_at": "2024-01-02", "unknown_date": true,
+			},
+			"can't both",
 		},
 		"bad media type": {
 			map[string]any{"tmdb_id": 680, "media_type": "book"},

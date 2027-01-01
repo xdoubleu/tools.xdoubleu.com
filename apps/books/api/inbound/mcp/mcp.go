@@ -29,6 +29,11 @@ type mcpQueryArgs struct {
 	Query string `json:"query" jsonschema:"search query"`
 }
 
+type mcpSearchLibraryArgs struct {
+	Query string `json:"query"          jsonschema:"search query"`
+	Page  int32  `json:"page,omitempty" jsonschema:"page number, default 1 (20 per page)"`
+}
+
 type mcpSeriesArgs struct {
 	Name string `json:"name" jsonschema:"exact series name"`
 }
@@ -270,7 +275,7 @@ func (h *tools) mcpGetBooksProgress(
 }
 
 func (h *tools) mcpSearchLibrary(
-	ctx context.Context, args mcpQueryArgs,
+	ctx context.Context, args mcpSearchLibraryArgs,
 ) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
@@ -279,7 +284,10 @@ func (h *tools) mcpSearchLibrary(
 	if args.Query == "" {
 		return &searchLibraryResponse{Books: []userBook{}, HasMore: false}, nil
 	}
-	results, hasMore, err := h.books.SearchLibrary(ctx, userID, args.Query, 0, 0)
+	limit, offset := searchLibraryPage(args.Page)
+	results, hasMore, err := h.books.SearchLibrary(
+		ctx, userID, args.Query, limit, offset,
+	)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -287,6 +295,14 @@ func (h *tools) mcpSearchLibrary(
 		Books:   userBooksFrom(results, h.coverBaseURL),
 		HasMore: hasMore,
 	}, nil
+}
+
+func searchLibraryPage(page int32) (int32, int32) {
+	if page < 1 {
+		page = 1
+	}
+	const pageSize = 20
+	return pageSize, (page - 1) * pageSize
 }
 
 func (h *tools) mcpSearchExternal(

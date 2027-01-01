@@ -83,6 +83,8 @@ func TestMCPTools_ReadTools(t *testing.T) {
 			"feed_id": "00000000-0000-0000-0000-000000000000",
 		}, "items"},
 		{"feeds_list_items", map[string]any{"filtered_only": true}, "items"},
+		{"feeds_list_items", map[string]any{"view": "expired"}, "items"},
+		{"feeds_list_items", map[string]any{"view": "saved"}, "items"},
 		{"feeds_list_filter_rules", nil, "rules"},
 		{"feeds_get_filter_rule_suggestions", nil, "suggestions"},
 		{"feeds_list_curated", nil, "items"},
@@ -104,6 +106,7 @@ func TestMCPTools_ReadToolsIncludeSeeded(t *testing.T) {
 	session := newMCPSession(t, mcpAdmin())
 	feedID, _ := feedstest.CreateEmailFeedFor(t)
 	itemID := feedstest.SeedAgedItem(t, feedID, "seed-coverage", 0, "")
+	feedstest.SeedAgedItem(t, feedID, "seed-expired", 0, "expired_at = now()")
 	_, err := feedstest.App.Services.Feeds.CreateFilterRule(
 		context.Background(), feedstest.UserID, nil, "title", "zzz",
 	)
@@ -116,6 +119,7 @@ func TestMCPTools_ReadToolsIncludeSeeded(t *testing.T) {
 	}{
 		{"feeds_list_feeds", nil, feedID},
 		{"feeds_list_items", nil, "seed-coverage"},
+		{"feeds_list_items", map[string]any{"view": "expired"}, "seed-expired"},
 		{"feeds_get_item", map[string]any{"item_id": itemID}, "seed-coverage"},
 		{"feeds_list_filter_rules", nil, "zzz"},
 	} {

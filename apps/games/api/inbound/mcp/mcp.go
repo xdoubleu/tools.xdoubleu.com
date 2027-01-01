@@ -22,6 +22,7 @@ type gameIDArgs struct {
 type steamRangeArgs struct {
 	DateStart string `json:"date_start,omitempty" jsonschema:"window start (YYYY-MM-DD)"`
 	DateEnd   string `json:"date_end,omitempty"   jsonschema:"window end (YYYY-MM-DD)"`
+	Mode      string `json:"mode,omitempty"       jsonschema:"all, solo or co-op"`
 }
 
 // bucketArgs indexes services.DistributionLabels (0 = 0-9%, ..., 10 = 100%).
@@ -90,9 +91,11 @@ func (t tools) mcpGetSteam(
 		return nil, err
 	}
 	dateStart, dateEnd := dateRange(args.DateStart, args.DateEnd)
-	o, err := t.s.Library.GetSteam(
-		ctx, uid, dateStart, dateEnd, domain.PlayModeAll,
-	)
+	mode, err := domain.ParsePlayMode(args.Mode)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error())
+	}
+	o, err := t.s.Library.GetSteam(ctx, uid, dateStart, dateEnd, mode)
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}

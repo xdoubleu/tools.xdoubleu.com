@@ -75,6 +75,11 @@ func TestGetSteamDistributionRejectsInvalidMode(t *testing.T) {
 	_, err := tl.mcpGetSteamDistribution(ctx, bucketArgs{Bucket: 1, Mode: "bogus"})
 	require.Error(t, err)
 	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	//nolint:exhaustruct // only Mode matters here
+	_, err = tl.mcpGetSteam(ctx, steamRangeArgs{Mode: "bogus"})
+	require.Error(t, err)
+	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
 
 type fakeWikidataStore struct {

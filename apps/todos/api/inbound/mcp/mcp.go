@@ -20,6 +20,7 @@ import (
 //nolint:gochecknoglobals // read-only lookup
 var views = map[string]domain.View{
 	"":         domain.ViewOpen,
+	"open":     domain.ViewOpen,
 	"inbox":    domain.ViewInbox,
 	"today":    domain.ViewToday,
 	"upcoming": domain.ViewUpcoming,
@@ -42,11 +43,14 @@ type noArgs struct{}
 
 //nolint:lll // struct tags can't wrap
 type addTaskArgs struct {
+	ID          string   `json:"id,omitempty"          jsonschema:"chosen id, so a repeat adds nothing"`
 	Title       string   `json:"title"                 jsonschema:"task title"`
 	Description string   `json:"description,omitempty" jsonschema:"longer notes"`
 	ProjectID   string   `json:"project_id,omitempty"  jsonschema:"project id; empty puts the task in the Inbox"`
 	SectionID   string   `json:"section_id,omitempty"  jsonschema:"section id in the project; empty for none"`
 	DueDate     string   `json:"due_date,omitempty"    jsonschema:"YYYY-MM-DD; empty for none"`
+	Deadline    string   `json:"deadline,omitempty"    jsonschema:"YYYY-MM-DD hard deadline; empty for none"`
+	Recur       string   `json:"recur,omitempty"       jsonschema:"such as every thursday, every last friday or every 3 days"`
 	Priority    int32    `json:"priority,omitempty"    jsonschema:"0 (none) to 4 (urgent)"`
 	LabelIDs    []string `json:"label_ids,omitempty"   jsonschema:"label ids from todos_list_labels"`
 }
@@ -68,6 +72,8 @@ type updateTaskArgs struct {
 	ProjectID   *string   `json:"project_id,omitempty"  jsonschema:"new project id; empty moves the task to the Inbox"`
 	SectionID   *string   `json:"section_id,omitempty"  jsonschema:"new section id; empty clears it"`
 	DueDate     *string   `json:"due_date,omitempty"    jsonschema:"new YYYY-MM-DD due date; empty clears it"`
+	Deadline    *string   `json:"deadline,omitempty"    jsonschema:"new YYYY-MM-DD deadline; empty clears it"`
+	Recur       *string   `json:"recur,omitempty"       jsonschema:"new recurrence; empty clears it"`
 	Priority    *int32    `json:"priority,omitempty"    jsonschema:"0 (none) to 4 (urgent)"`
 	LabelIDs    *[]string `json:"label_ids,omitempty"   jsonschema:"replaces the task's labels; empty removes them all"`
 }
@@ -147,7 +153,8 @@ func (t *tools) listTasks(
 	view, ok := views[args.View]
 	if !ok {
 		return nil, connect.Errorf(
-			connect.CodeInvalidArgument, "view must be inbox, today, upcoming or done",
+			connect.CodeInvalidArgument,
+			"view must be open, inbox, today, upcoming or done",
 		)
 	}
 	project, err := parseOptionalID("project ID", args.ProjectID)
@@ -240,14 +247,16 @@ func (t *tools) addTask(ctx context.Context, args addTaskArgs) (any, error) {
 	}
 	in, err := taskInput(
 		args.Title, args.Description, args.ProjectID, args.SectionID, args.DueDate,
-		"", "", args.Priority, args.LabelIDs,
+		args.Deadline, args.Recur, args.Priority, args.LabelIDs,
 	)
 	if err != nil {
 		return nil, err
 	}
-	created, err := t.todos.CreateTask(
-		ctx, uid, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, in,
-	)
+	id, err := parseOptionalID("task ID", args.ID)
+	if err != nil {
+		return nil, err
+	}
+	created, err := t.todos.CreateTask(ctx, uid, id, in)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -282,6 +291,7 @@ func (t *tools) updateTask(
 	p := taskFrom(cur)
 	title, description := p.Title, p.Description
 	projectID, sectionID, dueDate := p.ProjectID, p.SectionID, p.DueDate
+	deadline, recur := p.Deadline, p.Recur
 	//nolint:gosec // bounded by MaxPriority
 	priority, labelIDs := int32(p.Priority), p.LabelIDs
 	if args.Title != nil {
@@ -299,6 +309,12 @@ func (t *tools) updateTask(
 	if args.DueDate != nil {
 		dueDate = *args.DueDate
 	}
+	if args.Deadline != nil {
+		deadline = *args.Deadline
+	}
+	if args.Recur != nil {
+		recur = *args.Recur
+	}
 	if args.Priority != nil {
 		priority = *args.Priority
 	}
@@ -306,7 +322,7 @@ func (t *tools) updateTask(
 		labelIDs = *args.LabelIDs
 	}
 	in, err := taskInput(
-		title, description, projectID, sectionID, dueDate, p.Deadline, p.Recur,
+		title, description, projectID, sectionID, dueDate, deadline, recur,
 		priority, labelIDs,
 	)
 	if err != nil {

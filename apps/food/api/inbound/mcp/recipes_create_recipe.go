@@ -9,7 +9,8 @@ import (
 // mcpCreateRecipeDescription carries the import conventions, so every MCP
 // client gets them.
 const mcpCreateRecipeDescription = "Save one recipe to the user's " +
-	"recipe book, which their family can use, as a draft for them to review.\n" +
+	"recipe book, which their family can use. New recipes default to a draft " +
+	"for the user to review unless draft is false.\n" +
 	"Before importing, call food_list_recipes and skip recipes whose name " +
 	"exactly matches an existing one.\n" +
 	"PDF/DOCX: one call per recipe in the document. Recipe sites: prefer the " +
@@ -41,6 +42,7 @@ type mcpIngredientArg struct {
 	AlternativeGroup string `json:"alternative_group,omitempty" jsonschema:"x-or-y label"`
 }
 
+//nolint:lll // struct tags can't wrap
 type mcpCreateRecipeArgs struct {
 	Name         string             `json:"name"          jsonschema:"recipe name"`
 	Steps        []string           `json:"steps"         jsonschema:"numbered steps"`
@@ -48,9 +50,13 @@ type mcpCreateRecipeArgs struct {
 	Ingredients  []mcpIngredientArg `json:"ingredients"   jsonschema:"in order"`
 
 	BatchServings *int32 `json:"batch_servings,omitempty" jsonschema:"batch size"`
+	MealType      string `json:"meal_type,omitempty"      jsonschema:"light_meal or main_meal"`
+	Effort        string `json:"effort,omitempty"         jsonschema:"low or high"`
+	Draft         *bool  `json:"draft,omitempty"          jsonschema:"keep as a draft; defaults to true for MCP creates"`
 }
 
-// mcpCreateRecipe always creates a draft; the user un-drafts it in the app.
+// mcpCreateRecipe creates a recipe, defaulting to a draft for the user to
+// review, and lets callers pass draft explicitly.
 func (h *recipesTools) mcpCreateRecipe(
 	ctx context.Context, args mcpCreateRecipeArgs,
 ) (any, error) {
@@ -58,15 +64,22 @@ func (h *recipesTools) mcpCreateRecipe(
 	if err != nil {
 		return nil, err
 	}
-	//nolint:exhaustruct // new recipes have no ID, categories or draft input
+	//nolint:exhaustruct // new recipes have no ID
 	in := services.RecipeInput{
 		Name:          args.Name,
 		Steps:         args.Steps,
 		BaseServings:  int(args.BaseServings),
 		BatchServings: batchServings(args.BatchServings),
+		MealType:      args.MealType,
+		Effort:        args.Effort,
 		Ingredients:   ingredientInputs(args.Ingredients),
 	}
-	created, err := h.recipes.Create(ctx, userID, in, services.AsAgentDraft())
+	opts := []services.CreateOption{services.AsAgentDraft()}
+	if args.Draft != nil {
+		in.IsDraft = *args.Draft
+		opts = nil
+	}
+	created, err := h.recipes.Create(ctx, userID, in, opts...)
 	if err != nil {
 		return nil, mapError(err)
 	}

@@ -62,6 +62,11 @@ type mcpModuleArg struct {
 
 type mcpResourceArg struct {
 	Text string `json:"text" jsonschema:"freeform resource, e.g. URL"`
+
+	//nolint:lll // struct tags can't wrap
+	LinkedBookID *string `json:"linked_book_id,omitempty" jsonschema:"link to a library book id"`
+	//nolint:lll // struct tags can't wrap
+	LinkedFeedItemID *string `json:"linked_feed_item_id,omitempty" jsonschema:"link to a feed item id"`
 }
 
 type mcpCreatePathArgs struct {
@@ -237,7 +242,12 @@ func toResources(in []mcpResourceArg) []domain.Resource {
 	resources := make([]domain.Resource, len(in))
 	for i, r := range in {
 		//nolint:exhaustruct //ID/LearningPathID assigned by the repository
-		resources[i] = domain.Resource{Text: r.Text, SortOrder: i}
+		resources[i] = domain.Resource{
+			Text:             r.Text,
+			SortOrder:        i,
+			LinkedBookID:     parseOptionalUUID(r.LinkedBookID),
+			LinkedFeedItemID: parseOptionalUUID(r.LinkedFeedItemID),
+		}
 	}
 	return resources
 }
