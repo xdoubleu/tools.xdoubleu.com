@@ -44,7 +44,8 @@ COPY apps ./apps
 COPY cmd ./cmd
 COPY kit ./kit
 COPY platform ./platform
-RUN CGO_ENABLED=0 go build -ldflags="-w -s" -o /program ./cmd/${APP}
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -ldflags="-w -s" -o /program ./cmd/${APP}
 
 # The program starts the page server, which is only reachable through it.
 FROM pages AS app
