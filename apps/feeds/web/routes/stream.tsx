@@ -71,31 +71,35 @@ export default function StreamPage() {
       <title>Feeds</title>
       <PageHeader title="Stream" />
       <SuggestionsNote rules={rules} drops={drops} />
-      {items.length === 0 && <EmptyState>Nothing to read right now.</EmptyState>}
-      <ul aria-label="Items" className="space-y-3">
-        {items.map((item, i) => (
-          <StreamItem
-            key={item.id}
-            item={item}
-            next={items[i + 1]?.id}
-            timeZone={timeZone}
-            now={now}
+      <div id="stream-region">
+        {items.length === 0 && <EmptyState>Nothing to read right now.</EmptyState>}
+        <ul aria-label="Items" className="space-y-3">
+          {items.map((item, i) => (
+            <StreamItem
+              key={item.id}
+              item={item}
+              next={items[i + 1]?.id}
+              timeZone={timeZone}
+              now={now}
+            />
+          ))}
+        </ul>
+        <LoadMoreLink href={more} last={items.at(-1)?.id} />
+        <div className="mt-6">
+          <TimeZoneNote timeZone={timeZone} />
+        </div>
+        {notice && (
+          <UndoNotice
+            message={notice.message}
+            page={page}
+            undo={notice.undo}
+            fields={{ id: notice.id, anchor: `item-${notice.id}` }}
+            enhance="stream-region"
           />
-        ))}
-      </ul>
-      <LoadMoreLink href={more} last={items.at(-1)?.id} />
-      <div className="mt-6">
-        <TimeZoneNote timeZone={timeZone} />
+        )}
       </div>
-      {notice && (
-        <UndoNotice
-          message={notice.message}
-          page={page}
-          undo={notice.undo}
-          fields={{ id: notice.id, anchor: `item-${notice.id}` }}
-        />
-      )}
       <script src="/keep-place.js" />
+      <script src="/enhance.js" defer />
     </AppFrame>
   )
 }

@@ -28,4 +28,5 @@ apps/books/api/internal/services/testdata/pdf.local/
 
 # The page server's build (platform/web).
 platform/web/build/
+web/public/enhance.js
 platform/web/.react-router/

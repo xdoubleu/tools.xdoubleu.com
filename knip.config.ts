@@ -25,7 +25,7 @@ const config: KnipConfig = {
       paths: { '@/*': ['../../../web/*'], '@platform/*': ['../../../platform/web/*'] }
     },
     'platform/web': {
-      entry: ['tests/**/*.test.ts'],
+      entry: ['tests/**/*.test.ts', 'enhance.ts'],
       project: ['**/*.{ts,tsx}'],
       paths: { '@/*': ['../../web/*'], '@platform/*': ['./*'] }
     }
