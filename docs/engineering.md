@@ -29,6 +29,9 @@ How the platform is built, and the technical decisions behind it.
 - Every app, own or off the shelf, is deployed the same way, with Kamal. Files an app keeps go to private object storage, never to the server's disk. Each R2 bucket has a fixed name in its deploy config, the shared account endpoint and its own key; private files are never served through the CDN.
 - Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
 - Code rules live in existing tools (linters, with custom rules where needed), not in scripts of our own.
+- Tooling and skills fetched by CI are pinned or vendored in the repo, never cloned from GitHub at run time.
+- Local static analysis covers the security classes CodeQL finds before GitHub: Semgrep `p/golang` and `p/security-audit`, plus the selected ESLint security and unsanitized-sink rules on app code. CodeQL stays in CI as the deeper backstop until GitHub is left.
+- Renovate opens dependency updates across every ecosystem in the repo; `govulncheck` and `osv-scanner` report vulnerabilities. Renovate stays self-hostable if GitHub is left.
 - No backwards compatibility between this repo's own parts: change both sides at once and delete the old field or path.
 - An app's pages talk only to that app's API, and know nothing of what is behind it. The exceptions are file uploads to the URL the API hands out and the Kobo helper on the user's machine.
 
@@ -114,4 +117,5 @@ apps/<app>/api/
 ## Direction
 
 - Nothing moves out to its own repo for now: the platform and the factory stay here; wardcase lives at https://github.com/xdoubleu/wardcase.
+- GitHub stays the source, CI and issue host for now, kept replaceable: a mirror is only set up when a move is planned, to a self-hosted Forgejo or GitLab, with the git host outside the host the controller deploys.
 - CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.
