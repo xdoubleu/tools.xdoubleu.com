@@ -9,6 +9,9 @@ How Platform is built, and the technical decisions behind it.
 - Groups are narrow: managing what an app's users share, or setting the factory to work, is a group beside the app's own. Administering the platform opens no app.
 - Pocket ID is the gatekeeper, and an app does nothing about it. One gateway, agentgateway, stands in front of every app: it terminates TLS, signs people in, checks their groups and tells the app who it is. It is the only public entry point; `kamal-proxy` is internal and only picks the healthy container per app. An app has no sign-in, session, token or key code, and answers only the gateway and the apps that may ask it for data. Each app has its own key for that, so one that is broken into can't pose as the gateway to another. App-to-app keys are static `<APP>_*_KEY` values derived from `APPS_KEY`, not Pocket ID client credentials.
 - Every app runs from its own program and container; the old shared api server is being removed. Every app runs on its own Docker network and joins only the pair networks it needs to reach another app. Open WebUI and monitoring have networks of their own, apart from app networks; no app can reach monitoring or SSH.
+- Internal apps are behind the same gateway and Pocket ID access list as public apps, but on private hostnames reachable only over the VPN; none has a public hostname. Internal apps share one private hostname route and one Zero Trust policy; SSH has an internal hostname of its own and keeps the Cloudflare-account identity, never Pocket ID.
+- Monitoring runs on its own network, out of reach of apps; Prometheus and Alertmanager still require credentials on their HTTP endpoints. Grafana is an internal app on the monitoring network, with datasources and dashboards provisioned from this repo.
+- Server-only services, such as Alerts, the deploy controller and the factory controller, have no pages; they expose metrics, logs and a status command, viewed through Prometheus and Grafana and alerted through Alerts.
 - Forgetting something leaves it closed: an address or MCP tool is for the app's admins until the app's access list opens it to its users or to everyone. In an app without admins it is then open to nobody. The gateway applies that list, not the app. Whose data someone may see stays a rule in the app.
 - That list also names the app's users group and, if it has one, its admins group; nothing else repeats their names.
 - An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists. Taste reads and writes other apps with per-pair keys; using Taste is the permission for that read and write.
@@ -36,6 +39,8 @@ How Platform is built, and the technical decisions behind it.
 ## Not
 
 - A gateway of our own: this is what open source gateways are for.
+- A public hostname for Grafana or another internal app.
+- A dashboard or pages per server-only service: metrics, logs and status commands with one Grafana.
 
 ## Direction
 
@@ -85,7 +90,8 @@ So nothing here is tried again without a new reason.
 
 **Observability**
 
-- A hand-rolled time-series store or Grafana dashboards: rarely opened, costly to keep.
+- A hand-rolled time-series store: Prometheus and Grafana cover it.
+- Prometheus or Alertmanager without credentials: one missed network attachment exposes query and silence control; both authenticate their HTTP endpoints too.
 - Self-hosted analytics: another service at personal scale.
 - New tools-apps wrappers for vendor data: each action needs our own tool and costs context.
 
