@@ -47,6 +47,7 @@ How Platform is built, and the technical decisions behind it.
 - Deploy moves from Kamal to a host controller described in [deploy](deploy.md), after secrets move to Infisical and images to a private registry on the server.
 - Co-locate each app (layout in [engineering](../engineering.md#code-layout)).
 - Agents authenticate with the Workload Authorization Grant once the draft settles and Pocket ID accepts it. Until then the gateway checks the factory's job tokens.
+- Backend latency regressions alert from Sentry; the removed Prometheus transaction p95 gauge does not return.
 
 ## Tried and rejected
 

@@ -119,3 +119,4 @@ apps/<app>/api/
 - Nothing moves out to its own repo for now: the platform and the factory stay here; wardcase lives at https://github.com/xdoubleu/wardcase.
 - GitHub stays the source, CI and issue host for now, kept replaceable: a mirror is only set up when a move is planned, to a self-hosted Forgejo or GitLab, with the git host outside the host the controller deploys.
 - CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.
+- Server push moves from WebSockets to server-sent events; clients only need the server-to-client half.

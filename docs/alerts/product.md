@@ -19,6 +19,9 @@ One place where the platform's monitoring and app signals become work.
 - Alerts is a headless Go service with no pages of its own: status, delivery log and signals are read through its API, metrics and logs.
 - Alert limits and vendor tokens never live in this app: Connections holds the tokens, and the monitoring scope is configuration.
 - Nothing urgent depends on an app being down; the bridge is its own service.
+- A board card exists while its alert fires: resolving or clearing the alert closes the card, and a refire reopens or updates the same card.
+- Issue-signal alerts are tracked per offending item, not as one aggregate card: each failing PR, security alert, Sentry issue, slow job or similar gets its own card, which closes when that PR merges or closes, the alert or Sentry issue is resolved, or the job clears.
+- A board card carries enough diagnostic context for an agent monitoring the board to act on it: what failed, identifying ids or links, and where to read more.
 
 ## Not
 
