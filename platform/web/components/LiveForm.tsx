@@ -7,7 +7,7 @@ interface LiveFormProps {
   /** Where the form posts; the current page when left out. */
   action?: string
   /** Hidden fields sent with it. */
-  fields?: Record<string, string>
+  fields?: Record<string, string | number>
   className?: string
   children: ReactNode
 }
@@ -31,7 +31,7 @@ export function LiveForm({ action, fields = {}, className, children }: LiveFormP
   return (
     <form method="post" action={action} data-keep-place className={className} onSubmit={onSubmit}>
       {Object.entries(fields).map(([name, value]) => (
-        <Input key={name} type="hidden" name={name} value={value} readOnly />
+        <Input key={name} type="hidden" name={name} value={String(value)} readOnly />
       ))}
       {children}
     </form>
