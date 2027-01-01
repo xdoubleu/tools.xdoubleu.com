@@ -100,6 +100,7 @@ export default function StreamPage() {
       </div>
       <script src="/keep-place.js" />
       <script src="/htmx.min.js" defer />
+      <script src="/feeds-offline.js" defer />
     </AppFrame>
   )
 }
