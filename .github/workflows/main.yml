@@ -146,6 +146,23 @@ jobs:
           CI_ONLY: secret-scan
         run: ./scripts/ci.sh "$BASE"
 
+  # Pull-request CodeQL analysis, under the one required check; docs-only PRs
+  # skip it at the job level, so no runner is used for them.
+  codeql:
+    needs: changes
+    if: |
+      always() &&
+      needs.changes.result == 'success' &&
+      github.event_name == 'pull_request' &&
+      needs.changes.outputs.docs_only != 'true'
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      security-events: write
+
+  # The only required status check on main. Every job that matters is a need
+  # here, so a PR is mergeable when this reports success (or the workflow was
+  # not needed at all). Jobs skipped by their conditions count as passed.
   ci-pass:
     needs:
       [
@@ -153,6 +170,7 @@ jobs:
         ci-shared,
         infra,
         secret-scan,
+        codeql,
       ]
     if: always()
     runs-on: ubuntu-latest

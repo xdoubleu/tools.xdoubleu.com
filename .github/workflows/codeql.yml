@@ -1,18 +1,13 @@
 name: CodeQL
 
-# A new push on a pull request cancels the older CodeQL run for that PR.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+# On pull requests Main Workflow calls this reusable workflow so ci-pass gates
+# code analysis too; a docs-only PR skips the caller job without a runner.
+# Push to main and the weekly schedule still run it on their own.
 on:
+  workflow_call:
   push:
     branches: [main]
     # Docs-only changes contain no code to analyze.
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-  pull_request:
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
