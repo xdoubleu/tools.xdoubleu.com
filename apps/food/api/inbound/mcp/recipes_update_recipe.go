@@ -5,9 +5,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
 )
 
@@ -42,7 +40,7 @@ type mcpUpdateRecipeArgs struct {
 // full replacement of the recipe's content.
 func (h *recipesTools) mcpUpdateRecipe(
 	ctx context.Context, args mcpUpdateRecipeArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -64,7 +62,7 @@ func (h *recipesTools) mcpUpdateRecipe(
 	}
 	updated, err := h.recipes.UpdateKeepingDraft(ctx, userID, in)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.ScaledRecipeResponse(userID, updated), nil
+	return scaledRecipeResponse(userID, updated), nil
 }

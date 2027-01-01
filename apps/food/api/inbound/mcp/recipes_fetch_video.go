@@ -2,11 +2,6 @@ package mcp
 
 import (
 	"context"
-
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/structpb"
-
-	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
 )
 
 const mcpFetchVideoDescription = "Title and description of a YouTube short " +
@@ -23,16 +18,16 @@ type mcpFetchVideoArgs struct {
 
 func (h *recipesTools) mcpFetchVideo(
 	ctx context.Context, args mcpFetchVideoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	video, err := h.videos.Fetch(ctx, args.URL)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
 
-	return structpb.NewStruct(map[string]any{
-		"platform":    video.Platform,
-		"url":         video.URL,
-		"title":       video.Title,
-		"description": video.Description,
-	})
+	return &Video{
+		Platform:    video.Platform,
+		URL:         video.URL,
+		Title:       video.Title,
+		Description: video.Description,
+	}, nil
 }

@@ -4,15 +4,12 @@ import (
 	"context"
 	"testing"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func TestReadingStateRepo_Upsert_Get(t *testing.T) {
@@ -150,144 +147,6 @@ func TestReadingStateRepo_Upsert_NilLocation(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got.Location)
 	assert.Equal(t, domain.ReadingSourceManual, got.Source)
-}
-
-func TestConnectUpdateReadingProgress_Valid(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	req := &booksv1.UpdateReadingProgressRequest{
-		BookId:   book.ID.String(),
-		Source:   domain.ReadingSourceWeb,
-		Percent:  55,
-		Location: "epubcfi(/6/2!/4/2/6:0)",
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.UpdateReadingProgress(ctx, req)
-	require.NoError(t, err)
-	assert.NotNil(t, resp)
-}
-
-func TestConnectUpdateReadingProgress_PercentClamped(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	req := &booksv1.UpdateReadingProgressRequest{
-		BookId:  book.ID.String(),
-		Source:  domain.ReadingSourceWeb,
-		Percent: 150,
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.UpdateReadingProgress(ctx, req)
-	require.NoError(t, err)
-
-	got, err := testApp.TestSeeds().Repositories.ReadingState.Get(ctx, userID, book.ID)
-	require.NoError(t, err)
-	assert.Equal(t, 100, got.Percent)
-}
-
-func TestConnectUpdateReadingProgress_InvalidSource(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	req := &booksv1.UpdateReadingProgressRequest{
-		BookId:  book.ID.String(),
-		Source:  "invalid-source",
-		Percent: 10,
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.UpdateReadingProgress(ctx, req)
-	require.Error(t, err)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
-}
-
-func TestConnectUpdateReadingProgress_InvalidBookID(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	req := &booksv1.UpdateReadingProgressRequest{
-		BookId:  "not-a-uuid",
-		Source:  domain.ReadingSourceWeb,
-		Percent: 10,
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.UpdateReadingProgress(ctx, req)
-	require.Error(t, err)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
-}
-
-func TestConnectGetReadingState_Found(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	setReq := &booksv1.UpdateReadingProgressRequest{
-		BookId:  book.ID.String(),
-		Source:  domain.ReadingSourceManual,
-		Percent: 33,
-	}
-	_, err := client.UpdateReadingProgress(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		setReq,
-	)
-	require.NoError(t, err)
-
-	getReq := &booksv1.GetReadingStateRequest{
-		BookId: book.ID.String(),
-	}
-
-	resp, err := client.GetReadingState(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		getReq,
-	)
-	require.NoError(t, err)
-	require.NotNil(t, resp.State)
-	assert.Equal(t, domain.ReadingSourceManual, resp.State.Source)
-	assert.Equal(t, int32(33), resp.State.Percent)
-	assert.NotEmpty(t, resp.State.UpdatedAt)
-}
-
-func TestConnectGetReadingState_NotFound(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	req := &booksv1.GetReadingStateRequest{
-		BookId: book.ID.String(),
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	// No state yet: an empty response, so the reader opens at the start.
-	resp, err := client.GetReadingState(ctx, req)
-	require.NoError(t, err)
-	assert.Nil(t, resp.State)
-}
-
-func TestConnectGetReadingState_InvalidBookID(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	req := &booksv1.GetReadingStateRequest{
-		BookId: "bad-uuid",
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.GetReadingState(ctx, req)
-	require.Error(t, err)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
 
 // seedUserBook creates a user_book for userID with the given status.

@@ -2,21 +2,16 @@ package games_test
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
+	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	games "tools.xdoubleu.com/apps/games/api"
+	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	gamesv1 "tools.xdoubleu.com/gen/games/v1"
-	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
@@ -85,11 +80,10 @@ func (zeroAchievementsSteamClient) GetGlobalAchievementPercentagesForApp(
 	return &resp, nil
 }
 
-// TestConnectGetSteam_WithBacklogAndInProgress seeds a 0% user (backlog) and
+// TestGetSteam_WithBacklogAndInProgress seeds a 0% user (backlog) and
 // a 50% user (in progress).
-func TestConnectGetSteam_WithBacklogAndInProgress(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+func TestGetSteam_WithBacklogAndInProgress(t *testing.T) {
+	ctx := context.Background()
 
 	const backlogUser = "steam-getbacklog-coverage-user"
 	const inProgressUser = "steam-getinprogress-coverage-user"
@@ -130,26 +124,21 @@ func TestConnectGetSteam_WithBacklogAndInProgress(t *testing.T) {
 			return twoAchievementsMock{}
 		},
 	)
-	ctx, info := connect.NewClientContext(ctx)
+	end := time.Now()
+	start := end.AddDate(-1, 0, 0)
 
-	for _, app2 := range []*games.Games{backlogApp, inProgressApp} {
-		ts := httptest.NewServer(gatetest.BuildMux(app2))
-		t.Cleanup(ts.Close)
-		client := gamesv1connect.NewGamesServiceClient(
-			connect.NewClient(connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-				connecthttp.WithHTTPGet(),
-			)),
+	for _, tc := range []struct {
+		app  *games.Games
+		user string
+	}{
+		{backlogApp, backlogUser},
+		{inProgressApp, inProgressUser},
+	} {
+		overview, err := tc.app.TestSeeds().Services.Library.GetSteam(
+			ctx, tc.user, start, end, domain.PlayModeAll,
 		)
-
-		req := &gamesv1.GetSteamRequest{}
-		info.RequestHeader().Set("Cookie", accessToken.String())
-
-		resp, err := client.GetSteam(ctx, req)
 		require.NoError(t, err)
-		assert.NotNil(t, resp.Steam)
+		assert.NotNil(t, overview)
 	}
 }
 

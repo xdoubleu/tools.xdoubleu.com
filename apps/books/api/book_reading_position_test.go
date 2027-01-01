@@ -5,14 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // writeProgress applies a reading-progress write through the service.
@@ -254,100 +251,4 @@ func TestReadingProgress_PositionStoredNeutrally(t *testing.T) {
 	`, userID, other.ID).Scan(&pdf))
 	assert.JSONEq(t, `{"href":"OEBPS/Text/ch1.xhtml","offset":0}`, epub)
 	assert.JSONEq(t, `{"page":3}`, pdf)
-}
-
-func TestConnectReadingPosition_RoundTrip(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-	readAt := time.Now().Add(-time.Minute).UTC().Truncate(time.Second)
-
-	setReq := &booksv1.UpdateReadingProgressRequest{
-		BookId:   book.ID.String(),
-		Source:   domain.ReadingSourceWeb,
-		Percent:  12,
-		Location: "epubcfi(/6/4!/4/2/1:0)",
-		Position: &booksv1.ReadingPosition{Href: "text/part1.xhtml", Offset: 812},
-		ReadAt:   readAt.Format(time.RFC3339),
-	}
-	_, err := client.UpdateReadingProgress(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		setReq,
-	)
-	require.NoError(t, err)
-
-	getReq := &booksv1.GetReadingStateRequest{
-		BookId: book.ID.String(),
-	}
-	resp, err := client.GetReadingState(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		getReq,
-	)
-	require.NoError(t, err)
-	state := resp.State
-	require.NotNil(t, state.Position)
-	assert.Equal(t, "text/part1.xhtml", state.Position.Href)
-	assert.Equal(t, int32(812), state.Position.Offset)
-	assert.Equal(t, int32(0), state.Position.Page)
-	assert.Equal(t, readAt.Format(time.RFC3339), state.ReadAt)
-	assert.Equal(t, "epubcfi(/6/4!/4/2/1:0)", state.Location)
-}
-
-func TestConnectReadingPosition_PercentOnlyHasNoPosition(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
-		BookID: book.ID, Source: domain.ReadingSourceKobo, Percent: 30,
-	})
-
-	req := &booksv1.GetReadingStateRequest{
-		BookId: book.ID.String(),
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-	resp, err := client.GetReadingState(ctx, req)
-	require.NoError(t, err)
-	assert.Nil(t, resp.State.Position)
-	assert.Equal(t, int32(30), resp.State.Percent)
-}
-
-func TestConnectReadingPosition_InvalidInput(t *testing.T) {
-	book := addUniqueBook(t)
-	client := newBooksTestClient(t)
-	ctx := context.Background()
-
-	cases := map[string]*booksv1.UpdateReadingProgressRequest{
-		"bad read_at": {
-			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
-			ReadAt: "yesterday",
-		},
-		"negative offset": {
-			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
-			Position: &booksv1.ReadingPosition{Href: "a.xhtml", Offset: -1},
-		},
-		"negative page": {
-			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
-			Position: &booksv1.ReadingPosition{Page: -2},
-		},
-		"href and page": {
-			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
-			Position: &booksv1.ReadingPosition{Href: "a.xhtml", Page: 2},
-		},
-		"empty": {
-			BookId: book.ID.String(), Source: domain.ReadingSourceWeb,
-			Position: &booksv1.ReadingPosition{},
-		},
-	}
-	for name, msg := range cases {
-		t.Run(name, func(t *testing.T) {
-			req := msg
-			_, err := client.UpdateReadingProgress(
-				testhelper.WithCookie(ctx, accessToken.String()),
-				req,
-			)
-			require.Error(t, err)
-			assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
-		})
-	}
 }

@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -12,7 +13,6 @@ import (
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/config"
@@ -100,11 +100,24 @@ func TestGetWikidataGaps(t *testing.T) {
 
 	msg, err := tools{s: svc, account: itself}.mcpGetWikidataGaps(ctx, mcptools.NoArgs{})
 	require.NoError(t, err)
-	resp, ok := msg.(*gamesv1.GetWikidataGapsResponse)
+	resp, ok := msg.(*GetWikidataGapsResponse)
 	require.True(t, ok)
 	require.Len(t, resp.Gaps, 1)
-	assert.EqualValues(t, 7, resp.Gaps[0].GameId)
+	assert.Equal(t, 7, resp.Gaps[0].GameID)
 	assert.Equal(t, "no_item", resp.Gaps[0].Gap)
+
+	data, err := json.Marshal(msg)
+	require.NoError(t, err)
+	var decoded struct {
+		Gaps []struct {
+			GameID int    `json:"game_id"`
+			Gap    string `json:"gap"`
+		} `json:"gaps"`
+	}
+	require.NoError(t, json.Unmarshal(data, &decoded))
+	require.Len(t, decoded.Gaps, 1)
+	assert.Equal(t, 7, decoded.Gaps[0].GameID)
+	assert.Equal(t, "no_item", decoded.Gaps[0].Gap)
 
 	store.err = errors.New("boom")
 	svc = services.New(

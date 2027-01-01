@@ -34,7 +34,7 @@ esac
 
 declare -A f
 if [ -n "${CI_ALL:-}" ] || [ -n "${CI_ONLY:-}" ]; then
-	for k in proto api web app_api app_web shared_api shared_web books infra pocket_id cloudflare flake app_images; do f[$k]=true; done
+	for k in api web app_api app_web shared_api shared_web books infra pocket_id cloudflare flake app_images; do f[$k]=true; done
 else
 	while IFS='=' read -r k v; do f[$k]=$v; done < <(scripts/ci_changes.sh "$base")
 fi

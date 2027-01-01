@@ -2,6 +2,8 @@ package books_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"testing"
 
 	"github.com/google/uuid"
@@ -41,4 +43,19 @@ func TestGetLibraryBookByID_OtherUserNotFound(t *testing.T) {
 func TestGetLibraryBookByID_MissingNotFound(t *testing.T) {
 	_, err := testApp.GetLibraryBookByID(context.Background(), userID, uuid.New())
 	assert.ErrorIs(t, err, database.ErrResourceNotFound)
+}
+
+// TestGetLibraryBookByID_CoverURLUsesPublicBase covers the proxied cover URL
+// for a book that has one.
+func TestGetLibraryBookByID_CoverURLUsesPublicBase(t *testing.T) {
+	ub := addTestBook(t, "GetLibraryBookByID Cover")
+	app, _ := buildCoverApp(t)
+
+	result, err := app.GetLibraryBookByID(context.Background(), userID, ub.BookID)
+	require.NoError(t, err)
+	require.NotNil(t, result)
+	assert.Equal(t, "GetLibraryBookByID Cover", result.Title)
+	sum := sha256.Sum256([]byte("https://example.com/cover.jpg"))
+	assert.Equal(t, "http://api.test/books/api/cover/"+ub.BookID.String()+
+		"?v="+hex.EncodeToString(sum[:4]), result.CoverURL)
 }

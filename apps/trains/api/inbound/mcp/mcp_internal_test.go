@@ -2,13 +2,12 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	trainsdb "tools.xdoubleu.com/apps/trains/api/internal/outbound/postgres"
@@ -54,7 +53,7 @@ func TestMCPTools(t *testing.T) {
 		DestinationStopID: "008841004",
 	})
 	require.NoError(t, err)
-	assert.Contains(t, mcpJSON(t, msg), "journeyId")
+	assert.Contains(t, mcpJSON(t, msg), "journey_id")
 
 	t0 := time.Now().UTC()
 	journeyID := services.EncodeJourneyID([]services.LegRef{{
@@ -117,9 +116,9 @@ func TestMCPTools_RequireAppAccess(t *testing.T) {
 	require.Error(t, mcptools.RequireAppAccess(ctx, mcpAppName))
 }
 
-func mcpJSON(t *testing.T, msg proto.Message) string {
+func mcpJSON(t *testing.T, msg any) string {
 	t.Helper()
-	data, err := protojson.Marshal(msg)
+	data, err := json.Marshal(msg)
 	require.NoError(t, err)
 	return string(data)
 }

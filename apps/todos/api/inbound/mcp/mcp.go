@@ -1,4 +1,4 @@
-// Package mcp exposes the todos RPCs as MCP tools on /apps/mcp.
+// Package mcp exposes Todos tools over MCP.
 package mcp
 
 import (
@@ -7,12 +7,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
 	"tools.xdoubleu.com/apps/todos/api/internal/services"
-	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/connecttools"
@@ -142,7 +139,7 @@ func mapError(err error) error {
 
 func (t *tools) listTasks(
 	ctx context.Context, args listTasksArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -153,15 +150,15 @@ func (t *tools) listTasks(
 			connect.CodeInvalidArgument, "view must be inbox, today, upcoming or done",
 		)
 	}
-	project, err := protomap.ParseOptionalID("project ID", args.ProjectID)
+	project, err := parseOptionalID("project ID", args.ProjectID)
 	if err != nil {
 		return nil, err
 	}
-	label, err := protomap.ParseOptionalID("label ID", args.LabelID)
+	label, err := parseOptionalID("label ID", args.LabelID)
 	if err != nil {
 		return nil, err
 	}
-	today, err := protomap.ParseDate("today", args.Today)
+	today, err := parseDate("today", args.Today)
 	if err != nil {
 		return nil, err
 	}
@@ -175,11 +172,11 @@ func (t *tools) listTasks(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	pb := make([]*todosv1.Task, len(tasks))
+	out := make([]Task, len(tasks))
 	for i, task := range tasks {
-		pb[i] = protomap.Task(task)
+		out[i] = taskFrom(task)
 	}
-	return &todosv1.ListTasksResponse{Tasks: pb}, nil
+	return &ListTasksResponse{Tasks: out}, nil
 }
 
 // task resolves the caller and task id of a tool taking one.
@@ -188,11 +185,11 @@ func (t *tools) task(ctx context.Context, rawID string) (string, uuid.UUID, erro
 	if err != nil {
 		return "", uuid.Nil, err
 	}
-	id, err := protomap.ParseID("task ID", rawID)
+	id, err := parseID("task ID", rawID)
 	return uid, id, err
 }
 
-func (t *tools) getTask(ctx context.Context, args getTaskArgs) (proto.Message, error) {
+func (t *tools) getTask(ctx context.Context, args getTaskArgs) (any, error) {
 	uid, id, err := t.task(ctx, args.ID)
 	if err != nil {
 		return nil, err
@@ -201,10 +198,10 @@ func (t *tools) getTask(ctx context.Context, args getTaskArgs) (proto.Message, e
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.GetTaskResponse{Task: protomap.Task(got)}, nil
+	return &GetTaskResponse{Task: taskFrom(got)}, nil
 }
 
-func (t *tools) listProjects(ctx context.Context, _ noArgs) (proto.Message, error) {
+func (t *tools) listProjects(ctx context.Context, _ noArgs) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -213,14 +210,14 @@ func (t *tools) listProjects(ctx context.Context, _ noArgs) (proto.Message, erro
 	if err != nil {
 		return nil, mapError(err)
 	}
-	pb := make([]*todosv1.Project, len(projects))
+	out := make([]Project, len(projects))
 	for i, p := range projects {
-		pb[i] = protomap.Project(p)
+		out[i] = projectFrom(p)
 	}
-	return &todosv1.ListProjectsResponse{Projects: pb}, nil
+	return &ListProjectsResponse{Projects: out}, nil
 }
 
-func (t *tools) listLabels(ctx context.Context, _ noArgs) (proto.Message, error) {
+func (t *tools) listLabels(ctx context.Context, _ noArgs) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -229,19 +226,19 @@ func (t *tools) listLabels(ctx context.Context, _ noArgs) (proto.Message, error)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	pb := make([]*todosv1.Label, len(labels))
+	out := make([]Label, len(labels))
 	for i, l := range labels {
-		pb[i] = protomap.Label(l)
+		out[i] = labelFrom(l)
 	}
-	return &todosv1.ListLabelsResponse{Labels: pb}, nil
+	return &ListLabelsResponse{Labels: out}, nil
 }
 
-func (t *tools) addTask(ctx context.Context, args addTaskArgs) (proto.Message, error) {
+func (t *tools) addTask(ctx context.Context, args addTaskArgs) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	in, err := protomap.TaskInput(
+	in, err := taskInput(
 		args.Title, args.Description, args.ProjectID, args.SectionID, args.DueDate,
 		"", "", args.Priority, args.LabelIDs,
 	)
@@ -254,12 +251,12 @@ func (t *tools) addTask(ctx context.Context, args addTaskArgs) (proto.Message, e
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.CreateTaskResponse{Task: protomap.Task(created)}, nil
+	return &CreateTaskResponse{Task: taskFrom(created)}, nil
 }
 
 func (t *tools) completeTask(
 	ctx context.Context, args completeTaskArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, id, err := t.task(ctx, args.ID)
 	if err != nil {
 		return nil, err
@@ -268,12 +265,12 @@ func (t *tools) completeTask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.SetTaskDoneResponse{Task: protomap.Task(done)}, nil
+	return &SetTaskDoneResponse{Task: taskFrom(done)}, nil
 }
 
 func (t *tools) updateTask(
 	ctx context.Context, args updateTaskArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, id, err := t.task(ctx, args.ID)
 	if err != nil {
 		return nil, err
@@ -282,10 +279,11 @@ func (t *tools) updateTask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	p := protomap.Task(cur)
+	p := taskFrom(cur)
 	title, description := p.Title, p.Description
-	projectID, sectionID, dueDate := p.ProjectId, p.SectionId, p.DueDate
-	priority, labelIDs := p.Priority, p.LabelIds
+	projectID, sectionID, dueDate := p.ProjectID, p.SectionID, p.DueDate
+	//nolint:gosec // bounded by MaxPriority
+	priority, labelIDs := int32(p.Priority), p.LabelIDs
 	if args.Title != nil {
 		title = *args.Title
 	}
@@ -307,7 +305,7 @@ func (t *tools) updateTask(
 	if args.LabelIDs != nil {
 		labelIDs = *args.LabelIDs
 	}
-	in, err := protomap.TaskInput(
+	in, err := taskInput(
 		title, description, projectID, sectionID, dueDate, p.Deadline, p.Recur,
 		priority, labelIDs,
 	)
@@ -318,5 +316,5 @@ func (t *tools) updateTask(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.UpdateTaskResponse{Task: protomap.Task(updated)}, nil
+	return &UpdateTaskResponse{Task: taskFrom(updated)}, nil
 }

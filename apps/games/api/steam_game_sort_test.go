@@ -2,22 +2,14 @@ package games_test
 
 import (
 	"context"
-	"errors"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	gamesv1 "tools.xdoubleu.com/gen/games/v1"
-	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
@@ -29,9 +21,9 @@ type twoAchievementsMock struct{}
 // without a global percent, covering every sort comparator branch.
 type fourAchievementsMock struct{}
 
-// TestConnectGetSteamGame_SortBranches covers GetSteamGame's nil-percent
+// TestGetSteamGame_SortBranches covers GetSteamGame's nil-percent
 // sort branches.
-func TestConnectGetSteamGame_SortBranches(t *testing.T) {
+func TestGetSteamGame_SortBranches(t *testing.T) {
 	const isolatedUser = "sort-branch-test-user"
 
 	app2 := games.NewInner(
@@ -56,32 +48,16 @@ func TestConnectGetSteamGame_SortBranches(t *testing.T) {
 			`DELETE FROM games.integrations WHERE user_id = $1`, isolatedUser)
 	})
 
-	ts := httptest.NewServer(gatetest.BuildMux(app2))
-	t.Cleanup(ts.Close)
-	client := gamesv1connect.NewGamesServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-			connecthttp.WithHTTPGet(),
-		)),
+	detail, err := app2.TestSeeds().Services.Library.GetSteamGame(
+		context.Background(), isolatedUser, 7,
 	)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	req := &gamesv1.GetSteamGameRequest{GameId: 7}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.GetSteamGame(ctx, req)
 	require.NoError(t, err)
-	assert.NotNil(t, resp.Data)
-	assert.Len(t, resp.Data.Achievements, 2)
+	assert.Len(t, detail.Achievements, 2)
 }
 
-// TestConnectRefreshSteamGame_SortBranches covers RefreshSteamGame's
-// nil-percent sort branches and happy path.
-func TestConnectRefreshSteamGame_SortBranches(t *testing.T) {
+// TestSyncGame_SortBranches covers SyncGame's nil-percent sort branches and
+// happy path.
+func TestSyncGame_SortBranches(t *testing.T) {
 	const isolatedUser = "refresh-sort-branch-user"
 
 	app2 := games.NewInner(
@@ -107,32 +83,15 @@ func TestConnectRefreshSteamGame_SortBranches(t *testing.T) {
 			`DELETE FROM games.user_integrations WHERE user_id = $1`, isolatedUser)
 	})
 
-	ts := httptest.NewServer(gatetest.BuildMux(app2))
-	t.Cleanup(ts.Close)
-	client := gamesv1connect.NewGamesServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-			connecthttp.WithHTTPGet(),
-		)),
-	)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	req := &gamesv1.RefreshSteamGameRequest{GameId: 7}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.RefreshSteamGame(ctx, req)
+	svc := app2.TestSeeds().Services
+	require.NoError(t, svc.Steam.SyncGame(context.Background(), isolatedUser, 7))
+	detail, err := svc.Library.GetSteamGame(context.Background(), isolatedUser, 7)
 	require.NoError(t, err)
-	assert.NotNil(t, resp.Data)
-	assert.Len(t, resp.Data.Achievements, 2)
+	assert.Len(t, detail.Achievements, 2)
 }
 
-// TestConnectRefreshSteamGame_AllSortBranches covers the remaining sort
-// comparator branches.
-func TestConnectRefreshSteamGame_AllSortBranches(t *testing.T) {
+// TestSyncGame_AllSortBranches covers the remaining sort comparator branches.
+func TestSyncGame_AllSortBranches(t *testing.T) {
 	const isolatedUser = "refresh-all-sort-user"
 	ctx := context.Background()
 
@@ -156,32 +115,16 @@ func TestConnectRefreshSteamGame_AllSortBranches(t *testing.T) {
 			`DELETE FROM games.user_integrations WHERE user_id = $1`, isolatedUser)
 	})
 
-	ts := httptest.NewServer(gatetest.BuildMux(app2))
-	t.Cleanup(ts.Close)
-	client := gamesv1connect.NewGamesServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-			connecthttp.WithHTTPGet(),
-		)),
-	)
-	reqCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	req := &gamesv1.RefreshSteamGameRequest{GameId: 9}
-	reqCtx, info := connect.NewClientContext(reqCtx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.RefreshSteamGame(reqCtx, req)
+	svc := app2.TestSeeds().Services
+	require.NoError(t, svc.Steam.SyncGame(ctx, isolatedUser, 9))
+	detail, err := svc.Library.GetSteamGame(ctx, isolatedUser, 9)
 	require.NoError(t, err)
-	assert.NotNil(t, resp.Data)
-	assert.Len(t, resp.Data.Achievements, 4,
+	assert.Len(t, detail.Achievements, 4,
 		"all four achievements should be returned after refresh")
 }
 
-// TestConnectRefreshSteamGame_SyncError: a SyncGame failure is CodeInternal.
-func TestConnectRefreshSteamGame_SyncError(t *testing.T) {
+// TestSyncGame_SyncError: a SyncGame failure returns the fetch error.
+func TestSyncGame_SyncError(t *testing.T) {
 	const isolatedUser = "refresh-sync-error-user"
 	const gameID = 7
 
@@ -198,28 +141,8 @@ func TestConnectRefreshSteamGame_SyncError(t *testing.T) {
 		app2.TestSeeds().Services.Steam.SyncUser(t.Context(), isolatedUser),
 	)
 
-	ts := httptest.NewServer(gatetest.BuildMux(app2))
-	t.Cleanup(ts.Close)
-	client := gamesv1connect.NewGamesServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-			connecthttp.WithHTTPGet(),
-		)),
-	)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	req := &gamesv1.RefreshSteamGameRequest{GameId: int32(gameID)}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.RefreshSteamGame(ctx, req)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.True(t, errors.As(err, &connectErr))
-	assert.Equal(t, connect.CodeInternal, connectErr.Code())
+	err := app2.TestSeeds().Services.Steam.SyncGame(t.Context(), isolatedUser, gameID)
+	require.ErrorContains(t, err, "schema unavailable")
 }
 
 func (twoAchievementsMock) GetOwnedGames(

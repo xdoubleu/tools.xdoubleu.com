@@ -1,21 +1,21 @@
-// Package mcp exposes the books app's read RPCs as MCP tools.
+// Package mcp exposes the books app's read tools over MCP.
 package mcp
 
 import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
+	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/structpb"
 
-	"tools.xdoubleu.com/apps/books/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
+	"tools.xdoubleu.com/platform/api/connecttools"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
@@ -75,7 +75,7 @@ type tools struct {
 // Account returns who a user of the server with the tools is in Books.
 type Account func(ctx context.Context, userID string) (string, error)
 
-// Register exposes the books app's read-only RPCs on the combined apps MCP
+// Register exposes the books app's read-only tools on the combined apps MCP
 // server. Every tool returns the calling user's own library data; the catalog
 // tools need an admin.
 func Register(
@@ -164,18 +164,54 @@ func registerReadingCatalogTools(add *mcptools.Tools, h *tools) {
 			"Kobo with its outcome.", h.mcpListKoboStoreBooks)
 }
 
-func mcpOptStr(s string) *string {
-	if s == "" {
-		return nil
+func mapError(err error) error {
+	return connecttools.MapError(
+		err,
+		connecttools.Code(services.ErrProposalNotFound, connect.CodeNotFound),
+		connecttools.Code(services.ErrExternalNotFound, connect.CodeNotFound),
+		connecttools.Code(services.ErrDerivedTag, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrEmptyTag, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrInvalidShelf, connect.CodeInvalidArgument),
+		connecttools.Code(
+			services.ErrInvalidReadingSource,
+			connect.CodeInvalidArgument,
+		),
+		connecttools.Code(
+			positions.ErrInvalidPhysicalCopy,
+			connect.CodeInvalidArgument,
+		),
+		connecttools.Code(services.ErrInvalidFormat, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrUnrecognizedBook, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrUnknownSources, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrFileTooLarge, connect.CodeResourceExhausted),
+		connecttools.Code(services.ErrInvalidUploadID, connect.CodePermissionDenied),
+		connecttools.Code(services.ErrUploadMissing, connect.CodeFailedPrecondition),
+		connecttools.Code(services.ErrUnauthenticated, connect.CodeUnauthenticated),
+		connecttools.Code(services.ErrAdminRequired, connect.CodePermissionDenied),
+		connecttools.Code(services.ErrMetadataRequired, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrISBNLength, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrISBNDigits, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrSeriesNameRequired, connect.CodeInvalidArgument),
+		connecttools.Code(services.ErrInvalidDeviceID, connect.CodeInvalidArgument),
+	)
+}
+
+func parseBookID(rawBookID string) (uuid.UUID, error) {
+	bookID, err := uuid.Parse(rawBookID)
+	if err != nil {
+		return uuid.UUID{}, connect.NewError(
+			connect.CodeInvalidArgument,
+			fmt.Errorf("invalid book_id: %w", err).Error(),
+		)
 	}
-	return &s
+	return bookID, nil
 }
 
 // authed returns who calls, as Books knows them, or the unauthenticated error.
 func (h *tools) authed(ctx context.Context) (string, error) {
 	user := caller(ctx)
 	if user == nil {
-		return "", protomap.MapError(services.ErrUnauthenticated)
+		return "", mapError(services.ErrUnauthenticated)
 	}
 	return h.account(ctx, user.ID)
 }
@@ -188,7 +224,7 @@ func (h *tools) authedBook(
 	if err != nil {
 		return "", uuid.Nil, err
 	}
-	bookID, err := protomap.ParseBookID(rawBookID)
+	bookID, err := parseBookID(rawBookID)
 	if err != nil {
 		return "", uuid.Nil, err
 	}
@@ -197,23 +233,23 @@ func (h *tools) authedBook(
 
 func (h *tools) mcpGetLibrary(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
 	data, err := h.books.LibraryView(ctx, userID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return &booksv1.GetLibraryResponse{
-		Library: protomap.LibraryResponse(data, h.coverBaseURL),
+	return &getLibraryResponse{
+		Library: libraryFrom(data, h.coverBaseURL),
 	}, nil
 }
 
 func (h *tools) mcpGetBooksProgress(
 	ctx context.Context, args mcpProgressArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
@@ -221,110 +257,122 @@ func (h *tools) mcpGetBooksProgress(
 	start, end := services.ParseProgressRange(args.DateStart, args.DateEnd)
 	labels, values, err := h.progress.GetByDates(ctx, userID, start, end)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return &booksv1.GetBooksProgressResponse{
-		Progress: protomap.ProgressResponse(labels, values, start, end),
+	return &getBooksProgressResponse{
+		Progress: booksProgressResponse{
+			Labels:    sourceStrings(labels),
+			Values:    sourceStrings(values),
+			DateStart: start.Format(domain.ProgressDateFormat),
+			DateEnd:   end.Format(domain.ProgressDateFormat),
+		},
 	}, nil
 }
 
 func (h *tools) mcpSearchLibrary(
 	ctx context.Context, args mcpQueryArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if args.Query == "" {
-		return &booksv1.SearchLibraryResponse{Books: []*booksv1.UserBook{}}, nil
+		return &searchLibraryResponse{Books: []userBook{}, HasMore: false}, nil
 	}
 	results, hasMore, err := h.books.SearchLibrary(ctx, userID, args.Query, 0, 0)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return &booksv1.SearchLibraryResponse{
-		Books:   protomap.ProtoUserBooks(results, h.coverBaseURL),
+	return &searchLibraryResponse{
+		Books:   userBooksFrom(results, h.coverBaseURL),
 		HasMore: hasMore,
 	}, nil
 }
 
 func (h *tools) mcpSearchExternal(
 	ctx context.Context, args mcpQueryArgs,
-) (proto.Message, error) {
+) (any, error) {
 	if _, err := h.authed(ctx); err != nil {
 		return nil, err
 	}
 	if args.Query == "" {
-		return &booksv1.SearchExternalResponse{
-			Results: []*booksv1.ExternalBookResult{},
-		}, nil
+		return &searchExternalResponse{Results: []externalBookResult{}}, nil
 	}
 	results := services.FilterExternalByQuery(
 		args.Query, h.books.SearchExternal(ctx, args.Query),
 	)
-	return protomap.ExternalBooksResponse(results), nil
+	return &searchExternalResponse{
+		Results: externalBooksFrom(results),
+	}, nil
 }
 
 func (h *tools) mcpGetSeries(
 	ctx context.Context, args mcpSeriesArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
 	name := strings.TrimSpace(args.Name)
 	if name == "" {
-		return nil, protomap.MapError(services.ErrSeriesNameRequired)
+		return nil, mapError(services.ErrSeriesNameRequired)
 	}
 	view, err := h.books.GetSeries(ctx, userID, name)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.SeriesResponse(view, h.coverBaseURL), nil
+	resp := seriesFrom(view, h.coverBaseURL)
+	return &resp, nil
 }
 
 func (h *tools) mcpGetExternalBook(
 	ctx context.Context, args mcpExternalBookArgs,
-) (proto.Message, error) {
+) (any, error) {
 	if _, err := h.authed(ctx); err != nil {
 		return nil, err
 	}
 	book, err := h.books.GetExternal(ctx, args.Provider, args.ProviderID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.ExternalBookResponse(*book), nil
+	result := externalBookFrom(*book)
+	return &getExternalBookResponse{Result: &result}, nil
 }
 
 func (h *tools) mcpGetReadingState(
 	ctx context.Context, args mcpBookIDArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, bookID, err := h.authedBook(ctx, args.BookID)
 	if err != nil {
 		return nil, err
 	}
 	view, err := h.library.ReadingState(ctx, userID, bookID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.ReadingStateResponse(view), nil
+	resp := readingStateFrom(view)
+	return &resp, nil
 }
 
 func (h *tools) mcpListResyncProposals(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	proposals, err := h.catalog.ListResyncProposals(ctx, caller(ctx))
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.ResyncProposalsResponse(proposals), nil
+	out := make([]resyncProposal, len(proposals))
+	for i, p := range proposals {
+		out[i] = resyncProposalFrom(p)
+	}
+	return &listResyncProposalsResponse{Proposals: out}, nil
 }
 
 func (h *tools) mcpGetBookSources(
 	ctx context.Context, args mcpBookSourcesArgs,
-) (proto.Message, error) {
+) (any, error) {
 	user := caller(ctx)
-	bookID, err := protomap.ParseBookID(args.BookID)
+	bookID, err := parseBookID(args.BookID)
 	if err != nil {
 		return nil, err
 	}
@@ -332,161 +380,180 @@ func (h *tools) mcpGetBookSources(
 		ctx, user, bookID, args.OverrideTitle, args.OverrideAuthor,
 	)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.BookSourcesResponse(proposal), nil
+	return &getBookSourcesResponse{Proposal: resyncProposalFrom(proposal)}, nil
 }
 
 func (h *tools) mcpGetSourceStats(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	stats, series, err := h.catalog.GetSourceStatsWithSeries(ctx, caller(ctx))
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.SourceStatsResponse(stats, series), nil
+	resp := sourceStatsFrom(stats, series)
+	return &resp, nil
 }
 
 func (h *tools) mcpListBooksInExactSources(
 	ctx context.Context, args mcpSourcesArgs,
-) (proto.Message, error) {
+) (any, error) {
 	books, err := h.catalog.ListBooksInExactSources(ctx, caller(ctx), args.Sources)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.BooksInExactSourcesResponse(books, h.coverBaseURL), nil
+	resp := booksInExactSourcesFrom(books, h.coverBaseURL)
+	return &resp, nil
 }
 
 func (h *tools) mcpFindDuplicates(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	groups, err := h.catalog.FindDuplicates(ctx, caller(ctx))
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.DuplicatesResponse(groups, h.coverBaseURL), nil
+	resp := duplicatesFrom(groups, h.coverBaseURL)
+	return &resp, nil
 }
 
 func (h *tools) mcpGetBookFile(
 	ctx context.Context, args mcpBookFileArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, bookID, err := h.authedBook(ctx, args.BookID)
 	if err != nil {
 		return nil, err
 	}
 	result, err := h.books.GetBookFile(ctx, userID, bookID, args.Format)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.BookFileResponse(result), nil
+	return &getBookFileResponse{
+		URL:       result.URL,
+		ExpiresAt: result.ExpiresAt.Format(time.RFC3339),
+		Format:    result.Format,
+	}, nil
 }
 
 func (h *tools) mcpGetKEPUBStatus(
 	ctx context.Context, args mcpBookIDArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, bookID, err := h.authedBook(ctx, args.BookID)
 	if err != nil {
 		return nil, err
 	}
 	view, err := h.library.KEPUBStatus(ctx, userID, bookID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.KEPUBStatusResponse(view), nil
+	return &getKEPUBStatusResponse{
+		HasEpub:     view.HasEPUB,
+		HasPdf:      view.HasPDF,
+		KepubStatus: view.KepubStatus,
+	}, nil
 }
 
 func (h *tools) mcpListKoboDevices(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
 	devices, err := h.library.KoboDevices(ctx, userID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.KoboDevicesResponse(devices), nil
+	out := make([]koboDevice, len(devices))
+	for i, d := range devices {
+		out[i] = koboDeviceFrom(d)
+	}
+	return &listKoboDevicesResponse{Devices: out}, nil
 }
 
 func (h *tools) mcpListKoboStoreBooks(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
 	books, err := h.books.ListKoboStoreBooks(ctx, userID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.KoboStoreBooksResponse(books), nil
+	out := make([]koboStoreBook, len(books))
+	for i, b := range books {
+		out[i] = koboStoreBookFrom(b)
+	}
+	return &listKoboStoreBooksResponse{Books: out}, nil
 }
 
 func (h *tools) mcpGetKoboDeviceLogs(
 	ctx context.Context, args mcpDeviceIDArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
 	deviceID, err := uuid.Parse(args.ID)
 	if err != nil {
-		return nil, protomap.MapError(services.ErrInvalidDeviceID)
+		return nil, mapError(services.ErrInvalidDeviceID)
 	}
 	entries, err := h.library.KoboDeviceLogs(ctx, userID, deviceID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.KoboLogsResponse(entries), nil
+	out := make([]koboLogEntry, len(entries))
+	for i, e := range entries {
+		out[i] = koboLogEntryFrom(e)
+	}
+	return &getKoboDeviceLogsResponse{Entries: out}, nil
 }
 
 type mcpEmpty struct{}
 
 func (h *tools) mcpCompareSeriesSources(
 	ctx context.Context, _ mcpEmpty,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.authed(ctx)
 	if err != nil {
 		return nil, err
 	}
 	cmp, err := h.wikidata.CompareSeriesSources(ctx, userID)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	out, err := structpb.NewStruct(comparisonJSON(cmp))
-	if err != nil {
-		return nil, protomap.MapError(err)
-	}
-	return out, nil
+	return comparisonFrom(cmp), nil
 }
 
-func comparisonJSON(c *services.SeriesComparison) map[string]any {
+func comparisonFrom(c *services.SeriesComparison) *seriesComparisonResult {
 	buckets := map[string][]domain.SeriesSources{
 		services.ComparisonAgree:         c.Agree,
 		services.ComparisonDisagree:      c.Disagree,
 		services.ComparisonHardcoverOnly: c.HardcoverOnly,
 		services.ComparisonWikidataOnly:  c.WikidataOnly,
 	}
-	counts := map[string]any{}
-	books := map[string]any{}
+	counts := map[string]int{}
+	books := map[string][]seriesComparisonBook{}
 	for name, list := range buckets {
-		counts[name] = float64(len(list))
-		items := make([]any, 0, len(list))
+		counts[name] = len(list)
+		items := make([]seriesComparisonBook, 0, len(list))
 		for _, b := range list {
-			items = append(items, map[string]any{
-				"title":     b.Title,
-				"authors":   strings.Join(b.Authors, ", "),
-				"hardcover": seriesLabel(b.HardcoverName, b.HardcoverPosition),
-				"wikidata":  seriesLabel(b.WikidataName, b.WikidataPosition),
+			items = append(items, seriesComparisonBook{
+				Title:     b.Title,
+				Authors:   strings.Join(b.Authors, ", "),
+				Hardcover: seriesLabel(b.HardcoverName, b.HardcoverPosition),
+				Wikidata:  seriesLabel(b.WikidataName, b.WikidataPosition),
 			})
 		}
 		books[name] = items
 	}
-	return map[string]any{
-		"counts":    counts,
-		"books":     books,
-		"unchecked": float64(c.Unchecked),
+	return &seriesComparisonResult{
+		Counts:    counts,
+		Books:     books,
+		Unchecked: c.Unchecked,
 	}
 }
 

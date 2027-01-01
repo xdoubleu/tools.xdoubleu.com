@@ -1,18 +1,21 @@
+//nolint:exhaustruct // sparse response decoding
 package mcp_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
+	foodmcp "tools.xdoubleu.com/apps/food/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
-	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
-	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
@@ -54,7 +57,7 @@ func recipesNewMCPSession(t *testing.T, user shareddomain.User) *mcp.ClientSessi
 // callTool calls a tool and decodes its JSON text into out.
 func callTool(
 	t *testing.T, session *mcp.ClientSession, name string, args map[string]any,
-	out proto.Message,
+	out any,
 ) string {
 	t.Helper()
 	res, err := session.CallTool(
@@ -67,23 +70,43 @@ func callTool(
 	text, ok := res.Content[0].(*mcp.TextContent)
 	require.True(t, ok)
 	if out != nil {
-		require.NoError(t, protojson.Unmarshal([]byte(text.Text), out))
+		require.NoError(t, json.Unmarshal([]byte(text.Text), out))
 	}
 	return text.Text
 }
 
+// publishRecipe marks a recipe published through the HTTP API.
+func publishRecipe(t *testing.T, id string, recipe map[string]any) {
+	t.Helper()
+	raw, err := json.Marshal(recipe)
+	require.NoError(t, err)
+	ts := httptest.NewServer(testRoutes())
+	t.Cleanup(ts.Close)
+	req, err := http.NewRequestWithContext(
+		context.Background(), http.MethodPut, ts.URL+"/recipes/"+id,
+		bytes.NewReader(raw),
+	)
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer res.Body.Close()
+	require.Equal(t, http.StatusNoContent, res.StatusCode)
+}
+
+//nolint:unparam // helper takes the caller id
 func mcpUser(id string) shareddomain.User {
 	//nolint:exhaustruct // only ID and AppAccess matter for the gate
 	return shareddomain.User{ID: id, AppAccess: []string{"food"}}
 }
 
 // TestMCPTools_CreateRecipeIsDraft: food_create_recipe persists through the
-// same service layer as the Connect RPCs and always lands as a draft, even
+// same service layer as the HTTP API and always lands as a draft, even
 // though its arguments carry no is_draft flag.
 func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	session := recipesNewMCPSession(t, mcpUser(recipesUserID))
 
-	created := &recipesv1.CreateRecipeResponse{}
+	created := &foodmcp.CreateRecipeResponse{}
 	callTool(t, session, "food_create_recipe", map[string]any{
 		"name": "Pasta pesto",
 		"steps": []string{
@@ -100,18 +123,18 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 		},
 	}, created)
 	assert.True(t, created.Recipe.IsDraft)
-	assert.Equal(t, recipesUserID, created.Recipe.UserId)
+	assert.Equal(t, recipesUserID, created.Recipe.UserID)
 
-	got := &recipesv1.GetRecipeResponse{}
+	got := &foodmcp.GetRecipeResponse{}
 	callTool(
-		t, session, "food_get_recipe", map[string]any{"id": created.Recipe.Id}, got,
+		t, session, "food_get_recipe", map[string]any{"id": created.Recipe.ID}, got,
 	)
 	recipe := got.Recipe
 	assert.True(t, recipe.IsDraft)
 	assert.Equal(t, "Pasta pesto", recipe.Name)
-	assert.Equal(t, int32(4), recipe.BaseServings)
+	assert.Equal(t, 4, recipe.BaseServings)
 	require.NotNil(t, recipe.BatchServings)
-	assert.Equal(t, int32(8), *recipe.BatchServings)
+	assert.Equal(t, 8, *recipe.BatchServings)
 	assert.Equal(
 		t,
 		"1. Kook de pasta.\n2. Mix met de pesto.\nBron: https://example.com/pasta-pesto",
@@ -119,8 +142,9 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	)
 
 	require.Len(t, recipe.Ingredients, 3)
-	byName := map[string]*recipesv1.Ingredient{}
-	for _, ing := range recipe.Ingredients {
+	byName := map[string]*foodmcp.Ingredient{}
+	for i := range recipe.Ingredients {
+		ing := &recipe.Ingredients[i]
 		byName[ing.Name] = ing
 	}
 	assert.InDelta(t, 400, byName["pasta"].Amount, 0)
@@ -132,7 +156,7 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	assert.Empty(t, byName["ui"].Unit)
 
 	listJSON := callTool(t, session, "food_list_recipes", map[string]any{}, nil)
-	assert.Contains(t, listJSON, created.Recipe.Id)
+	assert.Contains(t, listJSON, created.Recipe.ID)
 	assert.NotContains(t, listJSON, "Kook de pasta",
 		"the list tool leaves instructions to food_get_recipe")
 }
@@ -142,7 +166,7 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 func TestMCPTools_UpdateRecipe(t *testing.T) {
 	session := recipesNewMCPSession(t, mcpUser(recipesUserID))
 
-	created := &recipesv1.CreateRecipeResponse{}
+	created := &foodmcp.CreateRecipeResponse{}
 	callTool(t, session, "food_create_recipe", map[string]any{
 		"name":          "Pasta of rijst",
 		"steps":         []string{"1. Kook de pasta of rijst."},
@@ -154,23 +178,26 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 	}, created)
 	require.True(t, created.Recipe.IsDraft)
 
-	// Publish the recipe through the service, as the user would in the app,
+	// Publish the recipe through the HTTP API, as the user would in the app,
 	// so the update path is exercised against an already-published recipe.
-	_, err := foodtest.NewRecipesClient(getRoutes()).UpdateRecipe(
-		t.Context(), &recipesv1.UpdateRecipeRequest{
-			Id: created.Recipe.Id, IsDraft: false,
-			Name:         "Pasta of rijst",
-			Steps:        []string{"1. Kook de pasta of rijst."},
-			BaseServings: 2,
+	publishRecipe(t, created.Recipe.ID, map[string]any{
+		"name":         "Pasta of rijst",
+		"instructions": "1. Kook de pasta of rijst.",
+		"baseServings": 2,
+		"draft":        false,
+		"mealType":     "",
+		"effort":       "",
+		"ingredients": []map[string]any{
+			{"name": "pasta", "amount": 200, "unit": "g"},
+			{"name": "tomaten", "amount": 3, "unit": ""},
 		},
-	)
-	require.NoError(t, err)
+	})
 
 	// The update drops "tomaten" and adds "rijst" as an alternative to pasta:
 	// UpdateRecipe is a full replacement, so the omitted ingredient must go.
-	got := &recipesv1.GetRecipeResponse{}
+	got := &foodmcp.GetRecipeResponse{}
 	callTool(t, session, "food_update_recipe", map[string]any{
-		"id":            created.Recipe.Id,
+		"id":            created.Recipe.ID,
 		"name":          "Pasta of rijst",
 		"steps":         []string{"1. Kook de pasta of rijst."},
 		"base_servings": 2,
@@ -186,8 +213,9 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 	assert.Equal(t, domain.MealTypeMain, recipe.MealType)
 	assert.Equal(t, domain.EffortLow, recipe.Effort)
 	require.Len(t, recipe.Ingredients, 2, "omitted tomaten is removed")
-	byName := map[string]*recipesv1.Ingredient{}
-	for _, ing := range recipe.Ingredients {
+	byName := map[string]*foodmcp.Ingredient{}
+	for i := range recipe.Ingredients {
+		ing := &recipe.Ingredients[i]
 		byName[ing.Name] = ing
 	}
 	require.NotNil(t, byName["pasta"].AlternativeGroup)
@@ -197,6 +225,20 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 }
 
 // TestMCPTools_UpdateRecipeWithoutCaller: no authenticated user is an error.
+func TestMCPTools_GetRecipeUnknownIsAnError(t *testing.T) {
+	session := recipesNewMCPSession(t, mcpUser(recipesUserID))
+	res, err := session.CallTool(
+		t.Context(),
+		//nolint:exhaustruct // name and arguments are all a call needs
+		&mcp.CallToolParams{
+			Name:      "food_get_recipe",
+			Arguments: map[string]any{"id": uuid.NewString()},
+		},
+	)
+	require.NoError(t, err)
+	assert.True(t, res.IsError)
+}
+
 func TestMCPTools_UpdateRecipeWithoutCaller(t *testing.T) {
 	//nolint:exhaustruct // empty user: gate refuses before the tool runs
 	session := recipesNewMCPSession(t, shareddomain.User{})

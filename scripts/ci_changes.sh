@@ -25,7 +25,7 @@ any() {
 md='\.md$'
 
 # The Go code at the repo root.
-go_paths='^(apps/|cmd/|gen/|kit/|platform/|go\.(mod|sum)$|Makefile$|buf\.gen|\.sqlfluff$|scripts/(check_|ensure_service_database)|tools/.*\.go$)'
+go_paths='^(apps/|cmd/|kit/|platform/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|scripts/(check_|ensure_service_database)|tools/.*\.go$)'
 # Each app's web sits beside its Go code and belongs to the web checks.
 app_web='^(apps/[a-z]+|platform)/web/'
 api=0; any "$go_paths" "$md|$app_web" || api=1
@@ -52,11 +52,10 @@ for main in cmd/*/main.go; do
 		changed_apps+=("\"$app\"")
 	fi
 done
-proto=0; any '^((apps/[a-z]+|platform)/proto/|buf\.yaml$|buf\.gen\.yaml$|web/buf\.gen\.yaml$|Makefile$|web/package\.json$)' '' || proto=1
 # Apps whose own checks run (ci-app.yml): changed themselves, using a changed
 # app, or built on changed shared code.
-api_shared='^(kit/|platform/(api|proto)/|gen/|apps/[a-z]+/proto/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|\.golangci\.yml$)'
-web_shared='^(web/|platform/web/|apps/[a-z]+/proto/|redocly\.yaml$|(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs)$)'
+api_shared='^(kit/|platform/api/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|\.golangci\.yml$)'
+web_shared='^(web/|platform/web/|redocly\.yaml$|(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs)$)'
 api_apps=() web_apps=() all_api=() all_web=()
 uses() { grep -rqE "$1" "apps/$2" --include='*.go' --include='*.ts' --include='*.tsx' --exclude-dir=node_modules; }
 for dir in apps/*/; do
@@ -92,9 +91,8 @@ direct() { local x; for x in "$@"; do [ "$x" = 0 ] && return 0; done; return 1; 
 yn() { if "$@"; then echo true; else echo false; fi; }
 
 
-echo "proto=$(yn on "$proto")"
-echo "api=$(yn on "$api" "$proto")"
-echo "web=$(yn on "$web" "$proto")"
+echo "api=$(yn on "$api")"
+echo "web=$(yn on "$web")"
 echo "infra=$(yn on "$infra")"
 # Never on a workflow edit: it applies to the live Pocket ID.
 echo "pocket_id=$(yn direct "$pocket_id")"
@@ -112,8 +110,8 @@ echo "app_api=$(yn [ ${#api_apps[@]} -gt 0 ])"
 echo "app_web=$(yn [ ${#web_apps[@]} -gt 0 ])"
 echo "api_apps=$(list ${api_apps[@]+"${api_apps[@]}"})"
 echo "web_apps=$(list ${web_apps[@]+"${web_apps[@]}"})"
-echo "shared_api=$(yn on "$api_rest" "$proto")"
-echo "shared_web=$(yn on "$web_rest" "$proto")"
+echo "shared_api=$(yn on "$api_rest")"
+echo "shared_web=$(yn on "$web_rest")"
 check_apps=$(printf '%s\n' ${api_apps[@]+"${api_apps[@]}"} ${web_apps[@]+"${web_apps[@]}"} | sort -u | paste -sd, -)
 echo "check_apps=[$check_apps]"
 book_app=true

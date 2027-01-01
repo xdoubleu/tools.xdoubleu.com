@@ -35,8 +35,6 @@ for file in \
 	docker-compose.yml \
 	go.mod \
 	go.sum \
-	buf.yaml \
-	buf.gen.yaml \
 	.golangci.yml \
 	.sqlfluff \
 	infra/prometheus.yml \

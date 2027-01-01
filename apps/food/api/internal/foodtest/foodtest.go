@@ -3,17 +3,11 @@ package foodtest
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/stretchr/testify/require"
 
 	food "tools.xdoubleu.com/apps/food/api"
-	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
-	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
@@ -73,39 +67,9 @@ func NewFor(db postgres.DB, user string) *food.Food {
 	)
 }
 
-// NewRecipesClient serves handler and returns a recipes client for it.
-func NewRecipesClient(handler http.Handler) recipesv1connect.RecipesServiceClient {
-	ts := httptest.NewServer(handler)
-	return recipesv1connect.NewRecipesServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
-}
-
 // WithUser returns ctx carrying user.
 func WithUser(ctx context.Context, user *shareddomain.User) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, user)
-}
-
-// NewMealPlansClient serves handler and returns a meal plans client for it.
-func NewMealPlansClient(
-	handler http.Handler,
-) mealplansv1connect.MealPlansServiceClient {
-	ts := httptest.NewServer(handler)
-	return mealplansv1connect.NewMealPlansServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
 }
 
 // CreatePlan inserts a plan via SQL, bypassing ListPlans auto-creation.

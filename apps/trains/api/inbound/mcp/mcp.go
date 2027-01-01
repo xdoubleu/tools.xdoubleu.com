@@ -1,17 +1,12 @@
-// Package mcp exposes the trains read RPCs as MCP tools.
+// Package mcp exposes the trains read tools over MCP.
 package mcp
 
 import (
 	"context"
-	"encoding/json"
 
 	"connectrpc.com/connect/v2"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/structpb"
 
-	"tools.xdoubleu.com/apps/trains/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
-	trainsv1 "tools.xdoubleu.com/gen/trains/v1"
 	"tools.xdoubleu.com/platform/api/connecttools"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
@@ -48,7 +43,7 @@ type tools struct {
 	svc *services.Services
 }
 
-// Register exposes the trains read RPCs on the apps MCP server. The timetable
+// Register exposes the trains read tools on the apps MCP server. The timetable
 // is public, so every caller with trains access gets the same rows.
 func Register(add *mcptools.Tools, svc *services.Services) {
 	h := &tools{svc: svc}
@@ -90,19 +85,19 @@ func mapError(err error) error {
 
 func (h *tools) mcpSearchStations(
 	ctx context.Context, args mcpSearchStationsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	stations, err := h.svc.Stations.SearchStations(ctx, args.Query)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &trainsv1.SearchStationsResponse{
-		Stations: protomap.Stations(stations),
+	return &SearchStationsResponse{
+		Stations: stationsFrom(stations),
 	}, nil
 }
 
 func (h *tools) mcpSearchJourneys(
 	ctx context.Context, args mcpSearchJourneysArgs,
-) (proto.Message, error) {
+) (any, error) {
 	when, err := services.ParseSearchTime(args.Time)
 	if err != nil {
 		return nil, mapError(err)
@@ -113,39 +108,29 @@ func (h *tools) mcpSearchJourneys(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &trainsv1.SearchJourneysResponse{
-		Journeys: protomap.Journeys(journeys),
+	return &SearchJourneysResponse{
+		Journeys: journeysFrom(journeys),
 	}, nil
 }
 
 func (h *tools) mcpGetJourneyDetail(
 	ctx context.Context, args mcpGetJourneyDetailArgs,
-) (proto.Message, error) {
+) (any, error) {
 	detail, err := h.svc.JourneyWatch.Watch(ctx, args.JourneyID)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &trainsv1.GetJourneyDetailResponse{
-		Journey: protomap.JourneyDetail(args.JourneyID, detail),
+	return &GetJourneyDetailResponse{
+		Journey: journeyDetailFrom(args.JourneyID, detail),
 	}, nil
 }
 
 func (h *tools) mcpIrailDiagnostic(
 	ctx context.Context, args mcpIrailDiagnosticArgs,
-) (proto.Message, error) {
+) (any, error) {
 	diag, err := h.svc.Irail.Diagnostic(ctx, args.VehicleID, args.Date)
 	if err != nil {
 		return nil, err
 	}
-
-	// Round-trip through JSON so structs become the plain maps structpb needs.
-	data, err := json.Marshal(diag)
-	if err != nil {
-		return nil, err
-	}
-	var plain map[string]any
-	if err = json.Unmarshal(data, &plain); err != nil {
-		return nil, err
-	}
-	return structpb.NewStruct(plain)
+	return diag, nil
 }

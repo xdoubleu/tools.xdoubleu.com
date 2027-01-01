@@ -106,7 +106,7 @@ func TestMCPPlanTools(t *testing.T) {
 	got := call("food_get_plan", map[string]any{"id": planID})
 	require.False(t, got.IsError)
 	assert.Contains(t, text(got), planID)
-	assert.Contains(t, text(got), "isOwner")
+	assert.Contains(t, text(got), "is_owner")
 
 	assert.True(t, call("food_get_plan", map[string]any{"id": "nope"}).IsError)
 

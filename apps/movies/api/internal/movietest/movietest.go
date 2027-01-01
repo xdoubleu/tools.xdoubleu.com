@@ -4,26 +4,17 @@ package movietest
 
 import (
 	"context"
-	"errors"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
-	"github.com/stretchr/testify/require"
-
 	movies "tools.xdoubleu.com/apps/movies/api"
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
+	moviesdb "tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
-	"tools.xdoubleu.com/gen/movies/v1/moviesv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/family"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -219,81 +210,24 @@ func NewApp(db postgres.DB, uid string, client services.Catalog) *movies.Movies 
 	)
 }
 
-// NewClient serves an app acting as uid; the user's backlog is emptied first.
-func NewClient(
-	t *testing.T,
-	db postgres.DB,
-	uid string,
-	client services.Catalog,
-) moviesv1connect.MoviesServiceClient {
+// Service returns the movie service acting as uid over client.
+func Service(
+	db postgres.DB, uid string, client services.Catalog,
+) *services.MovieService {
+	return services.New(
+		moviesdb.New(db).Movies,
+		sharedmocks.NewMockedAuthService(uid),
+		client,
+		family.NewFamilyRepository(db),
+	).Movies
+}
+
+// Clean deletes uid's backlog, leaving its catalog titles in place.
+func Clean(t *testing.T, db postgres.DB, uid string) {
 	t.Helper()
 	_, err := db.Exec(context.Background(),
 		"DELETE FROM movies.user_titles WHERE user_id = $1", uid)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewKeepingClient(t, db, uid, client)
-}
-
-// NewKeepingClient serves an app acting as uid without clearing its backlog.
-func NewKeepingClient(
-	t *testing.T,
-	db postgres.DB,
-	uid string,
-	client services.Catalog,
-) moviesv1connect.MoviesServiceClient {
-	t.Helper()
-	ts := httptest.NewServer(gatetest.BuildMux(NewApp(db, uid, client)))
-	t.Cleanup(ts.Close)
-	return moviesv1connect.NewMoviesServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
-}
-
-// Code returns err's RPC code.
-func Code(err error) connect.Code {
-	var ce *connect.Error
-	if errors.As(err, &ce) {
-		return ce.Code()
-	}
-	return connect.CodeUnknown
-}
-
-// Add puts a title on the backlog.
-func Add(
-	t *testing.T,
-	c moviesv1connect.MoviesServiceClient,
-	mediaType string,
-	id int64,
-	status string,
-) *moviesv1.BacklogEntry {
-	t.Helper()
-	resp, err := c.AddTitle(
-		context.Background(),
-		&moviesv1.AddTitleRequest{MediaType: mediaType, TmdbId: id, Status: status},
-	)
-	require.NoError(t, err)
-	return resp.Entry
-}
-
-// List returns the titles of the matching backlog entries.
-func List(
-	t *testing.T,
-	c moviesv1connect.MoviesServiceClient,
-	req *moviesv1.ListBacklogRequest,
-) []string {
-	t.Helper()
-	resp, err := c.ListBacklog(context.Background(), req)
-	require.NoError(t, err)
-	titles := make([]string, len(resp.Entries))
-	for i, e := range resp.Entries {
-		titles[i] = e.Title
-	}
-	return titles
 }

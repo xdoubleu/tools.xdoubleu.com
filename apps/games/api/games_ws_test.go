@@ -1,24 +1,13 @@
 package games_test
 
 import (
-	"context"
 	"net/http"
 	"testing"
 
-	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/assert"
 
-	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
-
-func TestRefreshSteam(t *testing.T) {
-	ctx, info := connect.NewClientContext(context.Background())
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := newGamesTestClient(t).RefreshSteam(ctx, &gamesv1.RefreshSteamRequest{})
-	assert.NoError(t, err)
-}
 
 // Other jobs aren't user-triggerable.
 func TestRefreshOtherJob_NotFound(t *testing.T) {

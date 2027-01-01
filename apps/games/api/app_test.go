@@ -10,7 +10,6 @@ import (
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
-	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
@@ -56,9 +55,4 @@ func TestNew_ResolvesStoreItems(t *testing.T) {
 		testDB,
 	)
 	assert.NotNil(t, app)
-}
-
-func newGamesTestClient(t *testing.T) gamesv1connect.GamesServiceClient {
-	t.Helper()
-	return gamestest.NewClient(t, getRoutes())
 }

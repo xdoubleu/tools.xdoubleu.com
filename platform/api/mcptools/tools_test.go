@@ -7,16 +7,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-func empty(context.Context, mcptools.NoArgs) (proto.Message, error) {
-	return &emptypb.Empty{}, nil
+func empty(context.Context, mcptools.NoArgs) (any, error) {
+	return map[string]any{}, nil
 }
 
 // booksTools serves one tool of each kind and returns who may use them.

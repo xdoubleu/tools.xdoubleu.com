@@ -1,3 +1,4 @@
+//nolint:exhaustruct // sparse fixtures
 package books_test
 
 import (
@@ -6,16 +7,15 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
+	"tools.xdoubleu.com/apps/books/api/internal/services"
+	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
 	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // setupPhysicalBook adds epubtest.PhysicalEPUB to owner's library, tagged
@@ -38,26 +38,23 @@ func setupPhysicalBook(
 	return bookID
 }
 
-func savePage(t *testing.T, client booksTestClient, bookID uuid.UUID, page int32,
-	readAt time.Time,
-) {
+func savePage(t *testing.T, bookID uuid.UUID, page int32, readAt time.Time) {
 	t.Helper()
-	_, err := client.UpdateProgress(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		&booksv1.UpdateProgressRequest{
-			BookId: bookID.String(), ProgressMode: domain.ProgressModePages,
-			CurrentPage: page, ReadAt: readAt.Format(time.RFC3339Nano),
+	err := testApp.TestSeeds().Services.Library.UpdateProgress(
+		context.Background(), userID, bookID,
+		services.ProgressUpdate{
+			Mode: domain.ProgressModePages, Page: int(page), Percent: 0,
+			ReadAt: readAt,
 		},
 	)
 	require.NoError(t, err)
 }
 
 func TestPhysical_PageSaveWritesPhysicalReadingState(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
 	readAt := time.Now().Add(-time.Minute).UTC().Truncate(time.Second)
 
-	savePage(t, client, bookID, 3, readAt)
+	savePage(t, bookID, 3, readAt)
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourcePhysical, state.Source)
@@ -65,30 +62,29 @@ func TestPhysical_PageSaveWritesPhysicalReadingState(t *testing.T) {
 	require.NotNil(t, state.ReadAt)
 	assert.WithinDuration(t, readAt, *state.ReadAt, time.Second)
 
-	resp, err := client.GetReadingState(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		&booksv1.GetReadingStateRequest{BookId: bookID.String()},
+	view, err := testApp.TestSeeds().Services.Library.ReadingState(
+		context.Background(), userID, bookID,
 	)
 	require.NoError(t, err)
-	assert.Equal(t, int32(3), resp.State.PhysicalPage)
+	require.NotNil(t, view)
+	assert.Equal(t, 3, view.PhysicalPage)
 	assert.Equal(t, "Epigraph. Two Chapter 2 sentence 01 is right here.",
-		resp.State.PhysicalExcerpt, "blocks are spaced apart")
+		view.PhysicalExcerpt, "blocks are spaced apart")
 
 	// An older page entry (an offline replay) loses to the newer one.
-	savePage(t, client, bookID, 5, readAt.Add(-time.Hour))
+	savePage(t, bookID, 5, readAt.Add(-time.Hour))
 	assert.Equal(t, epubPos(epubtest.PhysicalCh2Href, 0), readState(t, bookID).Position)
 }
 
 func TestPhysical_UnchangedPageKeepsTheNewerDigitalPosition(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
-	savePage(t, client, bookID, 3, time.Now().Add(-time.Hour))
+	savePage(t, bookID, 3, time.Now().Add(-time.Hour))
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 40,
 		ReadAt: at(1), Position: epubPos(epubtest.PhysicalCh2Href, 5),
 	})
 
-	savePage(t, client, bookID, 3, time.Now())
+	savePage(t, bookID, 3, time.Now())
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourceWeb, state.Source)
@@ -96,7 +92,6 @@ func TestPhysical_UnchangedPageKeepsTheNewerDigitalPosition(t *testing.T) {
 }
 
 func TestPhysical_UnchangedPageSyncsWhenNoPhysicalStateYet(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 5,
@@ -111,7 +106,7 @@ func TestPhysical_UnchangedPageSyncsWhenNoPhysicalStateYet(t *testing.T) {
 		context.Background(), userID, bookID, domain.ProgressModePages, 3, 0,
 	))
 
-	savePage(t, client, bookID, 3, time.Now())
+	savePage(t, bookID, 3, time.Now())
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourcePhysical, state.Source)
@@ -122,18 +117,17 @@ func TestPhysical_UnchangedPageSyncsWhenNoPhysicalStateYet(t *testing.T) {
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 40,
 		ReadAt: at(0), Position: epubPos(epubtest.PhysicalCh2Href, 5),
 	})
-	savePage(t, client, bookID, 3, time.Now())
+	savePage(t, bookID, 3, time.Now())
 	assert.Equal(t, domain.ReadingSourceWeb, readState(t, bookID).Source)
 }
 
 func TestPhysical_UnchangedPageSyncsWithoutAnyReadingState(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
 	require.NoError(t, testApp.TestSeeds().Repositories.Books.UpdateProgress(
 		context.Background(), userID, bookID, domain.ProgressModePages, 3, 0,
 	))
 
-	savePage(t, client, bookID, 3, time.Now())
+	savePage(t, bookID, 3, time.Now())
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourcePhysical, state.Source)
@@ -141,12 +135,11 @@ func TestPhysical_UnchangedPageSyncsWithoutAnyReadingState(t *testing.T) {
 }
 
 func TestPhysical_UnchangedPageAlreadySyncedIsNotWrittenAgain(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
 	first := time.Now().Add(-time.Hour).UTC()
-	savePage(t, client, bookID, 3, first)
+	savePage(t, bookID, 3, first)
 
-	savePage(t, client, bookID, 3, time.Now())
+	savePage(t, bookID, 3, time.Now())
 
 	state := readState(t, bookID)
 	assert.Equal(t, domain.ReadingSourcePhysical, state.Source)
@@ -155,7 +148,6 @@ func TestPhysical_UnchangedPageAlreadySyncedIsNotWrittenAgain(t *testing.T) {
 }
 
 func TestPhysical_UnchangedPageSyncsWhenDigitalReadIsBeforeIt(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
 	writeProgress(t, domain.BookReadingState{ //nolint:exhaustruct //optional fields
 		BookID: bookID, Source: domain.ReadingSourceWeb, Percent: 1,
@@ -165,34 +157,23 @@ func TestPhysical_UnchangedPageSyncsWhenDigitalReadIsBeforeIt(t *testing.T) {
 		context.Background(), userID, bookID, domain.ProgressModePages, 3, 0,
 	))
 
-	savePage(t, client, bookID, 3, time.Now())
+	savePage(t, bookID, 3, time.Now())
 
 	assert.Equal(t, domain.ReadingSourcePhysical, readState(t, bookID).Source)
 }
 
 func TestPhysical_PageSaveWithoutPhysicalCopyWritesNoState(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, false)
 
-	savePage(t, client, bookID, 3, time.Now())
+	savePage(t, bookID, 3, time.Now())
 
 	_, err := testApp.TestSeeds().Services.Books.GetReadingState(
 		context.Background(), userID, bookID,
 	)
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
-
-	_, err = client.UpdateProgress(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		&booksv1.UpdateProgressRequest{
-			BookId: bookID.String(), ProgressMode: domain.ProgressModePages,
-			CurrentPage: 3, ReadAt: "yesterday",
-		},
-	)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }
 
 func TestPhysical_DigitalPositionFollowsCurrentPage(t *testing.T) {
-	client := newBooksTestClient(t)
 	bookID := setupPhysicalBook(t, userID, true, true)
 	half := len("Epigraph.Two") +
 		len(epubtest.PhysicalSentence(2, 1))*epubtest.PhysicalSentences/2
@@ -211,15 +192,11 @@ func TestPhysical_DigitalPositionFollowsCurrentPage(t *testing.T) {
 		return err == nil && ub.CurrentPage == 4
 	}, 5*time.Second, 20*time.Millisecond)
 
-	resp, err := client.TranslateReadingPosition(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		&booksv1.TranslateReadingPositionRequest{
-			BookId:   bookID.String(),
-			Position: &booksv1.ReadingPosition{Href: epubtest.PhysicalCh3Href, Offset: 0},
-		},
+	_, page := testApp.TestSeeds().Services.Library.TranslatePosition(
+		context.Background(), userID, bookID,
+		domain.ReadingPosition{Href: epubtest.PhysicalCh3Href, Offset: 0},
 	)
-	require.NoError(t, err)
-	assert.Equal(t, int32(5), resp.PhysicalPage)
+	assert.Equal(t, 5, page)
 }
 
 func TestPhysical_SetCurrentPageOnlyForTheLatestDigitalState(t *testing.T) {
@@ -248,84 +225,69 @@ func TestPhysical_SetCurrentPageOnlyForTheLatestDigitalState(t *testing.T) {
 }
 
 func TestPhysical_CopyDetailsRoundTrip(t *testing.T) {
-	client := newBooksTestClient(t)
 	ctx := context.Background()
 	bookID := setupPhysicalBook(t, userID, false, true)
+	physical := testApp.TestSeeds().Services.Physical
 
-	got, err := client.GetPhysicalCopy(testhelper.WithCookie(ctx, accessToken.String()),
-		&booksv1.GetPhysicalCopyRequest{BookId: bookID.String()})
+	got, err := physical.Copy(ctx, userID, bookID)
 	require.NoError(t, err)
 	assert.True(t, got.Syncable)
 	assert.False(t, got.HasPrintPages)
-	assert.Equal(t, int32(1), got.Copy.TextStartPage)
+	assert.Equal(t, 1, got.Copy.TextStartPage)
 	require.Len(t, got.Chapters, 3)
 	chapterTwo := got.Chapters[1]
 	assert.Equal(t, "Chapter Two", chapterTwo.Title)
 
-	_, err = client.UpdatePhysicalCopy(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		&booksv1.UpdatePhysicalCopyRequest{
-			BookId: bookID.String(),
-			Copy: &booksv1.PhysicalCopy{
-				PageCount:     320,
-				TextStartPage: 9,
-				Anchors: []*booksv1.PhysicalAnchor{
-					{Page: 87, Position: chapterTwo.Position},
-				},
-			},
+	err = physical.UpdateCopy(ctx, userID, bookID, domain.PhysicalCopy{
+		PageCount:     320,
+		TextStartPage: 9,
+		Anchors: []domain.PhysicalAnchor{
+			{Page: 87, Href: chapterTwo.Position.Href,
+				Offset: chapterTwo.Position.Offset},
 		},
-	)
+		Syncable: false,
+	})
 	require.NoError(t, err)
 
-	got, err = client.GetPhysicalCopy(testhelper.WithCookie(ctx, accessToken.String()),
-		&booksv1.GetPhysicalCopyRequest{BookId: bookID.String()})
+	got, err = physical.Copy(ctx, userID, bookID)
 	require.NoError(t, err)
-	assert.Equal(t, int32(320), got.Copy.PageCount)
-	assert.Equal(t, int32(9), got.Copy.TextStartPage)
+	assert.Equal(t, 320, got.Copy.PageCount)
+	assert.Equal(t, 9, got.Copy.TextStartPage)
 	require.Len(t, got.Copy.Anchors, 1)
-	assert.Equal(t, int32(87), got.Copy.Anchors[0].Page)
-	assert.Equal(t, chapterTwo.Position.Href, got.Copy.Anchors[0].Position.Href)
+	assert.Equal(t, 87, got.Copy.Anchors[0].Page)
+	assert.Equal(t, chapterTwo.Position.Href, got.Copy.Anchors[0].Href)
 
 	ub, err := testApp.TestSeeds().Services.Books.GetUserBook(ctx, userID, bookID)
 	require.NoError(t, err)
 	require.NotNil(t, ub.PhysicalPageCount)
 	assert.Equal(t, 320, *ub.PhysicalPageCount)
 
-	savePage(t, client, bookID, 87, time.Now())
-	assert.Equal(t, epubPos(chapterTwo.Position.Href, int(chapterTwo.Position.Offset)),
-		readState(t, bookID).Position, "the anchor pins page 87")
+	savePage(t, bookID, 87, time.Now())
+	assert.Equal(t, epubPos(chapterTwo.Position.Href,
+		chapterTwo.Position.Offset), readState(t, bookID).Position,
+		"the anchor pins page 87")
 }
 
 func TestPhysical_CopyErrors(t *testing.T) {
-	client := newBooksTestClient(t)
 	ctx := context.Background()
 	bookID := setupPhysicalBook(t, userID, false, true)
+	physical := testApp.TestSeeds().Services.Physical
 
-	_, err := client.UpdatePhysicalCopy(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		&booksv1.UpdatePhysicalCopyRequest{
-			BookId: bookID.String(), Copy: &booksv1.PhysicalCopy{PageCount: -3},
-		},
-	)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	err := physical.UpdateCopy(ctx, userID, bookID, domain.PhysicalCopy{
+		PageCount: -3, TextStartPage: 0, Anchors: nil, Syncable: false,
+	})
+	assert.ErrorIs(t, err, positions.ErrInvalidPhysicalCopy)
 
-	_, err = client.UpdatePhysicalCopy(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		&booksv1.UpdatePhysicalCopyRequest{
-			BookId: uuid.NewString(), Copy: &booksv1.PhysicalCopy{PageCount: 3},
-		},
-	)
-	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	err = physical.UpdateCopy(ctx, userID, uuid.New(), domain.PhysicalCopy{
+		PageCount: 3, TextStartPage: 0, Anchors: nil, Syncable: false,
+	})
+	assert.Error(t, err)
 
-	_, err = client.GetPhysicalCopy(testhelper.WithCookie(ctx, accessToken.String()),
-		&booksv1.GetPhysicalCopyRequest{BookId: uuid.NewString()})
-	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	_, err = physical.Copy(ctx, userID, uuid.New())
+	assert.ErrorIs(t, err, database.ErrResourceNotFound)
 
-	_, err = client.GetPhysicalCopy(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		&booksv1.GetPhysicalCopyRequest{BookId: "x"},
-	)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	_, err = physical.Copy(ctx, userID, uuid.Nil)
+	assert.Error(t, err)
 }
 
 func TestPhysical_KoboFollowsPageEntry(t *testing.T) {

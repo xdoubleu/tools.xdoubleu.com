@@ -29,7 +29,6 @@ jobs:
     outputs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
-      proto: ${{ steps.filter.outputs.proto }}
       workflows: ${{ steps.filter.outputs.workflows }}
       infra: ${{ steps.filter.outputs.infra }}
       pocket_id: ${{ steps.filter.outputs.pocket_id }}

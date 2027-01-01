@@ -6,9 +6,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
 	"tools.xdoubleu.com/platform/api/connecttools"
 	"tools.xdoubleu.com/platform/api/mcptools"
@@ -57,7 +55,7 @@ func parsePlanID(raw string) (uuid.UUID, error) {
 
 func (h *mealplansTools) listPlans(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -66,12 +64,12 @@ func (h *mealplansTools) listPlans(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return protomap.ListPlans(list, hasMore), nil
+	return listPlansResponse(list, hasMore), nil
 }
 
 func (h *mealplansTools) getPlan(
 	ctx context.Context, args mcpGetPlanArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -85,12 +83,12 @@ func (h *mealplansTools) getPlan(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return protomap.GetPlan(plan, uid, offset, windowStart, windowEnd), nil
+	return getPlanResponse(plan, uid, offset, windowStart, windowEnd), nil
 }
 
 func (h *mealplansTools) suggestRecipes(
 	ctx context.Context, args mcpSuggestArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -113,5 +111,5 @@ func (h *mealplansTools) suggestRecipes(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return protomap.SuggestRecipes(suggestions), nil
+	return suggestRecipesResponse(suggestions), nil
 }

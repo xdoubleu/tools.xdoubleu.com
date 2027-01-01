@@ -1,44 +1,36 @@
 package taste_test
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 	"tools.xdoubleu.com/platform/api/consumption"
 )
 
 func TestShowsFeedPodcastsConsumption(t *testing.T) {
 	const uid = "taste-shows-consumption-test-user"
-	c := tastetest.NewShowsClient(t, uid, tastetest.FakeITunes{})
-	f := tastetest.AddShow(t, c, 1)
+	_, c := showsClient(t, uid, tastetest.FakeITunes{})
+	addShow(t, c, 1)
 
-	resp, err := c.ListEvents(
-		context.Background(), &tastev1.ListEventsRequest{Domain: "podcasts"},
-	)
-	require.NoError(t, err)
+	resp := readAPI[tastehttp.Events](c, "/events?domain=podcasts")
 	require.Len(t, resp.Events, 1)
 	e := resp.Events[0]
 	assert.Equal(t, string(consumption.DomainPodcasts), e.Domain)
-	assert.Equal(t, f.Id, e.ItemId)
+	assert.NotEmpty(t, e.ItemID)
 	assert.Equal(t, "Hardcore History", e.Title)
 	assert.Equal(t, "Dan Carlin", e.Creator)
-	assert.Equal(t, int32(consumption.StrongPositive), e.Signal)
+	assert.Equal(t, int(consumption.StrongPositive), e.Signal)
 }
 
 func TestShowsOutsideSharedScope(t *testing.T) {
 	const uid = "taste-shows-shared-test-user"
-	c := tastetest.NewShowsClient(t, uid, tastetest.FakeITunes{})
-	tastetest.AddShow(t, c, 1)
+	_, c := showsClient(t, uid, tastetest.FakeITunes{})
+	addShow(t, c, 1)
 
-	resp, err := c.ListEvents(
-		context.Background(),
-		&tastev1.ListEventsRequest{Domain: "podcasts", Shared: true},
-	)
-	require.NoError(t, err)
+	resp := readAPI[tastehttp.Events](c, "/events?domain=podcasts&list=family")
 	assert.Empty(t, resp.Events)
 }

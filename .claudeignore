@@ -1,7 +1,3 @@
-# Generated files — read the .proto source instead
-gen/
-web/lib/gen/
-
 # Build outputs
 web/coverage/
 bin/

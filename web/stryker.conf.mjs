@@ -17,7 +17,6 @@ export default {
     'hooks/**/*.{ts,tsx}',
     'app/**/*.{ts,tsx}',
     'src/**/*.{ts,tsx}',
-    '!lib/gen/**',
     '!src/main.tsx',
     '!**/*.d.ts'
   ],

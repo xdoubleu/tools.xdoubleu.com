@@ -3,11 +3,7 @@ package mcp
 import (
 	"context"
 
-	"google.golang.org/protobuf/proto"
-
-	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 )
 
 // mcpCreateRecipeDescription carries the import conventions, so every MCP
@@ -57,7 +53,7 @@ type mcpCreateRecipeArgs struct {
 // mcpCreateRecipe always creates a draft; the user un-drafts it in the app.
 func (h *recipesTools) mcpCreateRecipe(
 	ctx context.Context, args mcpCreateRecipeArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -72,11 +68,9 @@ func (h *recipesTools) mcpCreateRecipe(
 	}
 	created, err := h.recipes.Create(ctx, userID, in, services.AsAgentDraft())
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return &recipesv1.CreateRecipeResponse{
-		Recipe: protomap.Recipe(created),
-	}, nil
+	return &CreateRecipeResponse{Recipe: recipeFrom(created)}, nil
 }
 
 func batchServings(v *int32) *int {

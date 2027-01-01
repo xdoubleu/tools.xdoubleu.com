@@ -4,10 +4,6 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
-
-	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
-	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 )
 
 //nolint:lll // struct tags can't wrap
@@ -35,12 +31,12 @@ type deleteSectionArgs struct {
 
 func (t *tools) listSections(
 	ctx context.Context, args listSectionsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	project, err := protomap.ParseOptionalID("project ID", args.ProjectID)
+	project, err := parseOptionalID("project ID", args.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -48,21 +44,21 @@ func (t *tools) listSections(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	pb := make([]*todosv1.Section, len(sections))
+	out := make([]Section, len(sections))
 	for i, s := range sections {
-		pb[i] = protomap.Section(s)
+		out[i] = sectionFrom(s)
 	}
-	return &todosv1.ListSectionsResponse{Sections: pb}, nil
+	return &ListSectionsResponse{Sections: out}, nil
 }
 
 func (t *tools) createSection(
 	ctx context.Context, args createSectionArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	projectID, err := protomap.ParseID("project ID", args.ProjectID)
+	projectID, err := parseID("project ID", args.ProjectID)
 	if err != nil {
 		return nil, err
 	}
@@ -73,17 +69,17 @@ func (t *tools) createSection(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.CreateSectionResponse{Section: protomap.Section(created)}, nil
+	return &CreateSectionResponse{Section: sectionFrom(created)}, nil
 }
 
 func (t *tools) updateSection(
 	ctx context.Context, args updateSectionArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	id, err := protomap.ParseID("section ID", args.ID)
+	id, err := parseID("section ID", args.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -102,22 +98,22 @@ func (t *tools) updateSection(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.UpdateSectionResponse{Section: protomap.Section(updated)}, nil
+	return &UpdateSectionResponse{Section: sectionFrom(updated)}, nil
 }
 
 func (t *tools) deleteSection(
 	ctx context.Context, args deleteSectionArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	id, err := protomap.ParseID("section ID", args.ID)
+	id, err := parseID("section ID", args.ID)
 	if err != nil {
 		return nil, err
 	}
 	if err = t.todos.DeleteSection(ctx, uid, id); err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.DeleteSectionResponse{}, nil
+	return &DeleteSectionResponse{}, nil
 }

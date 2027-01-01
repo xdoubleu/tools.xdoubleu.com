@@ -38,11 +38,10 @@ mkdir -p platform/web && echo x >platform/web/a.ts
 flag web=true; flag api=false
 rm -r platform
 
-# The shared Go code and contracts count like an app's own.
-for f in platform/api/a.go kit/api/a.go platform/proto/x/v1/x.proto; do
+# The shared Go code counts like an app's own.
+for f in platform/api/a.go kit/api/a.go; do
 	mkdir -p "$(dirname "$f")" && echo x >"$f"
 	flag api=true
-	case $f in *.proto) flag proto=true; flag web=true ;; *) flag proto=false; flag web=false ;; esac
 	rm -r "${f%%/*}"
 done
 

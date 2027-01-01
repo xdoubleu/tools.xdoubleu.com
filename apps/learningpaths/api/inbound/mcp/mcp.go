@@ -7,12 +7,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/learningpaths/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
-	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/connecttools"
@@ -103,8 +100,8 @@ type tools struct {
 	account Account
 }
 
-// Register exposes four read and three write tools on the combined apps MCP
-// server. The write tools call the same service methods as their RPCs.
+// Register exposes three read and three write tools on the combined apps MCP
+// server. The write tools call the same service methods as the HTTP API.
 func Register(
 	add *mcptools.Tools,
 	paths *services.LearningPathService,
@@ -245,22 +242,9 @@ func toResources(in []mcpResourceArg) []domain.Resource {
 	return resources
 }
 
-// parseOptionalUUID treats an absent or malformed id as no link; the service
-// validates well-formed ones.
-func parseOptionalUUID(s *string) *uuid.UUID {
-	if s == nil || *s == "" {
-		return nil
-	}
-	id, err := uuid.Parse(*s)
-	if err != nil {
-		return nil
-	}
-	return &id
-}
-
 func (h *tools) mcpListPaths(
 	ctx context.Context, args mcpListPathsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -269,15 +253,15 @@ func (h *tools) mcpListPaths(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &learningpathsv1.ListLearningPathsResponse{
-		LearningPaths: protomap.LearningPaths(list),
+	return &ListLearningPathsResponse{
+		LearningPaths: learningPathsFrom(list),
 		HasMore:       hasMore,
 	}, nil
 }
 
 func (h *tools) mcpGetPath(
 	ctx context.Context, args mcpPathIDArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -290,14 +274,14 @@ func (h *tools) mcpGetPath(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &learningpathsv1.GetLearningPathResponse{
-		LearningPath: protomap.LearningPath(lp),
+	return &GetLearningPathResponse{
+		LearningPath: learningPathFrom(lp),
 	}, nil
 }
 
 func (h *tools) mcpGetProgress(
 	ctx context.Context, args mcpPathIDArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -310,12 +294,12 @@ func (h *tools) mcpGetProgress(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return protomap.Progress(progress), nil
+	return progressFrom(progress), nil
 }
 
 func (h *tools) mcpCreatePath(
 	ctx context.Context, args mcpCreatePathArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -333,14 +317,14 @@ func (h *tools) mcpCreatePath(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &learningpathsv1.CreateLearningPathResponse{
-		LearningPath: protomap.LearningPath(created),
+	return &CreateLearningPathResponse{
+		LearningPath: learningPathFrom(created),
 	}, nil
 }
 
 func (h *tools) mcpUpdatePath(
 	ctx context.Context, args mcpUpdatePathArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -366,14 +350,14 @@ func (h *tools) mcpUpdatePath(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &learningpathsv1.UpdateLearningPathResponse{
-		LearningPath: protomap.LearningPath(updated),
+	return &UpdateLearningPathResponse{
+		LearningPath: learningPathFrom(updated),
 	}, nil
 }
 
 func (h *tools) mcpRecordProgress(
 	ctx context.Context, args mcpRecordProgressArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -385,5 +369,5 @@ func (h *tools) mcpRecordProgress(
 	if err = h.paths.RecordItemProgress(ctx, uid, itemID, args.Completed); err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &learningpathsv1.RecordItemProgressResponse{}, nil
+	return &RecordItemProgressResponse{}, nil
 }

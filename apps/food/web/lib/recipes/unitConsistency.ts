@@ -1,11 +1,9 @@
-import type { IngredientUnit } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
-
 const normalize = (value: string) => value.trim().toLowerCase()
 
 /** Merged ingredient name → unit → recipe IDs using it. */
 export type UnitsByName = Map<string, Map<string, string[]>>
 
-type UsedUnit = Pick<IngredientUnit, 'name' | 'unit' | 'recipeIds'>
+type UsedUnit = { name: string; unit: string; recipeIds: string[] }
 
 export function indexIngredientUnits(units: UsedUnit[]): UnitsByName {
   const byName: UnitsByName = new Map()

@@ -5,12 +5,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/movies/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/connecttools"
@@ -153,7 +150,7 @@ func mapError(err error) error {
 
 func (h *tools) mcpGetStats(
 	ctx context.Context, args mcpStatsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.owner(ctx, args.Shared)
 	if err != nil {
 		return nil, err
@@ -162,12 +159,12 @@ func (h *tools) mcpGetStats(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return protomap.Stats(stats), nil
+	return statsFrom(stats), nil
 }
 
 func (h *tools) mcpGetSettings(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -176,12 +173,15 @@ func (h *tools) mcpGetSettings(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &moviesv1.GetSettingsResponse{ProviderIds: ids}, nil
+	if ids == nil {
+		ids = []int64{}
+	}
+	return &GetSettingsResponse{ProviderIDs: ids}, nil
 }
 
 func (h *tools) mcpSearchTitles(
 	ctx context.Context, args mcpSearchArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.owner(ctx, args.Shared)
 	if err != nil {
 		return nil, err
@@ -190,14 +190,12 @@ func (h *tools) mcpSearchTitles(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &moviesv1.SearchTitlesResponse{
-		Results: protomap.SearchResults(results),
-	}, nil
+	return &SearchTitlesResponse{Results: searchResultsFrom(results)}, nil
 }
 
 func (h *tools) mcpListBacklog(
 	ctx context.Context, args mcpListBacklogArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.owner(ctx, args.Shared)
 	if err != nil {
 		return nil, err
@@ -215,15 +213,15 @@ func (h *tools) mcpListBacklog(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &moviesv1.ListBacklogResponse{
-		Entries: protomap.Entries(entries),
+	return &ListBacklogResponse{
+		Entries: entriesFrom(entries),
 		HasMore: hasMore,
 	}, nil
 }
 
 func (h *tools) mcpGetTitle(
 	ctx context.Context, args mcpGetTitleArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, id, err := h.target(ctx, args.Shared, args.ID)
 	if err != nil {
 		return nil, err
@@ -232,11 +230,11 @@ func (h *tools) mcpGetTitle(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &moviesv1.GetTitleResponse{
-		Entry:     protomap.Entry(entry),
+	return &GetTitleResponse{
+		Entry:     entryFrom(entry),
 		Overview:  entry.Title.Overview,
-		Seasons:   protomap.Seasons(entry.Seasons),
-		Offers:    protomap.Offers(entry.Providers),
+		Seasons:   seasonsFrom(entry.Seasons),
+		Offers:    offersFrom(entry.Providers),
 		WatchLink: entry.Title.WatchLink,
 	}, nil
 }

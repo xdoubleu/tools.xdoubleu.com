@@ -201,12 +201,6 @@ func TestGetDisplayName(t *testing.T) {
 	assert.Equal(t, "Books", testApp.GetDisplayName())
 }
 
-//
-//nolint:lll // CSV rows are inherently long
-const goodreadsCSVForImport = `Book Id,Title,Author,ISBN,ISBN13,My Rating,Exclusive Shelf,Bookshelves with positions,Date Read
-99001,Import Test Book,Import Author,"=""0140449116""","=""9780140449112""",4,read,"read (#1)",2023/05/20
-`
-
 // addTestBookNoISBN adds an ISBN-less book, so each call gets its own catalog row.
 func addTestBookNoISBN(t *testing.T, title string) *domain.UserBook {
 	t.Helper()
@@ -262,6 +256,23 @@ func addTestBook(t *testing.T, title string) *domain.UserBook {
 		ext,
 		domain.StatusToRead,
 		[]string{},
+	)
+	require.NoError(t, err)
+	require.NotNil(t, ub)
+	return ub
+}
+
+func addTestBookWithISBN(t *testing.T, title, isbn string) *domain.UserBook {
+	t.Helper()
+	ext := services.SourceProposal{ //nolint:exhaustruct //optional fields not needed
+		Source:   "manual",
+		Title:    title,
+		Authors:  []string{"Coverage Author"},
+		ISBN13:   isbn,
+		CoverURL: "https://example.com/cover.jpg",
+	}
+	ub, err := testApp.TestSeeds().Services.Books.AddToLibrary(
+		context.Background(), userID, ext, domain.StatusToRead, []string{},
 	)
 	require.NoError(t, err)
 	require.NotNil(t, ub)

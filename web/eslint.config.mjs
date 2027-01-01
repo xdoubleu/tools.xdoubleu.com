@@ -44,7 +44,6 @@ export default [
       'platform/web/.react-router',
       '**/public',
       '**/coverage',
-      '**/lib/gen/**',
       'apps/*/web/lib/api.d.ts',
       '**/.stryker-tmp',
       '**/reports'
@@ -62,7 +61,7 @@ export default [
         'error',
         {
           selector: 'TSSatisfiesExpression',
-          message: 'Use create(Schema, fields) from @bufbuild/protobuf instead of satisfies.'
+          message: 'Avoid satisfies; type the value instead.'
         }
       ]
     }
@@ -92,7 +91,7 @@ export default [
         'error',
         {
           selector: 'TSSatisfiesExpression',
-          message: 'Use create(Schema, fields) from @bufbuild/protobuf instead of satisfies.'
+          message: 'Avoid satisfies; type the value instead.'
         },
         {
           selector: "JSXOpeningElement[name.name='button']",
@@ -125,7 +124,7 @@ export default [
         'error',
         {
           selector: 'TSSatisfiesExpression',
-          message: 'Use create(Schema, fields) from @bufbuild/protobuf instead of satisfies.'
+          message: 'Avoid satisfies; type the value instead.'
         }
       ],
       ...uiEverywhere,

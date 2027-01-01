@@ -10,8 +10,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/wrapperspb"
 
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
@@ -23,7 +21,7 @@ import (
 type mcpApp struct{ testApp }
 
 func (mcpApp) RegisterMCPTools(add *mcptools.Tools) {
-	read := func(ctx context.Context, _ mcptools.NoArgs) (proto.Message, error) {
+	read := func(ctx context.Context, _ mcptools.NoArgs) (any, error) {
 		user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
 		channel := contexttools.GetValue[string](
 			ctx, constants.AuthChannelContextKey,
@@ -35,13 +33,13 @@ func (mcpApp) RegisterMCPTools(add *mcptools.Tools) {
 		if channel != nil {
 			gotChannel = *channel
 		}
-		return wrapperspb.String(strings.Join([]string{
+		return strings.Join([]string{
 			user.ID, user.PrincipalID, string(user.Role), gotChannel,
 			strings.Join(user.AppAccess, ","), strings.Join(user.WriteAccess, ","),
-		}, "|")), nil
+		}, "|"), nil
 	}
-	write := func(context.Context, mcptools.NoArgs) (proto.Message, error) {
-		return wrapperspb.String("written"), nil
+	write := func(context.Context, mcptools.NoArgs) (any, error) {
+		return "written", nil
 	}
 	mcptools.AddReadTool(add.Users(), "food_see", "see", read)
 	mcptools.AddWriteTool(add.Users(), "food_change", "change", write)

@@ -3,23 +3,13 @@ package learningpaths
 import (
 	"context"
 
-	connectv2 "connectrpc.com/connect/v2"
-
 	lpmcp "tools.xdoubleu.com/apps/learningpaths/api/inbound/mcp"
-	"tools.xdoubleu.com/apps/learningpaths/api/inbound/rpc"
-	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
-func (a *LearningPaths) Routes(_ string, r *gate.Router) {
-	r.Users().Connect(func(s *connectv2.Server) {
-		learningpathsv1connect.RegisterLearningPathsServiceHandler(
-			s,
-			rpc.NewHandler(a.services.LearningPaths),
-		)
-	})
-}
+// Routes adds nothing: the plain HTTP API lives on Standalone.
+func (*LearningPaths) Routes(_ string, _ *gate.Router) {}
 
 // RegisterMCPTools adds the tools for a server that has the same users as this app.
 func (a *LearningPaths) RegisterMCPTools(t *mcptools.Tools) {

@@ -5,7 +5,6 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
@@ -102,7 +101,7 @@ func (t *Tools) AddResource(resource *mcp.Resource, read mcp.ResourceHandler) {
 // AddReadTool adds a tool that changes nothing.
 func AddReadTool[In any](
 	t *Tools, name, description string,
-	produce func(context.Context, In) (proto.Message, error),
+	produce func(context.Context, In) (any, error),
 ) {
 	addTool(t, false, name, description, produce)
 }
@@ -111,14 +110,14 @@ func AddReadTool[In any](
 // real justification.
 func AddWriteTool[In any](
 	t *Tools, name, description string,
-	produce func(context.Context, In) (proto.Message, error),
+	produce func(context.Context, In) (any, error),
 ) {
 	addTool(t, true, name, description, produce)
 }
 
 func addTool[In any](
 	t *Tools, write bool, name, description string,
-	produce func(context.Context, In) (proto.Message, error),
+	produce func(context.Context, In) (any, error),
 ) {
 	t.list(name, write)
 	//nolint:exhaustruct // name/description are the only fields tools need

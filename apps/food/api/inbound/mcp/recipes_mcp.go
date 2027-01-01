@@ -5,11 +5,8 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/food/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	recipesv1 "tools.xdoubleu.com/gen/recipes/v1"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -61,7 +58,7 @@ func RegisterRecipes(
 
 func (h *recipesTools) mcpListRecipes(
 	ctx context.Context, args mcpListRecipesArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -75,17 +72,17 @@ func (h *recipesTools) mcpListRecipes(
 		args.Offset,
 	)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return &recipesv1.ListRecipesResponse{
-		Recipes: protomap.Recipes(list),
+	return &ListRecipesResponse{
+		Recipes: recipesFrom(list),
 		HasMore: hasMore,
 	}, nil
 }
 
 func (h *recipesTools) mcpGetRecipe(
 	ctx context.Context, args mcpRecipeArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -98,9 +95,9 @@ func (h *recipesTools) mcpGetRecipe(
 		ctx, id, userID, int(args.Servings),
 	)
 	if err != nil {
-		return nil, protomap.MapError(err)
+		return nil, mapError(err)
 	}
-	return protomap.ScaledRecipeResponse(userID, &services.ScaledRecipe{
+	return scaledRecipeResponse(userID, &services.ScaledRecipe{
 		Recipe: recipe, CanEdit: canEdit, Servings: servings, Ingredients: ingredients,
 	}), nil
 }

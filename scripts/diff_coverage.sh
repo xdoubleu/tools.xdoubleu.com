@@ -17,7 +17,7 @@ go)
   # AppKit code has no window server under go test; entry.go is process wiring;
   # jobapitest is a contract the api and runner modules run against their own stores;
   # sqlc code is generated from the query files.
-  set -- --exclude '**/*_mock.go' --exclude '**/gen/**' --exclude '**/sqlc/**' \
+  set -- --exclude '**/*_mock.go' --exclude '**/sqlc/**' \
     --exclude '**/menubar_darwin.go' \
     --exclude '**/jobapitest/**' "$@"
   ;;
@@ -32,7 +32,7 @@ lcov)
     'platform/web/app/**' 'platform/web/lib/**'; do files+=(--include "$g"); done ;;
   esac
   set -- ${files[@]+"${files[@]}"} \
-    --exclude 'web/lib/gen/**' --exclude '**/*.json' --exclude '**/*.md' --exclude '**/*.sql' --exclude '**/*.css' --exclude '**/*.svg' --exclude '**/*.d.ts' --exclude 'web/src/main.tsx' --exclude 'platform/web/app/routes.ts' \
+    --exclude '**/*.json' --exclude '**/*.md' --exclude '**/*.sql' --exclude '**/*.css' --exclude '**/*.svg' --exclude '**/*.d.ts' --exclude 'web/src/main.tsx' --exclude 'platform/web/app/routes.ts' \
     --exclude '**/*.test.ts' --exclude '**/*.test.tsx' "$@"
   ;;
 esac

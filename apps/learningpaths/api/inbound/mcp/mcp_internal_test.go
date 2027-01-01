@@ -3,12 +3,15 @@ package mcp
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
@@ -121,4 +124,93 @@ func TestMCPAuthoringGuide_RegisteredOnServer(t *testing.T) {
 			mcptools.NewTools(srv, access.Of("learningpaths")).Users(),
 		)
 	})
+}
+
+//nolint:exhaustruct //fixture sets only the fields under test
+func TestLearningPathFrom_MapsLinkedState(t *testing.T) {
+	bookID, feedID := uuid.New(), uuid.New()
+	lp := &domain.LearningPath{
+		ID: uuid.New(),
+		Modules: []domain.Module{{Items: []domain.Item{{
+			LinkedBookID: &bookID,
+			LinkedBook:   &domain.LinkedBook{Title: "B", ProgressPercent: 40},
+		}}}},
+		Resources: []domain.Resource{{
+			LinkedFeedItemID: &feedID,
+			LinkedFeedItem:   &domain.LinkedFeedItem{Title: "F", Read: true},
+		}},
+	}
+
+	out := learningPathFrom(lp)
+	item := out.Modules[0].Items[0]
+	assert.Equal(t, bookID.String(), item.LinkedBookID)
+	require.NotNil(t, item.LinkedBook)
+	assert.Equal(t, 40, item.LinkedBook.ProgressPercent)
+	res := out.Resources[0]
+	assert.Equal(t, feedID.String(), res.LinkedFeedItemID)
+	require.NotNil(t, res.LinkedFeedItem)
+	assert.True(t, res.LinkedFeedItem.Read)
+}
+
+//nolint:exhaustruct //zero values are the point of this test
+func TestLearningPathFrom_EmptyArraysEncodeAsArrays(t *testing.T) {
+	out := learningPathFrom(&domain.LearningPath{})
+	raw, err := json.Marshal(out)
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"modules":[]`)
+	assert.Contains(t, string(raw), `"resources":[]`)
+	assert.Contains(t, string(raw), `"reminder_schedules":{}`)
+
+	listRaw, err := json.Marshal(ListLearningPathsResponse{
+		LearningPaths: learningPathsFrom(nil),
+	})
+	require.NoError(t, err)
+	assert.Contains(t, string(listRaw), `"learning_paths":[]`)
+}
+
+//nolint:exhaustruct //fixture sets only the fields under test
+func TestProgressFrom_MapsCounts(t *testing.T) {
+	id, mid := uuid.New(), uuid.New()
+	out := progressFrom(&domain.Progress{
+		PathID: id, Title: "T", TotalItems: 3, CompletedItems: 1,
+		Modules: []domain.ModuleProgress{
+			{ID: mid, Title: "M", TotalItems: 3, CompletedItems: 1},
+		},
+	})
+	assert.Equal(t, id.String(), out.LearningPathID)
+	assert.Equal(t, int32(3), out.TotalItems)
+	require.Len(t, out.Modules, 1)
+	assert.Equal(t, mid.String(), out.Modules[0].ID)
+	assert.Equal(t, int32(1), out.Modules[0].CompletedItems)
+}
+
+//nolint:exhaustruct //fixture sets only the fields under test
+func TestResultDTOs_UseSnakeCaseJSON(t *testing.T) {
+	raw, err := json.Marshal(GetLearningPathResponse{
+		LearningPath: LearningPath{
+			ID:        "p",
+			UserID:    "u",
+			CreatedAt: "c",
+			UpdatedAt: "u",
+			Modules: []Module{{
+				LearningPathID: "p",
+				Quiz:           []QuizQuestion{{Options: []string{}}},
+			}},
+			Resources:          []Resource{},
+			ReminderSchedules:  map[string]string{},
+			ModuleCount:        1,
+			ItemCount:          2,
+			CompletedItemCount: 3,
+		},
+	})
+	require.NoError(t, err)
+	for _, key := range []string{
+		`"learning_path"`, `"user_id"`, `"created_at"`, `"learning_path_id"`,
+		`"correct_answer_index"`,
+	} {
+		assert.Contains(t, string(raw), key)
+	}
+	quizRaw, err := json.Marshal(QuizQuestion{Options: []string{}})
+	require.NoError(t, err)
+	assert.Equal(t, `{"prompt":"","options":[],"correct_answer_index":0}`, string(quizRaw))
 }

@@ -2,44 +2,13 @@ package books
 
 import (
 	"context"
-	"time"
+	"crypto/sha256"
+	"encoding/hex"
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/apps/books/api/inbound/protomap"
-	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
 )
-
-// BuildSharedLibrary builds the reading dashboard's library payload plus the
-// latest Kobo sync time ("" with no devices), for the dashboard app.
-func (app *Books) BuildSharedLibrary(
-	ctx context.Context,
-	userID string,
-) (*booksv1.LibraryResponse, string, error) {
-	data, err := app.services.Books.LibraryView(ctx, userID)
-	if err != nil {
-		return nil, "", err
-	}
-
-	lastSeen, err := app.services.Library.KoboLastSeen(ctx, userID)
-	if err != nil {
-		return nil, "", err
-	}
-	lastSyncedAt := ""
-	if lastSeen != nil {
-		lastSyncedAt = lastSeen.Format(time.RFC3339)
-	}
-
-	base := app.clients.PublicAPIBaseURL
-	return &booksv1.LibraryResponse{
-		Reading:  protomap.ProtoUserBooks(data.Reading, base),
-		Wishlist: protomap.ProtoUserBooks(data.Wishlist, base),
-		Finished: protomap.ProtoUserBooks(data.Finished, base),
-		Shelves:  protomap.ProtoShelves(data.Shelves, base),
-	}, lastSyncedAt, nil
-}
 
 // ErrExternalBookNotFound is returned by EnsureLibraryBook for a provider
 // reference no provider resolves.
@@ -67,12 +36,23 @@ func (app *Books) GetLibraryBookByID(
 		return nil, err
 	}
 
-	result := protomap.ProtoUserBook(*ub, app.clients.PublicAPIBaseURL)
+	title := ""
+	coverURL := ""
+	if ub.Book != nil {
+		title = ub.Book.Title
+		if ub.Book.CoverURL != nil && *ub.Book.CoverURL != "" &&
+			app.clients.PublicAPIBaseURL != "" {
+			const enough = 4
+			sum := sha256.Sum256([]byte(*ub.Book.CoverURL))
+			coverURL = app.clients.PublicAPIBaseURL + "/books/api/cover/" +
+				ub.Book.ID.String() + "?v=" + hex.EncodeToString(sum[:enough])
+		}
+	}
 	return &LibraryBook{
-		Title:           result.Book.GetTitle(),
-		Status:          result.Status,
+		Title:           title,
+		Status:          ub.Status,
 		ProgressPercent: ub.DisplayProgressPercent(),
-		CoverURL:        result.Book.GetCoverUrl(),
+		CoverURL:        coverURL,
 	}, nil
 }
 
@@ -92,27 +72,4 @@ func (app *Books) EnsureLibraryBook(
 		return uuid.Nil, err
 	}
 	return ub.BookID, nil
-}
-
-// BuildSharedProgress builds the reading dashboard's progress-chart payload.
-func (app *Books) BuildSharedProgress(
-	ctx context.Context,
-	userID string,
-	dateStart, dateEnd time.Time,
-) (*booksv1.BooksProgressResponse, error) {
-	labels, values, err := app.services.Progress.GetByDates(
-		ctx,
-		userID,
-		dateStart,
-		dateEnd,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return &booksv1.BooksProgressResponse{
-		Labels:    labels,
-		Values:    values,
-		DateStart: dateStart.Format(domain.ProgressDateFormat),
-		DateEnd:   dateEnd.Format(domain.ProgressDateFormat),
-	}, nil
 }

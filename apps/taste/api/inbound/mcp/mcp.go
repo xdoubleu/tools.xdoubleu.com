@@ -5,11 +5,8 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/taste/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/connecttools"
@@ -152,7 +149,7 @@ func (h *tools) scopeOf(ctx context.Context, shared bool) (services.Scope, error
 
 func (h *tools) mcpListFavouriteShows(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -161,16 +158,16 @@ func (h *tools) mcpListFavouriteShows(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	out := make([]*tastev1.FavouriteShow, len(shows))
+	out := make([]FavouriteShow, len(shows))
 	for i := range shows {
-		out[i] = protomap.FavouriteShow(&shows[i])
+		out[i] = favouriteShowFrom(shows[i])
 	}
-	return &tastev1.ListFavouriteShowsResponse{Favourites: out}, nil
+	return &ListFavouriteShowsResponse{Favourites: out}, nil
 }
 
 func (h *tools) mcpAddFavouriteShow(
 	ctx context.Context, args mcpAddFavouriteShowArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -179,14 +176,14 @@ func (h *tools) mcpAddFavouriteShow(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &tastev1.AddFavouriteShowResponse{
-		Favourite: protomap.FavouriteShow(show),
+	return &AddFavouriteShowResponse{
+		Favourite: favouriteShowFrom(*show),
 	}, nil
 }
 
 func (h *tools) mcpRemoveFavouriteShow(
 	ctx context.Context, args mcpRemoveFavouriteShowArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := h.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -198,12 +195,12 @@ func (h *tools) mcpRemoveFavouriteShow(
 	if err = h.svc.Shows.Remove(ctx, uid, id); err != nil {
 		return nil, mapError(err)
 	}
-	return &tastev1.RemoveFavouriteShowResponse{}, nil
+	return &RemoveFavouriteShowResponse{}, nil
 }
 
 func (h *tools) mcpListRecommendations(
 	ctx context.Context, args mcpListRecommendationsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	sc, err := h.scopeOf(ctx, args.Shared)
 	if err != nil {
 		return nil, err
@@ -214,32 +211,33 @@ func (h *tools) mcpListRecommendations(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	out := make([]*tastev1.Recommendation, 0, len(recs))
-	for _, r := range recs {
-		out = append(out, protomap.Recommendation(r))
+	out := make([]Recommendation, len(recs))
+	for i, r := range recs {
+		out[i] = recommendationFrom(r)
 	}
 	emailNewPicks, err := h.svc.Notify.EmailNewPicks(ctx, sc.User)
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &tastev1.ListRecommendationsResponse{
+	return &ListRecommendationsResponse{
 		Recommendations: out,
-		GeneratedAt:     protomap.TimePtr(st.GeneratedAt),
+		GeneratedAt:     timePtr(st.GeneratedAt),
 		LastError:       st.Error,
 		EmailNewPicks:   emailNewPicks,
 		Pending:         st.Pending,
-		NextRefreshAt:   protomap.NextRefreshAt(st.RequestedAt),
+		NextRefreshAt:   nextRefreshAt(st.RequestedAt),
 	}, nil
 }
 
 func (h *tools) mcpGetProfile(
 	ctx context.Context, args mcpSharedArgs,
-) (proto.Message, error) {
+) (any, error) {
 	sc, err := h.scopeOf(ctx, args.Shared)
 	if err != nil {
 		return nil, err
 	}
-	out := &tastev1.GetProfileResponse{Configured: h.svc.Profiles.Configured()}
+	out := new(GetProfileResponse)
+	out.Configured = h.svc.Profiles.Configured()
 	if !out.Configured {
 		return out, nil
 	}
@@ -248,14 +246,14 @@ func (h *tools) mcpGetProfile(
 		return nil, mapError(err)
 	}
 	if p != nil {
-		protomap.FillProfile(out, p)
+		fillProfile(out, p)
 	}
 	return out, nil
 }
 
 func (h *tools) mcpGetStats(
 	ctx context.Context, args mcpSharedArgs,
-) (proto.Message, error) {
+) (any, error) {
 	sc, err := h.scopeOf(ctx, args.Shared)
 	if err != nil {
 		return nil, err
@@ -264,12 +262,12 @@ func (h *tools) mcpGetStats(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return protomap.Stats(stats, rates), nil
+	return statsFrom(stats, rates), nil
 }
 
 func (h *tools) mcpListEvents(
 	ctx context.Context, args mcpListEventsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	sc, err := h.scopeOf(ctx, args.Shared)
 	if err != nil {
 		return nil, err
@@ -280,12 +278,12 @@ func (h *tools) mcpListEvents(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return protomap.Events(page, hasMore), nil
+	return eventsFrom(page, hasMore), nil
 }
 
 func (h *tools) mcpListBacklogVerdicts(
 	ctx context.Context, args mcpListBacklogVerdictsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	sc, err := h.scopeOf(ctx, args.Shared)
 	if err != nil {
 		return nil, err
@@ -294,5 +292,5 @@ func (h *tools) mcpListBacklogVerdicts(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return protomap.BacklogVerdicts(vs), nil
+	return backlogVerdictsFrom(vs), nil
 }

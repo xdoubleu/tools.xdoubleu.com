@@ -2,15 +2,18 @@ package mcp_test
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	food "tools.xdoubleu.com/apps/food/api"
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 //nolint:gochecknoglobals //needed for tests
@@ -32,6 +35,10 @@ func oldServer() food.Tools {
 func onOldServer(user shareddomain.User) shareddomain.User {
 	user.ID = "old-" + user.ID
 	return user
+}
+
+func testRoutes() http.Handler {
+	return gatetest.BuildMux(food.Standalone{Food: testApp, Now: time.Now})
 }
 
 func TestMain(m *testing.M) {

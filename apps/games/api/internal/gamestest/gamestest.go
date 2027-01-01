@@ -4,18 +4,14 @@ package gamestest
 import (
 	"context"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/stretchr/testify/require"
 
 	games "tools.xdoubleu.com/apps/games/api"
 	gamesdb "tools.xdoubleu.com/apps/games/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/games/api/internal/outbound/steam/steamtest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
@@ -117,22 +113,4 @@ func (f Fixture) SeedSteamData(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
 	require.NoError(t, f.Services().Steam.SyncUser(ctx, UserID))
-}
-
-// NewClient serves routes and returns an RPC client for them.
-func NewClient(
-	t *testing.T,
-	routes http.Handler,
-) gamesv1connect.GamesServiceClient {
-	t.Helper()
-	ts := httptest.NewServer(routes)
-	t.Cleanup(ts.Close)
-	return gamesv1connect.NewGamesServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-			connecthttp.WithHTTPGet(),
-		)),
-	)
 }

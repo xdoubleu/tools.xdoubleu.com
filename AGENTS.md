@@ -10,7 +10,6 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - `web/` — shared React components, hooks and libraries used by `platform/web` and `apps/*/web`.
 - `config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.open-webui.yml`), `app-keys.json` and `pages.json`; `infra/runtime/` — the Compose stack for gateway, Pocket ID and pocket-id-proxy (`compose.yml` + their env files).
 - `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests).
-- `apps/<app>/proto/` — each app's protos; the app contract is the Go HTTP routes and their generated OpenAPI and web types.
 - `apps/books/kobo-gateway/` — the native Swift macOS menu-bar helper for Kobo devices; it updates through Sparkle.
 - `.agents/repo.json` — board MCP tool names, labels, gates and ops settings; `.agents/wardcase.toml` narrows the session plugins.
 
@@ -31,7 +30,7 @@ Changes here need extra care and the owner's eye: auth and the OAuth server (`pl
 
 - **Prefer `ast-grep` over `grep`/`rg` for code**; use grep/rg for other files.
 - **Concise docs and comments:** say each thing once, describe current behavior only, no issue numbers, history or doc pointers in comments. `make lint/docs` enforces budgets.
-- **Don't read generated code** (`gen/`, `*/mocks/`, `web/lib/gen/`, `apps/<app>/web/lib/api.d.ts`): read the `.proto`, Go routes or interface.
+- **Don't read generated code** (`*/mocks/`, `apps/<app>/web/lib/api.d.ts`): read the Go routes or interface.
 - If no MCP tool surfaces a production issue, fix the tool first ([platform engineering](docs/platform/engineering.md)).
 
 ## Commands
@@ -61,9 +60,6 @@ make -C apps/books/kobo-gateway build | dist | test
 # whole repo
 make ci | flake/build | lint/docs | lint/workflows | lint/infra | lint/pocket-id | lint/deploy-version | lint/kamal-secrets | lint/script-modes
 
-# proto changes: run BOTH generators (sandbox: …/local; gen/ conflicts: regenerate)
-make proto/generate                       # check: make proto/check
-cd web && npm run generate                # check: npm run generate:check
 ```
 
 `make ci` runs the `ci-pass` set (`scripts/ci.sh`, inside `nix develop` when nix is present), picking checks by the `changes` path filter (`scripts/ci_changes.sh`, vs origin/main): a line per check, JSON summary at `$CI_REPORT`; checks needing docker, nix, tofu or macOS report `skipped (reason)`. `CI_ALL=1` ignores the diff, `CI_DRY=1` only plans.
@@ -72,14 +68,14 @@ cd web && npm run generate                # check: npm run generate:check
 
 **Dependencies:** manifests are `go.mod`, `apps/books/kobo-gateway/Package.swift` (pinned Sparkle download in `scripts/fetch-sparkle.sh`) and the root `package.json` workspaces (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
 
-Generated stubs and OpenAPI types are committed, not edited. Add a target for any uncovered check.
+Generated mocks and OpenAPI types are committed, not edited. Add a target for any uncovered check.
 
 ## Task Lifecycle
 
 Fresh worktree off up-to-date `main`, a board task with a real scope before the first edit, the gates, a PR, green CI. Agents use `start-task`/`finish-task` (marketplace plugin `core`, configured by `.agents/repo.json`) inside wardcase.
 
 - **Intent first.** Product or engineering intent is settled at refine time, in a docs-only PR merged before the task goes to Ready. Never change `docs/` and code in one PR; if the code you're writing conflicts with the docs, stop and move the task to Needs you.
-- **Finishing:** bring the branch up to date with `origin/main` before the final gate; lint every module the diff touches plus `make lint/docs`; ≥80% coverage on changed lines; `make lint/preflight`, and full `make ci` for CI/tooling/build/infra paths (`.agents/repo.json` `fullLocalPaths`); both proto generators' checks for proto changes. Open a non-draft PR linking the task with `Task: <title> (<id>)`, no closing keyword, and watch CI to green.
+- **Finishing:** bring the branch up to date with `origin/main` before the final gate; lint every module the diff touches plus `make lint/docs`; ≥80% coverage on changed lines; `make lint/preflight`, and full `make ci` for CI/tooling/build/infra paths (`.agents/repo.json` `fullLocalPaths`). Open a non-draft PR linking the task with `Task: <title> (<id>)`, no closing keyword, and watch CI to green.
 - **Filing a task:** the board is Todos' Factory project; search it with the configured board tools (`todos_list_tasks`) for an existing card first and comment on an open match. New cards go in the board's Backlog section with one type and one scope label; only the owner moves a card to Ready.
 - **Spec on the card**, as markdown headings. Feature: **Outcome**, **Evidence** (a docs line, signal or request) and **Done when**, each line ending `→ check:` with a test or command; `owner retest (<what>)` only for what no agent can check. Bug: **Signal** (with repro) and **Root cause**; done when the reported bug is gone. An unknown root cause makes it a spike.
 - **CodeQL** runs only in CI and agents can't dismiss alerts: for an unavoidable finding, comment why and file a task for the owner.

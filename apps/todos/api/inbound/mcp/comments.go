@@ -2,11 +2,6 @@ package mcp
 
 import (
 	"context"
-
-	"google.golang.org/protobuf/proto"
-
-	"tools.xdoubleu.com/apps/todos/api/inbound/protomap"
-	todosv1 "tools.xdoubleu.com/gen/todos/v1"
 )
 
 type listCommentsArgs struct {
@@ -20,12 +15,12 @@ type addCommentArgs struct {
 
 func (t *tools) listComments(
 	ctx context.Context, args listCommentsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	taskID, err := protomap.ParseID("task ID", args.TaskID)
+	taskID, err := parseID("task ID", args.TaskID)
 	if err != nil {
 		return nil, err
 	}
@@ -33,21 +28,21 @@ func (t *tools) listComments(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	pb := make([]*todosv1.Comment, len(comments))
+	out := make([]Comment, len(comments))
 	for i, c := range comments {
-		pb[i] = protomap.Comment(c)
+		out[i] = commentFrom(c)
 	}
-	return &todosv1.ListCommentsResponse{Comments: pb}, nil
+	return &ListCommentsResponse{Comments: out}, nil
 }
 
 func (t *tools) addComment(
 	ctx context.Context, args addCommentArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	taskID, err := protomap.ParseID("task ID", args.TaskID)
+	taskID, err := parseID("task ID", args.TaskID)
 	if err != nil {
 		return nil, err
 	}
@@ -55,5 +50,5 @@ func (t *tools) addComment(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &todosv1.AddCommentResponse{Comment: protomap.Comment(created)}, nil
+	return &AddCommentResponse{Comment: commentFrom(created)}, nil
 }

@@ -1,4 +1,3 @@
-import { create } from '@bufbuild/protobuf'
 import {
   SPECIAL_TAGS,
   BUILT_IN_STATUSES,
@@ -8,11 +7,6 @@ import {
   displayTags,
   flattenLibrary
 } from './bookShelves'
-import {
-  UserBookSchema,
-  BookShelfSchema,
-  LibraryResponseSchema
-} from '@/lib/gen/books/v1/library_pb'
 
 describe('SPECIAL_TAGS', () => {
   it('includes all reserved tags', () => {
@@ -100,7 +94,7 @@ describe('displayTags', () => {
 
 describe('flattenLibrary', () => {
   function userBook(id: string) {
-    return create(UserBookSchema, { id })
+    return { id }
   }
 
   it('returns an empty array when library is missing', () => {
@@ -109,12 +103,12 @@ describe('flattenLibrary', () => {
   })
 
   it('combines reading, wishlist, finished, and shelved books', () => {
-    const library = create(LibraryResponseSchema, {
+    const library = {
       reading: [userBook('reading')],
       wishlist: [userBook('wishlist')],
       finished: [userBook('finished')],
-      shelves: [create(BookShelfSchema, { name: 'Sci-Fi', books: [userBook('shelf')] })]
-    })
+      shelves: [{ name: 'Sci-Fi', books: [userBook('shelf')] }]
+    }
 
     expect(flattenLibrary(library).map((ub) => ub.id)).toEqual([
       'reading',

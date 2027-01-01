@@ -5,15 +5,12 @@ import (
 	"fmt"
 	"testing"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // articlePageHTML builds an HTML page with enough content for readability
@@ -156,67 +153,6 @@ func TestBookService_GetContentHTML_PropagatesRepoError(t *testing.T) {
 
 // --- handler-level tests ---
 
-func TestConnectGetBookContent_OK(t *testing.T) {
-	client := newBooksTestClient(t)
-	book := seedContentBookInLibrary(t, userID)
-	require.NoError(t, testApp.TestSeeds().Repositories.Books.SetBookContentHTML(
-		context.Background(), book.ID, "<p>Article body</p>",
-	))
-
-	req := &booksv1.GetBookContentRequest{
-		BookId: book.ID.String(),
-	}
-
-	resp, err := client.GetBookContent(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.NoError(t, err)
-	assert.Equal(t, "<p>Article body</p>", resp.Html)
-}
-
-func TestConnectGetBookContent_NotFound(t *testing.T) {
-	client := newBooksTestClient(t)
-
-	req := &booksv1.GetBookContentRequest{
-		BookId: uuid.NewString(),
-	}
-
-	_, err := client.GetBookContent(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeNotFound, connectErr.Code())
-}
-
-func TestConnectGetBookContent_BackfillsMissingContentForSourcedItem(t *testing.T) {
-	client := newBooksTestClient(t)
-	url := fmt.Sprintf("https://blog.example.com/backfill-%s", uuid.NewString())
-	book := seedSourcedBookInLibrary(t, userID, url)
-	mockWebFetch.SetHTML(url, articlePageHTML("Backfilled Post"))
-
-	req := &booksv1.GetBookContentRequest{
-		BookId: book.ID.String(),
-	}
-
-	resp, err := client.GetBookContent(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.NoError(t, err)
-	assert.Contains(t, resp.Html, "Lorem ipsum")
-
-	stored, err := testApp.TestSeeds().Repositories.Books.GetBookContentHTML(
-		context.Background(), userID, book.ID,
-	)
-	require.NoError(t, err)
-	require.NotNil(t, stored)
-	assert.Contains(t, *stored, "Lorem ipsum")
-}
-
 func TestBackfillContentHTML_LogsWhenPersistFails(t *testing.T) {
 	url := fmt.Sprintf("https://blog.example.com/persist-fail-%s", uuid.NewString())
 	book := seedSourcedBookInLibrary(t, userID, url)
@@ -233,56 +169,4 @@ func TestBackfillContentHTML_LogsWhenPersistFails(t *testing.T) {
 	)
 	require.NoError(t, err)
 	assert.Nil(t, stored)
-}
-
-func TestConnectGetBookContent_NoBackfillWhenFetchFails(t *testing.T) {
-	client := newBooksTestClient(t)
-	url := fmt.Sprintf("https://blog.example.com/missing-%s", uuid.NewString())
-	book := seedSourcedBookInLibrary(t, userID, url)
-	// No mockWebFetch entry for url: fetch fails, so the empty-state response
-	// must be returned as-is rather than erroring.
-
-	req := &booksv1.GetBookContentRequest{
-		BookId: book.ID.String(),
-	}
-
-	resp, err := client.GetBookContent(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.NoError(t, err)
-	assert.Empty(t, resp.Html)
-}
-
-func TestConnectGetBookContent_NoBackfillWithoutSourceURL(t *testing.T) {
-	client := newBooksTestClient(t)
-	book := seedContentBookInLibrary(t, userID)
-
-	req := &booksv1.GetBookContentRequest{
-		BookId: book.ID.String(),
-	}
-
-	resp, err := client.GetBookContent(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.NoError(t, err)
-	assert.Empty(t, resp.Html)
-}
-
-func TestConnectGetBookContent_InvalidBookID(t *testing.T) {
-	client := newBooksTestClient(t)
-
-	req := &booksv1.GetBookContentRequest{
-		BookId: "not-a-uuid",
-	}
-
-	_, err := client.GetBookContent(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connectErr.Code())
 }

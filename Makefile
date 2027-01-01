@@ -126,14 +126,6 @@ tools/lint/sql:
 tools/lint/sqlc:
 	@./scripts/require_tools.sh sqlc
 
-tools/proto:
-	@./scripts/require_tools.sh buf
-
-# For environments that can't reach buf.build; the plugins must match
-# buf.gen.yaml's pins (make lint/proto-local-versions).
-tools/proto/local: tools/proto
-	@./scripts/require_tools.sh protoc-gen-go protoc-gen-connect-go
-
 tools/mutation:
 	@./scripts/require_tools.sh gremlins
 
@@ -145,7 +137,7 @@ tools/arch:
 
 tools/lint: tools/lint/go tools/lint/sql
 
-tools: tools/lint tools/proto
+tools: tools/lint
 
 # Where the Go code lives: the root also holds the web app and other modules.
 GO_DIRS = apps cmd kit platform
@@ -158,9 +150,6 @@ GOLINES = golines -m 88 --tab-len 1 --ignore-generated
 
 lint/sql: tools/lint/sql
 	sqlfluff lint --dialect postgres $(GO_DIRS)
-
-lint/proto: tools/proto
-	buf lint
 
 # Generated sqlc code stays in step with the .sql query files.
 lint/sqlc: tools/lint/sqlc
@@ -220,15 +209,11 @@ lint/wide-text:
 	./scripts/test_check_wide_text.sh
 	./scripts/check_wide_text.sh
 
-lint/proto-local-versions:
-	./scripts/check_proto_local_versions.sh
-
-# Mermaid package-dependency diagram of the platform's packages (gen/
-# excluded). Diagnostic only; output is not committed.
+# Mermaid package-dependency diagram of the platform's packages.
+# Diagnostic only; output is not committed.
 arch/diagram: tools/arch
 	godepgraph -format mermaid -s -novendor \
 		-onlyprefixes tools.xdoubleu.com \
-		-ignoreprefixes tools.xdoubleu.com/gen \
 		tools.xdoubleu.com/platform/... > package-graph.mmd
 
 lint: tools/lint
@@ -253,7 +238,6 @@ lint/preflight:
 	./scripts/lint_preflight.sh $(BASE)
 
 lint/repo:
-	$(MAKE) lint/proto
 	$(MAKE) lint/migrations
 	$(MAKE) lint/kamal-secrets
 	$(MAKE) lint/cross-schema
@@ -261,7 +245,6 @@ lint/repo:
 	$(MAKE) lint/goroutines
 	$(MAKE) lint/wide-text
 	$(MAKE) lint/one-struct
-	$(MAKE) lint/proto-local-versions
 	$(MAKE) lint/sqlc
 
 lint/pkg: tools/lint
@@ -277,7 +260,6 @@ lint/fix: tools/lint
 	golangci-lint run --fix
 	gci write --skip-generated -s standard -s default -s "prefix(tools.xdoubleu.com)" $(GO_DIRS)
 	sqlfluff fix --dialect postgres $(GO_DIRS)
-	make lint/proto
 
 # Fails when lint/fix would rewrite anything: lll accepts //nolint:lll, golines doesn't.
 lint/golines: tools/lint/golines
@@ -294,28 +276,6 @@ lint/go/ci:
 
 lint/sql/ci:
 	sqlfluff lint --dialect postgres $(GO_DIRS)
-
-proto/generate: tools/proto
-	buf generate
-
-# Same output as proto/generate, using local plugins instead of buf.build.
-proto/generate/local: tools/proto/local
-	buf generate --template buf.gen.local.yaml
-
-# Mirrors CI's proto-staleness check. Compares gen/ before and after
-# regenerating, so freshly generated but uncommitted stubs pass.
-proto/check: tools/proto
-	@before=$$(find gen -type f | sort | xargs sha256sum); \
-	buf generate; \
-	after=$$(find gen -type f | sort | xargs sha256sum); \
-	[ "$$before" = "$$after" ] || { echo "gen/ is out of date — run 'make proto/generate' and 'npm run generate' (web), then commit the results." >&2; exit 1; }
-
-# proto/check with local plugins, for sandboxes that can't reach buf.build.
-proto/check/local: tools/proto/local
-	@before=$$(find gen -type f | sort | xargs sha256sum); \
-	buf generate --template buf.gen.local.yaml; \
-	after=$$(find gen -type f | sort | xargs sha256sum); \
-	[ "$$before" = "$$after" ] || { echo "gen/ is out of date — run 'make proto/generate' and 'npm run generate' (web), then commit the results." >&2; exit 1; }
 
 # TZ=UTC: tests assert UTC timestamps (movies watch dates) while pgx scans
 # TIMESTAMPTZ into time.Local; CI hosts are UTC, so pin it locally too.
@@ -345,7 +305,7 @@ test/pprof:
 # package dir with diff.relative (and diff.context=0: it undercounts
 # multi-block hunks); check_mutation_report_go.py fails if a changed line's
 # mutant is still SKIPPED and lists NOT COVERED ones. Serial because test packages share Postgres
-# schemas. .gremlins.yaml excludes gen/ and *_mock.go.
+# schemas. .gremlins.yaml excludes *_mock.go.
 test/mutation/diff: tools/mutation
 	@pkgs=$$(python3 tools/diff_packages_go.py) || exit 1; \
 	if [ -z "$$pkgs" ]; then \
@@ -394,7 +354,7 @@ test/cov/shared:
 	./scripts/diff_coverage.sh go --exclude 'apps/**' $(COVERAGE)
 
 test/cov/merge:
-	cat $(COVERAGE).tmp | grep -v "_mock.go" | grep -v "/gen/" > $(COVERAGE).filtered
+	cat $(COVERAGE).tmp | grep -v "_mock.go" > $(COVERAGE).filtered
 	echo "mode: set" > $(COVERAGE)
 	# -coverpkg makes other binaries emit count=0 duplicates of a block; keep the
 	# highest count per block.

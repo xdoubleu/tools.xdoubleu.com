@@ -1,8 +1,13 @@
+//nolint:exhaustruct // sparse fixtures
 package learningpaths_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 
@@ -13,12 +18,10 @@ import (
 	"tools.xdoubleu.com/apps/books/api/bookstest"
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
 	"tools.xdoubleu.com/cmd/wiring"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/config"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -103,8 +106,71 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+type bookPort struct{ learningpaths.BookLookup }
+
+func (bookPort) SearchBooks(
+	context.Context, string, string,
+) ([]learningpaths.LinkChoice, error) {
+	return nil, nil
+}
+
+type feedPort struct{ learningpaths.FeedItemLookup }
+
+func (feedPort) SearchFeedItems(
+	context.Context, string, string,
+) ([]learningpaths.LinkChoice, error) {
+	return nil, nil
+}
+
 func getRoutes() http.Handler {
-	return gatetest.BuildMux(testApp)
+	app := learningpaths.NewStandalone(
+		context.Background(),
+		sharedmocks.NewMockedAuthService(userID),
+		logging.NewNopLogger(),
+		testDB,
+		testCfg,
+		learningpaths.Elsewhere{
+			Books: bookPort{wiring.LearningBooks(testBooks)},
+			Feeds: feedPort{wiring.LearningFeeds(testFeeds)},
+		},
+	)
+	return gatetest.BuildMux(app)
+}
+
+func sendJSON(
+	t *testing.T, method, path string, in any,
+) (int, []byte) {
+	t.Helper()
+	var sent io.Reader = http.NoBody
+	if in != nil {
+		raw, err := json.Marshal(in)
+		require.NoError(t, err)
+		sent = bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(t.Context(), method, path, sent)
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	getRoutes().ServeHTTP(rec, req)
+	return rec.Code, rec.Body.Bytes()
+}
+
+func wantJSON[T any](
+	t *testing.T, wantStatus int, method, path string, in any,
+) T {
+	t.Helper()
+	status, raw := sendJSON(t, method, path, in)
+	require.Equal(t, wantStatus, status, string(raw))
+	var out T
+	require.NoError(t, json.Unmarshal(raw, &out), string(raw))
+	return out
+}
+
+func pathBody(title string) map[string]any {
+	return map[string]any{
+		"title": title, "goal": "", "routine": "",
+		"modules": []any{}, "resources": []any{},
+	}
 }
 
 func TestGetDisplayName(t *testing.T) {
@@ -114,11 +180,4 @@ func TestGetDisplayName(t *testing.T) {
 func TestStartAndShutdown(t *testing.T) {
 	require.NoError(t, testApp.Start())
 	require.NoError(t, testApp.Shutdown(context.Background()))
-}
-
-func newCtx() context.Context {
-	return learningpathstest.WithUser(
-		context.Background(),
-		&shareddomain.User{ID: userID}, //nolint:exhaustruct // only ID needed
-	)
 }

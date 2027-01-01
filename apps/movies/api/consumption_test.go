@@ -15,13 +15,13 @@ func TestListConsumption(t *testing.T) {
 	const uid = "movies-consumption-test-user"
 	c := newClient(t, uid, fakeTMDB{})
 	matrix := add(t, c, "movie", 603, "watched")
-	_, err := rate(c, matrix.Id, stars(5))
+	_, err := rate(c, matrix.ID.String(), stars(5))
 	require.NoError(t, err)
 	add(t, c, "movie", 129, "want")
 	add(t, c, "series", 1396, "watched")
 	dark := add(t, c, "series", 70523, "want")
 	_, err = testDB.Exec(context.Background(),
-		"UPDATE movies.user_titles SET status = 'dropped' WHERE id = $1", dark.Id)
+		"UPDATE movies.user_titles SET status = 'dropped' WHERE id = $1", dark.ID)
 	require.NoError(t, err)
 
 	events, err := newApp(uid, fakeTMDB{}).ListConsumption(context.Background(), uid)

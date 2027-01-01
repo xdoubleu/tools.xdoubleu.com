@@ -5,12 +5,9 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,11 +18,8 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	bsvc "tools.xdoubleu.com/apps/books/api/internal/services"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func buildEPUBBytes(title, author, isbn13 string) []byte {
@@ -756,184 +750,6 @@ func TestUploadFile_OwnershipFromContext(t *testing.T) {
 	)
 }
 
-func TestConnectCreateBookUpload_OK(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	req := &booksv1.CreateBookUploadRequest{
-		Filename:    "handler-test.epub",
-		ContentType: "application/epub+zip",
-		Size:        1024,
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.CreateBookUpload(ctx, req)
-	require.NoError(t, err)
-	assert.NotEmpty(t, resp.UploadId)
-	assert.NotEmpty(t, resp.Url)
-	assert.Contains(t, resp.UploadId, "users/"+userID+"/uploads/")
-	assert.False(t, resp.AlreadyExists)
-}
-
-func TestConnectCreateBookUpload_Oversize_ReturnsResourceExhausted(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	req := &booksv1.CreateBookUploadRequest{
-		Filename:    "huge.epub",
-		ContentType: "application/epub+zip",
-		Size:        int64(ebooks.MaxUploadBytes) + 1,
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.CreateBookUpload(ctx, req)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeResourceExhausted, connectErr.Code())
-}
-
-func TestConnectFinalizeBookUpload_OK(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	addTestBookWithISBN(t, "HandlerUploadBook", "9786666666666")
-	data := buildEPUBBytes("HandlerUploadBook", "Handler Author", "9786666666666")
-	createReq := &booksv1.CreateBookUploadRequest{
-		Filename:    "handler-test.epub",
-		ContentType: "application/epub+zip",
-		Size:        int64(len(data)),
-	}
-	createResp, err := client.CreateBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		createReq,
-	)
-	require.NoError(t, err)
-
-	require.NoError(t, fakeStore.Put(
-		ctx, createResp.UploadId,
-		bytes.NewReader(data), int64(len(data)), "application/epub+zip",
-	))
-
-	finalReq := &booksv1.FinalizeBookUploadRequest{
-		UploadId:    createResp.UploadId,
-		Filename:    "handler-test.epub",
-		ContentType: "application/epub+zip",
-	}
-	resp, err := client.FinalizeBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		finalReq,
-	)
-	require.NoError(t, err)
-	assert.NotEmpty(t, resp.BookId)
-	assert.NotEmpty(t, resp.FileId)
-	assert.Equal(t, domain.FileFormatEPUB, resp.Format)
-}
-
-// TestConnectFinalizeBookUpload_PDF_NoMetadata checks an unrecognizable PDF
-// yields CodeInvalidArgument.
-func TestConnectFinalizeBookUpload_PDF_NoMetadata(t *testing.T) {
-	const isolatedUser = "handler-pdf-no-meta-user"
-	app2 := noExternalMatchApp(t, isolatedUser)
-	ts := httptest.NewServer(gatetest.BuildMux(app2))
-	t.Cleanup(ts.Close)
-	client := newBooksClientFor(ts.URL, connecthttp.WithHTTPGet())
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	data := minimalPDFData()
-	createReq := &booksv1.CreateBookUploadRequest{
-		Filename:    "handler-pdf.pdf",
-		ContentType: "application/pdf",
-		Size:        int64(len(data)),
-	}
-	createResp, err := client.CreateBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		createReq,
-	)
-	require.NoError(t, err)
-
-	require.NoError(t, fakeStore.Put(
-		ctx, createResp.UploadId,
-		bytes.NewReader(data), int64(len(data)), "application/pdf",
-	))
-
-	finalReq := &booksv1.FinalizeBookUploadRequest{
-		UploadId:    createResp.UploadId,
-		Filename:    "handler-pdf.pdf",
-		ContentType: "application/pdf",
-	}
-	_, err = client.FinalizeBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		finalReq,
-	)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connectErr.Code())
-}
-
-func TestConnectFinalizeBookUpload_WrongMagicBytes(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	data := []byte("\x00\x01\x02\x03 not epub magic")
-	createReq := &booksv1.CreateBookUploadRequest{
-		Filename:    "evil.epub",
-		ContentType: "application/epub+zip",
-		Size:        int64(len(data)),
-	}
-	createResp, err := client.CreateBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		createReq,
-	)
-	require.NoError(t, err)
-
-	require.NoError(t, fakeStore.Put(
-		ctx, createResp.UploadId,
-		bytes.NewReader(data), int64(len(data)), "application/epub+zip",
-	))
-
-	finalReq := &booksv1.FinalizeBookUploadRequest{
-		UploadId:    createResp.UploadId,
-		Filename:    "evil.epub",
-		ContentType: "application/epub+zip",
-	}
-	_, err = client.FinalizeBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		finalReq,
-	)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connectErr.Code())
-}
-
-func TestConnectFinalizeBookUpload_WrongOwner_ReturnsPermissionDenied(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	finalReq := &booksv1.FinalizeBookUploadRequest{
-		UploadId:    "users/other-user/uploads/uuid.epub",
-		Filename:    "stolen.epub",
-		ContentType: "application/epub+zip",
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-	_, err := client.FinalizeBookUpload(ctx, finalReq)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodePermissionDenied, connectErr.Code())
-}
-
 // TestUploadFile_Unrecognized_EmptyMetadata_Rejected checks an EPUB with empty
 // metadata is rejected and its temp object removed.
 func TestUploadFile_Unrecognized_EmptyMetadata_Rejected(t *testing.T) {
@@ -1196,51 +1012,6 @@ func TestUploadFile_EPUB_NormalizedMatch_DifferentAuthor_NoFalsePositive(t *test
 	require.Error(t, err)
 	assert.ErrorIs(t, err, bsvc.ErrUnrecognizedBook,
 		"different author must not create a false-positive link")
-}
-
-// TestConnectFinalizeBookUpload_Unrecognized_ReturnsInvalidArgument checks the
-// error mapping.
-func TestConnectFinalizeBookUpload_Unrecognized_ReturnsInvalidArgument(t *testing.T) {
-	const isolatedUser = "handler-unrecognized-upload-user"
-	app2 := noExternalMatchApp(t, isolatedUser)
-
-	ts := httptest.NewServer(gatetest.BuildMux(app2))
-	t.Cleanup(ts.Close)
-	client := newBooksClientFor(ts.URL, connecthttp.WithHTTPGet())
-
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	data := buildEPUBBytes("HandlerUnrecognizedBook", "Unknown Author Handler", "")
-	createReq := &booksv1.CreateBookUploadRequest{
-		Filename:    "unrecognized.epub",
-		ContentType: "application/epub+zip",
-		Size:        int64(len(data)),
-	}
-	createResp, err := client.CreateBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		createReq,
-	)
-	require.NoError(t, err)
-
-	require.NoError(t, fakeStore.Put(
-		ctx, createResp.UploadId,
-		bytes.NewReader(data), int64(len(data)), "application/epub+zip",
-	))
-
-	finalReq := &booksv1.FinalizeBookUploadRequest{
-		UploadId:    createResp.UploadId,
-		Filename:    "unrecognized.epub",
-		ContentType: "application/epub+zip",
-	}
-	_, err = client.FinalizeBookUpload(
-		testhelper.WithCookie(ctx, accessToken.String()),
-		finalReq,
-	)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connectErr.Code())
 }
 
 func TestUpload_ChecksumLookupErrors(t *testing.T) {

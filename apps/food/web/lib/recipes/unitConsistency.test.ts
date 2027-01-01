@@ -1,15 +1,11 @@
-import { create } from '@bufbuild/protobuf'
-import { IngredientUnitSchema } from '@/lib/gen/shoppinglist/v1/shoppinglist_pb'
 import { indexIngredientUnits, otherRecipeUnits } from './unitConsistency'
 
-const units = indexIngredientUnits(
-  [
-    { name: 'paprika', unit: 'stuk', recipeIds: ['a'] },
-    { name: 'paprika', unit: 'Stuk', recipeIds: ['b'] },
-    { name: 'paprika', unit: 'g', recipeIds: ['c'] },
-    { name: 'ui', unit: '', recipeIds: ['a'] }
-  ].map((u) => create(IngredientUnitSchema, u))
-)
+const units = indexIngredientUnits([
+  { name: 'paprika', unit: 'stuk', recipeIds: ['a'] },
+  { name: 'paprika', unit: 'Stuk', recipeIds: ['b'] },
+  { name: 'paprika', unit: 'g', recipeIds: ['c'] },
+  { name: 'ui', unit: '', recipeIds: ['a'] }
+])
 
 describe('otherRecipeUnits', () => {
   it('is undefined for an unknown ingredient', () => {
