@@ -32,6 +32,7 @@ visudo -cf /etc/sudoers.d/deploy
 if ! command -v docker &>/dev/null; then
   curl -fsSL https://get.docker.com | sh
 fi
+systemctl enable --now docker
 usermod -aG docker deploy
 
 # --- fail2ban ------------------------------------------------------------
