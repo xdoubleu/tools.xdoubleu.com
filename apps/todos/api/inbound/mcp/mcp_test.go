@@ -157,6 +157,7 @@ func TestMCPFactoryBoardForAdmins(t *testing.T) {
 	}
 	require.NotNil(t, factory)
 	assert.Equal(t, "Factory", factory.Name)
+	assert.True(t, factory.Locked)
 
 	var sections todosmcp.ListSectionsResponse
 	require.NoError(t, callTool(t, s, "todos_list_sections",

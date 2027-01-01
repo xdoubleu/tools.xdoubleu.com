@@ -85,6 +85,8 @@ type Tag struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Color string `json:"color"`
+	// Only set for a project that cannot be deleted.
+	Locked bool `json:"locked,omitempty"`
 }
 
 // TagFields is what someone fills in for a project or a label.

@@ -50,7 +50,9 @@ function TagRow({ kind, tag, deleteNote }: TagRowProps) {
             Rename
           </Button>
         </form>
-        <ConfirmDelete what={kind} note={deleteNote} fields={{ kind, id: tag.id }} />
+        {!tag.locked && (
+          <ConfirmDelete what={kind} note={deleteNote} fields={{ kind, id: tag.id }} />
+        )}
       </details>
     </GroupedListItem>
   )

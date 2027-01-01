@@ -32,10 +32,12 @@ func TestAppsCanManageTasksForSomeone(t *testing.T) {
 
 	project, err := client.CreateProject(t.Context(), todostest.UserID, "Learning paths")
 	require.NoError(t, err)
+	assert.True(t, project.Locked)
 	projects, err := client.ListProjects(t.Context(), todostest.UserID)
 	require.NoError(t, err)
 	require.Len(t, projects, 1)
 	assert.Equal(t, project.ID, projects[0].ID)
+	assert.True(t, projects[0].Locked)
 
 	taskID := uuid.NewString()
 	task, err := client.CreateTask(t.Context(), todostest.UserID, todoclient.NewTask{

@@ -32,6 +32,7 @@ type TodosProject struct {
 	Name        string
 	Color       string
 	CreatedAt   pgtype.Timestamptz
+	Locked      bool
 }
 
 type TodosProjectShare struct {

@@ -18,7 +18,9 @@ func TestProjectsAndLabels(t *testing.T) {
 			id := uuid.NewString()
 			b := want[todoshttp.Tag](c, created, http.MethodPost, "/"+kind,
 				body{"name": " b ", "color": "red", "id": id})
-			assert.Equal(t, todoshttp.Tag{ID: id, Name: "b", Color: "red"}, b)
+			assert.Equal(t, todoshttp.Tag{
+				ID: id, Name: "b", Color: "red", Locked: false,
+			}, b)
 			a := c.newTag(kind, "A")
 			assert.Equal(t, []todoshttp.Tag{a, b}, c.tags(kind))
 
@@ -26,7 +28,9 @@ func TestProjectsAndLabels(t *testing.T) {
 			renamed := want[todoshttp.Tag](
 				c, ok, http.MethodPut, path, body{"name": "c", "color": "blue"},
 			)
-			assert.Equal(t, todoshttp.Tag{ID: id, Name: "c", Color: "blue"}, renamed)
+			assert.Equal(t, todoshttp.Tag{
+				ID: id, Name: "c", Color: "blue", Locked: false,
+			}, renamed)
 
 			for _, in := range []body{
 				{"name": " "},

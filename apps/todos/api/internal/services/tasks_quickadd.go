@@ -81,7 +81,7 @@ func (s *TodosService) projectByName(
 			return uuid.Parse(p.ID)
 		}
 	}
-	created, err := s.CreateProject(
+	created, err := s.CreateLockedProject(
 		ctx, userID, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, name, "",
 	)
 	if err != nil {
