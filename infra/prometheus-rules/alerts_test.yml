@@ -100,6 +100,22 @@ tests:
         description: postgres_exporter cannot reach Postgres (pg_up is 0) for 2 minutes.
 - interval: 1m
   input_series:
+  - series: pg_stat_activity_count{datname="food", state="active"}
+    values: 90x60
+  - series: pg_settings_max_connections
+    values: 100x60
+  alert_rule_test:
+  - eval_time: 10m
+    alertname: PostgresConnectionsHigh
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        routine: nightly-maintenance-sweep
+      exp_annotations:
+        summary: Postgres connection slots are nearly full
+        description: 90% of Postgres connection slots are in use; new connections and deploys will fail.
+- interval: 1m
+  input_series:
   - series: probe_ssl_earliest_cert_expiry{job="blackbox-origin", instance="https://1.2.3.4/healthz"}
     values: 864000x60
   alert_rule_test:
