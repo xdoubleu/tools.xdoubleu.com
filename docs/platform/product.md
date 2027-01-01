@@ -15,7 +15,7 @@ The shared base every app stands on: identity, navigation, sharing, agents and o
 - An urgent alert reaches the owner through the Alerts app and web push on their devices, independently of the app it describes. Everything else waits for the agents as a task on the board, a project in Todos.
 - The owner sees how the server and server-only services behave in one internal Grafana: Prometheus metrics and dashboards, reached only over the VPN behind Pocket ID.
 - Code quality and agent-fix success are visible over time: per-app quality trends and counts of issues flagged, fixed and reworked in Grafana.
-- It runs on one small server for one operator. Offline use on a phone is deferred, not promised.
+- It runs on one small server for one operator. Offline reads on a phone cover visited pages, opened Books and Feeds stream items, and the offline shell supports queued offline writes that sync when back online.
 
 ## Tried and rejected
 

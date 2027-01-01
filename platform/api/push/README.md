@@ -26,8 +26,10 @@ that tap.
 
 ## Moving parts
 
-- `platform/web/app/sw.ts` serves `/sw.js`: it shows pushed payloads, opens the
-  notification URL on tap, and clears caches left by the old offline pages.
+- `platform/web/app/sw.ts` is built into `/sw.js`: it shows pushed payloads, opens
+  the notification URL on tap, runs the shared offline shell (cached visited pages
+  and `/page-assets`, with `/offline.html` fallback), and clears its caches on
+  `clear-offline` at sign-out.
 - `platform/web/app/manifest.ts` and `platform/web/lib/appMeta.ts` serve the
   per-app manifest and home-screen tags.
 - `web/public/push.js` runs the permission flow and posts the subscription

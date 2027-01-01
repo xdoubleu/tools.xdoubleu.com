@@ -17,7 +17,6 @@ How the platform is built, and the technical decisions behind it.
 - Skills are generic: none is specific to this repo. They read repo specifics from config and live in the owner's marketplace.
 - Mac-native tools are written in Swift; Go never wraps Mac-native APIs.
 - Every app is its own service in its own container, so a change to one app builds, deploys and breaks only that app. An app owns its data and the rules about it; sign-in is Pocket ID's, and access and routing are agentgateway's, in front of it. agentgateway is the only public entry point for apps: it terminates TLS, signs people in and applies rights; `kamal-proxy` is internal and only picks the healthy container per app.
-- Apps run from their own `cmd/<app>` program; the old shared api server is being removed.
 - Every service runs on its own Docker network and joins only the pair networks it needs to reach another; no app can reach monitoring or SSH, and Prometheus and Alertmanager require credentials on their HTTP endpoints.
 - Server-only services have no pages: they expose metrics, logs and a status command, with one internal Grafana as the shared view and Prometheus as the metrics store.
 - Everything server-side runs on one shared VPS. Memory is the limit, so every container has a cap.
@@ -43,7 +42,6 @@ Each app is one folder holding its backend and frontend, and builds into its own
 apps/<app>/{api,web}
 platform/{api,web}                  what every app builds on
 kit/{api,web}                       helpers that know no app
-cmd/                                starts each app
 ```
 
 - Every app follows this layout, however small; an app with one subject only leaves out the subject folder. Reading one teaches reading all of them.
@@ -99,13 +97,13 @@ apps/<app>/api/
 
 ## Web
 
-- Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader, is the exception. Offline use is deferred, not promised.
+- Everything works without JavaScript; JavaScript only adds to it. What cannot, such as the book reader, is the exception. A service worker caches visited pages and assets; Books keeps opened EPUB and PDF books and Feeds pre-caches stream articles for offline reading. The offline shell supports offline writes, queued on the device and synced when back online.
 - React Router in framework mode renders pages on the server: reads in loaders, writes as form posts to actions, state in the URL, native elements first.
 - Each app serves its own pages; no page server is shared between apps. The pages hold no business rules and no data, and reach the app only through its API.
 - An app's home page is at the root of its own address. Historic poll links may break; old addresses keep no permanent redirects.
 - Every app has the same frame and works the same way. Its colour, icon, name, pages and main button are its own, and the main button stays visible on a phone.
 - Times are saved in UTC and shown in the visitor's own zone, and the page says which zone that is. Without JavaScript they are shown in UTC. Display dates use dd/MM/YYYY.
-- A service worker delivers web push notifications.
+- A service worker delivers web push notifications and the shared offline shell.
 
 ## Not
 

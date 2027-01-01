@@ -14,7 +14,6 @@ The owner's own task list, replacing Todoist.
 
 - Workspaces or policies from other tools.
 - Obsidian-style notes.
-- Offline writes: deferred, not promised.
 
 ## Tried and rejected
 
