@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run generate:icons && npm run build:enhance && react-router build",
-    "dev": "npm run generate:icons && npm run build:enhance && react-router dev --port 3100",
+    "build": "npm run generate:icons && npm run build:htmx && react-router build",
+    "dev": "npm run generate:icons && npm run build:htmx && react-router dev --port 3100",
     "start": "NODE_ENV=production react-router-serve ./build/server/index.js",
     "generate:api": "openapi-typescript --redocly ../../redocly.yaml",
     "generate:icons": "node ../../web/scripts/generate-icons.mjs",
-    "build:enhance": "node scripts/build-enhance.mjs"
+    "build:htmx": "node scripts/copy-htmx.mjs"
   },
   "dependencies": {
     "@react-router/node": "8.5.5",

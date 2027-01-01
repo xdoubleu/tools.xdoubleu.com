@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import path from 'node:path'
 import { JSDOM } from 'jsdom'
-import { installEnhance } from '../lib/enhance'
 import { FakeApi } from './fakeApi'
 import { pagesOf } from './pages'
 
@@ -90,7 +89,6 @@ async function openEnhanced() {
   const page = await (await request(base)).text()
   const dom = new JSDOM(page, { url: base, runScripts: 'outside-only', pretendToBeVisual: true })
   const { window } = dom
-  installEnhance(window.document)
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const { signal, ...rest } = init ?? {}
@@ -139,7 +137,7 @@ function button(root: ParentNode, value: string) {
   return root.querySelector<HTMLButtonElement>(`button[name="intent"][value="${value}"]`)
 }
 
-describe('the enhanced Feeds stream', () => {
+describe('the Feeds stream with htmx', () => {
   it('sends the htmx attributes and loads the layer, with a plain form underneath', async () => {
     const page = await (await request(base)).text()
     expect(page).toContain('<div id="stream-region">')
@@ -147,7 +145,7 @@ describe('the enhanced Feeds stream', () => {
     expect(page).toContain('hx-target="#stream-region"')
     expect(page).toContain('hx-select="#stream-region"')
     expect(page).toContain('hx-swap="outerHTML"')
-    expect(page).toContain('<script src="/enhance.js" defer="">')
+    expect(page).toContain('<script src="/htmx.min.js" defer="">')
     expect(page).toContain('method="post"')
   })
 
@@ -188,21 +186,5 @@ describe('the enhanced Feeds stream', () => {
     )
     expect(window.document.querySelector('#item-i1')?.innerHTML).toContain('aria-pressed="true"')
     expect(window.location.pathname).toBe('/')
-  })
-
-  it('falls back to a normal form post when the request errors', async () => {
-    const { window } = await openEnhanced()
-    const form = window.document.querySelector<HTMLFormElement>('#item-i1 form')!
-    const nativeSubmit = vi
-      .spyOn(window.HTMLFormElement.prototype, 'submit')
-      .mockImplementation(() => undefined)
-    api.failures['PUT /items/i1/dismissal'] = 500
-    form.requestSubmit(button(form, 'dismiss'))
-    await waitFor(() => nativeSubmit.mock.calls.length > 0)
-    expect(nativeSubmit).toHaveBeenCalledOnce()
-    expect(window.document.querySelector('#item-i1')).not.toBeNull()
-    const copied = form.querySelector<HTMLInputElement>('[data-enhance-fallback]')
-    expect(copied?.name).toBe('intent')
-    expect(copied?.value).toBe('dismiss')
   })
 })

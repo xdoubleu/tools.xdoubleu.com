@@ -99,7 +99,7 @@ export default function StreamPage() {
         )}
       </div>
       <script src="/keep-place.js" />
-      <script src="/enhance.js" defer />
+      <script src="/htmx.min.js" defer />
     </AppFrame>
   )
 }
