@@ -274,6 +274,68 @@ resource "null_resource" "postgres" {
   }
 }
 
+# Runtime stack files and the timer that keeps gateway, Pocket ID and its read
+# proxy up across reboots. scripts/deploy_runtime.sh writes the secrets/images.
+resource "null_resource" "runtime" {
+  depends_on = [
+    null_resource.harden,
+    null_resource.kamal_network,
+    null_resource.open_webui_network,
+    null_resource.app_networks,
+  ]
+
+  triggers = {
+    compose_hash     = filesha256("${path.module}/runtime/compose.yml")
+    gateway_env_hash = filesha256("${path.module}/runtime/gateway.env")
+    pocket_env_hash  = filesha256("${path.module}/runtime/pocket-id.env")
+    proxy_env_hash   = filesha256("${path.module}/runtime/pocket-id-proxy.env")
+    setup_hash       = filesha256("${path.module}/runtime-setup.sh")
+  }
+
+  connection {
+    type  = "ssh"
+    host  = var.server_ip
+    user  = "deploy"
+    agent = true
+  }
+
+  provisioner "remote-exec" {
+    inline = ["mkdir -p /home/deploy/runtime"]
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/runtime/compose.yml"
+    destination = "/home/deploy/runtime/compose.yml"
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/runtime/gateway.env"
+    destination = "/home/deploy/runtime/gateway.env"
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/runtime/pocket-id.env"
+    destination = "/home/deploy/runtime/pocket-id.env"
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/runtime/pocket-id-proxy.env"
+    destination = "/home/deploy/runtime/pocket-id-proxy.env"
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/runtime-setup.sh"
+    destination = "/tmp/runtime-setup.sh"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "chmod +x /tmp/runtime-setup.sh",
+      "/tmp/runtime-setup.sh",
+    ]
+  }
+}
+
 # Host metrics exporter; no secrets, so no .env file.
 resource "null_resource" "node_exporter" {
   depends_on = [null_resource.harden, null_resource.monitoring_network]

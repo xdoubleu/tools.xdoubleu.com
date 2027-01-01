@@ -101,7 +101,7 @@ func (s *stack) addProgram(t *testing.T) {
 	})
 }
 
-// mcpScopes is what deploy.gateway.yml tells the gateway to offer.
+// mcpScopes is what the runtime stack's gateway.env tells the gateway to offer.
 func mcpScopes() []string {
 	scopes := []string{}
 	for app, rights := range access.Programs() {

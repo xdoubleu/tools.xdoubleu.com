@@ -2,7 +2,6 @@ package gateway_test
 
 import (
 	"os"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -40,27 +39,20 @@ type gwConfig struct {
 	}
 }
 
-// gatewayEnv reads the plain env.clear values from deploy.gateway.yml without
-// evaluating its ERB.
+// gatewayEnv reads the plain values from the runtime stack's gateway.env.
 func gatewayEnv(t *testing.T) map[string]string {
 	t.Helper()
-	raw, err := os.ReadFile("../../../config/deploy.gateway.yml")
+	raw, err := os.ReadFile("../../../infra/runtime/gateway.env")
 	require.NoError(t, err)
-	text := string(raw)
-	start := strings.Index(text, "env:\n  clear:\n")
-	require.NotEqual(t, -1, start)
-	block := text[start:]
-	end := strings.Index(block, "\n  secret:\n")
-	require.NotEqual(t, -1, end)
-	block = block[:end]
 	env := map[string]string{}
-	lineRe := regexp.MustCompile(`^    ([A-Z0-9_]+):\s*(.*)$`)
-	for _, line := range strings.Split(block, "\n") {
-		match := lineRe.FindStringSubmatch(line)
-		if match == nil || strings.Contains(match[2], "<%") {
+	for _, line := range strings.Split(string(raw), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		env[match[1]] = strings.Trim(match[2], `"'`)
+		name, value, ok := strings.Cut(line, "=")
+		if ok {
+			env[name] = value
+		}
 	}
 	return env
 }
@@ -188,7 +180,11 @@ func TestPublicPassThroughRoutes(t *testing.T) {
 		assert.NotContains(t, route.Policies, "oidc", routeName)
 		assert.NotContains(t, route.Policies, "extAuthz", routeName)
 		require.Len(t, route.Backends, 1, routeName)
-		assert.Equal(t, env["KAMAL_PROXY_ADDRESS"], route.Backends[0].Host, routeName)
+		backend := env["KAMAL_PROXY_ADDRESS"]
+		if routeName == "pocket-id-public" {
+			backend = env["POCKET_ID_ADDRESS"]
+		}
+		assert.Equal(t, backend, route.Backends[0].Host, routeName)
 		rewrite, ok := route.Policies["urlRewrite"].(map[string]any)
 		require.True(t, ok, routeName)
 		authority, ok := rewrite["authority"].(map[string]any)
@@ -223,10 +219,10 @@ func TestPublicPassThroughRoutes(t *testing.T) {
 }
 
 // Only agentgateway publishes a public port. kamal-proxy is internal: its run
-// config never publishes, and its TLS certificates are gone.
+// config never publishes, and its TLS certificates are gone. The runtime stack
+// itself publishes only the gateway's 443.
 func TestKamalProxyIsInternal(t *testing.T) {
 	for _, file := range []string{
-		"config/deploy.pocket-id.yml",
 		"config/deploy.open-webui.yml", "config/deploy.app.yml",
 	} {
 		raw, err := os.ReadFile("../../../" + file)
@@ -238,14 +234,17 @@ func TestKamalProxyIsInternal(t *testing.T) {
 		assert.Contains(t, text, "forward_headers: true", file)
 	}
 
-	raw, err := os.ReadFile("../../../config/deploy.gateway.yml")
+	composeRaw, err := os.ReadFile("../../../infra/runtime/compose.yml")
 	require.NoError(t, err)
-	gateway := string(raw)
-	assert.Regexp(t, `(?m)^    proxy: false$`, gateway)
-	assert.Regexp(t, `(?m)^      publish: "0\.0\.0\.0:443:443"$`, gateway)
-	assert.NotRegexp(t, `(?m)^proxy:\n`, gateway)
-	assert.Contains(t, gateway, "    - ORIGIN_CERT_PEM\n")
-	assert.Contains(t, gateway, "    - ORIGIN_KEY_PEM\n")
+	compose := string(composeRaw)
+	assert.Contains(t, compose, `"0.0.0.0:443:443"`)
+	assert.Contains(t, compose, "container_name: gateway")
+	assert.Contains(t, compose, "container_name: pocket-id")
+	assert.Contains(t, compose, "container_name: pocket-id-proxy")
+	deployScript, err := os.ReadFile("../../../scripts/deploy_runtime.sh")
+	require.NoError(t, err)
+	assert.Contains(t, string(deployScript), "ORIGIN_CERT_PEM")
+	assert.Contains(t, string(deployScript), "ORIGIN_KEY_PEM")
 
 	appRaw, err := os.ReadFile("../../../config/deploy.app.yml")
 	require.NoError(t, err)

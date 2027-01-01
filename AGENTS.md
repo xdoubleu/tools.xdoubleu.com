@@ -8,7 +8,7 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 - `cmd/<name>/` — one program per app; its own migrations run in the app's database.
 - `platform/web/` — React Router framework-mode page server shared by every app's `apps/<name>/web/routes` (listed in `config/pages.json`). Each app image bundles its own copy, so no page server is shared at runtime.
 - `web/` — shared React components, hooks and libraries used by `platform/web` and `apps/*/web`.
-- `config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.pocket-id.yml`, `deploy.open-webui.yml`, `deploy.gateway.yml`), `app-keys.json` and `pages.json`.
+- `config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.open-webui.yml`), `app-keys.json` and `pages.json`; `infra/runtime/` — the Compose stack for gateway, Pocket ID and pocket-id-proxy (`compose.yml` + their env files).
 - `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests).
 - `apps/<app>/proto/` — each app's protos; the app contract is the Go HTTP routes and their generated OpenAPI and web types.
 - `apps/books/kobo-gateway/` — the native Swift macOS menu-bar helper for Kobo devices; it updates through Sparkle.
