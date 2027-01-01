@@ -85,7 +85,10 @@ func TestRefresh(t *testing.T) {
 		state := read[gameshttp.RefreshState](c, "/refresh")
 		return !state.Running && state.LastSyncedAt.After(*before.LastSyncedAt)
 	}, 5*time.Second, 10*time.Millisecond)
-	assert.False(t, read[gameshttp.RefreshState](c, "/refresh").Failed)
+	done := read[gameshttp.RefreshState](c, "/refresh")
+	assert.False(t, done.Failed)
+	assert.Positive(t, done.Total)
+	assert.Equal(t, done.Total, done.Processed)
 }
 
 func TestListsNextToTheLibrary(t *testing.T) {

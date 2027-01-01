@@ -120,6 +120,10 @@
     "file": "apps/games/web/routes/settings.tsx"
   },
   {
+    "path": "/refresh-state",
+    "file": "apps/games/web/routes/refresh-state.ts"
+  },
+  {
     "path": "/:id",
     "file": "apps/games/web/routes/game.tsx"
   },

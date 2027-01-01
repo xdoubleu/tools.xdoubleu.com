@@ -124,6 +124,9 @@ type RefreshState struct {
 	Running bool `json:"running"`
 	// The last refresh since the server started went wrong.
 	Failed bool `json:"failed"`
+	// How many games the refresh has read, of how many there are.
+	Processed int `json:"processed"`
+	Total     int `json:"total"`
 	// Left out when it never was.
 	LastSyncedAt *time.Time `json:"lastSyncedAt,omitempty"`
 }

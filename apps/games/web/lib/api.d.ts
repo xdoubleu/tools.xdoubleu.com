@@ -435,7 +435,11 @@ export interface components {
             failed: boolean;
             /** Format: date-time */
             lastSyncedAt?: string;
+            /** Format: int64 */
+            processed: number;
             running: boolean;
+            /** Format: int64 */
+            total: number;
         };
         Series: {
             /** Format: int64 */

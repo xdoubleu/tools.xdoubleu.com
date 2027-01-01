@@ -391,11 +391,19 @@ components:
         lastSyncedAt:
           format: date-time
           type: string
+        processed:
+          format: int64
+          type: integer
         running:
           type: boolean
+        total:
+          format: int64
+          type: integer
       required:
         - running
         - failed
+        - processed
+        - total
       type: object
     Series:
       additionalProperties: false

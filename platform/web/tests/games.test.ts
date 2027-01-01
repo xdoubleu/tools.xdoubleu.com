@@ -89,7 +89,13 @@ beforeEach(() => {
     'GET /library?mode=co-op': { ...library, notStarted: [] },
     [WISHLIST]: [{ ...art, id: 7, name: 'Silksong' }],
     [SERIES]: [series],
-    [REFRESH]: { running: false, failed: false, lastSyncedAt: '2029-12-27T10:00:00Z' },
+    [REFRESH]: {
+      running: false,
+      failed: false,
+      processed: 0,
+      total: 0,
+      lastSyncedAt: '2029-12-27T10:00:00Z'
+    },
     [SETTINGS]: { connected: true },
     [GAME]: detail,
     'GET /recent': [{ ...portal, lastPlayedAt: '2029-12-26T23:30:00Z' }],
@@ -172,10 +178,39 @@ describe('a refresh', () => {
 
   it('loads the page again until it is done', async () => {
     expect(await page('/')).not.toContain('http-equiv="refresh"')
-    api.answers[REFRESH] = { running: true, failed: false }
+    api.answers[REFRESH] = { running: true, failed: false, processed: 0, total: 0 }
     const html = await page('/')
     expect(html).toContain('http-equiv="refresh"')
     expect(html).toContain('Getting your games from Steam…')
+    expect(html).not.toContain('Steam refresh progress')
+  })
+
+  it('shows how many games a running refresh has got through', async () => {
+    api.answers[REFRESH] = {
+      running: true,
+      failed: false,
+      processed: 2,
+      total: 5,
+      lastSyncedAt: '2029-12-27T10:00:00Z'
+    }
+    const html = await page('/')
+    expect(html).toContain('Getting your games from Steam… 2 of 5 games')
+    expect(html).toContain('role="progressbar"')
+    expect(html).toContain('aria-label="Steam refresh progress"')
+    expect(html).toContain('aria-valuenow="2"')
+    expect(html).toContain('aria-valuemax="5"')
+    expect(html).toContain('aria-valuetext="2 of 5 games"')
+    expect(await page('/stats')).toContain('Getting your games from Steam… 2 of 5 games')
+  })
+
+  it('tells the page how far the refresh has got, for polling', async () => {
+    const state = { running: true, failed: false, processed: 1, total: 2 }
+    api.answers[REFRESH] = state
+    const res = await get('/refresh-state')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('application/json')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.json()).toEqual(state)
   })
 
   it('says that it failed, or that Steam is missing', async () => {
