@@ -4,7 +4,7 @@ Who belongs together, managed by the people themselves.
 
 ## Intent
 
-- One place where everyone manages their own family: see who is in it, invite someone, accept or decline, and leave.
+- One place where everyone manages their own family: see who is in it, invite someone, accept or decline, and leave. Members show by name and Pocket ID profile picture.
 - Whoever has an app that shares, such as Food, has Family too. No admin is involved.
 - Apps that share (recipes, films) read it and link to it. None has family settings of its own.
 - It is a convenience: someone without a family uses every app on their own.
