@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	bookshttp "tools.xdoubleu.com/apps/books/api/inbound/http"
 	booksserver "tools.xdoubleu.com/apps/books/api/inbound/web"
@@ -88,6 +87,15 @@ func (s Standalone) api(r *gate.Router) *rest.API {
 	return api
 }
 
-func (s Standalone) scanState() (bool, *time.Time) {
-	return s.jobQueue.FetchState(s.resyncBooksJob.ID())
+func (s Standalone) scanState() bookshttp.ScanState {
+	id := s.resyncBooksJob.ID()
+	running, last := s.jobQueue.FetchState(id)
+	state := bookshttp.ScanState{
+		Running: running, LastRun: last, Processed: nil, Total: nil,
+	}
+	if processed, total, ok := s.services.WebSocket.Progress(id); ok {
+		state.Processed = &processed
+		state.Total = &total
+	}
+	return state
 }

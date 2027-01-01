@@ -35,12 +35,18 @@ func (dto SubscribeMessageDto) Validate() (bool, map[string]string) {
 	return true, make(map[string]string)
 }
 
+type progressCount struct {
+	processed int
+	total     int
+}
+
 type Service struct {
 	allowedOrigins []string
 	handler        *wstools.WebSocketHandler[SubscribeMessageDto]
 	jobQueue       *jobqueue.JobQueue
 	mu             sync.RWMutex
 	topics         map[string]*wstools.Topic
+	progress       map[string]progressCount
 }
 
 func NewService(
@@ -55,6 +61,7 @@ func NewService(
 		jobQueue:       jobQueue,
 		mu:             sync.RWMutex{},
 		topics:         make(map[string]*wstools.Topic),
+		progress:       make(map[string]progressCount),
 	}
 
 	const topicWorkers = 1
@@ -80,9 +87,12 @@ func (service *Service) UpdateState(
 	isRunning bool,
 	lastRunTime *time.Time,
 ) {
-	service.mu.RLock()
+	service.mu.Lock()
+	if !isRunning {
+		delete(service.progress, id)
+	}
 	topic, ok := service.topics[id]
-	service.mu.RUnlock()
+	service.mu.Unlock()
 	if !ok {
 		return
 	}
@@ -100,9 +110,10 @@ func (service *Service) UpdateProgress(
 	id string,
 	processed, total int,
 ) {
-	service.mu.RLock()
+	service.mu.Lock()
+	service.progress[id] = progressCount{processed: processed, total: total}
 	topic, ok := service.topics[id]
-	service.mu.RUnlock()
+	service.mu.Unlock()
 	if !ok {
 		return
 	}
@@ -113,6 +124,14 @@ func (service *Service) UpdateProgress(
 		Processed:    &processed,
 		Total:        &total,
 	})
+}
+
+// Progress returns the latest "X of N" count reported for a job.
+func (service *Service) Progress(id string) (int, int, bool) {
+	service.mu.RLock()
+	defer service.mu.RUnlock()
+	got, ok := service.progress[id]
+	return got.processed, got.total, ok
 }
 
 func (service *Service) ForceRun(id string) {

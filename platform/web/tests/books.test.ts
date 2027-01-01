@@ -186,6 +186,15 @@ describe('the first page', () => {
     expect(await page('/')).toContain('You’re not reading a book now.')
   })
 
+  it('marks a book completed with stars and a favourite in one form', async () => {
+    const html = await page('/')
+    expect(html).toContain('Mark as completed…')
+    expect(html).toContain('aria-label="Rate 4 stars"')
+    expect(html).toContain('name="rating" value="4"')
+    expect(html).toContain('name="favourite"')
+    expect(html).not.toContain('<select name="rating"')
+  })
+
   it('keeps progress in pages or percent', async () => {
     const form = { intent: 'progress', book: 'c-tombs' }
     const res = await post('/', { ...form, mode: 'pages', amount: '60', anchor: 'book-e-tombs' })
@@ -231,6 +240,36 @@ describe('the library', () => {
     expect(html).toContain('href="/library?shelf=Holiday"')
   })
 
+  it('shows each card’s progress, series, tags and favourite', async () => {
+    const html = await page('/library')
+    expect(html).toContain('Earthsea #2')
+    expect(html).toContain('fantasy')
+    expect(html).toContain('50 of 200 pages')
+    expect(html).toContain('aria-valuetext="50 of 200 pages"')
+    expect(html).toContain('aria-label="Remove from favourites"')
+    expect(html).toContain('aria-label="Add to favourites"')
+  })
+
+  it('favourites a book from its card, and on an author page', async () => {
+    const form = { intent: 'status', book: 'c-tombs', status: 'currently-reading', favourite: '1' }
+    const res = await post('/library', { ...form, rating: '0' })
+    expect(leadsTo(res)).toBe('/library')
+    expect(changes()).toEqual([
+      [
+        'PUT /books/library/c-tombs/status',
+        { status: 'currently-reading', favourite: true, rating: 0 }
+      ]
+    ])
+    api.calls = []
+    const author = await post('/author/Ursula%20K.%20Le%20Guin', {
+      ...form,
+      status: 'read',
+      rating: '4'
+    })
+    expect(leadsTo(author)).toBe('/author/Ursula%20K.%20Le%20Guin')
+    expect(changes()[0][0]).toBe('PUT /books/library/c-tombs/status')
+  })
+
   it.each([
     ['shelf=read', 'A Wizard of Earthsea'],
     ['shelf=favourite', 'A Wizard of Earthsea'],
@@ -249,6 +288,14 @@ describe('the library', () => {
     expect(await page('/library?owned=none')).toContain('3 books')
     expect(await page('/library?owned=digital')).toContain('2 books')
     expect(await page('/library?kobo=no')).toContain('4 books')
+  })
+
+  it('filters on several values in the same list', async () => {
+    const formats = await page('/library?format=epub&format=pdf')
+    expect(formats).toContain('1 book<')
+    expect(formats).toContain('The Tombs of Atuan')
+    expect(await page('/library?format=epub&format=kepub')).toContain('2 books')
+    expect(await page('/library?owned=store&owned=physical')).toContain('2 books')
   })
 
   it.each(['title', 'author', 'pages', 'rating', 'shelf', 'added', 'read'])(
@@ -414,6 +461,15 @@ describe('a book', () => {
     expect(html).toContain('href="/e-tombs/edit"')
     // Already followed, and itself not among the other volumes.
     expect(html).not.toContain('Add series')
+    // The breadcrumb leads back to the author and the series.
+    const start = html.indexOf('aria-label="Breadcrumb"')
+    const breadcrumb = html.slice(start, html.indexOf('</nav>', start))
+    expect(breadcrumb).toContain('href="/author/Ursula%20K.%20Le%20Guin"')
+    expect(breadcrumb).toContain('href="/series/Earthsea"')
+    // Shelves are one tap, not a select and Move.
+    expect(html).toContain('value="read"')
+    expect(html).toContain('value="currently-reading" aria-pressed="true"')
+    expect(html).not.toContain('<select aria-label="Shelf"')
   })
 
   it('leaves out what does not go for a book', async () => {
@@ -754,6 +810,10 @@ describe('stats', () => {
     const html = await page('/stats')
     expect(html).toContain('1 book finished by')
     expect(html).toContain('2 books finished by')
+    expect(html).toContain('data-chart-grid')
+    expect(html).toContain('data-chart-dates')
+    expect(html).toContain('01/01/2029')
+    expect(html).toContain('15/06/2029')
   })
 
   it('shows a part of it', async () => {
@@ -794,6 +854,7 @@ describe('the log of a Kobo', () => {
     ]
     const html = await page('/settings/kobos/d1/log')
     expect(html).toContain('Log of Libra')
+    expect(html).toContain('Clear')
     expect(html.indexOf('/second')).toBeLessThan(html.indexOf('/first'))
     // Already the next day in Brussels.
     expect(html).toContain('15/06/2029')
@@ -807,6 +868,13 @@ describe('the log of a Kobo', () => {
     expect(await page('/settings/kobos/d1/log')).toContain('Nothing logged yet.')
     api.answers[DEVICES] = [{ ...kobo, logging: false }]
     expect(await page('/settings/kobos/d1/log')).toContain('Debug logging is off.')
+  })
+
+  it('clears the log, and refuses another form', async () => {
+    const res = await post('/settings/kobos/d1/log', { intent: 'clear' })
+    expect(leadsTo(res)).toBe('/settings/kobos/d1/log')
+    expect(changes()).toEqual([['DELETE /books/kobo/devices/d1/log', undefined]])
+    expect((await post('/settings/kobos/d1/log', { intent: 'x' })).status).toBe(400)
   })
 
   it('is not found for a Kobo of someone else', async () => {
@@ -1025,10 +1093,46 @@ describe('the catalogue, for its admins', () => {
   it.each([
     ['scan', 'POST /books/catalog/scan', { everything: false }],
     ['scan-all', 'POST /books/catalog/scan', { everything: true }],
-    ['stop', 'DELETE /books/catalog/scan', undefined]
+    ['stop', 'DELETE /books/catalog/scan', undefined],
+    ['storage-scan', 'POST /books/storage/scan', undefined]
   ])('does %s', async (intent, what, body) => {
     expect(leadsTo(await post('/admin', { intent }))).toBe('/admin')
     expect(changes()).toEqual([[what, body]])
+  })
+
+  it('shows live progress of looking books up', async () => {
+    api.answers[SCAN] = { running: true, processed: 3, total: 10 }
+    api.answers['GET /books/catalog/stats'] = {
+      books: 1,
+      sources: [],
+      both: 0,
+      missedBoth: 0,
+      nowhere: 0,
+      unscanned: 0,
+      series: { agree: 0, disagree: 0, hardcoverOnly: 0, wikidataOnly: 0, unchecked: 0 }
+    }
+    const html = await page('/admin')
+    expect(html).toContain('Looking books up… 3 of 10 books.')
+    expect(html).toContain('aria-valuenow="3"')
+    expect(html).toContain('aria-valuemax="10"')
+    expect(html).toContain('aria-valuetext="3 of 10 books"')
+  })
+
+  it('offers to look for files without a book now', async () => {
+    api.answers[SCAN] = { running: false }
+    api.answers['GET /books/catalog/stats'] = {
+      books: 1,
+      sources: [],
+      both: 0,
+      missedBoth: 0,
+      nowhere: 0,
+      unscanned: 0,
+      series: { agree: 0, disagree: 0, hardcoverOnly: 0, wikidataOnly: 0, unchecked: 0 }
+    }
+    const html = await page('/admin')
+    expect(html).toContain('Files without a book')
+    expect(html).toContain('Look for files now')
+    expect(html).toContain('This also runs every day.')
   })
 
   it('refuses another step', async () => {

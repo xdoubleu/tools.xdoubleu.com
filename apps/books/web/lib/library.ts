@@ -32,10 +32,10 @@ type Sort = (typeof SORTS)[number]
 export interface View {
   /** `all`, `series`, `favourite`, or the name of a shelf. */
   shelf: string
-  tag: string
-  owned: string
-  format: string
-  kobo: string
+  tag: string[]
+  owned: string[]
+  format: string[]
+  kobo: string[]
   sort: Sort | ''
   desc: boolean
   table: boolean
@@ -44,12 +44,20 @@ export interface View {
 
 export function readView(params: URLSearchParams): View {
   const read = (key: string) => params.get(key)?.trim() ?? ''
+  const readMany = (key: string) => [
+    ...new Set(
+      params
+        .getAll(key)
+        .map((value) => value.trim())
+        .filter(Boolean)
+    )
+  ]
   return {
     shelf: read('shelf') || 'all',
-    tag: read('tag'),
-    owned: read('owned'),
-    format: read('format'),
-    kobo: read('kobo'),
+    tag: readMany('tag'),
+    owned: readMany('owned'),
+    format: readMany('format'),
+    kobo: readMany('kobo'),
     sort: SORTS.find((sort) => sort === read('sort')) ?? '',
     desc: read('order') === 'desc',
     table: read('as') === 'table',
@@ -58,8 +66,13 @@ export function readView(params: URLSearchParams): View {
 }
 
 /** An address with only what differs from the usual. */
-export function address(path: string, query: Record<string, string>): string {
-  const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== ''))
+export function address(path: string, query: Record<string, string | string[]>): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    for (const one of Array.isArray(value) ? value : [value]) {
+      if (one !== '') params.append(key, one)
+    }
+  }
   return params.size ? `${path}?${params}` : path
 }
 
@@ -86,10 +99,10 @@ export const onShelf = (shelf: string) => (book: Book) =>
 function matches({ shelf, tag, owned, format, kobo }: View) {
   return (book: Book) =>
     onShelf(shelf)(book) &&
-    (!tag || book.tags.includes(tag)) &&
-    (OWNED[owned]?.(book.tags) ?? true) &&
-    (!format || book.formats.includes(format)) &&
-    (!kobo || book.tags.includes('kobo-sync') === (kobo === 'yes'))
+    (tag.length === 0 || tag.some((one) => book.tags.includes(one))) &&
+    (owned.length === 0 || owned.some((one) => OWNED[one]?.(book.tags) === true)) &&
+    (format.length === 0 || format.some((one) => book.formats.includes(one))) &&
+    (kobo.length === 0 || kobo.some((one) => book.tags.includes('kobo-sync') === (one === 'yes')))
 }
 
 /** The last time someone finished it; '' for never. */

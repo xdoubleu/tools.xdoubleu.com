@@ -36,6 +36,11 @@ type ResyncJob interface {
 	Cancel()
 }
 
+// StorageScanJob starts the scan for files without a book.
+type StorageScanJob interface {
+	StartStorageScan()
+}
+
 // SourceStats aggregates per-source coverage, uniqueness and overlap. A
 // source counts as absent only when checked and empty, never when unresolved.
 type SourceStats struct {
@@ -68,28 +73,31 @@ type MergeRequest struct {
 // CatalogService holds the catalog and admin rules: who may run them, what
 // they rebuild afterwards, and the validation of admin edits.
 type CatalogService struct {
-	logger   *slog.Logger
-	books    *BookService
-	progress *ProgressService
-	resync   ResyncJob
-	wikidata *WikidataSeriesService
+	logger      *slog.Logger
+	books       *BookService
+	progress    *ProgressService
+	resync      ResyncJob
+	wikidata    *WikidataSeriesService
+	storageScan StorageScanJob
 }
 
 // NewCatalogService returns a CatalogService over the book and progress
-// services; resync controls the background resync job.
+// services; resync and storageScan control the background jobs.
 func NewCatalogService(
 	logger *slog.Logger,
 	books *BookService,
 	progress *ProgressService,
 	resync ResyncJob,
 	wikidata *WikidataSeriesService,
+	storageScan StorageScanJob,
 ) *CatalogService {
 	return &CatalogService{
-		logger:   logger,
-		books:    books,
-		progress: progress,
-		resync:   resync,
-		wikidata: wikidata,
+		logger:      logger,
+		books:       books,
+		progress:    progress,
+		resync:      resync,
+		wikidata:    wikidata,
+		storageScan: storageScan,
 	}
 }
 
@@ -190,6 +198,17 @@ func (s *CatalogService) CancelResync(caller *shareddomain.User) error {
 		return err
 	}
 	s.resync.Cancel()
+	return nil
+}
+
+// StartStorageScan runs the scan for files without a book now.
+func (s *CatalogService) StartStorageScan(caller *shareddomain.User) error {
+	if err := RequireAdmin(caller); err != nil {
+		return err
+	}
+	if s.storageScan != nil {
+		s.storageScan.StartStorageScan()
+	}
 	return nil
 }
 

@@ -5,7 +5,6 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -20,8 +19,8 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Scan tells whether the scan of the catalogue is running, and when it last did.
-type Scan func() (running bool, last *time.Time)
+// Scan tells how far looking the catalogue up is, and when it last finished.
+type Scan func() ScanState
 
 // Handler serves someone's own library, and the catalogue behind all of them.
 type Handler struct {
@@ -114,6 +113,7 @@ func (h *Handler) Owned(api huma.API) {
 
 	const device = "/books/kobo/devices/{id}"
 	huma.Get(api, device+"/log", h.koboLog)
+	huma.Delete(api, device+"/log", h.clearLog, noContent)
 	huma.Put(api, device+"/logging", h.startLogging, noContent)
 	huma.Delete(api, device+"/logging", h.stopLogging, noContent)
 }
@@ -133,6 +133,7 @@ func (h *Handler) Managed(api huma.API) {
 	huma.Post(api, "/books/catalog/scan", h.startScan, accepted)
 	huma.Delete(api, "/books/catalog/scan", h.stopScan, noContent)
 	huma.Get(api, "/books/catalog/stats", h.stats)
+	huma.Post(api, "/books/storage/scan", h.startStorageScan, accepted)
 }
 
 type answer[T any] struct{ Body T }

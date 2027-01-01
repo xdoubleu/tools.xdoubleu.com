@@ -269,7 +269,7 @@ func TestCatalogCompareSeriesSources(t *testing.T) {
 		{HardcoverName: &a, WikidataName: &a},
 		{HardcoverName: &a, WikidataName: &b},
 	}}
-	svc := NewCatalogService(nil, nil, nil, nil, newWD(store, &fakeWikidata{}))
+	svc := NewCatalogService(nil, nil, nil, nil, newWD(store, &fakeWikidata{}), nil)
 
 	_, err := svc.CompareSeriesSources(t.Context(), user(string(shareddomain.RoleUser)))
 	require.ErrorIs(t, err, ErrAdminRequired)
@@ -284,7 +284,7 @@ func TestCatalogCompareSeriesSources(t *testing.T) {
 }
 
 func TestCatalogGetBookSources_NonAdmin(t *testing.T) {
-	svc := NewCatalogService(nil, nil, nil, nil, nil)
+	svc := NewCatalogService(nil, nil, nil, nil, nil, nil)
 	_, err := svc.GetBookSources(
 		t.Context(), user(string(shareddomain.RoleUser)), uuid.New(), "", "",
 	)

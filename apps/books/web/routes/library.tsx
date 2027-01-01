@@ -21,7 +21,7 @@ import { Problem } from '../components/Problem'
 import { SearchForm } from '../components/SearchForm'
 import { SeriesCards } from '../components/SeriesCards'
 import { afterForm, booksApi, loadLibrary, loadSeriesList } from '../lib/api.server'
-import { changeSeries } from '../lib/changes.server'
+import { changeBook, changeSeries } from '../lib/changes.server'
 import {
   address,
   allBooks,
@@ -78,10 +78,12 @@ export async function loader(visit: LoaderFunctionArgs) {
   return { kind: 'shelf' as const, view, tabs, tags: ownTags(library), ...select(all, view) }
 }
 
-/** Drops a series or takes it back; the page has no other form that changes something. */
+/** Changes a book, or drops a series and takes it back. */
 export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
-  const problem = await changeSeries(visit, text(form, 'series'), text(form, 'intent'))
+  const problem = text(form, 'book')
+    ? await changeBook(visit, form)
+    : await changeSeries(visit, text(form, 'series'), text(form, 'intent'))
   return afterForm(visit, form, problem)
 }
 
@@ -129,7 +131,7 @@ function ShelfPart({ shelf }: ShelfPartProps) {
   const { view, tags, shown, count, more } = shelf
   return (
     <div className="space-y-4">
-      <LibraryFilters view={view} tags={tags} />
+      <LibraryFilters key={viewHref(view)} view={view} tags={tags} />
       <p className="text-sm text-muted">{`${count} ${count === 1 ? 'book' : 'books'}`}</p>
       {shown.length === 0 && <EmptyState>No books here.</EmptyState>}
       {shown.length > 0 &&
