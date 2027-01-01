@@ -32,6 +32,7 @@ How Platform is built, and the technical decisions behind it.
 - One app is one group, however many navigation entries it has.
 - Every app has its own hostname and its own Pocket ID client, open only to its group. Open WebUI is a public PKCE client with no secret; apps behind the gateway are confidential because the gateway needs a secret. An existing app moves once, when it is reworked, because moving loses the installed icon and the session. Old addresses keep no permanent redirects; historic poll links may break.
 - One MCP address serves everything on the server, at the root of a hostname of its own: the gateway sends each request to the right app's own MCP server and shows only the tools of the apps someone may use. A new service is added there, never to each client. What a client may reach there comes from Pocket ID, not from a list of tools per client.
+- An MCP tool exposes every argument a user can give the app's HTTP API for the same action; it is never a narrower copy of the user-facing contract.
 - MCP clients identify themselves with a metadata document, and only approved ones get in.
 - Other repos of the owner join by registering with the board and monitoring, never by importing platform code. Each keeps its own sign-in.
 
