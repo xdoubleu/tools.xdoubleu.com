@@ -5,7 +5,7 @@ How services on the server are rolled out, and the decisions behind it.
 ## Intent
 
 - One controller on the server replaces Kamal for every service, its own and off the shelf.
-- CI builds, tests and pushes images, then publishes their versions; the server pulls and reconciles. A deploy needs no SSH from CI.
+- CI builds, tests and pushes images, then publishes their versions; the server pulls and reconciles. An app rollout needs no SSH from CI.
 - The controller is Go, runs as a systemd unit, talks to Docker Engine directly and embeds its own reverse proxy as the internal data plane.
 - Tofu still provisions the host, networks, Postgres and monitoring; the controller owns only containers and proxy routes.
 
@@ -16,7 +16,7 @@ How services on the server are rolled out, and the decisions behind it.
 - **`deploy.yaml`**: sidecar config keyed by Compose service name for what Compose does not model: rollout mode, order, routes, retention, jobs. No image or env is repeated there.
 - **Load**: Compose is resolved with `compose-go` (anchors, `${VAR}`, profiles, overrides), then `deploy.yaml` is overlaid. A check validates that both files name the same services and that routed services have ports and health checks.
 - **Proxy**: a small Go reverse proxy inside the controller, internal behind agentgateway, which keeps public TLS and sign-in. The controller owns its route table: a service's routes point at its healthy container, never at a stopped or failed one.
-- **Tofu**: writes host files, the controller unit and its config atomically; installs the unit; never starts, stops or routes service containers.
+- **Tofu**: still runs from CI over SSH after the VPN, writes host files, the controller unit and its config atomically, installs the unit, and never starts, stops or routes service containers.
 
 ## Constraints
 
@@ -28,7 +28,7 @@ How services on the server are rolled out, and the decisions behind it.
 - Every app keeps its own Docker network and joins only its pair networks; the controller reproduces the same attachments and aliases as today's boot hooks, and the candidate is healthy on them before it receives routes.
 - Secrets live on the host in root-only env files or an encrypted store; the repo lists only their names, checked in CI. Values never enter Git, Compose files or image args.
 - Migrations are one-shot jobs that run before the new version takes traffic, gated on schema version. A service never migrates itself on startup.
-- CI applies Tofu before publishing versions that depend on it. Host file writes are atomic; the controller retries with backoff when config or secrets are incomplete, and tolerates a Tofu restart or reboot mid-rollout.
+- Tofu host applies stay a CI push over the existing SSH path (through the VPN), the only deploy job that still uses it. CI applies Tofu before publishing versions that depend on it. Host file writes are atomic; the controller retries with backoff when config or secrets are incomplete, and tolerates a Tofu restart or reboot mid-rollout.
 - Rollout runs and failures are visible in logs and Prometheus metrics; `status` and `rollback` work without SSH.
 
 ## Not
