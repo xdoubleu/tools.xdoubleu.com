@@ -5,6 +5,7 @@ How Alerts is built, and the technical decisions behind it.
 ## Constraints
 
 - Alerts is a headless Go service: ingest HTTP endpoints, matching, delivery, push, jobs and metrics, without its own web pages or React Router container. Ingest endpoints are direct Go HTTP routes behind agentgateway.
+- Its public surface is ingest-only: Alertmanager, Sentry and PostHog post to `alerts.xdoubleu.com/ingest/...` behind agentgateway with a Pocket ID ingest key, and nothing else answers publicly. The delivery log/API, metrics and jobs stay internal.
 - Routing rules are plain checked-in repository configuration, validated in CI and loaded read-only by the service. There is no rule API or rule table; changing a rule ships with the deploy.
 - Todos hook targets are named in the same configuration; Todos keeps the hooks themselves. Ingest keys come from Pocket ID, made and withdrawn there.
 - Runtime state stays in Alerts' own database for deliveries and issue signals; device push subscriptions live in the platform's shared push service. The delivery log is read through the API, metrics and logs.
