@@ -20,7 +20,7 @@ React 19 / TypeScript strict / Vite 8 / Vitest. `web/` holds the shared UI primi
 
 ## Service worker and offline
 
-- `platform/web/app/sw.ts` is the service worker at `/sw.js`: it shows Web Push notifications (`push` event) and clears caches left by old offline pages. It intercepts no fetches, so pages stay server-rendered and work without JavaScript. Push enrolment goes through `/push/*` (`platform/web/app/push.ts`) to the app API (`platform/api/push`).
+- `platform/web/app/sw.ts` is the service worker source, built by Serwist to `/sw.js`: it shows Web Push notifications (`push` event) and runs the shared offline shell — visited pages and `/page-assets` are cached with `/offline.html` as the fallback, and a `clear-offline` message empties caches at sign-out. Pages stay server-rendered and work without JavaScript; a small page script registers the worker and shows the offline banner. Push enrolment goes through `/push/*` (`platform/web/app/push.ts`) to the app API (`platform/api/push`).
 
 ## Commands
 
