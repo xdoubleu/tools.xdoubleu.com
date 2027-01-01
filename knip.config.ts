@@ -27,7 +27,8 @@ const config: KnipConfig = {
     'platform/web': {
       entry: ['tests/**/*.test.ts'],
       project: ['**/*.{ts,tsx}'],
-      paths: { '@/*': ['../../web/*'], '@platform/*': ['./*'] }
+      paths: { '@/*': ['../../web/*'], '@platform/*': ['./*'] },
+      ignoreDependencies: ['htmx.org']
     }
   },
   ignoreBinaries: ['buf']

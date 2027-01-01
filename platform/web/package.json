@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "npm run generate:icons && react-router build",
-    "dev": "npm run generate:icons && react-router dev --port 3100",
+    "build": "npm run generate:icons && npm run build:htmx && react-router build",
+    "dev": "npm run generate:icons && npm run build:htmx && react-router dev --port 3100",
     "start": "NODE_ENV=production react-router-serve ./build/server/index.js",
     "generate:api": "openapi-typescript --redocly ../../redocly.yaml",
-    "generate:icons": "node ../../web/scripts/generate-icons.mjs"
+    "generate:icons": "node ../../web/scripts/generate-icons.mjs",
+    "build:htmx": "node scripts/copy-htmx.mjs"
   },
   "dependencies": {
     "@react-router/node": "8.5.5",
@@ -24,9 +25,10 @@
     "@react-router/dev": "8.5.5",
     "@tailwindcss/vite": "4.3.5",
     "dompurify": "3.5.2",
+    "htmx.org": "4.0.2",
     "lucide-react": "1.96.0",
-    "posthog-js": "1.467.15",
     "openapi-typescript": "7.13.0",
+    "posthog-js": "1.467.15",
     "vite": "8.4.6",
     "vitest": "5.1.2"
   }

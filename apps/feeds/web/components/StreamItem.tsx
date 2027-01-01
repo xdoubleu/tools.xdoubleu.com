@@ -27,6 +27,7 @@ export function StreamItem({ item, next, timeZone, now }: StreamItemProps) {
         <KeepPlaceForm
           anchor={`item-${next ?? id}`}
           fields={{ id }}
+          enhance="stream-region"
           className="flex items-center justify-end gap-2"
         >
           <BookmarkButton bookmarked={item.bookmarked} />
