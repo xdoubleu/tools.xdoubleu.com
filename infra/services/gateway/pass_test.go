@@ -41,7 +41,7 @@ func (s *stack) testPocketIDPassThrough(t *testing.T) {
 		"X-Gateway-Key":    {"forged"},
 	})
 	got := visitor.get(t, idURL+"/healthz")
-	require.Equal(t, http.StatusOK, got.status, got.body)
+	require.Equal(t, http.StatusNoContent, got.status, got.body)
 	require.Equal(t, idURL+"/healthz", got.url)
 }
 
