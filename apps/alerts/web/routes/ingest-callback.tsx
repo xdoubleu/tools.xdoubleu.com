@@ -1,5 +1,6 @@
 import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { CopyButton } from '@platform/components/CopyButton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
@@ -57,28 +58,37 @@ export default function IngestCallbackPage() {
               htmlFor="ingest-alertmanager"
               hint="Send this as the webhook URL. It needs no bearer secret."
             >
-              <Input
-                id="ingest-alertmanager"
-                className="ph-no-capture font-mono"
-                value={urls.alertmanager}
-                readOnly
-              />
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  id="ingest-alertmanager"
+                  className="ph-no-capture min-w-0 flex-1 font-mono"
+                  value={urls.alertmanager}
+                  readOnly
+                />
+                <CopyButton target="ingest-alertmanager" />
+              </div>
             </Field>
             <Field label="Sentry" htmlFor="ingest-sentry" hint="Use this as the webhook URL.">
-              <Input
-                id="ingest-sentry"
-                className="ph-no-capture font-mono"
-                value={urls.sentry}
-                readOnly
-              />
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  id="ingest-sentry"
+                  className="ph-no-capture min-w-0 flex-1 font-mono"
+                  value={urls.sentry}
+                  readOnly
+                />
+                <CopyButton target="ingest-sentry" />
+              </div>
             </Field>
             <Field label="PostHog" htmlFor="ingest-posthog" hint="Use this as the webhook URL.">
-              <Input
-                id="ingest-posthog"
-                className="ph-no-capture font-mono"
-                value={urls.posthog}
-                readOnly
-              />
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  id="ingest-posthog"
+                  className="ph-no-capture min-w-0 flex-1 font-mono"
+                  value={urls.posthog}
+                  readOnly
+                />
+                <CopyButton target="ingest-posthog" />
+              </div>
             </Field>
             <Button asChild variant="secondary">
               <a href="/settings">Back to settings</a>

@@ -1,5 +1,6 @@
 import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { CopyButton } from '@platform/components/CopyButton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
@@ -37,7 +38,15 @@ export default function CalendarCallbackPage() {
         <div className="max-w-md space-y-4">
           <Field label="Add this link to your calendar app" htmlFor="calendar-link">
             {/* Whoever has the link can read the plan, so it is never recorded. */}
-            <Input id="calendar-link" className="ph-no-capture" value={url} readOnly />
+            <div className="flex flex-wrap gap-2">
+              <Input
+                id="calendar-link"
+                className="ph-no-capture min-w-0 flex-1"
+                value={url}
+                readOnly
+              />
+              <CopyButton target="calendar-link" />
+            </div>
           </Field>
           <p className="text-sm text-muted">
             Making another link later does not replace this one. To withdraw all your calendar

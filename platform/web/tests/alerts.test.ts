@@ -259,6 +259,7 @@ describe('Todos hooks', () => {
     const html = await page('/hooks')
     expect(html).toContain('Ops tasks')
     expect(html).toContain('https://todos.example.com/hooks/abc')
+    expect(html).toContain('data-copy-target="hook-url-h1"')
     expect(html).toContain('Created 27/12/2029, 11:00')
     expect(html).not.toContain('New token')
     expect(html).not.toContain('name="token"')
@@ -372,9 +373,10 @@ describe('ingest keys', () => {
 
   it('shows the three addresses once and says Pocket ID owns the key', async () => {
     const html = await page('/settings/ingest/callback?state=s&code=good')
-    expect(html).toContain(`${site}/ingest/key-123/alertmanager`)
-    expect(html).toContain(`${site}/ingest/key-123/sentry`)
-    expect(html).toContain(`${site}/ingest/key-123/posthog`)
+    for (const name of ['alertmanager', 'sentry', 'posthog']) {
+      expect(html).toContain(`${site}/ingest/key-123/${name}`)
+      expect(html).toContain(`data-copy-target="ingest-${name}"`)
+    }
     expect(html).toContain('shown once and is not stored here')
     expect(html).toContain('Pocket ID owns it')
     expect(html).toContain('remove the person from the alerts group')

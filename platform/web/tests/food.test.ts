@@ -236,6 +236,7 @@ describe('the plan', () => {
     expect(link?.getAttribute('value')).toBe('https://localhost/mealplans/ical/secret.key/p1.ics')
     expect(link?.hasAttribute('readonly')).toBe(true)
     expect(link?.classList.contains('ph-no-capture')).toBe(true)
+    expect(document.querySelector('[data-copy-target="calendar-link"]')?.textContent).toBe('Copy')
     expect(words(document.body.innerHTML)).toContain('Back to the meal plan')
     expect(api.calls.map(({ what }) => what)).toContain('POST /calendar/key')
   })

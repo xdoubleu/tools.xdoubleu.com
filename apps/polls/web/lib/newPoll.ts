@@ -20,6 +20,12 @@ export function withMoreDates(fields: PollFields): PollFields {
   return { ...fields, dates: [...fields.dates, ...empty].slice(0, MAX_OPTIONS) }
 }
 
+/** Room for more dates, without the one at `index`. */
+export function withoutDate(fields: PollFields, index: number): PollFields {
+  if (index < 0 || index >= fields.dates.length) return fields
+  return { ...fields, dates: fields.dates.filter((_, i) => i !== index) }
+}
+
 export const EMPTY_POLL = withMoreDates({
   title: '',
   dates: [],

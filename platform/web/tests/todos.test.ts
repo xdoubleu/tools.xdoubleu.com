@@ -434,6 +434,7 @@ describe('a project’s webhooks', () => {
     vi.stubEnv('NODE_ENV', 'test')
     expect(html).toContain('https://localhost/webhooks/token-1/h1')
     expect(html).toContain('id="webhook-url"')
+    expect(html).toContain('data-copy-target="webhook-url"')
     expect(html).toContain('ph-no-capture')
     expect(html).toContain('held by Pocket ID')
     expect(html).toContain('href="/project/p1"')
