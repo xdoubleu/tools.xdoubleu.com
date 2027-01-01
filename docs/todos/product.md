@@ -8,6 +8,7 @@ The owner's own task list, replacing Todoist.
 - It also holds the shared Factory board as its own project, open to the factory admin group. Board cards are normal Todos tasks and stay out of personal lists.
 - The server and model costs are already paid for every tool, so a subscription for one more is not.
 - Learning paths writes its reminders here directly.
+- Projects created automatically for the owner — the Factory board, projects created by another app, and QuickAdd projects — are locked and cannot be removed.
 
 ## Not
 

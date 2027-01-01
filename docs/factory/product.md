@@ -15,7 +15,7 @@ A board where the owner and agents plan work, and a controller on the server tha
 
 - The board is the only place approval happens. GitHub issues are not used.
 - A repo's require-review setting governs every PR the controller opens, sandbox fixes included: when on, nothing is armed to auto-merge and the owner is asked to review.
-- The legacy factory app, routines and runner are paused and being retired. The board lives in Todos; a controller on the server and routines return later.
+- The legacy factory app and runner are retired. The board lives in Todos; a controller on the server and routines return later.
 - The controller is its own server component, not a routine or automation and not inside Open WebUI. It polls the board and steers per-job sandboxes in Open Terminal on the Mac through the same tunnel Open WebUI uses, with its own key and workspace; code never runs on the VPS or the Mac host.
 - Open WebUI is an interactive chat front door, not the factory's controller or approval gate; the controller never goes through its sessions.
 
@@ -27,7 +27,8 @@ A board where the owner and agents plan work, and a controller on the server tha
 ## Direction
 
 - The controller returns after the board and alerts are settled; routines return later.
-- Routines deferred until then: prod-pentest, red-pr-repair, retros and PostHog UX discovery. Board hygiene is dropped.
+- Routines return: prod-pentest, red-pr-repair, retros and PostHog UX discovery; board hygiene stays dropped. They work across multiple projects through the factory setup, each project with its own board, and check-in's automated maintenance routines return with that rework.
+- Code mode: typed, scriptable MCP tool access out of the box for any harness, not only wardcase.
 - A WIP limit across In progress, In review and Testing, and a separate verifier that signs off a job's work before review.
 
 ## Tried and rejected

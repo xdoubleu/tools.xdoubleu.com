@@ -18,4 +18,5 @@ Project: [product](product.md) · [engineering](engineering.md). Units: [platfor
 - Capture what and why, never an inventory of what exists: the product is the source of truth for that. Comparing the two shows what is missing and what was built unintended.
 - Leave out anything an agent learns faster from the code. A reason too small for these files is a one-line comment at its site.
 - Current intent only: no dates, ticket numbers or history. Git has the history.
+- Anything settled as intent on a board card is also written here in a docs-only PR: cards are working state, docs keep the intent.
 - Intent is written at refine time, in a docs-only PR merged before the task goes to Ready. Implementation never edits intent; a conflict found while building goes to the owner.

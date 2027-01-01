@@ -9,6 +9,7 @@ How Alerts is built, and the technical decisions behind it.
 - Routing rules are plain checked-in repository configuration, validated in CI and loaded read-only by the service. There is no rule API or rule table; changing a rule ships with the deploy.
 - Todos hook targets are named in the same configuration; Todos keeps the hooks themselves. Ingest keys come from Pocket ID, made and withdrawn there.
 - Runtime state stays in Alerts' own database for deliveries and issue signals; device push subscriptions live in the platform's shared push service. The delivery log is read through the API, metrics and logs.
+- Board tasks carry a stable external id from the alert's source, rule and fingerprint, so a resolved alert can find and close the card it opened.
 - Prometheus alert rules and Alertmanager routes stay in infrastructure config; Alerts routing rules are app config, not Tofu. Monitoring scope stays environment config and vendor tokens still come from Connections.
 - Urgent delivery does not depend on another app being up; the bridge is its own container.
 

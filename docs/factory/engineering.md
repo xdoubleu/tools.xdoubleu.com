@@ -1,6 +1,6 @@
 # Factory: engineering
 
-How the factory and its controller are built, and the technical decisions behind it. The board lives in Todos; the legacy factory app, routines and runner are paused and being retired.
+How the factory and its controller are built, and the technical decisions behind it. The board lives in Todos; the legacy factory app and runner are retired.
 
 ## Constraints
 
@@ -11,11 +11,12 @@ How the factory and its controller are built, and the technical decisions behind
 - Open WebUI is the interactive chat front door: it can connect to an Open Terminal sandbox on the Mac, never to the factory loop or its approvals.
 - A job acts through a short-lived token the factory signs, shaped like a Workload Authorization Grant assertion so that Pocket ID can take over checking it: it names the job, holds only that job's permissions, ends with the job and never enters the sandbox.
 - Agents act on the board on behalf of the signed-in user for now; agent identity returns with routines.
-- Routines are deferred (prod-pentest, red-pr-repair, retros and PostHog UX discovery); board hygiene is dropped.
+- Routines return later (prod-pentest, red-pr-repair, retros and PostHog UX discovery) across multiple projects, each with its own board; board hygiene is dropped.
 
 ## Direction
 
 - Harness-neutral jobs: Claude Code and OpenCode on OpenRouter in the Open Terminal sandbox, the provider key kept on the host behind the proxy.
+- Code mode: a typed MCP client per session lets agents script bulk tool work, with the same experience in any harness.
 - The controller and routines return after the platform migration settles.
 
 ## Tried and rejected

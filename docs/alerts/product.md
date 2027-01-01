@@ -19,6 +19,7 @@ One place where the platform's monitoring and app signals become work.
 - Alerts is a headless Go service with no pages of its own: status, delivery log and signals are read through its API, metrics and logs.
 - Alert limits and vendor tokens never live in this app: Connections holds the tokens, and the monitoring scope is configuration.
 - Nothing urgent depends on an app being down; the bridge is its own service.
+- A board card exists while its alert fires: resolving or clearing the alert closes the card, and a refire reopens or updates the same card.
 
 ## Not
 
