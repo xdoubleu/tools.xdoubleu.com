@@ -19,5 +19,5 @@ Cooking for the family: recipes, a meal plan and the shopping it needs.
 
 So nothing here is tried again without a new reason.
 
-- Ordering the shopping list by store aisle: not worth its upkeep.
+- Ordering or grouping the shopping list by store aisle or category: not worth its upkeep.
 - Mealie or Tandoor: a heavy extra service with a UI the owner dislikes, and video recipe import would stay ours.

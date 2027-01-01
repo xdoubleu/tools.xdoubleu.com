@@ -57,7 +57,7 @@ How services on the server are rolled out, and the decisions behind it.
 
 - Roll out the controller in stages: apps first, then proxy-fronted services, then gateway; Kamal, its configs and the Ruby gem are deleted once parity holds.
 - Before the controller rework, move secrets to Infisical and images to Zot, each verified on the existing Kamal deploys; the controller then changes only the deployer.
-- Remove Kamal's `.kamal` hooks and secrets, `config/deploy.*.yml`, its proxy and secret-lint scripts, Makefile targets and workflow steps with it. The network, gateway cutover and self-update tests are ported to the controller, and old-api network attachments and lint guards are dropped.
+- Remove Kamal's `.kamal` hooks and secrets, `config/deploy.*.yml`, its proxy and secret-lint scripts, Makefile targets and workflow steps with it. The network, gateway cutover and self-update tests are ported to the controller, and old lint guards are dropped.
 - CI shrinks to building, pushing and publishing versions after Tofu applies; manual deploy and rollback commands become controller commands.
 - The controller binary moves to its own repo once it proves stable; that repo and its CI become another external bootstrap root.
 

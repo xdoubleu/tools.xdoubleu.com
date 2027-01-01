@@ -12,9 +12,4 @@ A small app beside Pocket ID that knows who belongs together, and nothing else.
 - Other apps get one answer from it: the family of this person, with its members. They never read its tables and never change a family.
 - An app stores with everything whose it is, a person, never a family. Whether someone may use it is asked at that moment: is its owner in their family now? So joining and leaving changes no data in any app.
 - Someone on their own is a family of one, so apps have no separate case for them.
-- Apps ask for the family on each request and remember the answer for seconds. If Family is down, the last answer holds for minutes; after that shared data is closed and personal data still works.
-
-## Direction
-
-- Built before or together with Food, the first app that shares.
-- An app gets the answer over the network once it runs in its own container. Until then it comes through one Go interface.
+- Apps ask for the family on each request and keep no answers; if Family is down, shared data is closed rather than guessing.

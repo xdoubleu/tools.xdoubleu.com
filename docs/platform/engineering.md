@@ -8,15 +8,14 @@ How Platform is built, and the technical decisions behind it.
 - An app is one group in Pocket ID for people, and one read and one write permission for clients acting for a person or as an agent. A missing group or permission means no access.
 - Groups are narrow: managing what an app's users share, or setting the factory to work, is a group beside the app's own. Administering the platform opens no app.
 - Pocket ID is the gatekeeper, and an app does nothing about it. One gateway, agentgateway, stands in front of every app: it terminates TLS, signs people in, checks their groups and tells the app who it is. It is the only public entry point; `kamal-proxy` is internal and only picks the healthy container per app. An app has no sign-in, session, token or key code, and answers only the gateway and the apps that may ask it for data. Each app has its own key for that, so one that is broken into can't pose as the gateway to another. App-to-app keys are static `<APP>_*_KEY` values derived from `APPS_KEY`, not Pocket ID client credentials.
-- Every service runs on its own Docker network and joins only the pair networks it needs to reach another. Every app runs from its own program and container; the old shared api server is being removed. No app can reach monitoring or SSH.
+- Every service runs on its own Docker network and joins only the pair networks it needs to reach another. Every app runs in its own container. No app can reach monitoring or SSH.
 - Internal apps are behind the same gateway and Pocket ID access list as public apps, but on private hostnames reachable only over the VPN with Pocket ID; none has a public hostname. Internal apps share one private hostname route and one Zero Trust policy; SSH has an internal hostname of its own and accepts only the Cloudflare account over the VPN, never Pocket ID.
 - Monitoring has a network of its own, apart from app networks, and no app joins it; Prometheus and Alertmanager still require credentials on their HTTP endpoints. Grafana is an internal app on the monitoring network, with datasources and dashboards provisioned from this repo.
 - Server-only services, such as Alerts, the deploy controller and the factory controller, have no pages; they expose metrics, logs and a status command, viewed through Prometheus and Grafana and alerted through Alerts.
 - Forgetting something leaves it closed: an address or MCP tool is for the app's admins until the app's access list opens it to its users or to everyone. In an app without admins it is then open to nobody. The gateway applies that list, not the app. Whose data someone may see stays a rule in the app.
 - That list also names the app's users group and, if it has one, its admins group; nothing else repeats their names.
 - An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists. Taste reads and writes other apps with per-pair keys; using Taste is the permission for that read and write.
-- Pocket ID's settings, groups and clients are applied from this repo on merge, with the groups taken from that same place, so they come back if it is ever set up again. The apply reaches Pocket ID internally rather than through its public address, every client's icon comes from the repo, and it never has to run to bring Pocket ID, the gateway or an app up. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way. Three privileged clients are made by a one-time bootstrap script instead: `opentofu`, `connections-api` and `gateway-api`, because the provider can't grant their built-in API access; their client IDs are fixed in code and config, and only their secrets live in Infisical.
-- The platform's own pages, such as Connections, are behind the same gateway as the apps.
+- Pocket ID's settings, groups and clients are applied from this repo on merge, with the groups taken from that same place, so they come back if it is ever set up again. The apply reaches Pocket ID internally rather than through its public address, every client's icon comes from the repo, and it never has to run to bring Pocket ID, the gateway or an app up. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted; removing one from the repo deletes it from Pocket ID on the next apply. Three privileged clients are made by a one-time bootstrap script instead: `opentofu`, `connections-api` and `gateway-api`, because the provider can't grant their built-in API access; their client IDs are fixed in code and config, and only their secrets live in Infisical.
 - The gateway's settings are in this repo. Apps rely on nothing of it but who the visitor is and their groups, so another gateway can replace it. Its version is fixed, and an update first passes tests with a real Pocket ID.
 - A session is Pocket ID's: signing out of Pocket ID signs out of every app. Only the gateway handles its cookie.
 - An agent that acts without a person signed in is a Pocket ID client of its own; the platform records which person it acts for.
@@ -46,7 +45,7 @@ How Platform is built, and the technical decisions behind it.
 
 - Deploy moves from Kamal to a host controller described in [deploy](deploy.md), after secrets move to Infisical and images to a private registry on the server.
 - Co-locate each app (layout in [engineering](../engineering.md#code-layout)).
-- Agents authenticate with the Workload Authorization Grant once the draft settles and Pocket ID accepts it. Until then the gateway checks the factory's job tokens.
+- Agents authenticate with the Workload Authorization Grant once the draft settles and Pocket ID accepts it; until the controller returns, agents act on the board on behalf of the signed-in user.
 - Backend latency regressions alert from Sentry; the removed Prometheus transaction p95 gauge does not return.
 
 ## Tried and rejected
@@ -98,7 +97,6 @@ So nothing here is tried again without a new reason.
 
 **Offline**
 
-- Offline use for every app: deferred, not promised.
 - Background Sync: not in iOS Safari.
 - Caching API responses in the worker: POST bodies can't be cache keys.
 - An idempotency-key table: a cleanup job, and offline rows still couldn't reference each other.
