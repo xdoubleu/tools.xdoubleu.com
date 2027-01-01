@@ -13,22 +13,17 @@ import { EmptyState } from '@/components/ui/states'
 import { monthLabel } from '@/lib/dates'
 import { listHref } from '@/lib/listScope'
 import { tasteOn } from '../app'
-import { DomainLinks } from '../components/DomainLinks'
 import { ListTabs } from '../components/ListTabs'
 import { isShared, listQuery, tasteApi, type Schemas } from '../lib/api.server'
 import { domainLabel, hitRateLabel, trackLabel } from '../lib/format'
-import { readDomain } from '../lib/picks'
 
 export async function loader(visit: LoaderFunctionArgs) {
-  const { searchParams } = new URL(visit.request.url)
   const shared = isShared(visit)
   const params = { query: listQuery(shared) }
   const stats = await tasteApi(visit).GET('/stats', { params })
   return {
     stats: answered(visit, stats),
     shared,
-    domain: readDomain(searchParams),
-    params: searchParams.toString(),
     timeZone: visitorTimeZone(visit.request)
   }
 }
@@ -66,14 +61,13 @@ function Tiles({ domains, timeZone }: TilesProps) {
   )
 }
 
-/** How much of a domain a month has, or of all of them. */
-const countOf = (counts: Record<string, number>, domain?: string) =>
-  domain ? (counts[domain] ?? 0) : Object.values(counts).reduce((sum, count) => sum + count, 0)
-
 type FiguresProps = Omit<ReturnType<typeof useLoaderData<typeof loader>>, 'shared'>
 
-function Figures({ stats, domain, params, timeZone }: FiguresProps) {
+function Figures({ stats, timeZone }: FiguresProps) {
   const { domains, months, topTags, topCreators, hitRates } = stats
+  const shown = domains.filter(
+    ({ domain, consumed }) => consumed > 0 || months.some(({ counts }) => (counts[domain] ?? 0) > 0)
+  )
   if (domains.every(({ consumed }) => consumed === 0)) {
     return (
       <EmptyState>
@@ -87,13 +81,12 @@ function Figures({ stats, domain, params, timeZone }: FiguresProps) {
       <Tiles domains={domains} timeZone={timeZone} />
       <section className="space-y-3">
         <SectionHeading>Consumed per month</SectionHeading>
-        <DomainLinks path="/stats" params={params} domain={domain} />
         <BarList
           aria-label="Consumed per month"
-          kinds={['Items']}
+          kinds={shown.map(({ domain }) => domainLabel(domain))}
           bars={months.map(({ month, counts }) => ({
             label: monthLabel(month),
-            values: [countOf(counts, domain)]
+            values: shown.map(({ domain }) => counts[domain] ?? 0)
           }))}
         />
         <p className="text-xs text-muted">

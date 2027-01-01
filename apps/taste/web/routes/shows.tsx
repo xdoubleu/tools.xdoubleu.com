@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { ItemCard } from '@/components/ui/item-card'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
+import { pluralize } from '@/lib/format'
 import { tasteOn } from '../app'
 import { tasteApi, type Schemas } from '../lib/api.server'
 
@@ -25,7 +26,7 @@ export async function loader(visit: LoaderFunctionArgs) {
   const shows = all.filter(({ title, author }) =>
     [title, author].some((name) => name.toLowerCase().includes(wanted))
   )
-  return { shows, search, any: all.length > 0 }
+  return { shows, search, any: all.length > 0, total: all.length }
 }
 
 export async function action(visit: ActionFunctionArgs) {
@@ -68,7 +69,11 @@ function ShowCard({ show: { id, title, author, artworkUrl } }: ShowCardProps) {
 }
 
 export default function ShowsPage() {
-  const { shows, search, any } = useLoaderData<typeof loader>()
+  const { shows, search, any, total } = useLoaderData<typeof loader>()
+  const counted = search
+    ? `${shows.length} of ${pluralize(total, 'show')}`
+    : pluralize(total, 'show')
+  const description = `${counted} count as podcasts you like. They are only yours, not your family’s.`
   const add = (
     <Button asChild>
       <a href="/shows/add">Add a show</a>
@@ -77,11 +82,7 @@ export default function ShowsPage() {
   return (
     <AppFrame app={tasteOn(false)} current="/shows">
       <title>Favourite shows</title>
-      <PageHeader
-        title="Shows"
-        description="Favourite shows count as podcasts you like. They are only yours, not your family’s."
-        actions={add}
-      />
+      <PageHeader title="Shows" description={description} actions={add} />
       {!any && <EmptyState icon={Podcast}>No favourite shows yet.</EmptyState>}
       {any && (
         <form action="/shows" role="search" className="mb-6 flex gap-2">
