@@ -70,7 +70,7 @@ To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>
 | SSH over its internal hostname | Allow | `ssh.xdoubleu.internal` port 22 | same Cloudflare-account identity as SSH above, never Pocket ID |
 | Nothing else on the server | Block | `net.dst.ip == <server>` | |
 
-SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the rule names who is kept out: they end at the second one. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own.
+SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the rule names who is kept out: they end at the second one. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own. Switching between the Pocket ID and Cloudflare accounts on a device is accepted: internal apps never accept the Cloudflare account and SSH never accepts Pocket ID.
 
 ## Devices
 

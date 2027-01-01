@@ -21,7 +21,7 @@ key and CI/CD. Architecture, commands and conventions live in
 - **Food** (`food.xdoubleu.com`) — recipes, weekly meal plan and shopping list in one merged app with one grant and a navigation entry per part.
 - **Feeds** (`feeds.xdoubleu.com`) — RSS and newsletter reader with a unified timeline, filter rules and a per-feed inbound email address.
 - **Books** (`books.xdoubleu.com`) — library and e-reader companion: metadata sync, uploads converted for Kobo, reading position and Kobo sync; the Kobo setup helper is a macOS menu-bar app built into Books.
-- **Alerts** (`alerts.xdoubleu.com`) — headless alert bridge: rules from repo config route Alertmanager, Sentry and PostHog alerts to the Todos board and web push, with a delivery log and issue signals.
+- **Alerts** (`alerts.xdoubleu.com`) — alert bridge: rules route Alertmanager, Sentry and PostHog alerts to the Todos board and web push, with a delivery log and issue signals.
 - **Learning paths** (`learningpaths.xdoubleu.com`) — ordered modules of checkable items and resources; reminders are written directly to Todos, with no Todoist connection.
 - **Taste** (`taste.xdoubleu.com`) — picks across books, feeds, games, movies, series and podcasts; talks to other apps with per-pair keys, where using Taste is the permission.
 
@@ -70,11 +70,9 @@ are set by hand as written in `infra/cloudflare/README.md`.
   `EMAIL_INBOUND_*`) are unprefixed; app-specific secrets carry the app prefix.
 - **Networks:** each app runs on its own Docker network and joins only the pair
   networks it needs. Open WebUI and monitoring have networks of their own; no
-  app can reach monitoring or SSH, and Prometheus and Alertmanager require
-  credentials on their HTTP endpoints. Private things stay behind the Cloudflare
-  VPN; internal apps and SSH use private hostnames there, with Grafana as the
-  shared internal observability view. Public apps expose `/healthz` through the
-  gateway without sign-in so monitoring tests the whole way in.
+  app can reach monitoring or SSH. Private things stay behind the Cloudflare
+  VPN; public apps expose `/healthz` through the gateway without sign-in so
+  monitoring tests the whole way in.
 - **Storage:** uploads and files go to private R2 buckets, each with a fixed
   bucket name in its deploy config, the shared R2 endpoint and its own key;
   private files are never served through the CDN. Books' browser preview needs a
