@@ -126,3 +126,7 @@ echo "all_apps=$(list ${own_apps[@]+"${own_apps[@]}"})"
 echo "app_images=$(yn [ ${#changed_apps[@]} -gt 0 ])"
 echo "apps=$(list ${changed_apps[@]+"${changed_apps[@]}"})"
 echo "workflows=$(yn direct "$workflows")"
+# Only Markdown or files under docs/: no code to lint, test or scan.
+docs_only=0
+{ [ -n "$files" ] && ! any '' "($md|^docs/)"; } || docs_only=1
+echo "docs_only=$(yn direct "$docs_only")"

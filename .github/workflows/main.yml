@@ -45,6 +45,7 @@ jobs:
       # The apps with a container of their own to build and deploy, as a JSON list.
       apps: ${{ github.event_name == 'workflow_dispatch' && steps.filter.outputs.all_apps || steps.filter.outputs.apps }}
       flake: ${{ steps.filter.outputs.flake }}
+      docs_only: ${{ steps.filter.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -87,7 +88,14 @@ jobs:
 
   ci-shared:
     needs: changes
-    if: always() && needs.changes.result == 'success'
+    if: |
+      always() &&
+      needs.changes.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' ||
+      needs.changes.outputs.api == 'true' ||
+      needs.changes.outputs.web == 'true' ||
+      needs.changes.outputs.shared_api == 'true' ||
+      needs.changes.outputs.shared_web == 'true')
     name: CI shared
     uses: ./.github/workflows/ci-shared.yml
     with:
@@ -120,7 +128,10 @@ jobs:
       services: ${{ needs.changes.outputs.services == 'true' }}
 
   # Scans the PR's commits (or a push's range on main) for secrets with gitleaks.
+  # Docs-only PRs skip it; a push to main still scans the merged commits.
   secret-scan:
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.docs_only != 'true'
     name: Secret Scan
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -122,7 +122,16 @@ expect 'web_apps=[]' 'check_apps=[]' shared_web=true shared_api=false
 mkdir -p web/lib; f=web/lib/a.ts
 expect 'web_apps=["books","polls","trains"]' 'api_apps=[]' shared_web=true
 f=README.md
-expect 'check_apps=[]' shared_api=false shared_web=false
+expect 'check_apps=[]' shared_api=false shared_web=false docs_only=true
+mkdir -p docs && echo x >docs/a.png
+on_base docs_only=true
+echo x >docs/a.ts
+on_base docs_only=true
+on_base api=false; on_base web=false
+rm -r docs
+f=apps/polls/api/a.go
+on_base docs_only=false
+git clean -qfd
 
 mkdir -p .github/workflows && echo x >.github/workflows/x.yml
 on_base cloudflare=false; on_base migrations=false
