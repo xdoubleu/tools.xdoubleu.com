@@ -115,7 +115,8 @@ func agent(apps ...string) *domain.User {
 func user(role domain.Role) *domain.User {
 	return &domain.User{
 		ID: "u", Email: "u@example.com", Role: role,
-		AppAccess: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false, DisplayName: "",
+		AppAccess: nil, Groups: nil, WriteAccess: nil, PrincipalID: "", HasMFA: false,
+		DisplayName: "",
 	}
 }
 
@@ -198,7 +199,7 @@ func ctxWith(u *domain.User) context.Context {
 func TestWriteNeedsTheWriteLevelForAnAgentAndAnyAccessForAPerson(t *testing.T) {
 	granted := func(role domain.Role, access, write []string) *domain.User {
 		u := user(role)
-		u.AppAccess, u.WriteAccess = access, write
+		u.Groups, u.AppAccess, u.WriteAccess = access, access, write
 		return u
 	}
 	for name, tc := range map[string]struct {

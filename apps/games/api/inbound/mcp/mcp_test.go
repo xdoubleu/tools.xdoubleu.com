@@ -43,7 +43,10 @@ func mcpSession(t *testing.T) *mcp.ClientSession {
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only the ID and app grant matter here
-			user := shareddomain.User{ID: userID, AppAccess: []string{"games"}}
+			user := shareddomain.User{
+				ID: userID, Role: shareddomain.RoleUser,
+				AppAccess: []string{"games"}, Groups: []string{"games"},
+			}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

@@ -85,7 +85,10 @@ func newMCPUser(t *testing.T, uid string, client services.Catalog) mcpUser {
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only ID and AppAccess matter for the gate
-			user := shareddomain.User{ID: "old-" + uid, AppAccess: []string{"movies"}}
+			user := shareddomain.User{
+				ID: "old-" + uid, Role: shareddomain.RoleUser,
+				AppAccess: []string{"movies"}, Groups: []string{"movies"},
+			}
 			return next(
 				context.WithValue(ctx, constants.UserContextKey, user),
 				method,

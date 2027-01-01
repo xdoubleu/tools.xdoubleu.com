@@ -43,8 +43,9 @@ func gatewayKeyMatches(key, got string) bool {
 // gatewayAgentRequest puts the agent acting for userID on r, with only the
 // apps and rights the person's groups and the program's scopes allow.
 func gatewayAgentRequest(r *http.Request, userID string) *http.Request {
+	groups := access.Held(strings.Split(r.Header.Get("X-User-Groups"), ","))
 	rights := access.ForProgram(
-		strings.Split(r.Header.Get("X-User-Groups"), ","),
+		groups,
 		strings.Fields(r.Header.Get("X-User-Scopes")),
 	)
 	//nolint:exhaustruct // the gateway says no more than this
@@ -55,6 +56,7 @@ func gatewayAgentRequest(r *http.Request, userID string) *http.Request {
 		PrincipalID: userID,
 		AppAccess:   rights.Read,
 		WriteAccess: rights.Write,
+		Groups:      groups,
 	})
 	ctx = context.WithValue(ctx, constants.AuthChannelContextKey, constants.ChannelMCP)
 	return r.WithContext(ctx)

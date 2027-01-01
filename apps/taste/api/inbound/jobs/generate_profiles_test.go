@@ -96,7 +96,8 @@ func noNotify() *fakeNotify { return &fakeNotify{told: nil} }
 func user(id string, role shareddomain.Role, access ...string) shareddomain.User {
 	//nolint:exhaustruct // only what the job reads
 	return shareddomain.User{
-		ID: id, Email: id + "@example.com", Role: role, AppAccess: access,
+		ID: id, Email: id + "@example.com", Role: role,
+		Groups: access, AppAccess: access,
 	}
 }
 

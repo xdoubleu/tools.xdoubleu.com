@@ -44,7 +44,10 @@ func mcpSessionAs(
 	}).RegisterMCPTools(mcptools.NewTools(srv, access.Of("todos")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			user := shareddomain.User{ID: oldUserID, AppAccess: held}
+			//nolint:exhaustruct // only the signed-in person and groups matter
+			user := shareddomain.User{
+				ID: oldUserID, Role: shareddomain.RoleUser, Groups: held,
+			}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

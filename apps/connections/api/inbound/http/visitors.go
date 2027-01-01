@@ -50,8 +50,9 @@ func (h *Handler) Personal(api huma.API) {
 	h.change(api, "/personal/{site}", func(
 		user shareddomain.User, site domain.Site,
 	) (domain.Key, error) {
-		key, err := domain.PersonalKey(site, user.ID)
-		if err == nil && !services.MayConnect(site, user.AppAccess) {
+		caller := user.Caller()
+		key, err := domain.PersonalKey(site, caller.UserID)
+		if err == nil && !services.MayConnect(site, caller.Groups) {
 			err = domain.ErrNotAllowed
 		}
 		return key, err
@@ -85,8 +86,8 @@ type connections struct {
 }
 
 func (h *Handler) personal(ctx context.Context, _ *struct{}) (*connections, error) {
-	user := visitor(ctx)
-	return h.shown(ctx)(h.accounts.Personal(ctx, user.ID, user.AppAccess))
+	caller := visitor(ctx).Caller()
+	return h.shown(ctx)(h.accounts.Personal(ctx, caller.UserID, caller.Groups))
 }
 
 func (h *Handler) platform(ctx context.Context, _ *struct{}) (*connections, error) {

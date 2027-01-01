@@ -27,6 +27,7 @@ func TestRegisterMCPToolsUsesPocketIDIDs(t *testing.T) {
 			user := shareddomain.User{
 				ID: todostest.UserID, Role: shareddomain.RoleAgent,
 				AppAccess: []string{"todos"},
+				Groups:    nil,
 			}
 			return next(
 				context.WithValue(ctx, constants.UserContextKey, user),

@@ -165,13 +165,12 @@ func validText(field, s string, limit int) (string, error) {
 // user on ctx. Adapters may map the person to another account id, such as the
 // Pocket ID subject Todos stores.
 func caller(ctx context.Context, userID string) domain.Caller {
-	c := domain.Caller{UserID: userID, Groups: []string{}, Admin: false}
 	user := contexttools.GetValue[shareddomain.User](ctx, constants.UserContextKey)
 	if user == nil {
-		return c
+		return personalCaller(userID)
 	}
-	c.Groups = user.AppAccess
-	c.Admin = user.Role == shareddomain.RoleAdmin
+	c := user.Caller()
+	c.UserID = userID
 	return c
 }
 

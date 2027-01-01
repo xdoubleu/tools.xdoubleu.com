@@ -31,10 +31,10 @@ func (Visitor) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
 		}
 		//nolint:exhaustruct // the gateway says no more than this
 		user := domain.User{
-			ID:        id,
-			Email:     r.Header.Get(emailHeader),
-			Role:      domain.RoleUser,
-			AppAccess: access.Held(strings.Split(r.Header.Get(groupsHeader), ",")),
+			ID:     id,
+			Email:  r.Header.Get(emailHeader),
+			Role:   domain.RoleUser,
+			Groups: access.Held(strings.Split(r.Header.Get(groupsHeader), ",")),
 		}
 		next(w, r.WithContext(
 			context.WithValue(r.Context(), constants.UserContextKey, user),
