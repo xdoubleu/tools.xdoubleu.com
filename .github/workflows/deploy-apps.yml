@@ -78,19 +78,6 @@ jobs:
           GATEWAY_POCKET_ID_CLIENT_SECRET: ${{ secrets.GATEWAY_POCKET_ID_CLIENT_SECRET }}
         run: |
           bundle exec kamal deploy -c config/deploy.pocket-id-proxy.yml --skip-push --version="$GITHUB_SHA"
-      - name: Deploy gateway via Kamal
-        if: inputs.services
-        env:
-          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
-          KAMAL_REGISTRY_USERNAME: ${{ github.actor }}
-          KAMAL_REGISTRY_PASSWORD: ${{ github.token }}
-          ORIGIN_CERT_PEM: ${{ secrets.ORIGIN_CERT_PEM }}
-          ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
-          GATEWAY_COOKIE_SECRET: ${{ secrets.GATEWAY_COOKIE_SECRET }}
-          APPS_KEY: ${{ secrets.APPS_KEY }}
-        run: |
-          source scripts/app_keys.sh
-          bundle exec kamal deploy -c config/deploy.gateway.yml --skip-push --version="$GITHUB_SHA"
       - name: Deploy pocket-id via Kamal
         if: inputs.services
         env:
@@ -110,6 +97,19 @@ jobs:
         run: |
           scripts/ensure_service_database.sh "deploy@$KAMAL_SERVER_IP" pocket_id
           bundle exec kamal deploy -c config/deploy.pocket-id.yml --skip-push --version="$GITHUB_SHA"
+      - name: Deploy gateway via Kamal
+        if: inputs.services
+        env:
+          KAMAL_SERVER_IP: ${{ secrets.KAMAL_SERVER_IP }}
+          KAMAL_REGISTRY_USERNAME: ${{ github.actor }}
+          KAMAL_REGISTRY_PASSWORD: ${{ github.token }}
+          ORIGIN_CERT_PEM: ${{ secrets.ORIGIN_CERT_PEM }}
+          ORIGIN_KEY_PEM: ${{ secrets.ORIGIN_KEY_PEM }}
+          GATEWAY_COOKIE_SECRET: ${{ secrets.GATEWAY_COOKIE_SECRET }}
+          APPS_KEY: ${{ secrets.APPS_KEY }}
+        run: |
+          source scripts/app_keys.sh
+          bundle exec kamal deploy -c config/deploy.gateway.yml --skip-push --version="$GITHUB_SHA"
       - name: Deploy open-webui via Kamal
         if: inputs.services
         env:

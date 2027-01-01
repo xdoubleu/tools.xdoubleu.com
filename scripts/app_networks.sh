@@ -304,9 +304,11 @@ pre-app-boot)
 	IFS=, read -ra hosts <<<"$KAMAL_HOSTS"
 	for h in "${hosts[@]}"; do
 		host="deploy@$h"
-		if [ "$service" = "$(manifest '.gateway_service')" ]; then
-			# The gateway publishes the fixed public port; stop the old one before
-			# Kamal starts the replacement, accepting a short gap.
+		if [ "$service" = "$(manifest '.gateway_service')" ] ||
+			[ "$service" = "$(manifest '.pocket_id_service')" ]; then
+			# The gateway publishes the fixed public port; Pocket ID runs one
+			# replica without HA. Stop the old one before Kamal starts the
+			# replacement, accepting a short gap.
 			stop_service "$host" "$service" || exit 1
 		fi
 	done

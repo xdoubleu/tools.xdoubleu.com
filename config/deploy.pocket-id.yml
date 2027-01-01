@@ -52,9 +52,10 @@ logging:
 env:
   clear:
     APP_URL: https://id.xdoubleu.com
-    # The old and the new version run side by side during a deploy; Pocket ID
-    # refuses that otherwise.
-    HA_ENABLED: true
+    # One replica only: HA picks its cluster address from the container's
+    # interfaces, and after a reboot it has several app networks. The
+    # pre-app-boot hook stops the old replica before Kamal starts the next.
+    HA_ENABLED: false
     # Images go to R2, in a bucket of its own.
     FILE_BACKEND: s3
     S3_BUCKET: pocket-id
