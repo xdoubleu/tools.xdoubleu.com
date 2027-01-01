@@ -107,7 +107,6 @@ describe('the stream', () => {
     expect(html).toContain('How it starts')
     expect(html).toContain('New from Blog')
     expect(html).toContain('Expires in 5h')
-    expect(html).toContain('<script src="/feeds-offline.js" defer="">')
     expect(html.match(/Expires/g)).toHaveLength(1)
     // Without a script, dismissing the first lands on the second.
     expect(html).toContain('value="item-i2"')

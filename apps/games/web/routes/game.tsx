@@ -23,10 +23,12 @@ import { formatPercent } from '@/lib/format'
 import { games } from '../app'
 import { Achievements } from '../components/Achievements'
 import { FavouriteForm } from '../components/FavouriteForm'
+import { FollowRefresh } from '../components/FollowRefresh'
 import { GameArt } from '../components/GameArt'
 import { gamesApi } from '../lib/api.server'
 import { hours } from '../lib/format'
 import { address, originOf } from '../lib/library'
+import { keepPlaceSubmit } from '@platform/lib/keepPlace'
 
 type Asked = { id?: string }
 
@@ -111,7 +113,7 @@ export default function GamePage() {
         favourite={<FavouriteForm {...game} className="text-2xl" />}
         actions={
           <>
-            <form method="post" data-keep-place>
+            <form method="post" data-keep-place onSubmit={keepPlaceSubmit}>
               <Input type="hidden" name="anchor" value="" readOnly />
               <TogglePill
                 type="submit"
@@ -122,7 +124,7 @@ export default function GamePage() {
                 className="text-fg"
               />
             </form>
-            <form method="post" id="refresh" data-keep-place>
+            <form method="post" id="refresh" data-keep-place onSubmit={keepPlaceSubmit}>
               <Input type="hidden" name="anchor" value="" readOnly />
               <Button type="submit" name="intent" value="refresh" variant="secondary">
                 Refresh
@@ -160,8 +162,7 @@ export default function GamePage() {
         <Achievements achievements={game.achievements} showCompleted={showCompleted} />
         <TimeZoneNote timeZone={timeZone} />
       </div>
-      <script src="/keep-place.js" />
-      {following && <script src="/games-follow.js" defer />}
+      {following && <FollowRefresh />}
     </AppFrame>
   )
 }

@@ -8,13 +8,15 @@ import {
   ScrollRestoration,
   useRouteError,
   useRouteLoaderData,
-  type LoaderFunctionArgs
+  type LoaderFunctionArgs,
+  type MiddlewareFunction
 } from 'react-router'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import { HydrationSignal } from '../components/HydrationSignal'
+import { KeepPlaceRestore } from '../components/KeepPlaceRestore'
 import { analyticsFor } from '../lib/analytics.server'
 import { appMetaFor } from '../lib/appMeta'
+import { normalizeDataRequest } from '../lib/requestUrl.server'
 import { keepSession } from '../lib/session.server'
 import './app.css'
 
@@ -32,7 +34,12 @@ const contentSecurityPolicy = [
   "object-src 'none'"
 ].join('; ')
 
-export const middleware = [keepSession]
+const normalizeRequest: MiddlewareFunction<Response> = async ({ request }, next) => {
+  normalizeDataRequest({ request })
+  return next()
+}
+
+export const middleware = [normalizeRequest, keepSession]
 
 export function loader(visit: LoaderFunctionArgs) {
   return { analytics: analyticsFor(visit), app: appMetaFor(visit.request) }
@@ -95,7 +102,7 @@ export default function Root() {
   return (
     <>
       <Outlet />
-      <HydrationSignal />
+      <KeepPlaceRestore />
     </>
   )
 }

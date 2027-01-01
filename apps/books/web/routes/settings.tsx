@@ -22,12 +22,13 @@ import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
 import { SettingsSection, SettingsSections } from '@/components/ui/settings-section'
 import { EmptyState } from '@/components/ui/states'
 import { books } from '../app'
-import koboScript from '../browser/kobo.tsx?worker&url'
-import offlineScript from '../browser/offlineBooks.tsx?worker&url'
-import script from '../browser/upload.tsx?worker&url'
+import BulkBookUploader from '../components/BulkBookUploader'
+import ConnectKobo from '../components/ConnectKobo'
+import OfflineBooks from '../components/OfflineBooks'
 import { Problem } from '../components/Problem'
 import { Unfold } from '../components/Unfold'
 import { afterForm, booksApi, isAdmin, problemWith, type Schemas } from '../lib/api.server'
+import { uploadBook } from '../lib/uploadBook'
 import { allowing, FILE_STORE } from '../lib/contentSecurity'
 import { KOBO_HELPER, KOBO_ID } from '../lib/kobo'
 import { OFFLINE_BOOKS_ID } from '../lib/offlineBooks'
@@ -155,6 +156,7 @@ export default function SettingsPage() {
         >
           <div id={UPLOAD_ID}>
             <noscript>Uploading needs JavaScript.</noscript>
+            <BulkBookUploader upload={uploadBook} />
           </div>
         </SettingsSection>
         <SettingsSection
@@ -178,6 +180,7 @@ export default function SettingsPage() {
         >
           <div id={OFFLINE_BOOKS_ID}>
             <noscript>Keeping and listing books offline needs JavaScript.</noscript>
+            <OfflineBooks />
           </div>
         </SettingsSection>
         <SettingsSection title="Kobo" description="The devices that get your books.">
@@ -190,6 +193,7 @@ export default function SettingsPage() {
           ))}
           <div id={KOBO_ID}>
             <noscript>Connecting a Kobo needs JavaScript.</noscript>
+            <ConnectKobo />
           </div>
           <TimeZoneNote timeZone={timeZone} />
         </SettingsSection>
@@ -202,10 +206,6 @@ export default function SettingsPage() {
         )}
       </SettingsSections>
       <script src="/env.js" />
-      <script type="module" src={script} />
-      <script type="module" src={koboScript} />
-      <script type="module" src={offlineScript} />
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

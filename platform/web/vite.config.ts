@@ -35,7 +35,5 @@ export default defineConfig({
   },
   // Not `assets`: the browser-rendered app has that path on the same host.
   build: { assetsDir: 'page-assets' },
-  // What a page loads with `?worker&url` is a module, so it can load its parts when needed.
-  worker: { format: 'es' },
   server: { fs: { allow: [repo] } }
 })

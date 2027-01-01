@@ -218,7 +218,7 @@ describe('commutes', () => {
 })
 
 describe('a journey', () => {
-  it('shows its live state, and a script keeps it so', async () => {
+  it('shows its live state, and keeps it so', async () => {
     const page = await html('/abc')
     expect(page).toContain(`${north.name} → ${liege.name}</h1>`)
     expect(page).toContain('05/01/2030, 19:00 → 20:05')
@@ -226,7 +226,7 @@ describe('a journey', () => {
     expect(page).toContain('On time')
     expect(page).toContain('Delayed 4m')
     expect(page).toContain('data-live="true"')
-    expect(page).toContain('<script src="/trains-journey.js" defer="">')
+    expect(page).not.toContain('trains-journey.js')
     expect(page).toMatch(/<a href="\/abc"[^>]*>Refresh</)
   })
 

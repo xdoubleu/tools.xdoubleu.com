@@ -96,7 +96,6 @@ export default function TitlePage() {
         <TimeZoneNote timeZone={timeZone} />
       </div>
       <TmdbAttribution />
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

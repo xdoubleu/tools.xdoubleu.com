@@ -253,8 +253,12 @@ describe('a game', () => {
   })
 
   it('follows someone who plays, only when asked', async () => {
-    expect(await page('/620')).not.toContain('/games-follow.js')
-    expect(await page('/620?follow=1')).toContain('/games-follow.js')
+    expect(withoutScripts(await page('/620'))).not.toContain(
+      'Turn on JavaScript to refresh every minute'
+    )
+    expect(withoutScripts(await page('/620?follow=1'))).toContain(
+      'Turn on JavaScript to refresh every minute'
+    )
   })
 
   it('changes', async () => {

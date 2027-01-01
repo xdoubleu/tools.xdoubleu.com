@@ -4,7 +4,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { books } from '../app'
-import callbackScript from '../browser/koboCallback.tsx?worker&url'
+import ConnectKoboCallback from '../components/ConnectKoboCallback'
 import { allowing } from '../lib/contentSecurity'
 import { KOBO_CALLBACK_ID, KOBO_HELPER } from '../lib/kobo'
 import { finishKoboKey } from '../lib/koboKey.server'
@@ -48,7 +48,7 @@ export default function KoboCallbackPage() {
           className="space-y-2 text-sm"
         >
           <noscript>Connecting a Kobo needs JavaScript.</noscript>
-          <script type="module" src={callbackScript} />
+          <ConnectKoboCallback syncUrl={url} serial={serial} />
         </div>
       )}
     </AppFrame>

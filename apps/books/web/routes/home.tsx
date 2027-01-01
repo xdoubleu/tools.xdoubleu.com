@@ -86,7 +86,6 @@ export default function HomePage() {
         <StatTile label="Read" value={counts.read} href="/library?shelf=read" />
         <StatTile label="Finished this year" value={counts.thisYear} href="/stats" />
       </StatTileGrid>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

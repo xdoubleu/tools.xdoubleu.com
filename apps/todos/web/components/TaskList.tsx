@@ -14,6 +14,7 @@ import type { Schemas } from '../lib/api.server'
 import type { TaskListData } from '../lib/taskList.server'
 import { TaskBoard } from './TaskBoard'
 import { TaskItem } from './TaskItem'
+import { useTaskListKeys } from './useTaskListKeys'
 
 interface TaskListProps {
   title: string
@@ -44,6 +45,7 @@ export function TaskList({
   before
 }: TaskListProps) {
   const { tasks, projects, labels, notice, today } = data
+  const selected = useTaskListKeys(tasks, path)
   const noticePage = view === 'board' ? `${path}?view=board` : path
   return (
     <AppFrame app={todos} current={path}>
@@ -81,6 +83,7 @@ export function TaskList({
               today={today}
               list={path}
               neighbour={(tasks[i + 1] ?? tasks[i - 1])?.id}
+              current={selected === i}
             />
           ))}
         </GroupedList>
@@ -93,8 +96,6 @@ export function TaskList({
           fields={{ id: notice.taskId, due: notice.due, anchor: `task-${notice.taskId}` }}
         />
       )}
-      <script src="/keep-place.js" />
-      <script src="/todos-list.js" defer />
     </AppFrame>
   )
 }

@@ -5,6 +5,7 @@ import { GroupedListItem } from '@/components/ui/grouped-list'
 import { Input } from '@/components/ui/input'
 import type { Schemas } from '../lib/api.server'
 import { mediaTypeLabel, posterUrl, releaseLabel, statusLabel } from '../lib/format'
+import { keepPlaceSubmit } from '@platform/lib/keepPlace'
 
 type SearchResultProps = { found: Schemas['Found']; today: string }
 
@@ -25,7 +26,12 @@ export function SearchResult({ found, today }: SearchResultProps) {
       {status ? (
         <Badge variant="secondary">{statusLabel(status)}</Badge>
       ) : (
-        <form method="post" className="flex flex-wrap gap-2" data-keep-place>
+        <form
+          method="post"
+          className="flex flex-wrap gap-2"
+          data-keep-place
+          onSubmit={keepPlaceSubmit}
+        >
           <Input type="hidden" name="type" value={type} readOnly />
           <Input type="hidden" name="tmdbId" value={tmdbId} readOnly />
           <Input type="hidden" name="anchor" value={id} readOnly />

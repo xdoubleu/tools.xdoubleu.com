@@ -106,7 +106,6 @@ export default function ManagePage() {
         {failing && <FailingFeeds feeds={failing} />}
         <TimeZoneNote timeZone={timeZone} />
       </div>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

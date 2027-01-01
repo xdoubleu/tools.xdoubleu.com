@@ -147,7 +147,6 @@ export default function PicksPage() {
       )}
       <TimeZoneNote timeZone={timeZone} />
       {!shared && <EmailForm on={page.email} />}
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

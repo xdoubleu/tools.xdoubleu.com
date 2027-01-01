@@ -91,7 +91,6 @@ export default function ExternalPage() {
           )}
         </section>
       </div>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

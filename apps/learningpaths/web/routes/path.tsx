@@ -149,7 +149,6 @@ export default function PathPage() {
         <LinkedResources resources={path.resources} links={links} />
         <ConfirmDelete what="path" note="Its modules and progress go too. This can’t be undone." />
       </div>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

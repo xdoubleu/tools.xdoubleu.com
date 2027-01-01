@@ -1,4 +1,4 @@
-import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
+import { LiveForm } from '@platform/components/LiveForm'
 import { showDate } from '@platform/lib/times'
 import { Button } from '@/components/ui/button'
 import type { Schemas } from '../lib/api.server'
@@ -24,17 +24,15 @@ export function StreamItem({ item, next, timeZone, now }: StreamItemProps) {
       href={`/${id}?opened`}
       source={[item.source, showDate(item.publishedAt, timeZone)].filter(Boolean).join(' · ')}
       actions={
-        <KeepPlaceForm
-          anchor={`item-${next ?? id}`}
-          fields={{ id }}
-          enhance="stream-region"
+        <LiveForm
+          fields={{ id, anchor: `item-${next ?? id}` }}
           className="flex items-center justify-end gap-2"
         >
           <BookmarkButton bookmarked={item.bookmarked} />
           <Button type="submit" name="intent" value="dismiss" variant="secondary">
             Dismiss
           </Button>
-        </KeepPlaceForm>
+        </LiveForm>
       }
     >
       {summary && <p className="line-clamp-2 text-sm wrap-anywhere">{summary}</p>}

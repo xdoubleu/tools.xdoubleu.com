@@ -84,7 +84,6 @@ export default function LibraryPage() {
       </div>
       <Shelves view={view} library={library} wishlist={wishlist} series={series} />
       <TimeZoneNote timeZone={timeZone} />
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

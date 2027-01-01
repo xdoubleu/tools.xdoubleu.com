@@ -1,5 +1,6 @@
 import { FakeApi } from './fakeApi'
 import { pagesOf } from './pages'
+import { withoutScripts } from './pageHtml'
 
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
@@ -141,7 +142,7 @@ describe('the list', () => {
     api.answers[LIST] = { titles: [title], more: false }
     const html = await page('/')
     expect(html).toContain('New season')
-    expect(html).not.toContain('1999')
+    expect(withoutScripts(html)).not.toContain('1999')
   })
 
   it('narrows, sorts and has pages', async () => {

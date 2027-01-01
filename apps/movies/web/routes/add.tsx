@@ -100,7 +100,6 @@ export default function AddPage() {
         </GroupedList>
       )}
       <TmdbAttribution />
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }
