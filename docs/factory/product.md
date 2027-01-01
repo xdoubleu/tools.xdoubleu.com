@@ -1,6 +1,6 @@
 # Factory: product
 
-A board where the owner and agents plan work, and a separate controller that does approved work unattended on the owner's Mac.
+A board where the owner and agents plan work, and a controller on the server that steers approved work in Open Terminal on the owner's Mac.
 
 ## Intent
 
@@ -15,9 +15,9 @@ A board where the owner and agents plan work, and a separate controller that doe
 
 - The board is the only place approval happens. GitHub issues are not used.
 - A repo's require-review setting governs every PR the controller opens, sandbox fixes included: when on, nothing is armed to auto-merge and the owner is asked to review.
-- The legacy factory app, routines and runner are paused and being retired. The board lives in Todos; a separate controller and routines return later.
-- The controller is its own component, not a routine or automation. It pulls approved cards from the board and runs each job in an isolated Open Terminal sandbox from the wardcase image on the owner's Mac; code never runs on the VPS.
-- Open WebUI is an interactive chat front door, not the factory's controller or approval gate.
+- The legacy factory app, routines and runner are paused and being retired. The board lives in Todos; a controller on the server and routines return later.
+- The controller is its own server component, not a routine or automation and not inside Open WebUI. It polls the board and steers per-job sandboxes in Open Terminal on the Mac through the same tunnel Open WebUI uses, with its own key and workspace; code never runs on the VPS or the Mac host.
+- Open WebUI is an interactive chat front door, not the factory's controller or approval gate; the controller never goes through its sessions.
 
 ## Not
 
@@ -54,6 +54,11 @@ So nothing here is tried again without a new reason.
 
 - Chat or interactive sessions from the factory: the owner won't use them.
 - Open WebUI as the factory controller: chat-driven, with no board queue, stop or per-job identity.
+- Controller through Open WebUI: jobs would mix into chat sessions and depend on a chat loop.
+
+**Controller**
+
+- Controller on the Mac: the old runner needed local access; Open Terminal is the machine API, so the controller is a server service.
 
 **Pull requests**
 
