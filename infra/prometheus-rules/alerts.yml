@@ -66,6 +66,16 @@ groups:
     annotations:
       summary: Postgres is unreachable
       description: postgres_exporter cannot reach Postgres (pg_up is 0) for 2 minutes.
+  - alert: PostgresConnectionsHigh
+    expr: 100 * sum(pg_stat_activity_count) / max(pg_settings_max_connections) > 85
+    for: 5m
+    labels:
+      severity: critical
+      routine: nightly-maintenance-sweep
+    annotations:
+      summary: Postgres connection slots are nearly full
+      description: '{{ $value | printf "%.0f" }}% of Postgres connection slots are in use; new connections and deploys
+        will fail.'
   - alert: AlertsNotDelivered
     # Alertmanager retries the Alerts bridge; a persistent failure means no alerts arrive.
     expr: sum by (integration) (increase(alertmanager_notifications_failed_total[15m])) > 0

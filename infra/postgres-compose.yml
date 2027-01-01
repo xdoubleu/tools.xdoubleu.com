@@ -4,8 +4,11 @@ services:
     # restored dump, and its `postgres` role isn't a real superuser.
     image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
     restart: unless-stopped
+    # Every app runs its own pool of 5, plus Pocket ID, Open WebUI and a rolling
+    # deploy; the default 100 slots ran out.
+    command: ["postgres", "-c", "max_connections=200"]
     # Well above shared_buffers (128 MiB) + max_connections × work_mem
-    # (100 × 4 MiB); a cgroup OOM resets every connection.
+    # (200 × 4 MiB); a cgroup OOM resets every connection.
     mem_limit: 1536m
     logging:
       driver: json-file
