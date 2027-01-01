@@ -54,9 +54,10 @@ type Task struct {
 
 // Project is one of someone's projects.
 type Project struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Color string `json:"color"`
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Color  string `json:"color"`
+	Locked bool   `json:"locked,omitempty"`
 }
 
 // NewTask is a task to add for someone. An ID makes a repeat add idempotent.

@@ -26,8 +26,10 @@ func TestQuickAddReadsShortcuts(t *testing.T) {
 
 	projects, labels := c.tags("projects"), c.tags("labels")
 	assert.Equal(t, []todoshttp.Tag{
-		{ID: task.ProjectID, Name: "Garden", Color: ""},
+		{ID: task.ProjectID, Name: "Garden", Color: "", Locked: true},
 	}, projects)
+	assert.Equal(t, refused,
+		c.status(http.MethodDelete, "/projects/"+task.ProjectID, nil))
 	assert.Equal(t, []string{labels[0].ID}, task.LabelIDs)
 
 	// The project and label are there now, whatever their case.

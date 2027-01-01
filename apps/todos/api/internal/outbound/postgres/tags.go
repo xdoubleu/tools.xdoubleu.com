@@ -24,7 +24,7 @@ func (r *Repository) ListProjects(
 	var result []domain.Project
 	for _, row := range rows {
 		result = append(result, domain.Project{
-			ID: row.PID, Name: row.Name, Color: row.Color,
+			ID: row.PID, Name: row.Name, Color: row.Color, Locked: row.Locked,
 		})
 	}
 	return result, nil
@@ -42,7 +42,9 @@ func (r *Repository) GetProject(
 	if err != nil {
 		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return domain.Project{ID: row.PID, Name: row.Name, Color: row.Color}, nil
+	return domain.Project{
+		ID: row.PID, Name: row.Name, Color: row.Color, Locked: row.Locked,
+	}, nil
 }
 
 func (r *Repository) CreateProject(
@@ -50,14 +52,18 @@ func (r *Repository) CreateProject(
 	caller domain.Caller,
 	id uuid.NullUUID,
 	name, color string,
+	locked bool,
 ) (domain.Project, error) {
 	row, err := sqlc.New(r.db).CreateProject(ctx, sqlc.CreateProjectParams{
 		NewID: optionalID(id), Owner: caller.UserID, Name: name, Color: color,
+		Locked: locked,
 	})
 	if err != nil {
 		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return domain.Project{ID: row.ID, Name: row.Name, Color: row.Color}, nil
+	return domain.Project{
+		ID: row.ID, Name: row.Name, Color: row.Color, Locked: row.Locked,
+	}, nil
 }
 
 func (r *Repository) UpdateProject(
@@ -73,7 +79,9 @@ func (r *Repository) UpdateProject(
 	if err != nil {
 		return domain.Project{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return domain.Project{ID: row.PID, Name: row.Name, Color: row.Color}, nil
+	return domain.Project{
+		ID: row.PID, Name: row.Name, Color: row.Color, Locked: row.Locked,
+	}, nil
 }
 
 // DeleteProject removes the project; its tasks fall back to the Inbox.
@@ -105,7 +113,7 @@ func (r *Repository) ListLabels(
 	var result []domain.Label
 	for _, row := range rows {
 		result = append(result, domain.Label{
-			ID: row.ID, Name: row.Name, Color: row.Color,
+			ID: row.ID, Name: row.Name, Color: row.Color, Locked: false,
 		})
 	}
 	return result, nil
@@ -123,7 +131,9 @@ func (r *Repository) CreateLabel(
 	if err != nil {
 		return domain.Label{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return domain.Label{ID: row.ID, Name: row.Name, Color: row.Color}, nil
+	return domain.Label{
+		ID: row.ID, Name: row.Name, Color: row.Color, Locked: false,
+	}, nil
 }
 
 func (r *Repository) UpdateLabel(
@@ -138,7 +148,9 @@ func (r *Repository) UpdateLabel(
 	if err != nil {
 		return domain.Label{}, postgres.PgxErrorToHTTPError(err)
 	}
-	return domain.Label{ID: row.LID, Name: row.Name, Color: row.Color}, nil
+	return domain.Label{
+		ID: row.LID, Name: row.Name, Color: row.Color, Locked: false,
+	}, nil
 }
 
 func (r *Repository) DeleteLabel(

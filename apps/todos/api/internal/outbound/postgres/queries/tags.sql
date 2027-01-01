@@ -2,7 +2,8 @@
 SELECT
 p.id::text,
 p.name,
-p.color
+p.color,
+p.locked
 FROM todos.projects AS p
 WHERE (
 	p.owner_user_id = sqlc.arg('owner')::text
@@ -19,7 +20,8 @@ ORDER BY LOWER(p.name), p.created_at;
 SELECT
 p.id::text,
 p.name,
-p.color
+p.color,
+p.locked
 FROM todos.projects AS p
 WHERE p.id = sqlc.arg('id')::uuid
 	AND (
@@ -33,16 +35,17 @@ WHERE p.id = sqlc.arg('id')::uuid
 	);
 
 -- name: CreateProject :one
-INSERT INTO todos.projects AS p (id, owner_user_id, name, color)
+INSERT INTO todos.projects AS p (id, owner_user_id, name, color, locked)
 VALUES (
 	COALESCE(sqlc.narg('new_id')::uuid, GEN_RANDOM_UUID()),
 	sqlc.arg('owner')::text,
 	sqlc.arg('name')::text,
-	sqlc.arg('color')::text
+	sqlc.arg('color')::text,
+	sqlc.arg('locked')::boolean
 )
 ON CONFLICT (id) DO UPDATE SET id = excluded.id
 	WHERE p.owner_user_id = excluded.owner_user_id
-RETURNING id::text, name, color;
+RETURNING id::text, name, color, locked;
 
 -- name: UpdateProject :one
 UPDATE todos.projects AS p
@@ -57,11 +60,12 @@ WHERE p.id = sqlc.arg('id')::uuid
 				AND ps.group_name = ANY(sqlc.arg('groups')::text[])
 		)
 	)
-RETURNING p.id::text, p.name, p.color;
+RETURNING p.id::text, p.name, p.color, p.locked;
 
 -- name: DeleteProject :execrows
 DELETE FROM todos.projects AS p
 WHERE p.id = sqlc.arg('id')::uuid
+	AND NOT p.locked
 	AND (
 		p.owner_user_id = sqlc.arg('owner')::text
 		OR sqlc.arg('admin')::boolean

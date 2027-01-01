@@ -232,12 +232,14 @@ func TestFactoryBoardMigration(t *testing.T) {
 	require.NoError(t, testApp.ApplyMigrations(ctx, pool))
 
 	var projectName, owner string
+	var locked bool
 	require.NoError(t, testDB.QueryRow(ctx, `
-		SELECT name, owner_user_id FROM todos.projects
+		SELECT name, owner_user_id, locked FROM todos.projects
 		WHERE id = 'f0000000-0000-4000-8000-000000000001'`).
-		Scan(&projectName, &owner))
+		Scan(&projectName, &owner, &locked))
 	assert.Equal(t, "Factory", projectName)
 	assert.Equal(t, "system:factory", owner)
+	assert.True(t, locked)
 
 	rows, err := testDB.Query(ctx, `
 		SELECT name FROM todos.sections

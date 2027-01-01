@@ -50,29 +50,32 @@ func (q *Queries) CreateLabel(ctx context.Context, arg CreateLabelParams) (Creat
 }
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO todos.projects AS p (id, owner_user_id, name, color)
+INSERT INTO todos.projects AS p (id, owner_user_id, name, color, locked)
 VALUES (
 	COALESCE($1::uuid, GEN_RANDOM_UUID()),
 	$2::text,
 	$3::text,
-	$4::text
+	$4::text,
+	$5::boolean
 )
 ON CONFLICT (id) DO UPDATE SET id = excluded.id
 	WHERE p.owner_user_id = excluded.owner_user_id
-RETURNING id::text, name, color
+RETURNING id::text, name, color, locked
 `
 
 type CreateProjectParams struct {
-	NewID *uuid.UUID
-	Owner string
-	Name  string
-	Color string
+	NewID  *uuid.UUID
+	Owner  string
+	Name   string
+	Color  string
+	Locked bool
 }
 
 type CreateProjectRow struct {
-	ID    string
-	Name  string
-	Color string
+	ID     string
+	Name   string
+	Color  string
+	Locked bool
 }
 
 func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (CreateProjectRow, error) {
@@ -81,9 +84,15 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (C
 		arg.Owner,
 		arg.Name,
 		arg.Color,
+		arg.Locked,
 	)
 	var i CreateProjectRow
-	err := row.Scan(&i.ID, &i.Name, &i.Color)
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Color,
+		&i.Locked,
+	)
 	return i, err
 }
 
@@ -109,6 +118,7 @@ func (q *Queries) DeleteLabel(ctx context.Context, arg DeleteLabelParams) (int64
 const deleteProject = `-- name: DeleteProject :execrows
 DELETE FROM todos.projects AS p
 WHERE p.id = $1::uuid
+	AND NOT p.locked
 	AND (
 		p.owner_user_id = $2::text
 		OR $3::boolean
@@ -144,7 +154,8 @@ const getProject = `-- name: GetProject :one
 SELECT
 p.id::text,
 p.name,
-p.color
+p.color,
+p.locked
 FROM todos.projects AS p
 WHERE p.id = $1::uuid
 	AND (
@@ -166,9 +177,10 @@ type GetProjectParams struct {
 }
 
 type GetProjectRow struct {
-	PID   string
-	Name  string
-	Color string
+	PID    string
+	Name   string
+	Color  string
+	Locked bool
 }
 
 func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProjectRow, error) {
@@ -179,7 +191,12 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 		arg.Groups,
 	)
 	var i GetProjectRow
-	err := row.Scan(&i.PID, &i.Name, &i.Color)
+	err := row.Scan(
+		&i.PID,
+		&i.Name,
+		&i.Color,
+		&i.Locked,
+	)
 	return i, err
 }
 
@@ -223,7 +240,8 @@ const listProjects = `-- name: ListProjects :many
 SELECT
 p.id::text,
 p.name,
-p.color
+p.color,
+p.locked
 FROM todos.projects AS p
 WHERE (
 	p.owner_user_id = $1::text
@@ -244,9 +262,10 @@ type ListProjectsParams struct {
 }
 
 type ListProjectsRow struct {
-	PID   string
-	Name  string
-	Color string
+	PID    string
+	Name   string
+	Color  string
+	Locked bool
 }
 
 func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]ListProjectsRow, error) {
@@ -258,7 +277,12 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 	items := []ListProjectsRow{}
 	for rows.Next() {
 		var i ListProjectsRow
-		if err := rows.Scan(&i.PID, &i.Name, &i.Color); err != nil {
+		if err := rows.Scan(
+			&i.PID,
+			&i.Name,
+			&i.Color,
+			&i.Locked,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -315,7 +339,7 @@ WHERE p.id = $3::uuid
 				AND ps.group_name = ANY($6::text[])
 		)
 	)
-RETURNING p.id::text, p.name, p.color
+RETURNING p.id::text, p.name, p.color, p.locked
 `
 
 type UpdateProjectParams struct {
@@ -328,9 +352,10 @@ type UpdateProjectParams struct {
 }
 
 type UpdateProjectRow struct {
-	PID   string
-	Name  string
-	Color string
+	PID    string
+	Name   string
+	Color  string
+	Locked bool
 }
 
 func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (UpdateProjectRow, error) {
@@ -343,6 +368,11 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (U
 		arg.Groups,
 	)
 	var i UpdateProjectRow
-	err := row.Scan(&i.PID, &i.Name, &i.Color)
+	err := row.Scan(
+		&i.PID,
+		&i.Name,
+		&i.Color,
+		&i.Locked,
+	)
 	return i, err
 }

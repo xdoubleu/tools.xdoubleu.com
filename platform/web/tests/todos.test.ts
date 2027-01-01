@@ -762,6 +762,15 @@ describe('projects and labels', () => {
     expect(html).toContain('Its tasks move to the Inbox.')
   })
 
+  it('offer no delete for a locked project', async () => {
+    api.answers[PROJECTS] = [{ id: 'p1', name: 'Learning paths', color: '', locked: true }]
+    const html = await page('/lists')
+    expect(html).toContain('href="/project/p1"')
+    expect(html).toContain('aria-label="Edit Learning paths"')
+    expect(html).not.toContain('Delete project…')
+    expect(html).toContain('Delete label…')
+  })
+
   it('show how to start without any', async () => {
     api.answers[PROJECTS] = []
     api.answers[LABELS] = []

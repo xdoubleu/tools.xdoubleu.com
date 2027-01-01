@@ -85,7 +85,7 @@ func TestFactoryBoardIsOnlyForAdmins(t *testing.T) {
 	var own []todoshttp.Tag
 	require.NoError(t, json.Unmarshal([]byte(raw), &own))
 	assert.NotContains(t, own, todoshttp.Tag{
-		ID: factoryboard.ProjectID, Name: "Factory", Color: "",
+		ID: factoryboard.ProjectID, Name: "Factory", Color: "", Locked: false,
 	})
 
 	status, raw = c.send(
@@ -131,8 +131,12 @@ func TestFactoryBoardActions(t *testing.T) {
 	var projects []todoshttp.Tag
 	require.NoError(t, json.Unmarshal([]byte(raw), &projects))
 	require.Equal(t, []todoshttp.Tag{{
-		ID: factoryboard.ProjectID, Name: "Factory", Color: "",
+		ID: factoryboard.ProjectID, Name: "Factory", Color: "", Locked: true,
 	}}, projects)
+	status, raw = c.admin(
+		http.MethodDelete, "/projects/"+factoryboard.ProjectID, nil,
+	)
+	assert.Equal(t, refused, status, raw)
 
 	status, raw = c.admin(
 		http.MethodGet, "/sections?projectId="+factoryboard.ProjectID, nil,

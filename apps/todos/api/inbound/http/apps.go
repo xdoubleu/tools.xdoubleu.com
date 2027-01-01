@@ -53,7 +53,7 @@ type appNewProject struct {
 func (h *Handler) appCreateProject(
 	ctx context.Context, in *appNewProject,
 ) (*answer[Tag], error) {
-	return one(ctx, h, tagFrom)(h.todos.CreateProject(
+	return one(ctx, h, tagFrom)(h.todos.CreateLockedProject(
 		ctx, in.UserID, uuid.NullUUID{UUID: uuid.Nil, Valid: false},
 		in.Body.Name, in.Body.Color,
 	))

@@ -65,7 +65,8 @@ type Repository interface {
 		ctx context.Context, caller domain.Caller, id uuid.UUID,
 	) (domain.Project, error)
 	CreateProject(
-		ctx context.Context, caller domain.Caller, id uuid.NullUUID, name, color string,
+		ctx context.Context, caller domain.Caller, id uuid.NullUUID,
+		name, color string, locked bool,
 	) (domain.Project, error)
 	UpdateProject(
 		ctx context.Context, caller domain.Caller, id uuid.UUID, name, color string,
@@ -408,11 +409,34 @@ func (s *TodosService) CreateProject(
 	id uuid.NullUUID,
 	name, color string,
 ) (domain.Project, error) {
+	return s.createProject(ctx, userID, id, name, color, false)
+}
+
+// CreateLockedProject creates a project on the owner's behalf that they cannot
+// delete.
+func (s *TodosService) CreateLockedProject(
+	ctx context.Context,
+	userID string,
+	id uuid.NullUUID,
+	name, color string,
+) (domain.Project, error) {
+	return s.createProject(ctx, userID, id, name, color, true)
+}
+
+func (s *TodosService) createProject(
+	ctx context.Context,
+	userID string,
+	id uuid.NullUUID,
+	name, color string,
+	locked bool,
+) (domain.Project, error) {
 	name, color, err := validTag(name, color)
 	if err != nil {
 		return domain.Project{}, err
 	}
-	return s.repo.CreateProject(ctx, caller(ctx, userID), id, name, color)
+	return s.repo.CreateProject(
+		ctx, caller(ctx, userID), id, name, color, locked,
+	)
 }
 
 func (s *TodosService) UpdateProject(
@@ -434,6 +458,13 @@ func (s *TodosService) DeleteProject(
 	userID string,
 	id uuid.UUID,
 ) error {
+	project, err := s.repo.GetProject(ctx, caller(ctx, userID), id)
+	if err != nil {
+		return err
+	}
+	if project.Locked {
+		return invalid("project %q is locked", project.Name)
+	}
 	return s.repo.DeleteProject(ctx, caller(ctx, userID), id)
 }
 

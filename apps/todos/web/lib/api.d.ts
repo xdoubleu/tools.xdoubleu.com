@@ -584,6 +584,7 @@ export interface components {
         Tag: {
             color: string;
             id: string;
+            locked?: boolean;
             name: string;
         };
         TagFields: {

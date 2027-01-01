@@ -385,6 +385,8 @@ components:
           type: string
         id:
           type: string
+        locked:
+          type: boolean
         name:
           type: string
       required:

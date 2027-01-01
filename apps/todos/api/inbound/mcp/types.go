@@ -37,6 +37,8 @@ type Project struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Color string `json:"color"`
+	// Locked projects, created automatically, cannot be deleted.
+	Locked bool `json:"locked,omitempty"`
 }
 
 type Label struct {
@@ -220,7 +222,7 @@ func taskFrom(t domain.Task) Task {
 }
 
 func projectFrom(p domain.Project) Project {
-	return Project{ID: p.ID, Name: p.Name, Color: p.Color}
+	return Project{ID: p.ID, Name: p.Name, Color: p.Color, Locked: p.Locked}
 }
 
 func labelFrom(l domain.Label) Label {
