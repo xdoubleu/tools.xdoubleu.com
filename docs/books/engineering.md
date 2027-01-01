@@ -6,6 +6,7 @@ How Books is built, and the technical decisions behind it.
 
 - kobo-gateway is a native Swift app that updates through Sparkle, signed with a key that stays with the owner.
 - The appcast and downloads are served from the platform's own storage, not from GitHub Releases.
+- The web reader reads EPUB (Readium WebPub) and PDF; offline reading keeps the opened book's WebPub or PDF and reading position on the device.
 
 ## Tried and rejected
 

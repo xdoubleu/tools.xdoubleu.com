@@ -8,6 +8,7 @@ A reader the owner wants to come back to, so more of what is worth reading actua
 - It learns what is interesting and applicable to the owner, and measures that, so the feed improves and noise drops out.
 - Long reads can move to books to read on the Kobo.
 - It shows its own feeds' health and holds its own notification settings. The daily email is switched on and off only there.
+- Stream articles are kept on the device so reading continues on a bad connection; marking read, dismissing or saving still needs a connection.
 
 ## Not
 
