@@ -17,8 +17,7 @@ vi.mock('@/components/ui/link', () => ({
     <a href={href} {...rest}>
       {children}
     </a>
-  ),
-  useLinkPending: () => false
+  )
 }))
 
 // Testing Library's waitFor/findBy only advance fake timers when it sees

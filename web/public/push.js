@@ -123,7 +123,12 @@
     }
   }
 
-  start().catch(function () {
-    root.hidden = true
-  })
+  function begin() {
+    start().catch(function () {
+      root.hidden = true
+    })
+  }
+
+  if (document.documentElement.dataset.hydrated === 'true') begin()
+  else addEventListener('rr-hydrated', begin, { once: true })
 })()

@@ -1,7 +1,6 @@
 import { Link } from '@/components/ui/link'
 import { type ReactNode } from 'react'
 import { interactiveCardClass } from '@/components/ui/card'
-import { CardLinkStatus } from '@/components/ui/CardLinkStatus'
 import { cn } from '@/lib/cn'
 
 interface LinkCardProps {
@@ -44,14 +43,7 @@ function LinkCard({
         className
       )}
     >
-      {external ? (
-        <a {...linkProps}>{children}</a>
-      ) : (
-        <Link {...linkProps}>
-          {children}
-          <CardLinkStatus />
-        </Link>
-      )}
+      {external ? <a {...linkProps}>{children}</a> : <Link {...linkProps}>{children}</Link>}
       {actions && (
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
           {actions}

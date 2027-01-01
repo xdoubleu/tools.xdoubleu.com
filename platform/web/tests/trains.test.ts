@@ -99,8 +99,9 @@ describe('planning', () => {
     expect(page).toMatch(/type="datetime-local"[^>]* value="\d{4}-\d\d-\d\dT\d\d:\d\d"/)
     expect(page).toContain('in the Europe/Brussels time zone')
     expect(page).toMatch(/<link rel="icon" href="[^"]*trains\/web\/icon\.svg"/)
-    // Nothing here needs a script of its own.
-    expect(page.match(/<script[^>]*>/gi)).toHaveLength(3)
+    // Nothing here needs a script of its own beyond the shared ones and hydration.
+    expect(page.match(/<script[^>]*src="[^"]*"[^>]*>/gi)).toHaveLength(3)
+    expect(page).toMatch(/<script nonce="[^"]+" type="module" async="">/)
   })
 
   it('finds trains, with their times on the visitor’s clock', async () => {

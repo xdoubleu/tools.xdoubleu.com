@@ -9,8 +9,7 @@ vi.mock('@/components/ui/link', () => ({
     <a href={href} data-router="" {...rest}>
       {children}
     </a>
-  ),
-  useLinkPending: () => false
+  )
 }))
 
 describe('LinkCard', () => {

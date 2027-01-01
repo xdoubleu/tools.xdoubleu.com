@@ -14,12 +14,6 @@ sites ([`docs/engineering.md`](../../../docs/engineering.md#web)).
 
 ## Primitives
 
-### `CardLinkStatus.tsx`
-
-#### `CardLinkStatus`
-
-Spinner inside a card's (relative) `<Link>` while its navigation is pending.
-
 ### `alert.tsx`
 
 #### `Alert`
@@ -308,11 +302,13 @@ A card that navigates, with its controls kept out of the link area.
 
 #### `Link`
 
-In-app links navigate client-side; absolute URLs render a plain anchor.
+Links load the page fresh, also with hydration, so page scripts run as without JavaScript.
 
-#### `useLinkPending`
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `href` | `string` | yes |  |
 
-True inside a `<Link>` while the navigation it started is still loading.
+Also accepts: `Omit<ComponentProps<'a'>, 'href'>`
 
 ### `menu-item.tsx`
 
@@ -554,7 +550,7 @@ One labelled number in a stats row; structured content belongs in a `SectionCard
 | `value` | `ReactNode` | yes |  |
 | `tone` | `'default' \| 'success' \| 'warn' \| 'danger'` |  | Colours the value only — the label stays muted so tiles scan as one row. |
 | `hint` | `ReactNode` |  | Optional muted line under the value (a delta, a unit, a timestamp). |
-| `href` | `string` |  | Renders the tile as a navigable card with a pending-navigation spinner. |
+| `href` | `string` |  | Renders the tile as a navigable card. |
 | `className` | `string` |  |  |
 
 #### `StatTileGrid`

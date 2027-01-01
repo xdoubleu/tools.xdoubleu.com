@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 
-const run = (name: string) => new Function(readFileSync(`public/${name}.js`, 'utf8'))()
+const run = (name: string, hydrated = true) => {
+  if (hydrated) document.documentElement.dataset.hydrated = 'true'
+  else delete document.documentElement.dataset.hydrated
+  new Function(readFileSync(`public/${name}.js`, 'utf8'))()
+}
 const find = (selector: string) => {
   const found = document.querySelector<HTMLElement>(selector)
   if (!found) throw new Error(`no ${selector}`)
@@ -65,6 +69,13 @@ describe('public/food-export.js', () => {
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     find('[data-share]').click()
     expect(writeText).toHaveBeenCalledWith('List')
+  })
+
+  it('waits for hydration before showing the buttons', () => {
+    run('food-export', false)
+    expect(find('[data-copy]').hidden).toBe(true)
+    window.dispatchEvent(new Event('rr-hydrated'))
+    expect(find('[data-copy]').hidden).toBe(false)
   })
 })
 
