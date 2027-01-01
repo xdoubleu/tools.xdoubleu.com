@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	authelia.com/provider/jose v0.4.0
-	authelia.com/provider/oauth2 v0.4.7
+	authelia.com/provider/oauth2 v0.4.10
 	codeberg.org/readeck/go-readability/v2 v2.1.3
 	connectrpc.com/connect/v2 v2.2.0
 	github.com/SherClockHolmes/webpush-go v1.4.0
