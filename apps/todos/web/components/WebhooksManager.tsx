@@ -1,6 +1,5 @@
 import { ConfirmDelete } from '@platform/components/ConfirmDelete'
 import { Alert } from '@/components/ui/alert'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { GroupedList, GroupedListItem } from '@/components/ui/grouped-list'
 import { Input } from '@/components/ui/input'
@@ -59,39 +58,33 @@ interface WebhooksManagerProps {
   error?: string
 }
 
-/** A project's webhooks: add by signing in through Pocket ID, rename and delete them above its list or board. */
+/** A project's webhooks: add by signing in through Pocket ID, rename and delete them in settings. */
 export function WebhooksManager({ projectId, webhooks, error }: WebhooksManagerProps) {
   return (
-    <Card variant="inset" padding="none" className="mb-6 scroll-mt-[40dvh]">
-      <details id="webhooks" open={error ? true : undefined}>
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium text-muted">
-          Webhooks
-        </summary>
-        <div className="space-y-3 px-4 pb-4">
-          <form method="post" action="/hooks/connect" className="flex gap-2">
-            <Input type="hidden" name="projectId" value={projectId} readOnly />
-            <Input
-              name="name"
-              aria-label="New webhook"
-              placeholder="New webhook"
-              maxLength={100}
-              autoComplete="off"
-              required
-            />
-            <Button type="submit">Add</Button>
-          </form>
-          {error && <Alert tone="danger">{error}</Alert>}
-          {webhooks.length === 0 ? (
-            <EmptyState placement="inline">No webhooks yet.</EmptyState>
-          ) : (
-            <GroupedList aria-label="Webhooks">
-              {webhooks.map((webhook) => (
-                <WebhookRow key={webhook.id} webhook={webhook} />
-              ))}
-            </GroupedList>
-          )}
-        </div>
-      </details>
-    </Card>
+    <div id="webhooks" className="scroll-mt-4 space-y-3">
+      <form method="post" action="/hooks/connect" className="flex gap-2">
+        <Input type="hidden" name="projectId" value={projectId} readOnly />
+        <Input
+          name="name"
+          aria-label="New webhook"
+          placeholder="New webhook"
+          maxLength={100}
+          autoComplete="off"
+          required
+          className="min-w-0 flex-1"
+        />
+        <Button type="submit">Add</Button>
+      </form>
+      {error && <Alert tone="danger">{error}</Alert>}
+      {webhooks.length === 0 ? (
+        <EmptyState placement="inline">No webhooks yet.</EmptyState>
+      ) : (
+        <GroupedList aria-label="Webhooks">
+          {webhooks.map((webhook) => (
+            <WebhookRow key={webhook.id} webhook={webhook} />
+          ))}
+        </GroupedList>
+      )}
+    </div>
   )
 }

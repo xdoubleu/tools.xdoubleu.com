@@ -7,7 +7,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
-import { accepted, answered } from '@platform/lib/api.server'
+import { answered } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ import { QuickAddPreview } from '../components/QuickAddPreview'
 import { todosApi, type Schemas } from '../lib/api.server'
 import { text } from '../lib/forms'
 import { listAt, listBefore } from '../lib/lists'
+import { addQuickTask, previewQuickTask } from '../lib/quickAdd.server'
 import { todayIn } from '../lib/today'
 
 interface Attempt {
@@ -43,17 +44,12 @@ export async function action(visit: ActionFunctionArgs) {
   const refused = (error: string) => data<Attempt>({ line, back, error }, 400)
   if (!line) return refused('Write what needs doing.')
 
-  const api = todosApi(visit)
-  const body = { text: line, today: todayIn(visitorTimeZone(visit.request)) }
   if (text(form, 'intent') === 'preview') {
-    const parsed = answered(visit, await api.POST('/quick-add/preview', { body }))
+    const parsed = await previewQuickTask(visit, line)
     return data<Attempt>({ line, back, parsed })
   }
-  const answer = await api.POST('/quick-add', { body })
-  if (answer.response.status === 422) {
-    return refused('Could not add the task. It needs a title next to its shortcuts.')
-  }
-  accepted(visit, answer)
+  const error = await addQuickTask(visit, line)
+  if (error) return refused(error)
   return redirect(back)
 }
 

@@ -44,6 +44,10 @@
     "file": "apps/todos/web/routes/project.tsx"
   },
   {
+    "path": "/project/:id/settings",
+    "file": "apps/todos/web/routes/project-settings.tsx"
+  },
+  {
     "path": "/label/:id",
     "file": "apps/todos/web/routes/label.tsx"
   },
@@ -54,6 +58,10 @@
   {
     "path": "/new",
     "file": "apps/todos/web/routes/new-task.tsx"
+  },
+  {
+    "path": "/quick-add/preview",
+    "file": "apps/todos/web/routes/quick-add-preview.ts"
   },
   {
     "path": "/task/:id",

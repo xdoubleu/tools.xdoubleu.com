@@ -8,7 +8,9 @@ import { Select } from '@/components/ui/select'
 import { SectionHeading } from '@/components/ui/section-heading'
 import type { Schemas } from '../lib/api.server'
 import { priorityShortcut } from '../lib/format'
+import { sectionGroups } from '../lib/sectionGroups'
 import type { TaskListData } from '../lib/taskList.server'
+import { AddSection, SectionMenu } from './Sections'
 
 type Section = Schemas['Section']
 type Tag = Schemas['Tag']
@@ -17,31 +19,13 @@ type Task = Schemas['Task']
 interface TaskBoardProps {
   title: string
   sections: Section[]
+  /** The project the board belongs to. */
+  projectId: string
   /** The address of the project list. */
   path: string
   data: TaskListData
-}
-
-interface Column {
-  key: string
-  title: string
-  tasks: Task[]
-}
-
-function columnsOf(tasks: Task[], sections: Section[]): Column[] {
-  const known = new Set(sections.map((section) => section.id))
-  return [
-    ...sections.map((section) => ({
-      key: section.id,
-      title: section.name,
-      tasks: tasks.filter((task) => task.sectionId === section.id)
-    })),
-    {
-      key: 'none',
-      title: 'No section',
-      tasks: tasks.filter((task) => !task.sectionId || !known.has(task.sectionId))
-    }
-  ]
+  /** Open the add-section form after a refused add. */
+  addSectionOpen?: boolean
 }
 
 interface BoardTaskProps {
@@ -118,23 +102,46 @@ function BoardTask({ task, sections, labels, boardPath, listPath }: BoardTaskPro
   )
 }
 
-/** A project's tasks grouped into its sections, scrolling sideways on wider screens. */
-export function TaskBoard({ title, sections, path, data }: TaskBoardProps) {
+/** A project's tasks grouped into its sections, with counts and a way to add a section. */
+export function TaskBoard({
+  title,
+  sections,
+  projectId,
+  path,
+  data,
+  addSectionOpen
+}: TaskBoardProps) {
   const { tasks, labels } = data
   const boardPath = `${path}?view=board`
-  const columns = columnsOf(tasks, sections)
+  const columns = sectionGroups(tasks, sections)
   return (
     <div
       aria-label={`${title} board`}
-      className="flex flex-col gap-4 sm:flex-row sm:overflow-x-auto sm:pb-4"
+      className="flex flex-col gap-4 sm:flex-row sm:items-start sm:overflow-x-auto sm:pb-4"
     >
       {columns.map((column) => (
         <section
           key={column.key}
+          id={column.section ? `section-${column.section.id}` : undefined}
           aria-label={column.title}
-          className="min-w-0 space-y-2 rounded-2xl bg-surface p-2 sm:w-72 sm:shrink-0"
+          className="min-w-0 scroll-mt-4 space-y-2 rounded-2xl bg-surface p-2 sm:min-w-64 sm:flex-1"
         >
-          <SectionHeading as="h3" level="eyebrow" className="px-1">
+          <SectionHeading
+            as="h3"
+            level="eyebrow"
+            className="px-1"
+            actions={
+              <>
+                <Badge
+                  variant="secondary"
+                  aria-label={`${column.tasks.length} ${column.tasks.length === 1 ? 'task' : 'tasks'}`}
+                >
+                  {column.tasks.length}
+                </Badge>
+                {column.section && <SectionMenu section={column.section} />}
+              </>
+            }
+          >
             {column.title}
           </SectionHeading>
           {column.tasks.length === 0 ? (
@@ -155,6 +162,11 @@ export function TaskBoard({ title, sections, path, data }: TaskBoardProps) {
           )}
         </section>
       ))}
+      <section aria-label="Add section" className="min-w-0 scroll-mt-4 sm:min-w-64 sm:flex-1">
+        <Card variant="inset" padding="sm">
+          <AddSection projectId={projectId} open={addSectionOpen} />
+        </Card>
+      </section>
     </div>
   )
 }

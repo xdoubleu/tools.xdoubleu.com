@@ -125,6 +125,17 @@ describe('task list interactions', () => {
     expect(visited).toEqual(['/task/t1?from=%2F', '/new', '/today', '/upcoming', '/', '/help'])
   })
 
+  it('puts the cursor in the quick add field with q when the list has one', () => {
+    const quick = document.createElement('input')
+    quick.id = 'quick-add'
+    document.body.append(quick)
+    prepare()
+    key('q')
+    expect(quick).toHaveFocus()
+    expect(visited).toEqual([])
+    quick.remove()
+  })
+
   it('ignores keys in a text field and leaves Enter on a focused control', async () => {
     prepare()
     const input = document.createElement('input')

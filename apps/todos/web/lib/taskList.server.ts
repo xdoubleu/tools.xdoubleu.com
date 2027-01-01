@@ -1,4 +1,4 @@
-import { redirect } from 'react-router'
+import { data, redirect } from 'react-router'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import type { paths } from './api'
@@ -6,6 +6,7 @@ import { todosApi } from './api.server'
 import { addDays } from './format'
 import { anchor, text } from './forms'
 import { listAt } from './lists'
+import { addQuickTask } from './quickAdd.server'
 import { fieldsOf } from './taskFields'
 import { todayIn } from './today'
 
@@ -75,20 +76,16 @@ export async function loadTagList(visit: Visit, kind: 'project' | 'label', { id 
   const tag = tags.find((t) => t.id === id)
   if (!tag) throw new Response(null, { status: 404 })
   const query = kind === 'project' ? { projectId: tag.id } : { labelId: tag.id }
-  const [list, sections, webhooks] = await Promise.all([
+  const [list, sections] = await Promise.all([
     loadTaskList(visit, query),
     kind === 'project'
       ? api.GET('/sections', { params: { query: { projectId: tag.id } } })
-      : Promise.resolve(undefined),
-    kind === 'project'
-      ? api.GET('/webhooks', { params: { query: { projectId: tag.id } } })
       : Promise.resolve(undefined)
   ])
   return {
     name: tag.name,
     list,
-    sections: sections ? answered(visit, sections) : [],
-    webhooks: webhooks ? answered(visit, webhooks) : []
+    sections: sections ? answered(visit, sections) : []
   }
 }
 
@@ -115,6 +112,14 @@ export async function changeTask(visit: Visit, given?: FormData) {
     const search = params.toString()
     return redirect(`${list}${search && `?${search}`}${anchor(form)}`)
   }
+  const intent = text(form, 'intent')
+  if (intent === 'quick-add') {
+    const line = text(form, 'line')
+    const refused = (error: string) => data({ line, error }, 400)
+    if (!line) return refused('Write what needs doing.')
+    const error = await addQuickTask(visit, line)
+    return error ? refused(error) : back()
+  }
   const id = text(form, 'id')
   const taskPath = { path: { id } }
   const setDone = async (done: boolean) => {
@@ -124,7 +129,7 @@ export async function changeTask(visit: Visit, given?: FormData) {
     )
   }
 
-  switch (text(form, 'intent')) {
+  switch (intent) {
     case 'complete':
       await setDone(true)
       return back({ done: id })

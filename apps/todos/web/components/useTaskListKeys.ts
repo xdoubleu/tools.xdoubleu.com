@@ -81,7 +81,9 @@ export function useTaskListKeys(
       if (pendingG) return
       if (key === 'q') {
         event.preventDefault()
-        navigate('/new')
+        const quick = document.getElementById('quick-add')
+        if (quick instanceof HTMLInputElement) quick.focus()
+        else navigate('/new')
       } else if (key === '?') {
         event.preventDefault()
         navigate('/help')
