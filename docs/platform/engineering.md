@@ -39,6 +39,7 @@ How Platform is built, and the technical decisions behind it.
 
 ## Direction
 
+- Deploy moves from Kamal to a host controller described in [deploy](deploy.md).
 - Co-locate each app (layout in [engineering](../engineering.md#code-layout)).
 - Agents authenticate with the Workload Authorization Grant once the draft settles and Pocket ID accepts it. Until then the gateway checks the factory's job tokens.
 
