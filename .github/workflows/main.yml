@@ -183,6 +183,8 @@ jobs:
       - name: Publish release assets
         env:
           GH_TOKEN: ${{ github.token }}
+          # No checkout in this job; tell gh which repository to publish to.
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           tag="kobo-gateway-${GITHUB_SHA}"
