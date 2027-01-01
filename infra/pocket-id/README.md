@@ -1,6 +1,6 @@
 # pocket-id/
 
-OpenTofu for Pocket ID's groups and clients, applied on merge. Who is in a group is managed in Pocket ID. Pocket ID's own settings are in `config/deploy.pocket-id.yml`; what isn't there has its default.
+OpenTofu for Pocket ID's groups and clients, applied on merge. Who is in a group is managed in Pocket ID. Pocket ID's own settings are in `infra/runtime/pocket-id.env`; what isn't there has its default.
 
 Groups and clients in `main.tf` are destructive: removing one from the config deletes it from Pocket ID on the next apply. Clients that exist in Pocket ID but aren't in `main.tf` are reported as a warning and left untouched.
 
@@ -24,7 +24,7 @@ For each one:
    - `connections-api` and `gateway-api`: `users:read` only.
 3. Give it an icon. Only an admin can change a client with rights in Pocket ID, so the apply can't add one; its log warns while `opentofu` has none.
 
-The client IDs are code values, not secrets: `connections-api` is in `config/deploy.app.yml` and `gateway-api` is in `config/deploy.pocket-id-proxy.yml` (and is the sidecar's default). Only the client secrets go in GitHub production secrets.
+The client IDs are code values, not secrets: `connections-api` is in `config/deploy.app.yml` and `gateway-api` is in `infra/runtime/pocket-id-proxy.env` (and is the sidecar's default). Only the client secrets go in GitHub production secrets.
 
 ### OpenTofu
 
@@ -54,7 +54,7 @@ To rotate it, create a new client secret on the client's page, set the same GitH
 
 ### Gateway API
 
-agentgateway v1.8.1 can't fetch an outbound client-credentials token for `extAuthz`, so a small `pocket-id-proxy` sidecar holds the `gateway-api` client secret. It gets a `users:read` client-credentials token and adds its bearer to the gateway's admin reads of people and sessions; it forwards only `GET /api/admin/users/<id>` and `.../sessions`. The gateway still calls Pocket ID directly for bearer userinfo. The sidecar is never public; only the gateway reaches it (`config/deploy.pocket-id-proxy.yml`).
+agentgateway v1.8.1 can't fetch an outbound client-credentials token for `extAuthz`, so a small `pocket-id-proxy` sidecar holds the `gateway-api` client secret. It gets a `users:read` client-credentials token and adds its bearer to the gateway's admin reads of people and sessions; it forwards only `GET /api/admin/users/<id>` and `.../sessions`. The gateway still calls Pocket ID directly for bearer userinfo. The sidecar is never public; only the gateway reaches it (`infra/runtime/pocket-id-proxy.env`).
 
 On its page, create a client secret and set it:
 
@@ -62,7 +62,7 @@ On its page, create a client secret and set it:
 gh secret set GATEWAY_POCKET_ID_CLIENT_SECRET --env production
 ```
 
-To rotate it, create a new client secret on the client's page, set the same GitHub secret, deploy `pocket-id-proxy`, then delete the old client secret in Pocket ID. A sign-in through the gateway working after the deploy proves the new secret.
+To rotate it, create a new client secret on the client's page, set the same GitHub secret, deploy the runtime stack (`scripts/deploy_runtime.sh`), then delete the old client secret in Pocket ID. A sign-in through the gateway working after the deploy proves the new secret.
 
 ## Retiring the personal read keys
 

@@ -41,7 +41,7 @@ esac
 SH
 chmod +x "$WORK/bin/bundle" "$WORK/bin/ssh"
 
-REBOOT='exec kamal proxy reboot -y -c config/deploy.pocket-id.yml'
+REBOOT='exec kamal proxy reboot -y -c config/deploy.open-webui.yml'
 
 # check NAME REQUIRED IMAGE STATUS CALLS: runs the script; STATUS is ok|fail,
 # CALLS the expected pull and reboot, in order.
@@ -50,7 +50,7 @@ check() {
   : > "$WORK/calls"
   rm -f "$WORK/network"
   PATH="$WORK/bin:$PATH" CALLS="$WORK/calls" NETWORK_STATE="$WORK/network" REQUIRED=$2 IMAGE=$3 \
-    PULL_FAILS=${PULL_FAILS:-} KAMAL_SERVER_IP=192.0.2.1 "$SCRIPT" config/deploy.pocket-id.yml > "$WORK/log" 2>&1 || status=fail
+    PULL_FAILS=${PULL_FAILS:-} KAMAL_SERVER_IP=192.0.2.1 "$SCRIPT" config/deploy.open-webui.yml > "$WORK/log" 2>&1 || status=fail
   if [ "$status" = "$4" ] && [ "$(cat "$WORK/calls")" = "$5" ]; then
     printf 'PASS: %s\n' "$name"
   else

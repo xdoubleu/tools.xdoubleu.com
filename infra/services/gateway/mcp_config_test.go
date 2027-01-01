@@ -103,14 +103,15 @@ func TestMCPHasOneTargetPerAppWithItsOwnKey(t *testing.T) {
 	assert.NotContains(t, string(raw), "MCP_ADDRESS")
 	assert.NotContains(t, string(raw), "MCP_GATEWAY_KEY")
 
-	deploy, err := os.ReadFile("../../../config/deploy.gateway.yml")
+	deploy, err := os.ReadFile("../../../infra/runtime/gateway.env")
 	require.NoError(t, err)
 	assert.NotContains(t, string(deploy), "MCP_ADDRESS")
 	assert.NotContains(t, string(deploy), "MCP_GATEWAY_KEY")
 	for _, app := range apps {
 		upper := strings.ToUpper(app)
-		assert.Contains(t, string(deploy),
-			"    "+upper+"_ADDRESS: "+app+":8000\n")
-		assert.Contains(t, string(deploy), "    - "+upper+"_GATEWAY_KEY\n")
+		assert.Contains(t, string(deploy), upper+"_ADDRESS="+app+":8000\n")
 	}
+	runtimeScript, err := os.ReadFile("../../../scripts/deploy_runtime.sh")
+	require.NoError(t, err)
+	assert.Contains(t, string(runtimeScript), `"${upper}_GATEWAY_KEY"`)
 }

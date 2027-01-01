@@ -16,9 +16,9 @@ import (
 // Apps only get an address that Pocket ID has checked, so it must be possible to
 // have it checked.
 func TestPeopleConfirmTheirAddress(t *testing.T) {
-	deploy, err := os.ReadFile("../../../config/deploy.pocket-id.yml")
+	deploy, err := os.ReadFile("../../../infra/runtime/pocket-id.env")
 	require.NoError(t, err)
-	assert.Regexp(t, `(?m)^    EMAIL_VERIFICATION: required$`, string(deploy))
+	assert.Regexp(t, `(?m)^EMAIL_VERIFICATION=required$`, string(deploy))
 }
 
 type appNetworks struct {
@@ -370,10 +370,12 @@ func TestGatewayUsesTheSidecarForAdminReads(t *testing.T) {
 
 func TestDeployUsesTheSidecarAndNoPersonalKey(t *testing.T) {
 	for _, path := range []string{
-		"../../../config/deploy.gateway.yml",
-		"../../../config/deploy.pocket-id-proxy.yml",
+		"../../../infra/runtime/gateway.env",
+		"../../../infra/runtime/pocket-id-proxy.env",
+		"../../../infra/runtime/compose.yml",
 		"../../../.kamal/secrets",
 		"../../../.github/workflows/deploy-apps.yml",
+		"../../../scripts/deploy_runtime.sh",
 	} {
 		raw, err := os.ReadFile(path)
 		require.NoError(t, err, path)
@@ -382,29 +384,71 @@ func TestDeployUsesTheSidecarAndNoPersonalKey(t *testing.T) {
 		assert.NotContains(t, string(raw), "GATEWAY_POCKET_ID_CLIENT_ID", path)
 	}
 
-	gateway, err := os.ReadFile("../../../config/deploy.gateway.yml")
+	gateway, err := os.ReadFile("../../../infra/runtime/gateway.env")
 	require.NoError(t, err)
-	assert.Regexp(t,
-		`(?m)^    POCKET_ID_PROXY_ADDRESS: pocket-id-proxy:8080$`, string(gateway))
-	assert.Regexp(t, `(?m)^    POCKET_ID_ADDRESS: pocket-id:1411$`, string(gateway))
+	assert.Regexp(t, `(?m)^POCKET_ID_PROXY_ADDRESS=pocket-id-proxy:8080$`, string(gateway))
+	assert.Regexp(t, `(?m)^POCKET_ID_ADDRESS=pocket-id:1411$`, string(gateway))
 
-	proxy, err := os.ReadFile("../../../config/deploy.pocket-id-proxy.yml")
+	proxy, err := os.ReadFile("../../../infra/runtime/pocket-id-proxy.env")
 	require.NoError(t, err)
-	assert.Regexp(t, `(?m)^    proxy: false$`, string(proxy))
-	assert.Regexp(t, `(?m)^      network-alias: pocket-id-proxy$`, string(proxy))
-	assert.Regexp(t, `(?m)^    POCKET_ID_CLIENT_ID: gateway-api$`, string(proxy))
+	assert.Regexp(t, `(?m)^POCKET_ID_CLIENT_ID=gateway-api$`, string(proxy))
+	assert.Regexp(t, `(?m)^POCKET_ID_ADDRESS=http://pocket-id:1411$`, string(proxy))
 	app, err := os.ReadFile("../../../config/deploy.app.yml")
 	require.NoError(t, err)
 	assert.Regexp(t,
 		`(?m)^    POCKET_ID_CLIENT_ID: connections-api$`, string(app))
-	assert.Contains(t, string(proxy),
-		"POCKET_ID_CLIENT_SECRET:GATEWAY_POCKET_ID_CLIENT_SECRET")
+
+	deployScript, err := os.ReadFile("../../../scripts/deploy_runtime.sh")
+	require.NoError(t, err)
+	assert.Contains(t, string(deployScript), "GATEWAY_POCKET_ID_CLIENT_SECRET")
 
 	workflow, err := os.ReadFile("../../../.github/workflows/deploy-apps.yml")
 	require.NoError(t, err)
-	assert.Contains(t, string(workflow), "Deploy pocket-id-proxy via Kamal")
+	assert.Contains(t, string(workflow), "Deploy runtime stack via SSH")
 	assert.Contains(t, string(workflow),
 		"GATEWAY_POCKET_ID_CLIENT_SECRET: "+
 			"${{ secrets.GATEWAY_POCKET_ID_CLIENT_SECRET }}")
 	assert.NotContains(t, string(workflow), "GATEWAY_POCKET_ID_CLIENT_ID")
+	assert.NotContains(t, string(workflow), "Deploy pocket-id-proxy via Kamal")
+}
+
+// The runtime stack joins the gateway to every app network, Pocket ID only to
+// the apps that call it, and the sidecar to the kamal network only.
+func TestRuntimeStackNetworks(t *testing.T) {
+	m := readManifest(t)
+	var compose struct {
+		Services map[string]struct {
+			Networks map[string]struct {
+				Aliases []string `yaml:"aliases"`
+			} `yaml:"networks"`
+			Ports []string `yaml:"ports"`
+		} `yaml:"services"`
+		Networks map[string]struct {
+			External bool `yaml:"external"`
+		} `yaml:"networks"`
+	}
+	raw, err := os.ReadFile("../../../infra/runtime/compose.yml")
+	require.NoError(t, err)
+	require.NoError(t, yaml.Unmarshal(raw, &compose))
+
+	gateway := compose.Services["gateway"]
+	assert.Equal(t, []string{"0.0.0.0:443:443"}, gateway.Ports)
+	assert.Contains(t, gateway.Networks, m.KamalNetwork)
+	for _, app := range m.Apps {
+		net := "app-" + app
+		require.Contains(t, gateway.Networks, net, "gateway needs %s", net)
+		assert.True(t, compose.Networks[net].External, "%s external", net)
+	}
+	assert.Empty(t, compose.Services["pocket-id"].Ports)
+	assert.Contains(t, compose.Services["pocket-id"].Networks, m.KamalNetwork)
+	for _, app := range m.PocketIDApps {
+		net := "app-" + app
+		require.Contains(t, compose.Services["pocket-id"].Networks, net,
+			"Pocket ID needs %s", net)
+		assert.Contains(t, compose.Services["pocket-id"].Networks[net].Aliases, "pocket-id")
+	}
+	assert.Len(t, compose.Services["pocket-id"].Networks, len(m.PocketIDApps)+1)
+	assert.Empty(t, compose.Services["pocket-id-proxy"].Ports)
+	assert.Contains(t, compose.Services["pocket-id-proxy"].Networks, m.KamalNetwork)
+	assert.Len(t, compose.Services["pocket-id-proxy"].Networks, 1)
 }

@@ -36,7 +36,7 @@ infra=0; any '^infra/' "$md|^infra/(cloudflare|pocket-id|services)/" || infra=1
 cloudflare=0; any '^infra/cloudflare/' "$md" || cloudflare=1
 migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
 pocket_id=0; any '^(infra/pocket-id/|config/app-keys\.json$|platform/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
-services=0; any '^(infra/services/|config/app-keys\.json$|scripts/app_keys\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|cmd/pocket-id-proxy/|config/deploy\.(pocket-id|pocket-id-proxy|open-webui|gateway|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
+services=0; any '^(infra/services/|infra/runtime/|infra/runtime-setup\.sh$|scripts/deploy_runtime\.sh$|config/app-keys\.json$|scripts/app_keys\.sh$|platform/api/(service/|mcp/|access/mcp\.)|cmd/polls/|cmd/pocket-id-proxy/|config/deploy\.(open-webui|app)\.yml$|infra/postgres-compose\.yml$)' "$md" || services=1
 # Apps with a program of their own (cmd/<app>) that the gateway sends visitors to.
 # Each is built and deployed for its own files and for what every such app shares.
 # One that is still being written has a program but no address: nothing to deploy.

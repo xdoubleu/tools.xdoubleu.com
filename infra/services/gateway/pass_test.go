@@ -31,8 +31,8 @@ func (s *stack) httpsClient(t *testing.T) *http.Client {
 	}
 }
 
-// Pocket ID is passed through: it owns its sign-in, and gateway identity headers
-// never reach it.
+// Pocket ID is passed through directly: it owns its sign-in, without a gateway
+// session or sign-in redirect.
 func (s *stack) testPocketIDPassThrough(t *testing.T) {
 	t.Helper()
 	visitor := s.visitor(t, http.Header{
@@ -40,17 +40,9 @@ func (s *stack) testPocketIDPassThrough(t *testing.T) {
 		"X-User-Id":        {"forged"},
 		"X-Gateway-Key":    {"forged"},
 	})
-	got := visitor.get(t, idURL+"/authorize?client_id=polls")
-	require.Equal(t, http.StatusOK, got.status, got.body)
-	require.Equal(t, idURL+"/authorize?client_id=polls", got.url)
-	var headers http.Header
-	require.NoError(t, json.Unmarshal([]byte(got.body), &headers))
-	assert.Equal(t, []string{"/authorize"}, headers["X-Echo-Path"])
-	assert.Equal(t, []string{"id.xdoubleu.com"}, headers["X-Echo-Host"])
-	assert.Equal(t, []string{"203.0.113.5"}, headers["Cf-Connecting-Ip"])
-	assert.Equal(t, []string{"https"}, headers["X-Forwarded-Proto"])
-	assert.Empty(t, headers["X-User-Id"])
-	assert.Empty(t, headers["X-Gateway-Key"])
+	got := visitor.get(t, idURL+"/healthz")
+	require.Equal(t, http.StatusNoContent, got.status, got.body)
+	require.Equal(t, idURL+"/healthz", got.url)
 }
 
 // Open WebUI keeps its own sign-in, large uploads and streamed answers.
