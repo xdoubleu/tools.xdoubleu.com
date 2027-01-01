@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { ShoppingRow } from './ShoppingRow'
 
 const milk = { id: 'aaaaaaaa-1', name: 'Milk', amount: 1.5, unit: 'l' }
@@ -35,5 +35,30 @@ describe('ShoppingRow ticks', () => {
     fireEvent.submit(container.querySelector<HTMLFormElement>('[data-tick]')!)
     expect(document.cookie).toContain('food_ticks=cccccccc')
     form.remove()
+  })
+})
+
+describe('ShoppingRow removal', () => {
+  it('asks before removing the item, and removes it once confirmed', () => {
+    const { container } = render(<ShoppingRow item={milk} ticked={false} />)
+    const form = container.querySelectorAll<HTMLFormElement>('form')[1]
+    const submitted = vi.fn()
+    form.requestSubmit = submitted
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(submitted).not.toHaveBeenCalled()
+    let dialog = screen.getByRole('dialog', { name: 'Remove Milk?' })
+    expect(dialog).toHaveTextContent("It's taken off the shopping list.")
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(submitted).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    dialog = screen.getByRole('dialog', { name: 'Remove Milk?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    expect(submitted).toHaveBeenCalledOnce()
+    expect(submitted.mock.calls[0][0]).toMatchObject({ name: 'intent', value: 'remove' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })

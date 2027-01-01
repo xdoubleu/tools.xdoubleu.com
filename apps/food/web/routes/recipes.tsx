@@ -61,7 +61,12 @@ export default function RecipesPage() {
               Search
             </Button>
           </form>
-          <ChoiceLinks aria-label="Filters" choices={filterChoices(filter)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <ChoiceLinks aria-label="Filters" choices={filterChoices(filter)} />
+            <p role="status" className="ml-auto text-sm text-muted">
+              {pluralize(recipes.length, 'recipe')}
+            </p>
+          </div>
           {recipes.length === 0 && <EmptyState>No recipes match.</EmptyState>}
           <CollectionGrid columns={2}>
             {recipes.map((recipe) => (

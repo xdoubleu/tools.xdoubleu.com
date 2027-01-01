@@ -31,6 +31,21 @@ export interface MealDraft {
 
 export const NEW_MEAL: MealDraft = { recipeId: '', recipe: '', servings: '1', lines: [], event: '' }
 
+/** A recipe as it is picked in the form. */
+export interface RecipeChoice {
+  recipeId: string
+  recipe: string
+  servings: string
+}
+
+type NamedRecipe = Pick<RecipeChoice, 'recipeId' | 'recipe'>
+
+export const choiceOf = ({ recipeId, recipe, servings }: MealDraft): RecipeChoice => ({
+  recipeId,
+  recipe,
+  servings
+})
+
 export const mealDraftOf = (meal: Meal): MealDraft => ({
   recipeId: meal.recipeId,
   recipe: meal.recipeName,
@@ -48,13 +63,26 @@ export const readMealDraft = (form: FormData): MealDraft => ({
 })
 
 /** The recipe someone typed the name of; a part is enough when only one has it. */
-function findRecipe(recipes: Recipe[], { recipe, recipeId }: MealDraft) {
+function findRecipe(recipes: Recipe[], { recipe, recipeId }: NamedRecipe) {
   const typed = nameKey(recipe)
   if (!typed) return undefined
   const exact = recipes.filter(({ name }) => nameKey(name) === typed)
   if (exact.length > 0) return exact.find(({ id }) => id === recipeId) ?? exact[0]
   const close = recipes.filter(({ name }) => nameKey(name).includes(typed))
   return close.length === 1 ? close[0] : undefined
+}
+
+/** The recipe a choice names, if it names one. */
+export const recipeFor = (recipes: Recipe[], choice: RecipeChoice) => findRecipe(recipes, choice)
+
+/** The same choice with another recipe typed in, and the recipe that it names. */
+export function chooseRecipe(
+  recipes: Recipe[],
+  choice: RecipeChoice,
+  recipe: string
+): RecipeChoice {
+  const found = findRecipe(recipes, { recipeId: choice.recipeId, recipe })
+  return { ...choice, recipe, recipeId: found?.id ?? '' }
 }
 
 type Content = Schemas['MealContent']

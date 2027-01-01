@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Square, SquareCheck } from 'lucide-react'
 import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/dialog'
 import { GroupedListItem } from '@/components/ui/grouped-list'
 import { Input } from '@/components/ui/input'
 import { formatQuantity } from '@/lib/format'
@@ -20,6 +21,8 @@ export function ShoppingRow({ item, ticked }: ShoppingRowProps) {
   const { id, name, amount, unit } = item
   const [line] = linesOf([item])
   const [pressed, setPressed] = useState(ticked)
+  const [confirming, setConfirming] = useState(false)
+  const removeButton = useRef<HTMLButtonElement>(null)
   const anchor = `item-${tickKey(id)}`
   const key = tickKey(id)
   function tick(event: FormEvent<HTMLFormElement>) {
@@ -31,6 +34,11 @@ export function ShoppingRow({ item, ticked }: ShoppingRowProps) {
     const next = pressed ? current : [...current, key]
     document.cookie = `food_ticks=${next.join('.')}; path=/; max-age=31536000; samesite=lax`
     setPressed(!pressed)
+  }
+  function confirmRemove() {
+    setConfirming(false)
+    const button = removeButton.current
+    button?.form?.requestSubmit(button)
   }
   return (
     <GroupedListItem id={anchor} className="scroll-mt-4 gap-0 py-0 pl-2">
@@ -75,12 +83,32 @@ export function ShoppingRow({ item, ticked }: ShoppingRowProps) {
             <Button type="submit" name="intent" value="change">
               Save
             </Button>
-            <Button type="submit" name="intent" value="remove" formNoValidate variant="secondary">
+            <Button
+              ref={removeButton}
+              type="submit"
+              name="intent"
+              value="remove"
+              formNoValidate
+              variant="secondary"
+              onClick={(event) => {
+                event.preventDefault()
+                setConfirming(true)
+              }}
+            >
               Remove
             </Button>
           </div>
         </KeepPlaceForm>
       </details>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Remove ${name}?`}
+        description="It's taken off the shopping list."
+        confirmLabel="Remove"
+        destructive
+        onConfirm={confirmRemove}
+      />
     </GroupedListItem>
   )
 }

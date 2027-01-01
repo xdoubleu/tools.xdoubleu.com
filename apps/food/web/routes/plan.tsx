@@ -15,10 +15,11 @@ import { formatDateRange } from '@/lib/dates'
 import { food } from '../app'
 import { CalendarLink } from '../components/CalendarLink'
 import { DayCard } from '../components/DayCard'
+import { WeekGrid } from '../components/WeekGrid'
 import { allPlans, allRecipes, foodApi, refuse } from '../lib/api.server'
 import { changeCalendar, getCalendar } from '../lib/calendar.server'
 import { addDays, readDay } from '../lib/days'
-import { mealsBetween, visitorToday } from '../lib/meals.server'
+import { mealsBetween, placeMeal, slotNamed, visitorToday } from '../lib/meals.server'
 import { DAYS_SHOWN } from '../lib/plan'
 
 export async function loader(visit: LoaderFunctionArgs) {
@@ -43,6 +44,15 @@ export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
   const id = text(form, 'plan')
   const intent = text(form, 'intent')
+  if (intent === 'move') {
+    const meal = text(form, 'meal') || refuse()
+    const day = readDay(text(form, 'day')) ?? refuse()
+    const slot = slotNamed(text(form, 'slot'))
+    await placeMeal(visit, { id, meal }, { day, slot }, false)
+    const asked = new URL(visit.request.url).searchParams.get('from')
+    const from = readDay(text(form, 'from')) ?? readDay(asked) ?? day
+    return redirect(`/?${new URLSearchParams({ plan: id, from })}`)
+  }
   if (intent) {
     await changeCalendar(visit, id, intent, form)
     return redirect(`/?${new URLSearchParams({ plan: id, calendar: '' })}`)
@@ -87,7 +97,7 @@ export default function PlanPage() {
           <a href={weekHref(addDays(from, DAYS_SHOWN))}>Later</a>
         </Button>
       </nav>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:hidden" data-week-cards>
         {days.map((day) => (
           <DayCard
             key={day}
@@ -98,6 +108,14 @@ export default function PlanPage() {
           />
         ))}
       </div>
+      <WeekGrid
+        plan={plan.id}
+        from={from}
+        today={today}
+        days={days}
+        meals={meals}
+        drafts={drafts}
+      />
       <details className="mt-6">
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm text-muted">
           Rename this plan
