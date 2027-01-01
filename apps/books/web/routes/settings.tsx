@@ -23,12 +23,14 @@ import { SettingsSection, SettingsSections } from '@/components/ui/settings-sect
 import { EmptyState } from '@/components/ui/states'
 import { books } from '../app'
 import koboScript from '../browser/kobo.tsx?worker&url'
+import offlineScript from '../browser/offlineBooks.tsx?worker&url'
 import script from '../browser/upload.tsx?worker&url'
 import { Problem } from '../components/Problem'
 import { Unfold } from '../components/Unfold'
 import { afterForm, booksApi, isAdmin, problemWith, type Schemas } from '../lib/api.server'
 import { allowing, FILE_STORE } from '../lib/contentSecurity'
 import { KOBO_HELPER, KOBO_ID } from '../lib/kobo'
+import { OFFLINE_BOOKS_ID } from '../lib/offlineBooks'
 import { UPLOAD_ID } from '../lib/upload'
 import { plural } from '../lib/volumes'
 
@@ -170,6 +172,14 @@ export default function SettingsPage() {
             </Button>
           </form>
         </SettingsSection>
+        <SettingsSection
+          title="Offline books"
+          description="Books you open are kept on this device for reading without a connection."
+        >
+          <div id={OFFLINE_BOOKS_ID}>
+            <noscript>Keeping and listing books offline needs JavaScript.</noscript>
+          </div>
+        </SettingsSection>
         <SettingsSection title="Kobo" description="The devices that get your books.">
           {kobo && !attempt && <Alert tone="success">{kobo}</Alert>}
           {devices.length === 0 && (
@@ -194,6 +204,7 @@ export default function SettingsPage() {
       <script src="/env.js" />
       <script type="module" src={script} />
       <script type="module" src={koboScript} />
+      <script type="module" src={offlineScript} />
       <script src="/keep-place.js" />
     </AppFrame>
   )
