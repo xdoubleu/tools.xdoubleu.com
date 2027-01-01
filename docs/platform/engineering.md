@@ -25,7 +25,7 @@ How Platform is built, and the technical decisions behind it.
 - Public apps answer `/healthz` through the gateway without a sign-in, so monitoring tests the whole way in; private apps keep their health check behind the VPN.
 - Urgent alerts reach the owner through the Alerts app and web push to subscribed devices; everything else lands as a task on the Todos board.
 - The factory board is a project in Todos, reached at `todos.xdoubleu.com` behind Pocket ID and limited to its admins; cards use Todos' own sections, comments and labels and have no legacy task numbers.
-- Risky actions, such as adding a runner, ask for the passkey again through Pocket ID.
+- Risky actions, such as adding a controller, ask for the passkey again through Pocket ID.
 - Family is a convenience built on top of identity, not part of it: identity works without it.
 - One app is one group, however many navigation entries it has.
 - Every app has its own hostname and its own Pocket ID client, open only to its group. Open WebUI is a public PKCE client with no secret; apps behind the gateway are confidential because the gateway needs a secret. An existing app moves once, when it is reworked, because moving loses the installed icon and the session. Old addresses keep no permanent redirects; historic poll links may break.

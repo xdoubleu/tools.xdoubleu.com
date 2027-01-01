@@ -114,6 +114,7 @@ Agents run through [wardcase](https://github.com/xdoubleu/wardcase), which
 supplies the harness, plugins and MCP servers from the device config. The repo
 keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional
 `wardcase.toml`. The legacy factory app, routines and runner are paused and
-being retired while the platform is finished; the board lives in Todos.
+being retired while the platform is finished; the board lives in Todos and a
+separate controller returns later.
 
 Both follow [task lifecycle](AGENTS.md#task-lifecycle).
