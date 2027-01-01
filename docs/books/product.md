@@ -5,16 +5,16 @@ The owner's Goodreads, without the social side: one place for everything read, o
 ## Intent
 
 - Track what the owner has read and wants to read, owned as their own data rather than a company's.
-- Reading digital (laptop, phone, Kobo) and physical combine into one library and one reading position per book.
+- Reading digital (laptop, phone, Kobo) and physical combine into one library and one reading position per book. EPUB and PDF originals are both kept: PDFs suit figure-heavy books on a laptop or tablet, EPUB on a phone or Kobo.
 - Measure how much is read, as a nudge to read more.
 - For the owner only.
 
 ## Components
 
-- **Library** (web app and api): finding, adding and organising books, their sources and series, and reading them in the browser.
+- **Library** (web app and api): finding, adding and organising books, their sources and series, and reading EPUB and PDF in the browser. Opened books are kept on the device for offline reading and listed in settings to read or remove.
 - **Kobo sync**: the api answers a Kobo as if it were Kobo's own store, enriching it with the owner's library and positions. Kobo's store keeps working: books bought there are read there and stay in sync.
 - **kobo-gateway**: a Mac helper that sets up a USB-connected Kobo once, so it talks to the Kobo sync.
-- **Conversion**: books are converted for the Kobo so they read and sync as well as store books.
+- **Conversion**: EPUB and PDF books are converted for the Kobo so they read and sync as well as store books, including PDF page anchors and positions.
 
 ## Not
 
