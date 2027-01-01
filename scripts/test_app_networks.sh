@@ -351,6 +351,13 @@ check "gateway pre-app-boot stops the old container" ok "stop gateway-1"
 [ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["containers"]["gateway-1"].get("running"))' "$STATE")" = False ] ||
   { echo "FAIL: gateway still running"; fail=1; }
 
+# Pocket ID is single-replica, so pre-app-boot stops the old one too.
+reset
+SERVICE=pocket-id SUB=pre-app-boot
+check "pocket-id pre-app-boot stops the old container" ok "stop pocket-id-1"
+[ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["containers"]["pocket-id-1"].get("running"))' "$STATE")" = False ] ||
+  { echo "FAIL: old pocket-id still running"; fail=1; }
+
 reset
 SERVICE=tools-xdoubleu-com-food SUB=pre-app-boot
 check "other services' pre-app-boot touches nothing" ok ""

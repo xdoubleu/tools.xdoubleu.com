@@ -359,7 +359,7 @@ resource "pocketid_client" "this" {
 resource "pocketid_api" "mcp" {
   name     = "My apps"
   resource = "https://mcp.xdoubleu.com"
-  # Only those in CIMD_URL_ALLOWLIST (config/deploy.pocket-id.yml).
+  # Only those in CIMD_URL_ALLOWLIST (infra/runtime/pocket-id.env).
   allow_cimd_clients = true
 
   permissions = merge([
