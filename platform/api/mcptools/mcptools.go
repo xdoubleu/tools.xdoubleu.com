@@ -5,7 +5,6 @@ package mcptools
 import (
 	"context"
 	"encoding/json"
-	"slices"
 
 	"connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -19,13 +18,12 @@ import (
 // requires.
 type NoArgs struct{}
 
-// RequireAppAccess mirrors auth.AppAccess: admin, or the app in the user's
-// app access (an agent's at either level). Read handlers scope queries to the
-// user, so a tool grants exactly the caller's HTTP access.
+// RequireAppAccess asks the shared access model whether the caller may read
+// appName. Read handlers scope queries to the user, so a tool grants exactly
+// the caller's HTTP access.
 func RequireAppAccess(ctx context.Context, appName string) error {
 	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
-	if user != nil &&
-		(user.Role == domain.RoleAdmin || slices.Contains(user.AppAccess, appName)) {
+	if user != nil && user.CanAccess(appName) {
 		return nil
 	}
 	return connect.NewError(
@@ -39,14 +37,8 @@ func RequireAppAccess(ctx context.Context, appName string) error {
 // is always both.
 func RequireAppWrite(ctx context.Context, appName string) error {
 	user := contexttools.GetValue[domain.User](ctx, constants.UserContextKey)
-	if user != nil {
-		granted := user.AppAccess
-		if user.Role == domain.RoleAgent {
-			granted = user.WriteAccess
-		}
-		if user.Role == domain.RoleAdmin || slices.Contains(granted, appName) {
-			return nil
-		}
+	if user != nil && user.CanWrite(appName) {
+		return nil
 	}
 	return connect.NewError(
 		connect.CodePermissionDenied,

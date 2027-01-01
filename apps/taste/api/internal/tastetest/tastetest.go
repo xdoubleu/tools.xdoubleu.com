@@ -365,9 +365,9 @@ func NewMCPUser(
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only ID and AppAccess matter for the gates
-			user := shareddomain.User{ID: uid}
+			user := shareddomain.User{ID: uid, Role: shareddomain.RoleUser}
 			if withAccess {
-				user.AppAccess = []string{"taste"}
+				user.Groups = []string{"taste"}
 			}
 			return next(
 				context.WithValue(ctx, constants.UserContextKey, user),

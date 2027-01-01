@@ -170,9 +170,7 @@ func (j GenerateProfilesJob) sharedSubjects(ctx context.Context) ([]string, erro
 	return j.shared(ctx)
 }
 
-// CanAccess reports which apps u may read, mirroring auth's AppAccess gate.
+// CanAccess reports which apps u may read through the shared access model.
 func CanAccess(u shareddomain.User) func(appName string) bool {
-	return func(appName string) bool {
-		return u.Role == shareddomain.RoleAdmin || slices.Contains(u.AppAccess, appName)
-	}
+	return u.CanAccess
 }

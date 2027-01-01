@@ -1,9 +1,6 @@
 package domain
 
-// Caller is who a Todos operation acts as: the signed-in person, the groups
-// they hold, and whether they are an instance admin.
-type Caller struct {
-	UserID string
-	Groups []string
-	Admin  bool
-}
+import shareddomain "tools.xdoubleu.com/platform/api/domain"
+
+// Caller is the shared access model: the Todos account, its groups and admin.
+type Caller = shareddomain.Caller

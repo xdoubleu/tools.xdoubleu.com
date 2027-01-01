@@ -70,7 +70,7 @@ func usable(t *testing.T, session *mcp.ClientSession) []string {
 func TestWhoMayUseATool(t *testing.T) {
 	with := func(role domain.Role, apps, write []string) *domain.User {
 		u := user(role)
-		u.AppAccess, u.WriteAccess = apps, write
+		u.Groups, u.AppAccess, u.WriteAccess = apps, apps, write
 		return u
 	}
 	books := []string{"books"}

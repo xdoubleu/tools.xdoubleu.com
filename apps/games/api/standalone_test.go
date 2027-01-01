@@ -40,7 +40,10 @@ func TestToolsReadWhatThePersonHasInGames(t *testing.T) {
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			//nolint:exhaustruct // only who it is and what they may use matter
-			user := shareddomain.User{ID: oldID, AppAccess: []string{"games"}}
+			user := shareddomain.User{
+				ID: oldID, Role: shareddomain.RoleUser,
+				AppAccess: []string{"games"}, Groups: []string{"games"},
+			}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

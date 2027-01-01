@@ -86,6 +86,7 @@ func (m *MockedAuthService) mockUser() domain.User {
 		ID:          m.userID,
 		Email:       mockUserEmail,
 		Role:        role,
+		Groups:      m.apps,
 		AppAccess:   m.apps,
 		WriteAccess: m.apps,
 		PrincipalID: "",

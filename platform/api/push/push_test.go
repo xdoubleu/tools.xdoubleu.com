@@ -227,7 +227,8 @@ func serve(t *testing.T, svc *push.Service) http.Handler {
 	router := gate.New(mux, logging.NewNopLogger(),
 		signedIn{user: domain.User{
 			ID: "u1", Role: domain.RoleUser, Email: "", WriteAccess: nil,
-			AppAccess: []string{access.Of("food").Users}, PrincipalID: "",
+			AppAccess: []string{access.Of("food").Users},
+			Groups:    []string{access.Of("food").Users}, PrincipalID: "",
 			HasMFA: false, DisplayName: "",
 		}},
 		access.Of("food"))

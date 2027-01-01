@@ -34,8 +34,10 @@ func (f *fakeRefresher) Refresh(
 
 func TestRefreshBacklogJob(t *testing.T) {
 	users := fakeUsers{users: []shareddomain.User{
-		{ID: "b", AppAccess: []string{"taste", "books"}},
-		{ID: "a", AppAccess: []string{"taste"}},
+		{ID: "b", Role: shareddomain.RoleUser,
+			Groups: []string{"taste", "books"}, AppAccess: []string{"taste", "books"}},
+		{ID: "a", Role: shareddomain.RoleUser,
+			Groups: []string{"taste"}, AppAccess: []string{"taste"}},
 		{ID: "none"},
 	}}
 	f := &fakeRefresher{configured: true, failFor: "a", seen: map[string]bool{}}

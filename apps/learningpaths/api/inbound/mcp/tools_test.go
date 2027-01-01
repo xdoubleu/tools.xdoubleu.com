@@ -33,7 +33,10 @@ func newMCPUser(t *testing.T, uid string, apps ...string) mcpUser {
 	testApp.RegisterMCPTools(mcptools.NewTools(srv, access.Of("learningpaths")))
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			user := shareddomain.User{ID: uid, AppAccess: apps}
+			user := shareddomain.User{
+				ID: uid, Role: shareddomain.RoleUser,
+				AppAccess: apps, Groups: apps,
+			}
 			return next(context.WithValue(ctx, constants.UserContextKey, user), method, req)
 		}
 	})

@@ -38,7 +38,10 @@ func TestMCPTools(t *testing.T) {
 		context.Background(),
 		constants.UserContextKey,
 		//nolint:exhaustruct // only ID and AppAccess matter for the gate
-		shareddomain.User{ID: mcpUserID, AppAccess: []string{mcpAppName}},
+		shareddomain.User{
+			ID: mcpUserID, Role: shareddomain.RoleUser,
+			AppAccess: []string{mcpAppName}, Groups: []string{mcpAppName},
+		},
 	)
 	h := &tools{svc: svc}
 

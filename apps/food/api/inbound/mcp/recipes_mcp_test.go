@@ -97,7 +97,10 @@ func publishRecipe(t *testing.T, id string, recipe map[string]any) {
 //nolint:unparam // helper takes the caller id
 func mcpUser(id string) shareddomain.User {
 	//nolint:exhaustruct // only ID and AppAccess matter for the gate
-	return shareddomain.User{ID: id, AppAccess: []string{"food"}}
+	return shareddomain.User{
+		ID: id, Role: shareddomain.RoleUser,
+		AppAccess: []string{"food"}, Groups: []string{"food"},
+	}
 }
 
 // TestMCPTools_CreateRecipeIsDraft: food_create_recipe persists through the

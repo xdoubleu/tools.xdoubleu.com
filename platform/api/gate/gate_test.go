@@ -32,7 +32,7 @@ func (s signedInAs) TemplateAccess(next http.HandlerFunc) http.HandlerFunc {
 
 func person(role domain.Role, apps ...string) *domain.User {
 	//nolint:exhaustruct // only role and access matter to the gate
-	return &domain.User{ID: "someone", Role: role, AppAccess: apps}
+	return &domain.User{ID: "someone", Role: role, Groups: apps}
 }
 
 func booksGroups() access.Groups {
