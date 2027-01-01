@@ -1,6 +1,7 @@
 import { FakeApi } from './fakeApi'
 import { pagesOf } from './pages'
 
+import { withoutScripts } from './pageHtml'
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
 
@@ -125,7 +126,7 @@ describe('the library', () => {
   it('finds games by name', async () => {
     const html = await page('/?q=BRA')
     expect(html).toContain('Braid')
-    expect(html).not.toContain('Portal 2')
+    expect(withoutScripts(html)).not.toContain('Portal 2')
     expect(await page('/?q=zzz')).toContain('No games match your search.')
   })
 
@@ -239,7 +240,7 @@ describe('a game', () => {
     const html = await page('/620')
     expect(html).toContain('Achievements (1/2)')
     expect(html).toContain('Wake up')
-    expect(html).not.toContain('The end')
+    expect(withoutScripts(html)).not.toContain('The end')
     expect(await page('/620?completed=1')).toContain('The end')
     api.answers[GAME] = { ...detail, delisted: true, achievements: [] }
     expect(await page('/620')).toContain('No achievements for this game.')

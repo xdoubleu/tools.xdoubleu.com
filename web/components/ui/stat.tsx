@@ -9,7 +9,6 @@ import {
   interactiveCardClass
 } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/states'
-import { CardLinkStatus } from '@/components/ui/CardLinkStatus'
 import { cn } from '@/lib/cn'
 
 type StatTone = 'default' | 'success' | 'warn' | 'danger'
@@ -28,7 +27,7 @@ interface StatTileProps {
   tone?: StatTone
   /** Optional muted line under the value (a delta, a unit, a timestamp). */
   hint?: ReactNode
-  /** Renders the tile as a navigable card with a pending-navigation spinner. */
+  /** Renders the tile as a navigable card. */
   href?: string
   className?: string
 }
@@ -45,8 +44,7 @@ function StatTile({ label, value, tone = 'default', hint, href, className }: Sta
 
   if (href !== undefined) {
     return (
-      <Link href={href} className={cn(interactiveCardClass, 'relative block p-4', className)}>
-        <CardLinkStatus />
+      <Link href={href} className={cn(interactiveCardClass, 'block p-4', className)}>
         {body}
       </Link>
     )

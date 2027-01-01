@@ -1,9 +1,11 @@
-import { type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import {
   isRouteErrorResponse,
   Links,
   Meta,
   Outlet,
+  Scripts,
+  ScrollRestoration,
   useRouteError,
   useRouteLoaderData,
   type LoaderFunctionArgs
@@ -47,7 +49,7 @@ export function headers() {
 
 type LayoutProps = { children: ReactNode }
 
-/** The document. It loads no React in the browser: links and forms are the native ones. */
+/** The document. Hydration adds to it; links and forms still work without JavaScript. */
 export function Layout({ children }: LayoutProps) {
   const data = useRouteLoaderData<typeof loader>('root')
   const app = data?.app
@@ -74,18 +76,26 @@ export function Layout({ children }: LayoutProps) {
         <p
           data-offline-banner
           hidden
+          suppressHydrationWarning
           role="status"
           className="fixed inset-x-0 top-0 z-[100] bg-fg px-3 py-1 text-center text-xs text-bg"
         >
           Offline — showing saved pages.
         </p>
         {children}
+        <ScrollRestoration />
+        <Scripts />
       </body>
     </html>
   )
 }
 
+/** Tells the page's plain enhancement scripts that hydration is done, so they never change the DOM React is hydrating. */
 export default function Root() {
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = 'true'
+    window.dispatchEvent(new Event('rr-hydrated'))
+  }, [])
   return <Outlet />
 }
 

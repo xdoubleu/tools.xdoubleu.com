@@ -1,6 +1,7 @@
 import { FakeApi } from './fakeApi'
 import { pagesOf } from './pages'
 
+import { withoutScripts } from './pageHtml'
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
 
@@ -415,7 +416,7 @@ describe('the backlog', () => {
     expect(html).toContain('aria-label="Open Game"')
     expect(html).not.toContain('aria-label="Keep Game"')
     expect(html).toContain('aria-label="Keep Slow Film"')
-    expect(html).not.toContain('Kept Film')
+    expect(withoutScripts(html)).not.toContain('Kept Film')
   })
 
   it.each(['mine', 'family'])('keeps something on the list %s', async (list) => {

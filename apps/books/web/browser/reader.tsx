@@ -11,7 +11,8 @@ const PdfReader = lazy(() => import('../components/reader/PdfBookReader'))
 
 const place = document.getElementById(READER_ID)
 
-if (place) {
+function mount() {
+  if (!place) return
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- our own page wrote it
   const book = JSON.parse(place.dataset.book ?? '') as ReaderBook
   const local = savedResume(book.book)
@@ -55,3 +56,6 @@ if (place) {
     show()
   }
 }
+
+if (document.documentElement.dataset.hydrated === 'true') mount()
+else addEventListener('rr-hydrated', mount, { once: true })
