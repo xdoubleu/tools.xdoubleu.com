@@ -74,31 +74,28 @@ SSH is for a member of this Cloudflare account, who can change these rules anywa
 
 ## SSH
 
-SSH answers only through Cloudflare: either over the VPN to `<server>` (the existing path), or through the optional `ssh.xdoubleu.com` tunnel hostname. Neither opens a port on the server.
+SSH answers only over the VPN (`<server>:22` through the Cloudflare One Client / WARP) and still asks for a `deploy` SSH key. A **private hostname** (`ssh.xdoubleu.internal`) can be added without opening a public route.
 
-### Hostname `ssh.xdoubleu.com`
+### Private hostname (VPN-only)
 
 Set once by hand in Cloudflare:
 
-1. **Networking → Tunnels → `server` → Public Hostnames → Add a public hostname**: subdomain `ssh`, domain `xdoubleu.com`, service type **SSH**, URL `localhost:22`. The wildcard DNS record already points at the tunnel, but make sure `ssh.xdoubleu.com` resolves to it.
-2. **Access → Applications → Add an application → Self-hosted**: application domain `ssh.xdoubleu.com`. Add an Allow policy for **Members of this Cloudflare account** (Cloudflare login, so it still works when Pocket ID or the gateway is down). Do not use the `cloudflare_one` Pocket ID group for this policy: the SSH Allow rule excludes that group.
-3. For browser SSH, enable **Browser rendering** on the application as well. That needs the Cloudflare SSH CA in `/etc/ssh/sshd_config` (`TrustedUserCAKeys`), which is not configured yet; without it, browser SSH reaches sshd but cannot authenticate.
+1. On the server, make the private name resolve to loopback for `cloudflared` (for example `127.0.0.1 ssh.xdoubleu.internal` in `/etc/hosts`).
+2. **Networking → Tunnels → `server` → Routes → Add route → Private hostname**: `ssh.xdoubleu.internal`. This is not a public hostname and has no public DNS record.
+3. **Access → Applications → Add an application → Private application** for hostname `ssh.xdoubleu.internal`, port `22`; add an Allow policy for **Members of this Cloudflare account** (so it works when Pocket ID or the gateway is down). Do not use the `cloudflare_one` Pocket ID group: your SSH rule excludes it.
+4. In the default Cloudflare One Client profile, keep split-tunnel Include entries for `172.64.128.0/20` and `2606:4700:0cf1:4000::/64` (private names) and remove `internal` from **Local Domain Fallback** if it is listed, so Gateway resolves the private hostname. The existing Gateway network policy must allow the private hostname on port 22 (add a hostname/SNI allow rule if the IP-only rule does not match).
 
-On a Mac, install `cloudflared` and add to `~/.ssh/config`:
+Devices on the VPN can then run `ssh deploy@ssh.xdoubleu.internal` with their key, including phones; no `cloudflared` proxy command is needed on the client.
 
-```sshconfig
-Host ssh.xdoubleu.com
-  User deploy
-  ProxyCommand cloudflared access ssh --hostname %h
-```
+### Public hostname (not VPN-only)
 
-`ssh ssh.xdoubleu.com` opens Cloudflare Access login in a browser, then connects to sshd; the `deploy` SSH key is still required. This path bypasses the gateway, so it works when `localhost:443` is down.
+`ssh.xdoubleu.com` via a **Public Hostname** and Access application is a separate, non-VPN path: Cloudflare Tunnel proxies it to `localhost:22` and only the Access policy protects it. Do not add it if only the VPN may reach SSH. If wanted as an emergency path, use service type **SSH** at `localhost:22`, restrict the Access app to **Members of this Cloudflare account**, and connect with `cloudflared access ssh --hostname %h` on a Mac; browser SSH additionally needs the Cloudflare SSH CA in `TrustedUserCAKeys`, which is not configured.
 
 ### Over the VPN
 
-1. Install **Cloudflare WARP** on the device, enroll in the team (the host in `CLOUDFLARE_ACCESS_CALLBACK_URL`) and sign in with the **Cloudflare account**, not Pocket ID.
+1. Install the **Cloudflare One Client** (WARP) on the device, enroll in the team (the host in `CLOUDFLARE_ACCESS_CALLBACK_URL`) and sign in with the **Cloudflare account**, not Pocket ID.
 2. Connect WARP with the default profile.
-3. `ssh deploy@<server>` with an authorized key.
+3. `ssh deploy@<server>` — or `ssh deploy@ssh.xdoubleu.internal` once the private hostname route exists — with an authorized key.
 
 ### iPhone
 
@@ -106,7 +103,7 @@ Host ssh.xdoubleu.com
    - **Termius**: Keychain → New Key → Ed25519 → copy the public key.
    - **Blink**: `ssh-keygen -t ed25519 -f ~/.ssh/deploy_ed25519`, then `cat ~/.ssh/deploy_ed25519.pub`.
 2. Add the public key to `deploy_ssh_public_keys` in `infra/terraform.tfvars` (or append it to `/home/deploy/.ssh/authorized_keys` on the server) and apply. `harden.sh` keeps every key listed there.
-3. Install **Cloudflare WARP** on the phone, sign in with the Cloudflare account, connect, then add a host in the SSH client: address `<server>`, user `deploy`, the generated key. Plain iOS SSH clients cannot run `cloudflared access ssh` as a ProxyCommand, so the VPN path is the key-based one on the phone; `ssh.xdoubleu.com` is for the Mac or for browser SSH once the SSH CA is configured.
+3. Install **Cloudflare One Client** (WARP) on the phone, sign in with the Cloudflare account, connect, then add a host in the SSH client: address `<server>` (or `ssh.xdoubleu.internal` once the private route exists), user `deploy`, the generated key.
 
 ## The key for deploys
 
