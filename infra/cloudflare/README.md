@@ -72,6 +72,42 @@ SSH is for a member of this Cloudflare account, who can change these rules anywa
 - **Default profile**, split tunnels in **Include** mode. Only this goes through the VPN: `<server>/32`, `172.64.128.0/20` and `2606:4700:0cf1:4000::/64` (private names), and the hosts `id.xdoubleu.com` and `<team>.cloudflareaccess.com` (signing in).
 - **Profile `GitHub deploys`**, for the service token of that name: only `<server>/32`, and traffic only, without DNS, so image builds go on as without the VPN.
 
+## SSH
+
+SSH answers only through Cloudflare: either over the VPN to `<server>` (the existing path), or through the optional `ssh.xdoubleu.com` tunnel hostname. Neither opens a port on the server.
+
+### Hostname `ssh.xdoubleu.com`
+
+Set once by hand in Cloudflare:
+
+1. **Networking → Tunnels → `server` → Public Hostnames → Add a public hostname**: subdomain `ssh`, domain `xdoubleu.com`, service type **SSH**, URL `localhost:22`. The wildcard DNS record already points at the tunnel, but make sure `ssh.xdoubleu.com` resolves to it.
+2. **Access → Applications → Add an application → Self-hosted**: application domain `ssh.xdoubleu.com`. Add an Allow policy for **Members of this Cloudflare account** (Cloudflare login, so it still works when Pocket ID or the gateway is down). Do not use the `cloudflare_one` Pocket ID group for this policy: the SSH Allow rule excludes that group.
+3. For browser SSH, enable **Browser rendering** on the application as well. That needs the Cloudflare SSH CA in `/etc/ssh/sshd_config` (`TrustedUserCAKeys`), which is not configured yet; without it, browser SSH reaches sshd but cannot authenticate.
+
+On a Mac, install `cloudflared` and add to `~/.ssh/config`:
+
+```sshconfig
+Host ssh.xdoubleu.com
+  User deploy
+  ProxyCommand cloudflared access ssh --hostname %h
+```
+
+`ssh ssh.xdoubleu.com` opens Cloudflare Access login in a browser, then connects to sshd; the `deploy` SSH key is still required. This path bypasses the gateway, so it works when `localhost:443` is down.
+
+### Over the VPN
+
+1. Install **Cloudflare WARP** on the device, enroll in the team (the host in `CLOUDFLARE_ACCESS_CALLBACK_URL`) and sign in with the **Cloudflare account**, not Pocket ID.
+2. Connect WARP with the default profile.
+3. `ssh deploy@<server>` with an authorized key.
+
+### iPhone
+
+1. Install an SSH client (for example Termius or Blink Shell) and create an ed25519 key on the phone:
+   - **Termius**: Keychain → New Key → Ed25519 → copy the public key.
+   - **Blink**: `ssh-keygen -t ed25519 -f ~/.ssh/deploy_ed25519`, then `cat ~/.ssh/deploy_ed25519.pub`.
+2. Add the public key to `deploy_ssh_public_keys` in `infra/terraform.tfvars` (or append it to `/home/deploy/.ssh/authorized_keys` on the server) and apply. `harden.sh` keeps every key listed there.
+3. Install **Cloudflare WARP** on the phone, sign in with the Cloudflare account, connect, then add a host in the SSH client: address `<server>`, user `deploy`, the generated key. Plain iOS SSH clients cannot run `cloudflared access ssh` as a ProxyCommand, so the VPN path is the key-based one on the phone; `ssh.xdoubleu.com` is for the Mac or for browser SSH once the SSH CA is configured.
+
 ## The key for deploys
 
 **Zero Trust → Access controls → Service credentials → Service tokens**: `GitHub deploys`. GitHub has it as `CLOUDFLARE_DEPLOY_CLIENT_ID` and `CLOUDFLARE_DEPLOY_CLIENT_SECRET`. It ends after a year, and then no deploy reaches the server. **Refresh** gives it another year with the same key.
