@@ -16,7 +16,11 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 
 The server has no open ports (`infra/main.tf`). When the tunnel can't be repaired, open 80 and 443 in Hetzner's console and make the records a proxied A record to `<server>`.
 
-**Internal apps:** later internal apps share one tunnel route and one Zero Trust policy set by hand, so adding one is only code and config; don't add a rule per app. What is behind the VPN has no public hostname.
+**Internal apps and SSH** use private hostnames under `xdoubleu.internal`, a domain with no public DNS record; the public `*` CNAME does not cover it:
+
+- **Networking → Routes → Tunnel hostname**: `*.xdoubleu.internal` through tunnel `server`. On the server, `/etc/hosts` resolves the names to `127.0.0.1`, so the port picks the service: `grafana.xdoubleu.internal` reaches agentgateway on 443, `ssh.xdoubleu.internal` reaches sshd on 22. A new internal app adds a gateway route and a `/etc/hosts` line, not a Zero Trust rule.
+- **Zero Trust → Traffic policies → Firewall policies → Network**: one policy for internal app hostnames allows the Pocket ID group `cloudflare_one`; `ssh.xdoubleu.internal` keeps the SSH row's identity rule below, Cloudflare account only and never Pocket ID.
+- The tunnel's private hostname resolution uses the server's `/etc/hosts`; Cloudflare Gateway answers WARP clients with a private address from its hostname range, so no internal name resolves without WARP.
 
 ## Pocket ID's images
 
@@ -61,15 +65,17 @@ To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>
 
 | Rule | Action | Traffic | Identity |
 |---|---|---|---|
+| Internal apps | Allow | Internal app hostnames, e.g. `grafana.xdoubleu.internal` | OIDC Claim of Pocket ID: `groups` = `cloudflare_one` |
 | SSH to the server | Allow | `net.dst.ip == <server> and net.dst.port == 22` | `not(any(identity.oidc_claims[*] == "groups=cloudflare_one"))` |
+| SSH over its internal hostname | Allow | `ssh.xdoubleu.internal` port 22 | same Cloudflare-account identity as SSH above, never Pocket ID |
 | Nothing else on the server | Block | `net.dst.ip == <server>` | |
 
-SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the rule names who is kept out: they end at the second one. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own.
+SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the rule names who is kept out: they end at the second one. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own. Switching between the Pocket ID and Cloudflare accounts on a device is accepted: internal apps never accept the Cloudflare account and SSH never accepts Pocket ID.
 
 ## Devices
 
 - The proxy is on for TCP and UDP. UDP carries the DNS lookups of private names.
-- **Default profile**, split tunnels in **Include** mode. Only this goes through the VPN: `<server>/32`, `172.64.128.0/20` and `2606:4700:0cf1:4000::/64` (private names), and the hosts `id.xdoubleu.com` and `<team>.cloudflareaccess.com` (signing in).
+- **Default profile**, split tunnels in **Include** mode. Only this goes through the VPN: `<server>/32`, `100.80.0.0/16` and `2606:4700:0cf1:4000::/64` (private hostnames), and the hosts `id.xdoubleu.com` and `<team>.cloudflareaccess.com` (signing in).
 - **Profile `GitHub deploys`**, for the service token of that name: only `<server>/32`, and traffic only, without DNS, so image builds go on as without the VPN.
 
 ## The key for deploys

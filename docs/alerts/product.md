@@ -13,13 +13,16 @@ One place where the platform's monitoring and app signals become work.
 
 ## Constraints
 
-- Rules are explicit matches on source, rule and severity; a missing or disabled rule records the alert as ignored instead of guessing a destination.
-- A Todos destination posts through a Todos webhook hook; the board route is the system Factory board.
+- Rules are explicit matches on source, rule and severity; a missing or disabled rule records the alert as ignored instead of guessing a destination. Rules are checked-in repository configuration, loaded read-only; an immediate mute is an Alertmanager silence, not a rule edit.
+- A Todos destination posts through a Todos webhook hook named in the same configuration; the board route is the system Factory board. Todos keeps the hooks themselves.
+- Ingest keys are made and withdrawn in Pocket ID directly; Alerts offers no key pages and keeps no key.
+- Alerts is a headless Go service with no pages of its own: status, delivery log and signals are read through its API, metrics and logs.
 - Alert limits and vendor tokens never live in this app: Connections holds the tokens, and the monitoring scope is configuration.
 - Nothing urgent depends on an app being down; the bridge is its own service.
 
 ## Not
 
+- A web interface for rules, hooks, deliveries, settings or ingest keys.
 - A metrics or log store: Prometheus and the log store keep those.
 - Posting every alert to a chat channel.
 - Extra metric alert rules for Sentry and PostHog sources: those stay off for now.

@@ -13,6 +13,7 @@ The shared base every app stands on: identity, navigation, sharing, agents and o
 - Accounts at other services, and the mail that apps send, are managed in one small app, [Connections](../connections/product.md). Notifications reach the owner's devices through the shared web push service.
 - Usage is recorded to see how pages are used and whether they need a redesign, not to count visits. Someone without an account is never recorded: they agreed to nothing.
 - An urgent alert reaches the owner through the Alerts app and web push on their devices, independently of the app it describes. Everything else waits for the agents as a task on the board, a project in Todos.
+- The owner sees how the server and server-only services behave in one internal Grafana: Prometheus metrics and dashboards, reached only over the VPN behind Pocket ID.
 - It runs on one small server for one operator. Offline use on a phone is deferred, not promised.
 
 ## Tried and rejected
@@ -43,3 +44,8 @@ So nothing here is tried again without a new reason.
 - A consent gate or opt-out: a deliberate choice for a family platform.
 - Anonymous analytics: loses per-person, cross-device correlation.
 - Slack for app notifications: dropped; the owner's alerts go to devices as web push and the rest land on the Todos board.
+
+**Observability**
+
+- A dashboard or status page per server-only service: another surface per service; one internal Grafana covers metrics and dashboards.
+- A public observability address: monitoring data stays private to the VPN and Pocket ID.
