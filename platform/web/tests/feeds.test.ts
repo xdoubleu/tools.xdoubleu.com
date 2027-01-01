@@ -103,7 +103,7 @@ describe('the stream', () => {
   it('shows the items on the visitor’s calendar, and asks as the visitor', async () => {
     const html = await page('/')
     expect(html).toContain('data-app="feeds"')
-    expect(html).toContain('href="/i1?opened"')
+    expect(html).toContain('href="/i1?opened&amp;from=%2F"')
     expect(html).toMatch(/Blog · 25\/12\/2029/)
     expect(html).toContain('How it starts')
     expect(html).toContain('New from Blog')
@@ -217,12 +217,14 @@ describe('an article', () => {
   it('counts opening it once', async () => {
     expect(leadsTo(await get('/i1?opened'))).toBe('/i1')
     expect(changes()).toEqual([['POST /items/i1/openings', undefined]])
+    expect(leadsTo(await get('/i1?opened&from=%2F%3Fshow%3D40'))).toBe('/i1?from=%2F%3Fshow%3D40')
+    expect(changes()).toHaveLength(2)
     const html = await page('/i1')
     expect(html).toContain('<p>The text</p>')
     expect(html).toMatch(/Blog · 25\/12\/2029/)
     expect(html).toContain('>Go<')
     expect(html).toContain('href="https://blog.example/posts/first"')
-    expect(changes()).toHaveLength(1)
+    expect(changes()).toHaveLength(2)
   })
 
   it('is safe to show', async () => {
@@ -269,12 +271,26 @@ describe('an article', () => {
   })
 
   it('is read, to the end or not, and goes back to the stream', async () => {
-    expect(await article('<p>Text</p>')).toContain('name="finished"')
+    const shown = await article('<p>Text</p>')
+    expect(shown).toContain('name="finished"')
+    expect(shown).toContain('name="stay"')
     expect(leadsTo(await post('/i1', { intent: 'read' }))).toBe('/?read=i1')
-    await post('/i1', { intent: 'read', finished: '1' })
+    expect(leadsTo(await post('/i1?from=%2F%3Fshow%3D40', { intent: 'read' }))).toBe(
+      '/?show=40&read=i1'
+    )
+    expect(leadsTo(await post('/i1', { intent: 'read', from: '/?show=40' }))).toBe(
+      '/?show=40&read=i1'
+    )
+    expect(leadsTo(await post('/i1', { intent: 'dismiss', from: '//evil.example' }))).toBe(
+      '/?dismissed=i1'
+    )
+    expect(await post('/i1', { intent: 'read', finished: '1', stay: '1' }).then(leadsTo)).toBeNull()
     expect(leadsTo(await post('/i1', { intent: 'dismiss' }))).toBe('/?dismissed=i1')
-    expect(changes().slice(0, 2)).toEqual([
+    expect(changes().slice(0, 5)).toEqual([
       ['PUT /items/i1/read', {}],
+      ['PUT /items/i1/read', {}],
+      ['PUT /items/i1/read', {}],
+      ['PUT /items/i1/dismissal', undefined],
       ['PUT /items/i1/read', { progress: 100 }]
     ])
   })
@@ -282,6 +298,7 @@ describe('an article', () => {
   it('becomes unread again on its own page', async () => {
     const html = await article('<p>Text</p>', { readAt: '2029-12-26T10:00:00Z' })
     expect(html).toContain('Mark unread')
+    expect(html).toContain('Marked as read')
     expect(html).not.toContain('name="finished"')
     expect(leadsTo(await post('/i1', { intent: 'unread' }))).toBe('/i1')
     expect(changes()).toEqual([['DELETE /items/i1/read', undefined]])

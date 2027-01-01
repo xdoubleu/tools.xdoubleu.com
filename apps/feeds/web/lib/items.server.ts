@@ -2,7 +2,7 @@ import { redirect } from 'react-router'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
 import { anchor, text } from '@platform/lib/forms'
 import { feedsApi, type Schemas } from './api.server'
-import { firstOf, pageAt, pageWith, shownOn } from './paging'
+import { firstOf, pageAt, pageWith, shownOn, streamPage } from './paging'
 
 type Listed = { view: 'saved' | 'expired' | 'filtered'; feed?: string }
 
@@ -61,8 +61,12 @@ export async function changeItem(visit: Visit, leave?: string) {
   const intent = text(form, 'intent')
   const outcome = await send(visit, { id, intent, finished: text(form, 'finished') !== '' })
   if (outcome.response.status !== ONCE[intent]) accepted(visit, outcome)
+  // The article's own controls stay on it; the header still leads back to the stream.
+  if (leave && text(form, 'stay') !== '') return null
 
   const says = SAYS[intent]
-  const page = leave && says ? '/' : pageAt(new URL(visit.request.url))
+  const url = new URL(visit.request.url)
+  const from = text(form, 'from') || url.searchParams.get('from')
+  const page = leave && says ? streamPage(from) : pageAt(url)
   return redirect((says ? pageWith(page, { [says]: id }) : page) + anchor(form))
 }
