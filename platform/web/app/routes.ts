@@ -23,7 +23,6 @@ const routes: RouteConfig = [
   route('env.js', 'env.ts'),
   route('healthz', 'healthz.ts'),
   route('app.webmanifest', 'manifest.ts'),
-  route('sw.js', 'sw.ts'),
   route('push/*', 'push.ts'),
   ...(APP ? [APP] : [...every]).flatMap(appRoutes)
 ]

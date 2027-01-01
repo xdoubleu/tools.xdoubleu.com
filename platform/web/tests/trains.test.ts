@@ -100,7 +100,7 @@ describe('planning', () => {
     expect(page).toContain('in the Europe/Brussels time zone')
     expect(page).toMatch(/<link rel="icon" href="[^"]*trains\/web\/icon\.svg"/)
     // Nothing here needs a script of its own.
-    expect(page.match(/<script[^>]*>/gi)).toHaveLength(2)
+    expect(page.match(/<script[^>]*>/gi)).toHaveLength(3)
   })
 
   it('finds trains, with their times on the visitor’s clock', async () => {
