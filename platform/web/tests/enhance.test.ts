@@ -104,4 +104,89 @@ describe('installEnhance', () => {
     document.dispatchEvent(send(document, 'htmx:error', { error: new Error('boom') }))
     expect(submit).not.toHaveBeenCalled()
   })
+
+  it('finds the form from a source element inside it and submits once', () => {
+    const { document, form, submit } = page()
+    const button = form.querySelector('button')!
+    form.dispatchEvent(
+      send(document, 'htmx:before:response', {
+        ctx: {
+          sourceElement: button,
+          sourceEvent: new form.ownerDocument.defaultView!.Event('submit'),
+          response: { raw: { status: 500 } }
+        }
+      })
+    )
+    expect(submit).toHaveBeenCalledOnce()
+    expect(form.querySelectorAll('[data-enhance-fallback]')).toHaveLength(0)
+  })
+
+  it('does nothing when the source element is not in a form', () => {
+    const { document, submit } = page()
+    const loose = document.createElement('button')
+    document.body.append(loose)
+    const event = send(document, 'htmx:before:response', {
+      ctx: {
+        sourceElement: loose,
+        sourceEvent: null,
+        response: { raw: { status: 500 } }
+      }
+    })
+    loose.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(submit).not.toHaveBeenCalled()
+  })
+
+  it('replaces an earlier fallback field instead of sending both', () => {
+    const { document, form, submit } = page()
+    const sendWith = (value: string) =>
+      form.dispatchEvent(
+        send(document, 'htmx:error', {
+          ctx: {
+            sourceElement: form,
+            sourceEvent: { submitter: { name: 'intent', value } }
+          }
+        })
+      )
+    sendWith('dismiss')
+    sendWith('bookmark')
+    expect(submit).toHaveBeenCalledTimes(2)
+    const copied = form.querySelectorAll<HTMLInputElement>('[data-enhance-fallback]')
+    expect(copied).toHaveLength(1)
+    expect(copied[0].value).toBe('bookmark')
+  })
+
+  it('keeps an empty value when the submitter has none', () => {
+    const { document, form, submit } = page()
+    form.dispatchEvent(
+      send(document, 'htmx:error', {
+        ctx: { sourceElement: form, sourceEvent: { submitter: { name: 'intent' } } }
+      })
+    )
+    expect(submit).toHaveBeenCalledOnce()
+    expect(form.querySelector<HTMLInputElement>('[data-enhance-fallback]')?.value).toBe('')
+  })
+
+  it('submits without a submitter when the event has none, or has no name', () => {
+    const { dom, document, form, submit } = page()
+    const unnamed = form.querySelector('button')!
+    unnamed.removeAttribute('name')
+    const click = new dom.window.SubmitEvent('submit', { submitter: unnamed })
+    form.dispatchEvent(
+      send(document, 'htmx:before:response', {
+        ctx: { sourceElement: form, sourceEvent: click, response: { raw: { status: 500 } } }
+      })
+    )
+    expect(submit).toHaveBeenCalledOnce()
+    expect(form.querySelectorAll('[data-enhance-fallback]')).toHaveLength(0)
+  })
+
+  it('ignores htmx events without a detail', () => {
+    const { document, form, submit } = page()
+    const before = new document.defaultView!.Event('htmx:before:response', { bubbles: true })
+    form.dispatchEvent(before)
+    expect(before.defaultPrevented).toBe(false)
+    document.dispatchEvent(new document.defaultView!.Event('htmx:error'))
+    expect(submit).not.toHaveBeenCalled()
+  })
 })
