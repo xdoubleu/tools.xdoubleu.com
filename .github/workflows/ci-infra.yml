@@ -72,14 +72,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - name: Test the update and sign-in
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: infra/services/test.sh "$BASE"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
-      - name: Test who the gateway lets in
+      - name: Test services and gateway
         env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           GATEWAY_TEST: 1
-        run: go test -count=1 -v ./infra/services/gateway/
+        run: |
+          set -uo pipefail
+          infra/services/test.sh "$BASE" >services-test.log 2>&1 &
+          services_pid=$!
+          go test -count=1 -v ./infra/services/gateway/ >gateway-test.log 2>&1 &
+          gateway_pid=$!
+          status=0
+          wait "$services_pid" || status=1
+          wait "$gateway_pid" || status=1
+          for log in services-test.log gateway-test.log; do
+            echo "::group::$log"
+            cat "$log"
+            echo "::endgroup::"
+          done
+          exit "$status"
