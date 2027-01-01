@@ -15,7 +15,7 @@ How Platform is built, and the technical decisions behind it.
 - Forgetting something leaves it closed: an address or MCP tool is for the app's admins until the app's access list opens it to its users or to everyone. In an app without admins it is then open to nobody. The gateway applies that list, not the app. Whose data someone may see stays a rule in the app.
 - That list also names the app's users group and, if it has one, its admins group; nothing else repeats their names.
 - An app also lists there what it needs: Family, or a connection such as Steam. Whoever has the app can then open that part too, without a group or assignment of its own, and Connections shows only what the visitor's apps need. An app gets only what it lists. Taste reads and writes other apps with per-pair keys; using Taste is the permission for that read and write.
-- Pocket ID's settings, groups and clients are applied from this repo on merge, with the groups taken from that same place, so they come back if it is ever set up again. Every client has an icon. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way. Three privileged clients are made by hand instead: `opentofu`, `connections-api` and `gateway-api`, because the provider can't grant their built-in API access; their client IDs are fixed in code and config, and only their secrets live in GitHub.
+- Pocket ID's settings, groups and clients are applied from this repo on merge, with the groups taken from that same place, so they come back if it is ever set up again. The apply reaches Pocket ID internally rather than through its public address, every client's icon comes from the repo, and it never has to run to bring Pocket ID, the gateway or an app up. Who is in a group is managed in Pocket ID only. A group or client that already exists is adopted, and none is ever deleted this way. Three privileged clients are made by a one-time bootstrap script instead: `opentofu`, `connections-api` and `gateway-api`, because the provider can't grant their built-in API access; their client IDs are fixed in code and config, and only their secrets live in Infisical.
 - The platform's own pages, such as Connections, are behind the same gateway as the apps.
 - The gateway's settings are in this repo. Apps rely on nothing of it but who the visitor is and their groups, so another gateway can replace it. Its version is fixed, and an update first passes tests with a real Pocket ID.
 - A session is Pocket ID's: signing out of Pocket ID signs out of every app. Only the gateway handles its cookie.
@@ -44,7 +44,7 @@ How Platform is built, and the technical decisions behind it.
 
 ## Direction
 
-- Deploy moves from Kamal to a host controller described in [deploy](deploy.md).
+- Deploy moves from Kamal to a host controller described in [deploy](deploy.md), after secrets move to Infisical and images to a private registry on the server.
 - Co-locate each app (layout in [engineering](../engineering.md#code-layout)).
 - Agents authenticate with the Workload Authorization Grant once the draft settles and Pocket ID accepts it. Until then the gateway checks the factory's job tokens.
 
