@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { reactRouter } from '@react-router/dev/vite'
+import { serwist } from '@serwist/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -14,7 +15,19 @@ const bundlePackages: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [tailwindcss(), reactRouter(), bundlePackages],
+  plugins: [
+    tailwindcss(),
+    reactRouter(),
+    bundlePackages,
+    serwist({
+      swSrc: 'app/sw.ts',
+      swDest: '../build/client/sw.js',
+      globDirectory: 'build/client',
+      globPatterns: ['*.{js,json,png,svg,html}'],
+      injectionPoint: 'self.__SW_MANIFEST',
+      rollupFormat: 'iife'
+    })
+  ],
   // The theme script and icons, shared with the browser-rendered app.
   publicDir: path.join(repo, 'web/public'),
   resolve: {

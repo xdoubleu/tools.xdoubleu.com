@@ -148,7 +148,8 @@ describe('the owner', () => {
     expect(html).toContain('value="2030-01-01T12:00"')
     expect(html.match(/<script[^>]*>/gi)).toEqual([
       '<script src="/theme-init.js">',
-      '<script src="/time-zone.js">'
+      '<script src="/time-zone.js">',
+      '<script src="/offline.js" defer="">'
     ])
   })
 

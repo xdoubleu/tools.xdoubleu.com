@@ -66,10 +66,21 @@ export function Layout({ children }: LayoutProps) {
         <link rel="apple-touch-icon" sizes="180x180" href={app?.iconApple} />
         <script src="/theme-init.js" />
         <script src="/time-zone.js" />
+        <script src="/offline.js" defer />
         <Meta />
         <Links />
       </head>
-      <body className="min-h-dvh bg-bg text-fg">{children}</body>
+      <body className="min-h-dvh bg-bg text-fg">
+        <p
+          data-offline-banner
+          hidden
+          role="status"
+          className="fixed inset-x-0 top-0 z-[100] bg-fg px-3 py-1 text-center text-xs text-bg"
+        >
+          Offline — showing saved pages.
+        </p>
+        {children}
+      </body>
     </html>
   )
 }

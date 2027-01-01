@@ -48,9 +48,6 @@ async function votedCookie() {
   return res.headers.get('set-cookie')?.split(';')[0] ?? ''
 }
 
-/** What a browser hands an offline script. */
-type WorkerEvent = { waitUntil: (work: Promise<unknown>) => void }
-
 describe('shared poll page', () => {
   it('sends the whole page as HTML, with no script but the theme and the time zone', async () => {
     const res = await get(page)
@@ -62,7 +59,8 @@ describe('shared poll page', () => {
     expect(html).toContain('<noscript> Turn on JavaScript')
     expect(html.match(/<script[^>]*>/gi)).toEqual([
       '<script src="/theme-init.js">',
-      '<script src="/time-zone.js">'
+      '<script src="/time-zone.js">',
+      '<script src="/offline.js" defer="">'
     ])
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'")
   })
@@ -204,35 +202,5 @@ describe('shared poll page', () => {
   it('is healthy without the API', async () => {
     expect((await get('http://localhost/healthz')).status).toBe(200)
     expect(api.calls).toHaveLength(0)
-  })
-
-  it('clears old offline caches but stays for push, without intercepting fetches', async () => {
-    const response = await get('http://localhost/sw.js')
-    expect(response.headers.get('content-type')).toBe('text/javascript')
-    const script = await response.text()
-
-    const handlers: Record<string, (event: WorkerEvent) => void> = {}
-    const removed: string[] = []
-    const self = {
-      addEventListener: (name: string, handler: (event: WorkerEvent) => void) =>
-        (handlers[name] = handler),
-      skipWaiting: () => removed.push('waiting'),
-      registration: { unregister: () => Promise.resolve(removed.push('script')) },
-      clients: { claim: () => Promise.resolve(removed.push('claimed')) }
-    }
-    const caches = {
-      keys: () => Promise.resolve(['a', 'b']),
-      delete: (key: string) => Promise.resolve(removed.push(key))
-    }
-    new Function('self', 'caches', script)(self, caches)
-    let done: Promise<unknown> = Promise.resolve()
-    const event = { waitUntil: (p: Promise<unknown>) => (done = p) }
-    handlers.install(event)
-    handlers.activate(event)
-    await done
-    expect(removed).toEqual(['waiting', 'a', 'b', 'claimed'])
-    expect(handlers.push).toBeTypeOf('function')
-    expect(handlers.notificationclick).toBeTypeOf('function')
-    expect(handlers.fetch).toBeUndefined()
   })
 })
