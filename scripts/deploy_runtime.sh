@@ -69,6 +69,10 @@ for file in compose.yml gateway.env pocket-id.env pocket-id-proxy.env \
 	on_host "umask 077; cat > $DEST/$file" <"$work/$file"
 done
 
+if [ -n "${KAMAL_REGISTRY_USERNAME:-}" ] && [ -n "${KAMAL_REGISTRY_PASSWORD:-}" ]; then
+	printf '%s\n' "$KAMAL_REGISTRY_PASSWORD" |
+		on_host "docker login ghcr.io --username '$KAMAL_REGISTRY_USERNAME' --password-stdin >/dev/null"
+fi
 on_host "cd $DEST && docker compose pull"
 # Old Kamal containers (and any previous Compose containers) must be gone before
 # Compose takes the fixed names and port 443.
