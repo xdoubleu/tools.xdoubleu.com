@@ -8,9 +8,9 @@ require (
 	codeberg.org/readeck/go-readability/v2 v2.1.3
 	connectrpc.com/connect/v2 v2.2.0
 	github.com/SherClockHolmes/webpush-go v1.4.0
-	github.com/aws/aws-sdk-go-v2 v1.51.2
-	github.com/aws/aws-sdk-go-v2/credentials v1.22.3
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
+	github.com/aws/aws-sdk-go-v2 v1.51.3
+	github.com/aws/aws-sdk-go-v2/credentials v1.22.4
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.4
 	github.com/coder/websocket v1.8.17
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
@@ -49,15 +49,15 @@ require (
 
 require (
 	github.com/andybalholm/cascadia v1.3.3 // indirect
-	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.2 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.20 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.20 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.20 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.32 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.21 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.20 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.2 // indirect
-	github.com/aws/smithy-go v1.32.0 // indirect
+	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.3 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.21 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.21 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.21 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.33 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.22 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.21 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.3 // indirect
+	github.com/aws/smithy-go v1.33.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/boombuler/barcode v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
