@@ -1,8 +1,9 @@
-import { savePositions } from './positionSaver'
+import { clearSavedPosition, savedResume, savePositions } from './positionSaver'
 
 const sent = vi.fn()
 
 beforeEach(() => {
+  localStorage.clear()
   vi.useFakeTimers({ now: new Date('2029-06-15T12:00:00Z') })
   sent.mockReset().mockResolvedValue(new Response())
   vi.stubGlobal('fetch', sent)
@@ -61,5 +62,63 @@ describe('savePositions', () => {
     save(at(0.6))
     flush()
     expect(sent).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the latest place and retries it after the network is back', async () => {
+    sent.mockRejectedValueOnce(new Error('offline'))
+    const { save, flush } = savePositions('/e-tombs/position', 'c-tombs')
+    save(at(0.5))
+    flush()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(savedResume('c-tombs')).toEqual({ percent: 50, position: { page: 3 } })
+    expect(JSON.parse(localStorage.getItem('offline:position:c-tombs') ?? '{}')).toMatchObject({
+      percent: 50,
+      pending: true
+    })
+    sent.mockResolvedValue(new Response())
+    sent.mockClear()
+    window.dispatchEvent(new Event('online'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bodies()).toEqual([
+      { percent: 50, position: { page: 3 }, readAt: '2029-06-15T12:00:00.000Z' }
+    ])
+    expect(JSON.parse(localStorage.getItem('offline:position:c-tombs') ?? '{}')).toMatchObject({
+      pending: false
+    })
+  })
+
+  it('sends a pending place when the reader opens again', async () => {
+    localStorage.setItem(
+      'offline:position:c-tombs',
+      JSON.stringify({
+        percent: 40,
+        position: { href: 'c1.xhtml', offset: 7 },
+        readAt: '2029-06-14T10:00:00Z',
+        pending: true
+      })
+    )
+    savePositions('/e-tombs/position', 'c-tombs')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bodies()).toEqual([
+      { percent: 40, position: { href: 'c1.xhtml', offset: 7 }, readAt: '2029-06-14T10:00:00Z' }
+    ])
+    expect(savedResume('c-tombs')).toEqual({
+      percent: 40,
+      position: { href: 'c1.xhtml', offset: 7 }
+    })
+  })
+
+  it('keeps the place when the server refuses it, and clears it on sign-out', async () => {
+    sent.mockResolvedValue(new Response(null, { status: 422 }))
+    const { save, flush } = savePositions('/e-tombs/position', 'c-tombs')
+    save(at(0.25))
+    flush()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(JSON.parse(localStorage.getItem('offline:position:c-tombs') ?? '{}')).toMatchObject({
+      pending: true
+    })
+    clearSavedPosition('c-tombs')
+    expect(savedResume('c-tombs')).toBeUndefined()
+    expect(localStorage.getItem('offline:position:c-tombs')).toBeNull()
   })
 })

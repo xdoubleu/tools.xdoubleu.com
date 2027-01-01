@@ -8,8 +8,6 @@ import {
   webPubFetch
 } from './webpubCache'
 
-vi.mock('@/lib/env', () => ({ getApiUrl: () => 'https://api.test' }))
-
 const store = new Map<string, Response>()
 const cache = {
   put: vi.fn(async (req: Request, res: Response) => void store.set(req.url, res)),
@@ -25,11 +23,12 @@ const caches = {
 }
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
-const base = 'https://api.test/books/api/book/b1/webpub/'
+const base = 'https://books.test/pages/b1/'
 const realFetch = global.fetch
 const fetchMock = vi.fn()
 
 beforeEach(() => {
+  vi.stubGlobal('location', new URL('https://books.test/'))
   store.clear()
   vi.clearAllMocks()
   Object.defineProperty(globalThis, 'caches', { value: caches, configurable: true })
@@ -37,6 +36,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   global.fetch = realFetch
+  vi.unstubAllGlobals()
 })
 
 const ok = (body: string) => new Response(body, { status: 200 })

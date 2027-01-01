@@ -1,8 +1,7 @@
 // Offline copy of a book's WebPub (manifest + sections), kept in the Cache API
 // beside the blob store. Reads are network-first and refresh the copy; offline
-// they fall back to it. Sign-out clears every `tools-` cache via the service
-// worker's 'clear' message (lib/offline/session.ts).
-import { getApiUrl } from '@/lib/env'
+// they fall back to it. Sign-out clears every cache via the service worker's
+// `clear-offline` message.
 
 const CACHE = 'tools-webpub'
 const WARM_CONCURRENCY = 4
@@ -10,7 +9,7 @@ const WARM_CONCURRENCY = 4
 const cacheApi = (): CacheStorage | null => (typeof caches === 'undefined' ? null : caches)
 
 export function webPubBaseUrl(bookId: string): string {
-  return `${getApiUrl()}/books/api/book/${bookId}/webpub/`
+  return new URL(`/pages/${bookId}/`, location.href).href
 }
 
 const manifestUrl = (bookId: string) => `${webPubBaseUrl(bookId)}manifest.json`
