@@ -25,7 +25,7 @@ type SavedCommuteStore interface {
 	Delete(ctx context.Context, id uuid.UUID, userID string) error
 }
 
-// SavedCommutesService backs trains.v1's saved-commute RPCs.
+// SavedCommutesService backs saved-commute operations.
 type SavedCommutesService struct {
 	store    SavedCommuteStore
 	stations *StationsService

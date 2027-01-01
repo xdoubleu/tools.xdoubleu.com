@@ -3,18 +3,12 @@ package learningpathstest
 
 import (
 	"context"
-	"errors"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	"tools.xdoubleu.com/gen/learningpaths/v1/learningpathsv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
@@ -65,32 +59,9 @@ func New(
 	return app, db
 }
 
-// NewClient serves handler and returns a learning paths client for it.
-func NewClient(
-	handler http.Handler,
-) learningpathsv1connect.LearningPathsServiceClient {
-	return learningpathsv1connect.NewLearningPathsServiceClient(serve(handler))
-}
-
-func serve(handler http.Handler) *connect.Client {
-	ts := httptest.NewServer(handler)
-	return connect.NewClient(connecthttp.NewTransport(
-		http.DefaultClient,
-		ts.URL,
-		connecthttp.WithReadMaxBytes(0),
-	))
-}
-
 // WithUser returns ctx carrying user.
 func WithUser(ctx context.Context, user *shareddomain.User) context.Context {
 	return context.WithValue(ctx, constants.UserContextKey, user)
-}
-
-// ConnectError returns err as an RPC error.
-func ConnectError(err error) *connect.Error {
-	target := &connect.Error{}
-	_ = errors.As(err, &target)
-	return target
 }
 
 // SeedPath inserts a path with one module and item for owner.

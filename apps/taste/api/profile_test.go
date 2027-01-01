@@ -4,23 +4,18 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	taste "tools.xdoubleu.com/apps/taste/api"
+	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
-	"tools.xdoubleu.com/gen/taste/v1/tastev1connect"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/auth"
 	"tools.xdoubleu.com/platform/api/consumption"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
@@ -30,7 +25,7 @@ func profileApp(
 	t *testing.T,
 	authService auth.Service,
 	llm *tastetest.FakeLLM,
-) (*taste.Taste, tastev1connect.TasteServiceClient) {
+) (*taste.Taste, apiClient) {
 	t.Helper()
 	_, err := tastetest.DB.Exec(context.Background(),
 		"DELETE FROM taste.profiles WHERE user_id = $1", tastetest.UserID)
@@ -54,39 +49,25 @@ func profileApp(
 			Err:    nil,
 		},
 	)
-	ts := httptest.NewServer(gatetest.BuildMux(a))
-	t.Cleanup(ts.Close)
-	return a, tastev1connect.NewTasteServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
+	return a, serveApp(t, a)
 }
 
-func getProfile(
-	t *testing.T,
-	c tastev1connect.TasteServiceClient,
-) *tastev1.GetProfileResponse {
+func getProfile(t *testing.T, c apiClient) tastehttp.Profile {
 	t.Helper()
-	resp, err := c.GetProfile(context.Background(), &tastev1.GetProfileRequest{})
-	require.NoError(t, err)
-	return resp
+	return readAPI[tastehttp.Profile](c, "/profile")
+}
+
+func refreshProfile(c apiClient) int {
+	c.t.Helper()
+	return c.status(http.MethodPost, "/profile/refresh", nil)
 }
 
 func TestProfile_NotConfigured(t *testing.T) {
-	c := tastetest.NewClient(t)
+	c := newTestClient(t)
 	p := getProfile(t, c)
 	assert.False(t, p.Configured)
 	assert.Nil(t, p.Sections)
-	assert.Equal(
-		t,
-		connect.CodeFailedPrecondition,
-		connect.CodeOf(tastetest.Refresh(c)),
-	)
+	assert.Equal(t, http.StatusServiceUnavailable, refreshProfile(c))
 }
 
 func TestProfile_RefreshGeneratesAndRateLimits(t *testing.T) {
@@ -97,18 +78,14 @@ func TestProfile_RefreshGeneratesAndRateLimits(t *testing.T) {
 	assert.True(t, p.Configured)
 	assert.Nil(t, p.Sections)
 	assert.False(t, p.Pending)
-	assert.Empty(t, p.NextRefreshAt)
+	assert.Nil(t, p.NextRefreshAt)
 
-	require.NoError(t, tastetest.Refresh(c))
-	err := tastetest.Refresh(c)
-	assert.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(err))
-	assert.ErrorContains(t, err, "refreshed in the last 6h0m0s")
+	assert.Equal(t, http.StatusNoContent, refreshProfile(c))
+	assert.Equal(t, http.StatusTooManyRequests, refreshProfile(c))
 	p = getProfile(t, c)
 	assert.True(t, p.Pending)
-	var next time.Time
-	next, err = time.Parse(time.RFC3339, p.NextRefreshAt)
-	require.NoError(t, err)
-	assert.WithinDuration(t, time.Now().Add(6*time.Hour), next, time.Minute)
+	require.NotNil(t, p.NextRefreshAt)
+	assert.WithinDuration(t, time.Now().Add(6*time.Hour), *p.NextRefreshAt, time.Minute)
 
 	require.NoError(t, a.GenerateProfilesNow(context.Background()))
 	p = getProfile(t, c)
@@ -121,9 +98,8 @@ func TestProfile_RefreshGeneratesAndRateLimits(t *testing.T) {
 	assert.Len(t, p.Sections.Like, 6, "capped at six bullets")
 	assert.Empty(t, p.Sections.Drifting)
 	assert.Equal(t, []string{"Short survival games"}, p.Sections.Bounce)
-	generated, err := time.Parse(time.RFC3339, p.GeneratedAt)
-	require.NoError(t, err)
-	assert.WithinDuration(t, time.Now(), generated, time.Minute)
+	require.NotNil(t, p.GeneratedAt)
+	assert.WithinDuration(t, time.Now(), *p.GeneratedAt, time.Minute)
 
 	require.Equal(t, 1, llm.ProfileCalls())
 	req := llm.Requests[0]
@@ -206,7 +182,7 @@ func TestProfile_SourceFailureIsNoted(t *testing.T) {
 func TestProfile_RefreshDuringGenerationStaysPending(t *testing.T) {
 	llm := tastetest.NewLLM(tastetest.ProfileJSON)
 	a, c := profileApp(t, sharedmocks.NewMockedAdminAuthService(tastetest.UserID), llm)
-	llm.During = func() { assert.NoError(t, tastetest.Refresh(c)) }
+	llm.During = func() { assert.Equal(t, http.StatusNoContent, refreshProfile(c)) }
 
 	require.NoError(t, a.GenerateProfilesNow(context.Background()))
 	p := getProfile(t, c)
@@ -242,20 +218,10 @@ func TestProfile_NothingConsumedClearsTheProfile(t *testing.T) {
 	require.NoError(t, empty.GenerateProfilesNow(context.Background()))
 	assert.Equal(t, 1, llm.ProfileCalls(), "no completion for an empty log")
 
-	ts := httptest.NewServer(gatetest.BuildMux(empty))
-	t.Cleanup(ts.Close)
-	c := tastev1connect.NewTasteServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
+	c := serveApp(t, empty)
 	p := getProfile(t, c)
 	assert.Nil(t, p.Sections, "no profile outlives the data it came from")
-	assert.Empty(t, p.GeneratedAt)
+	assert.Nil(t, p.GeneratedAt)
 	assert.Empty(t, p.Model)
 	assert.False(t, p.Pending)
 	assert.Equal(t, "There's nothing in your history to write a profile from yet.",

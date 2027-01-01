@@ -1,38 +1,38 @@
 package mcp_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
-	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 )
 
 const shoppinglistUserID = foodtest.UserID
 
-func shoppinglistGetRoutes() http.Handler {
-	return gatetest.BuildMux(testApp)
-}
-
-func newShoppingClient(t *testing.T) shoppinglistv1connect.ShoppingListServiceClient {
+func addShoppingItem(t *testing.T, name string, amount float64, unit string) {
 	t.Helper()
-	ts := httptest.NewServer(shoppinglistGetRoutes())
+	raw, err := json.Marshal(map[string]any{
+		"name": name, "amount": amount, "unit": unit,
+	})
+	require.NoError(t, err)
+	ts := httptest.NewServer(testRoutes())
 	t.Cleanup(ts.Close)
-	return shoppinglistv1connect.NewShoppingListServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-		)),
+	req, err := http.NewRequestWithContext(
+		context.Background(), http.MethodPost, ts.URL+"/shopping", bytes.NewReader(raw),
 	)
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	defer res.Body.Close()
+	require.Equal(t, http.StatusCreated, res.StatusCode)
 }
 
 func createTestPlan(t *testing.T, name string) uuid.UUID {

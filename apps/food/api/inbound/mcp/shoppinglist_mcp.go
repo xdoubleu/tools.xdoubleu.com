@@ -6,11 +6,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
 	fmtamount "tools.xdoubleu.com/apps/food/api/inbound/amount"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/platform/api/mcptools"
 )
 
@@ -59,7 +57,7 @@ func RegisterShoppingList(
 
 func (h *shoppinglistTools) getCustomList(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -68,21 +66,23 @@ func (h *shoppinglistTools) getCustomList(
 	if err != nil {
 		return nil, err
 	}
-	pb := make([]*shoppinglistv1.ShoppingItem, len(items))
+	out := make([]ShoppingItem, len(items))
 	for i, item := range items {
-		pb[i] = &shoppinglistv1.ShoppingItem{
-			Id:     item.ID,
-			Name:   item.Name,
-			Amount: fmtamount.Format(item.Amount),
-			Unit:   item.Unit,
+		out[i] = ShoppingItem{
+			ID:         item.ID,
+			Name:       item.Name,
+			Amount:     fmtamount.Format(item.Amount),
+			Unit:       item.Unit,
+			RecipeName: item.RecipeName,
+			GroupName:  item.GroupName,
 		}
 	}
-	return &shoppinglistv1.GetCustomListResponse{Items: pb}, nil
+	return &GetCustomListResponse{Items: out}, nil
 }
 
 func (h *shoppinglistTools) getMealPlanExportItems(
 	ctx context.Context, args exportArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -98,22 +98,23 @@ func (h *shoppinglistTools) getMealPlanExportItems(
 	if err != nil {
 		return nil, err
 	}
-	pb := make([]*shoppinglistv1.ShoppingItem, len(items))
+	out := make([]ShoppingItem, len(items))
 	for i, item := range items {
-		pb[i] = &shoppinglistv1.ShoppingItem{
+		out[i] = ShoppingItem{
 			Name:       item.Name,
 			Amount:     fmtamount.Format(item.Amount),
 			Unit:       item.Unit,
+			ID:         item.ID,
 			RecipeName: item.RecipeName,
 			GroupName:  item.GroupName,
 		}
 	}
-	return &shoppinglistv1.GetMealPlanExportItemsResponse{Items: pb}, nil
+	return &GetMealPlanExportItemsResponse{Items: out}, nil
 }
 
 func (h *shoppinglistTools) getPlanIngredientGroups(
 	ctx context.Context, args planIDArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -129,19 +130,19 @@ func (h *shoppinglistTools) getPlanIngredientGroups(
 	if err != nil {
 		return nil, err
 	}
-	pb := make([]*shoppinglistv1.PlanIngredientGroup, len(groups))
+	out := make([]PlanIngredientGroup, len(groups))
 	for i, g := range groups {
-		pb[i] = &shoppinglistv1.PlanIngredientGroup{
+		out[i] = PlanIngredientGroup{
 			RecipeName: g.RecipeName,
 			GroupName:  g.GroupName,
 		}
 	}
-	return &shoppinglistv1.GetPlanIngredientGroupsResponse{Groups: pb}, nil
+	return &GetPlanIngredientGroupsResponse{Groups: out}, nil
 }
 
 func (h *shoppinglistTools) listItemNames(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -150,20 +151,21 @@ func (h *shoppinglistTools) listItemNames(
 	if err != nil {
 		return nil, err
 	}
-	pb := make([]*shoppinglistv1.ItemName, len(names))
+	out := make([]ItemName, len(names))
 	for i, n := range names {
-		pb[i] = &shoppinglistv1.ItemName{
+		out[i] = ItemName{
 			Name:       n.Name,
+			CategoryID: "",
 			Excluded:   n.Excluded,
 			MergedInto: n.MergedInto,
 		}
 	}
-	return &shoppinglistv1.ListItemNamesResponse{Names: pb}, nil
+	return &ListItemNamesResponse{Names: out}, nil
 }
 
 func (h *shoppinglistTools) listIngredientUnits(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	userID, err := h.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -172,13 +174,17 @@ func (h *shoppinglistTools) listIngredientUnits(
 	if err != nil {
 		return nil, err
 	}
-	pb := make([]*shoppinglistv1.IngredientUnit, len(units))
+	out := make([]IngredientUnit, len(units))
 	for i, u := range units {
-		pb[i] = &shoppinglistv1.IngredientUnit{
+		ids := u.RecipeIDs
+		if ids == nil {
+			ids = []string{}
+		}
+		out[i] = IngredientUnit{
 			Name:      u.Name,
 			Unit:      u.Unit,
-			RecipeIds: u.RecipeIDs,
+			RecipeIDs: ids,
 		}
 	}
-	return &shoppinglistv1.ListIngredientUnitsResponse{Units: pb}, nil
+	return &ListIngredientUnitsResponse{Units: out}, nil
 }

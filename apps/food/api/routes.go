@@ -5,16 +5,11 @@ import (
 	"net/http"
 	"time"
 
-	connectv2 "connectrpc.com/connect/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	foodhttp "tools.xdoubleu.com/apps/food/api/inbound/http"
 	mealplansical "tools.xdoubleu.com/apps/food/api/inbound/ical"
 	foodmcp "tools.xdoubleu.com/apps/food/api/inbound/mcp"
-	"tools.xdoubleu.com/apps/food/api/inbound/rpc"
-	"tools.xdoubleu.com/gen/mealplans/v1/mealplansv1connect"
-	"tools.xdoubleu.com/gen/recipes/v1/recipesv1connect"
-	"tools.xdoubleu.com/gen/shoppinglist/v1/shoppinglistv1connect"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
@@ -25,18 +20,6 @@ import (
 // Routes mounts every subject for the users of food.
 func (a *Food) Routes(_ string, r *gate.Router) {
 	a.calendar(r)
-
-	r.Users().Connect(func(s *connectv2.Server) {
-		recipesv1connect.RegisterRecipesServiceHandler(
-			s, rpc.NewRecipesHandler(a.services.Recipes),
-		)
-		mealplansv1connect.RegisterMealPlansServiceHandler(
-			s, rpc.NewMealPlansHandler(a.services.Plans),
-		)
-		shoppinglistv1connect.RegisterShoppingListServiceHandler(
-			s, rpc.NewShoppingListHandler(a.services.Shopping),
-		)
-	})
 }
 
 // calendar serves a plan to calendar programs. The gateway checked the

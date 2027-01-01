@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	shoppinglistv1 "tools.xdoubleu.com/gen/shoppinglist/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/domain"
@@ -60,12 +59,7 @@ func shoppinglistCallTool(
 }
 
 func TestMCPReadTools(t *testing.T) {
-	client := newShoppingClient(t)
-	_, err := client.CreateShoppingItem(
-		t.Context(),
-		&shoppinglistv1.CreateShoppingItemRequest{Name: "Milk", Amount: "2", Unit: "L"},
-	)
-	require.NoError(t, err)
+	addShoppingItem(t, "Milk", 2, "L")
 	planID := createTestPlan(t, "MCP plan")
 	t.Cleanup(func() { deletePlan(t, planID) })
 

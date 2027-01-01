@@ -61,7 +61,7 @@ func serve(t *testing.T, app *taste.Taste) client {
 // returns the app to write one with.
 func newClient(t *testing.T) (client, *taste.Taste) {
 	t.Helper()
-	app, _ := tastetest.RecsApp(t, sharedmocks.NewMockedAdminAuthService(me))
+	app := tastetest.RecsApp(t, sharedmocks.NewMockedAdminAuthService(me))
 	return serve(t, app), app
 }
 

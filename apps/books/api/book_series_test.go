@@ -2,18 +2,14 @@ package books_test
 
 import (
 	"context"
-	"math"
 	"testing"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 func f64(f float64) *float64 { return &f }
@@ -52,193 +48,6 @@ func getBook(t *testing.T, bookID uuid.UUID) *domain.Book {
 	)
 	require.NoError(t, err)
 	return book
-}
-
-func TestCreateBook_StoresSeries_FillOnly(t *testing.T) {
-	uid := uuid.NewString()[:8]
-	isbn := testISBN("create-series-" + uid)
-	client := newBooksTestClient(t)
-
-	create := func(series string, pos float64, total int32) {
-		req := &booksv1.CreateBookRequest{
-			Provider:       "hardcover",
-			Title:          "Series Create " + uid,
-			Author:         "Series Author",
-			Isbn13:         isbn,
-			CoverUrl:       "https://example.com/c.jpg",
-			Description:    "Desc.",
-			SeriesName:     "  " + series + " ",
-			SeriesPosition: &pos,
-			SeriesTotal:    total,
-		}
-		_, err := client.CreateBook(
-			testhelper.WithCookie(context.Background(), accessToken.String()),
-			req,
-		)
-		require.NoError(t, err)
-	}
-
-	create("Saga-"+uid, 3, 12)
-	create("Other-"+uid, 9, 0)
-
-	ub, err := testApp.TestSeeds().Repositories.Books.FindUserBookByISBN13(
-		context.Background(), userID, isbn,
-	)
-	require.NoError(t, err)
-	series := getBook(t, ub.BookID).Series
-	require.NotNil(t, series)
-	assert.Equal(t, "Saga-"+uid, series.Name, "an existing series is kept")
-	assert.InDelta(t, 3.0, *series.Position, 0)
-	require.NotNil(t, series.Total)
-	assert.Equal(t, 12, *series.Total)
-}
-
-func TestCreateBook_DropsInvalidSeriesPosition(t *testing.T) {
-	uid := uuid.NewString()[:8]
-	isbn := testISBN("create-series-nan-" + uid)
-	pos := math.NaN()
-	req := &booksv1.CreateBookRequest{
-		Provider:       "hardcover",
-		Title:          "Series NaN " + uid,
-		Author:         "Series Author",
-		Isbn13:         isbn,
-		CoverUrl:       "https://example.com/c.jpg",
-		Description:    "Desc.",
-		SeriesName:     "Saga-" + uid,
-		SeriesPosition: &pos,
-	}
-	_, err := newBooksTestClient(
-		t,
-	).CreateBook(testhelper.WithCookie(context.Background(), accessToken.String()), req)
-	require.NoError(t, err)
-
-	ub, err := testApp.TestSeeds().Repositories.Books.FindUserBookByISBN13(
-		context.Background(), userID, isbn,
-	)
-	require.NoError(t, err)
-	series := getBook(t, ub.BookID).Series
-	require.NotNil(t, series)
-	assert.Nil(t, series.Position)
-	assert.Nil(t, series.Total, "a zero total is unknown")
-}
-
-func TestGetSeries_MergesLibraryAndHardcover(t *testing.T) {
-	uid := uuid.NewString()[:8]
-	name := "Merge Saga " + uid
-	owned := addBookInSeries(t, "Second Volume "+uid, name, f64(2))
-
-	req := &booksv1.GetSeriesRequest{Name: name}
-	resp, err := newBooksTestClient(
-		t,
-	).GetSeries(testhelper.WithCookie(context.Background(), accessToken.String()), req)
-	require.NoError(t, err)
-
-	msg := resp
-	assert.Equal(t, name, msg.Name)
-	assert.Equal(t, int32(2), msg.Total)
-	assert.False(t, msg.ExternalUnavailable)
-	require.Len(t, msg.Entries, 2)
-
-	missing := msg.Entries[0]
-	require.NotNil(t, missing.External, "the mock's volume 1 isn't owned")
-	assert.Nil(t, missing.UserBook)
-	assert.InDelta(t, 1.0, missing.GetPosition(), 0)
-	assert.Equal(t, name, missing.External.SeriesName)
-
-	have := msg.Entries[1]
-	require.NotNil(t, have.UserBook)
-	assert.Equal(t, owned.BookID.String(), have.UserBook.BookId)
-	assert.Equal(t, name, have.UserBook.Book.SeriesName)
-
-	total := getBook(t, owned.BookID).Series.Total
-	require.NotNil(t, total)
-	assert.Equal(t, 2, *total, "Hardcover's count is cached on the book")
-}
-
-func TestGetSeries_EmptyName_InvalidArgument(t *testing.T) {
-	req := &booksv1.GetSeriesRequest{Name: "  "}
-	_, err := newBooksTestClient(
-		t,
-	).GetSeries(testhelper.WithCookie(context.Background(), accessToken.String()), req)
-	var connErr *connect.Error
-	require.ErrorAs(t, err, &connErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connErr.Code())
-}
-
-func TestUpdateBook_SetsAndClearsSeries(t *testing.T) {
-	uid := uuid.NewString()[:8]
-	ub := addBookInSeries(t, "Edit Series "+uid, "Edit Saga "+uid, f64(1))
-	require.NoError(t, testApp.TestSeeds().Repositories.Books.SetSeriesTotals(
-		context.Background(), map[string]int{"Edit Saga " + uid: 7},
-	))
-	client := newAdminBooksTestClient(t)
-
-	update := func(series string, pos *float64) *booksv1.Book {
-		req := &booksv1.UpdateBookRequest{
-			BookId: ub.BookID.String(),
-			Metadata: &booksv1.Book{
-				Title:          "Edit Series " + uid,
-				Authors:        []string{"Series Author"},
-				SeriesName:     series,
-				SeriesPosition: pos,
-			},
-		}
-		resp, err := client.UpdateBook(
-			testhelper.WithCookie(context.Background(), accessToken.String()),
-			req,
-		)
-		require.NoError(t, err)
-		return resp.Book
-	}
-
-	got := update("Edit Saga "+uid, f64(1.5))
-	assert.Equal(t, "Edit Saga "+uid, got.SeriesName)
-	assert.InDelta(t, 1.5, got.GetSeriesPosition(), 0)
-	assert.Equal(t, int32(7), got.SeriesTotal, "same series keeps its total")
-
-	got = update("Renamed "+uid, nil)
-	assert.Equal(t, "Renamed "+uid, got.SeriesName)
-	assert.Nil(t, got.SeriesPosition)
-	assert.Zero(t, got.SeriesTotal)
-
-	got = update("", nil)
-	assert.Empty(t, got.SeriesName)
-	assert.Nil(t, getBook(t, ub.BookID).Series)
-}
-
-func TestUpdateBook_SetsAndClearsCoveredRange(t *testing.T) {
-	uid := uuid.NewString()[:8]
-	ub := addBookInSeries(t, "Omnibus "+uid, "Omni Saga "+uid, f64(1))
-	client := newAdminBooksTestClient(t)
-
-	update := func(end *float64) *booksv1.Book {
-		resp, err := client.UpdateBook(
-			testhelper.WithCookie(context.Background(), accessToken.String()),
-			&booksv1.UpdateBookRequest{
-				BookId: ub.BookID.String(),
-				Metadata: &booksv1.Book{
-					Title:             "Omnibus " + uid,
-					Authors:           []string{"Series Author"},
-					SeriesName:        "Omni Saga " + uid,
-					SeriesPosition:    f64(1),
-					SeriesPositionEnd: end,
-				},
-			},
-		)
-		require.NoError(t, err)
-		return resp.Book
-	}
-
-	got := update(f64(5))
-	assert.InDelta(t, 5.0, got.GetSeriesPositionEnd(), 0)
-	stored := getBook(t, ub.BookID).Series
-	require.NotNil(t, stored)
-	require.NotNil(t, stored.PositionEnd)
-	assert.InDelta(t, 5.0, *stored.PositionEnd, 0)
-
-	got = update(nil)
-	assert.Nil(t, got.SeriesPositionEnd)
-	assert.Nil(t, getBook(t, ub.BookID).Series.PositionEnd)
 }
 
 func TestMergeBooks_KeepsLoserSeries(t *testing.T) {

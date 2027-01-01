@@ -8,11 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"connectrpc.com/connect/v2"
-
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/app"
 	"tools.xdoubleu.com/platform/api/domain"
 )
 
@@ -98,31 +95,6 @@ func (r *Router) Handle(pattern string, handler http.Handler) {
 // HandleFunc adds a route.
 func (r *Router) HandleFunc(pattern string, handler http.HandlerFunc) {
 	r.Handle(pattern, handler)
-}
-
-// Connect adds the procedures of the services in register. forUsers opens single
-// procedures of a service that is for admins.
-func (r *Router) Connect(register func(*connect.Server), forUsers ...string) {
-	exceptions := make(map[string]bool, len(forUsers))
-	for _, procedure := range forUsers {
-		exceptions["POST "+procedure] = true
-	}
-	app.MountConnect(
-		procedures{router: r, forUsers: exceptions}, r.logger, nil, register,
-	)
-}
-
-type procedures struct {
-	router   *Router
-	forUsers map[string]bool
-}
-
-func (p procedures) Handle(pattern string, handler http.Handler) {
-	router := p.router
-	if router.open == admins && p.forUsers[pattern] {
-		router = router.Users()
-	}
-	router.Handle(pattern, handler)
 }
 
 // Routes lists what was added so far.

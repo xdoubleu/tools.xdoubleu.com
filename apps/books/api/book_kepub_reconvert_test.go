@@ -6,13 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
 )
 
 // drainKEPUBQueue runs the workers job's drain until the shared queue is empty,
@@ -26,33 +24,6 @@ func drainKEPUBQueue(t *testing.T) {
 			return
 		}
 	}
-}
-
-func TestConnectGetKEPUBStatus_StaleKEPUBReportsConverting(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
-	insertStaleKEPUBRow(t, bookID, userID)
-
-	req := &booksv1.GetKEPUBStatusRequest{BookId: bookID.String()}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.GetKEPUBStatus(ctx, req)
-	require.NoError(t, err)
-	assert.True(t, resp.HasEpub)
-	assert.Equal(t, domain.FileStatusConverting, resp.KepubStatus)
-
-	// The read queued the reconversion; the workers role's drain resolves it.
-	drainKEPUBQueue(t)
-	status, err := testApp.TestSeeds().Services.Books.GetKEPUBStatus(
-		context.Background(), userID, bookID,
-	)
-	require.NoError(t, err)
-	assert.False(t, status.KepubStale)
-	assert.Equal(t, domain.FileStatusReady, status.KepubStatus)
 }
 
 // TestKEPUBQueue_RequestsCollapseAndDrainClears: repeated requests for one book

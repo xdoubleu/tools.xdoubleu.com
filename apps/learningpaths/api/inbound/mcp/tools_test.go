@@ -3,6 +3,7 @@ package mcp_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -10,10 +11,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
-	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
+	lpmcp "tools.xdoubleu.com/apps/learningpaths/api/inbound/mcp"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
@@ -50,7 +49,7 @@ func newMCPUser(t *testing.T, uid string, apps ...string) mcpUser {
 }
 
 // call runs the tool, decoding its result into out; a tool error is returned.
-func (u mcpUser) call(name string, args map[string]any, out proto.Message) error {
+func (u mcpUser) call(name string, args map[string]any, out any) error {
 	u.t.Helper()
 	res, err := u.session.CallTool(
 		u.t.Context(), &mcp.CallToolParams{Name: name, Arguments: args},
@@ -61,8 +60,7 @@ func (u mcpUser) call(name string, args map[string]any, out proto.Message) error
 	if res.IsError {
 		return errors.New(text.Text)
 	}
-	return protojson.UnmarshalOptions{DiscardUnknown: true}.
-		Unmarshal([]byte(text.Text), out)
+	return json.Unmarshal([]byte(text.Text), out)
 }
 
 func newLPUser(t *testing.T, uid string) mcpUser {
@@ -72,11 +70,11 @@ func newLPUser(t *testing.T, uid string) mcpUser {
 
 // TestMCPTools_ReadAndWrite exercises the tools against a real app: the write
 // tools' changes must be visible through the read tools, proving they persist
-// through the same service layer as the Connect RPCs.
+// through the same service layer as the HTTP API.
 func TestMCPTools_ReadAndWrite(t *testing.T) {
 	u := newLPUser(t, "mcp-learningpaths-user")
 
-	var created learningpathsv1.CreateLearningPathResponse
+	var created lpmcp.CreateLearningPathResponse
 	require.NoError(t, u.call("learningpaths_create_path", map[string]any{
 		"title":   "Learn Go",
 		"goal":    "Ship a backend service",
@@ -91,23 +89,23 @@ func TestMCPTools_ReadAndWrite(t *testing.T) {
 		"resources": []any{map[string]any{"text": "https://go.dev/tour/"}},
 	}, &created))
 	assert.Equal(t, "Learn Go", created.LearningPath.Title)
-	pathID := created.LearningPath.Id
+	pathID := created.LearningPath.ID
 
-	var got learningpathsv1.GetLearningPathResponse
+	var got lpmcp.GetLearningPathResponse
 	require.NoError(t, u.call(
 		"learningpaths_get_path", map[string]any{"id": pathID}, &got,
 	))
 	assert.Equal(t, "Learn Go", got.LearningPath.Title)
 
-	var list learningpathsv1.ListLearningPathsResponse
+	var list lpmcp.ListLearningPathsResponse
 	require.NoError(t, u.call("learningpaths_list_paths", map[string]any{}, &list))
 	ids := make([]string, len(list.LearningPaths))
 	for i, p := range list.LearningPaths {
-		ids[i] = p.Id
+		ids[i] = p.ID
 	}
 	assert.Contains(t, ids, pathID)
 
-	var updated learningpathsv1.UpdateLearningPathResponse
+	var updated lpmcp.UpdateLearningPathResponse
 	require.NoError(t, u.call("learningpaths_update_path", map[string]any{
 		"id":    pathID,
 		"title": "Learn Go, Well",
@@ -119,21 +117,21 @@ func TestMCPTools_ReadAndWrite(t *testing.T) {
 		}},
 	}, &updated))
 	assert.Equal(t, "Learn Go, Well", updated.LearningPath.Title)
-	itemID := updated.LearningPath.Modules[0].Items[0].Id
+	itemID := updated.LearningPath.Modules[0].Items[0].ID
 
-	var progress learningpathsv1.GetLearningPathProgressResponse
+	var progress lpmcp.GetLearningPathProgressResponse
 	require.NoError(t, u.call(
 		"learningpaths_get_progress", map[string]any{"id": pathID}, &progress,
 	))
 	assert.Equal(t, int32(1), progress.TotalItems)
 	assert.Equal(t, int32(0), progress.CompletedItems)
 
-	var recorded learningpathsv1.RecordItemProgressResponse
+	var recorded lpmcp.RecordItemProgressResponse
 	require.NoError(t, u.call("learningpaths_record_progress", map[string]any{
 		"item_id": itemID, "completed": true,
 	}, &recorded))
 
-	progress.Reset()
+	progress = lpmcp.GetLearningPathProgressResponse{}
 	require.NoError(t, u.call(
 		"learningpaths_get_progress", map[string]any{"id": pathID}, &progress,
 	))
@@ -144,11 +142,11 @@ func TestMCPTools_ReadAndWrite(t *testing.T) {
 
 func TestMCPTools_InvalidIDs(t *testing.T) {
 	u := newLPUser(t, "mcp-invalid-id-user")
-	var out learningpathsv1.GetLearningPathResponse
+	var out lpmcp.GetLearningPathResponse
 	require.Error(t, u.call(
 		"learningpaths_get_path", map[string]any{"id": "nope"}, &out,
 	))
-	var rec learningpathsv1.RecordItemProgressResponse
+	var rec lpmcp.RecordItemProgressResponse
 	require.Error(t, u.call("learningpaths_record_progress", map[string]any{
 		"item_id": "nope", "completed": true,
 	}, &rec))
@@ -161,9 +159,9 @@ func TestMCPTools_InvalidIDs(t *testing.T) {
 // a caller without learningpaths access.
 func TestMCPTools_RequireAppAccess(t *testing.T) {
 	u := newMCPUser(t, "no-access")
-	var list learningpathsv1.ListLearningPathsResponse
+	var list lpmcp.ListLearningPathsResponse
 	require.Error(t, u.call("learningpaths_list_paths", map[string]any{}, &list))
-	var created learningpathsv1.CreateLearningPathResponse
+	var created lpmcp.CreateLearningPathResponse
 	require.Error(t, u.call(
 		"learningpaths_create_path", map[string]any{"title": "x"}, &created,
 	))
@@ -171,7 +169,7 @@ func TestMCPTools_RequireAppAccess(t *testing.T) {
 
 // TestMCPQuiz_RoundTrip: a module's quiz survives create_path -> get_path and
 // gets replaced by update_path, proving the JSONB column round-trips through
-// the same service layer as the Connect RPCs.
+// the same service layer as the HTTP API.
 func TestMCPQuiz_RoundTrip(t *testing.T) {
 	u := newLPUser(t, "mcp-quiz-user")
 
@@ -180,7 +178,7 @@ func TestMCPQuiz_RoundTrip(t *testing.T) {
 			"prompt": prompt, "options": options, "correct_answer_index": correct,
 		}}
 	}
-	var created learningpathsv1.CreateLearningPathResponse
+	var created lpmcp.CreateLearningPathResponse
 	require.NoError(t, u.call("learningpaths_create_path", map[string]any{
 		"title": "Learn Go",
 		"modules": []any{map[string]any{
@@ -192,9 +190,9 @@ func TestMCPQuiz_RoundTrip(t *testing.T) {
 			"quiz": quiz("What is 2+2?", []any{"3", "4", "5"}, 1),
 		}},
 	}, &created))
-	pathID := created.LearningPath.Id
+	pathID := created.LearningPath.ID
 
-	var got learningpathsv1.GetLearningPathResponse
+	var got lpmcp.GetLearningPathResponse
 	require.NoError(t, u.call(
 		"learningpaths_get_path", map[string]any{"id": pathID}, &got,
 	))
@@ -203,11 +201,11 @@ func TestMCPQuiz_RoundTrip(t *testing.T) {
 	require.Len(t, gotQuiz, 1)
 	assert.Equal(t, "What is 2+2?", gotQuiz[0].Prompt)
 	assert.Equal(t, []string{"3", "4", "5"}, gotQuiz[0].Options)
-	assert.Equal(t, int32(1), gotQuiz[0].CorrectAnswerIndex)
+	assert.Equal(t, 1, gotQuiz[0].CorrectAnswerIndex)
 	// The quiz is carried by the module, not duplicated per item.
 	assert.Len(t, got.LearningPath.Modules[0].Items, 2)
 
-	var updated learningpathsv1.UpdateLearningPathResponse
+	var updated lpmcp.UpdateLearningPathResponse
 	require.NoError(t, u.call("learningpaths_update_path", map[string]any{
 		"id":    pathID,
 		"title": "Learn Go",
@@ -226,7 +224,7 @@ func TestMCPQuiz_RoundTrip(t *testing.T) {
 func TestMCPQuiz_MalformedJSONErrors(t *testing.T) {
 	u := newLPUser(t, "mcp-malformed-quiz-user")
 
-	var created learningpathsv1.CreateLearningPathResponse
+	var created lpmcp.CreateLearningPathResponse
 	require.NoError(t, u.call("learningpaths_create_path", map[string]any{
 		"title": "Corrupt",
 		"modules": []any{map[string]any{
@@ -237,7 +235,7 @@ func TestMCPQuiz_MalformedJSONErrors(t *testing.T) {
 			}},
 		}},
 	}, &created))
-	pathID := created.LearningPath.Id
+	pathID := created.LearningPath.ID
 
 	// A JSON object where an array is expected surfaces an unmarshal error.
 	_, err := testDB.Exec(t.Context(),
@@ -245,7 +243,7 @@ func TestMCPQuiz_MalformedJSONErrors(t *testing.T) {
 		 WHERE learning_path_id = $1`, uuid.MustParse(pathID))
 	require.NoError(t, err)
 
-	var got learningpathsv1.GetLearningPathResponse
+	var got lpmcp.GetLearningPathResponse
 	require.Error(t, u.call(
 		"learningpaths_get_path", map[string]any{"id": pathID}, &got,
 	))

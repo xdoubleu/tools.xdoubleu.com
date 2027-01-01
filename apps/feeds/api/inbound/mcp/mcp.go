@@ -8,11 +8,8 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/feeds/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
-	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/kit/api/database"
@@ -106,7 +103,7 @@ func parseID(raw, what string) (uuid.UUID, error) {
 
 func (t tools) mcpListFeeds(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -115,16 +112,16 @@ func (t tools) mcpListFeeds(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	out := make([]*feedsv1.Feed, len(feeds))
+	out := make([]Feed, len(feeds))
 	for i, f := range feeds {
-		out[i] = protomap.Feed(f)
+		out[i] = feedFrom(f)
 	}
-	return &feedsv1.ListFeedsResponse{Feeds: out}, nil
+	return &ListFeedsResponse{Feeds: out}, nil
 }
 
 func (t tools) mcpListItems(
 	ctx context.Context, args mcpListItemsArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -147,16 +144,16 @@ func (t tools) mcpListItems(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	out := make([]*feedsv1.Item, len(items))
+	out := make([]Item, len(items))
 	for i, item := range items {
-		out[i] = protomap.Item(item)
+		out[i] = itemFrom(item)
 	}
-	return &feedsv1.ListFeedItemsResponse{Items: out, HasMore: hasMore}, nil
+	return &ListFeedItemsResponse{Items: out, HasMore: hasMore}, nil
 }
 
 func (t tools) mcpGetItem(
 	ctx context.Context, args mcpGetItemArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -173,12 +170,12 @@ func (t tools) mcpGetItem(
 		}
 		return nil, connecttools.MapError(err)
 	}
-	return &feedsv1.GetFeedItemResponse{Item: protomap.Item(*item)}, nil
+	return &GetFeedItemResponse{Item: itemFrom(*item)}, nil
 }
 
 func (t tools) mcpListFilterRules(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -187,16 +184,16 @@ func (t tools) mcpListFilterRules(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	out := make([]*feedsv1.FilterRule, len(rules))
+	out := make([]FilterRule, len(rules))
 	for i, r := range rules {
-		out[i] = protomap.FilterRule(r)
+		out[i] = filterRuleFrom(r)
 	}
-	return &feedsv1.ListFilterRulesResponse{Rules: out}, nil
+	return &ListFilterRulesResponse{Rules: out}, nil
 }
 
 func (t tools) mcpGetFilterRuleSuggestions(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -205,16 +202,16 @@ func (t tools) mcpGetFilterRuleSuggestions(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	out := make([]*feedsv1.FilterRuleSuggestion, len(suggestions))
+	out := make([]FilterRuleSuggestion, len(suggestions))
 	for i, sg := range suggestions {
-		out[i] = protomap.FilterRuleSuggestion(sg)
+		out[i] = filterRuleSuggestionFrom(sg)
 	}
-	return &feedsv1.GetFilterRuleSuggestionsResponse{Suggestions: out}, nil
+	return &GetFilterRuleSuggestionsResponse{Suggestions: out}, nil
 }
 
 func (t tools) mcpListCurated(
 	ctx context.Context, args mcpListCuratedArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -225,16 +222,16 @@ func (t tools) mcpListCurated(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	out := make([]*feedsv1.CuratedItem, len(items))
+	out := make([]CuratedItem, len(items))
 	for i, it := range items {
-		out[i] = protomap.CuratedItem(it)
+		out[i] = curatedItemFrom(it)
 	}
-	return &feedsv1.ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
+	return &ListCuratedFeedResponse{Items: out, HasMore: hasMore}, nil
 }
 
 func (t tools) mcpGetDropSuggestions(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.account.caller(ctx)
 	if err != nil {
 		return nil, err
@@ -243,9 +240,9 @@ func (t tools) mcpGetDropSuggestions(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	out := make([]*feedsv1.DropSuggestion, len(suggestions))
+	out := make([]DropSuggestion, len(suggestions))
 	for i, sg := range suggestions {
-		out[i] = protomap.DropSuggestion(sg)
+		out[i] = dropSuggestionFrom(sg)
 	}
-	return &feedsv1.GetDropSuggestionsResponse{Suggestions: out}, nil
+	return &GetDropSuggestionsResponse{Suggestions: out}, nil
 }

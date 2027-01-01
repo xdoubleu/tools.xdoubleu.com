@@ -3,13 +3,9 @@ package games_test
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,11 +13,10 @@ import (
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
+	"tools.xdoubleu.com/apps/games/api/internal/outbound/steam/steamtest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	gamesv1 "tools.xdoubleu.com/gen/games/v1"
-	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
+	"tools.xdoubleu.com/kit/api/database"
 	"tools.xdoubleu.com/platform/api/connections"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
@@ -650,17 +645,17 @@ func TestSyncUser_DelistedGameStillCountsWhenNothingTookItOver(t *testing.T) {
 	assert.True(t, found, "delisted game appears in the distribution")
 
 	// It is absent from the backlog lists, so the payload reports it apart.
-	payload, _, err := app2.BuildSharedSteam(
-		ctx, user, time.Now().AddDate(0, 0, -7), time.Now(),
+	payload, err := app2.TestSeeds().Services.Library.GetSteam(
+		ctx, user, time.Now().AddDate(0, 0, -7), time.Now(), domain.PlayModeAll,
 	)
 	require.NoError(t, err)
-	require.Len(t, payload.GetDelisted(), 1)
-	assert.Equal(t, int32(delisted), payload.GetDelisted()[0].GetId())
-	for _, list := range [][]*gamesv1.Game{
-		payload.GetNotStarted(), payload.GetInProgress(), payload.GetCompleted(),
+	require.Len(t, payload.Delisted, 1)
+	assert.Equal(t, delisted, payload.Delisted[0].ID)
+	for _, list := range [][]domain.Game{
+		payload.NotStarted, payload.InProgress, payload.Completed,
 	} {
 		for _, g := range list {
-			assert.NotEqual(t, int32(delisted), g.GetId(),
+			assert.NotEqual(t, delisted, g.ID,
 				"delisted game stays out of the backlog lists")
 		}
 	}
@@ -784,26 +779,40 @@ func (c syncFakeClient) GetArchivedAchievements(
 	return map[string]bool{}, nil
 }
 
-// TestConnectRefreshSteamGame_UnknownGameSkipsSteam: with Steam configured, an
-// unknown game is NotFound before Steam (which rejects unknown apps) is asked.
-func TestConnectRefreshSteamGame_UnknownGameSkipsSteam(t *testing.T) {
+// TestSyncGame_UnknownGameSkipsSteam: with Steam configured, an unknown game
+// is not found before Steam (which rejects unknown apps) is asked.
+func TestSyncGame_UnknownGameSkipsSteam(t *testing.T) {
 	const unknownGame = 999999
 	app := newSyncTestApp(t, "refresh-unknown-game-user", syncFakeClient{
 		games:     []services.SteamGame{},
 		playerAch: map[int][]services.SteamAchievement{},
 		schemaErr: map[int]bool{unknownGame: true},
 	})
-	ts := httptest.NewServer(gatetest.BuildMux(app))
-	t.Cleanup(ts.Close)
-	client := gamesv1connect.NewGamesServiceClient(connect.NewClient(
-		connecthttp.NewTransport(http.DefaultClient, ts.URL, connecthttp.WithHTTPGet()),
-	))
-	ctx, info := connect.NewClientContext(t.Context())
-	info.RequestHeader().Set("Cookie", accessToken.String())
 
-	_, err := client.RefreshSteamGame(
-		ctx,
-		&gamesv1.RefreshSteamGameRequest{GameId: unknownGame},
+	err := app.TestSeeds().Services.Steam.SyncGame(
+		t.Context(), "refresh-unknown-game-user", unknownGame,
 	)
-	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	assert.ErrorIs(t, err, database.ErrResourceNotFound)
+}
+
+// TestFavouriteAndCoOpSurviveSync: a Steam refresh never resets user-set flags.
+func TestFavouriteAndCoOpSurviveSync(t *testing.T) {
+	const user = "favourite-survives-user"
+	ctx := context.Background()
+	app := newSyncTestApp(t, user, steamtest.NewMockSteamClient())
+	svc := app.TestSeeds().Services.Steam
+	require.NoError(t, svc.SyncUser(ctx, user))
+
+	require.NoError(t, svc.SetFavourite(ctx, user, 1, true))
+	require.NoError(t, svc.SetCoOp(ctx, user, 1, true))
+	game, err := svc.GetGameByID(ctx, 1, user)
+	require.NoError(t, err)
+	assert.True(t, game.Favourite)
+	assert.True(t, game.CoOp)
+
+	require.NoError(t, svc.SyncUser(ctx, user))
+	game, err = svc.GetGameByID(ctx, 1, user)
+	require.NoError(t, err)
+	assert.True(t, game.Favourite, "favourite must survive a Steam sync")
+	assert.True(t, game.CoOp, "co-op must survive a Steam sync")
 }

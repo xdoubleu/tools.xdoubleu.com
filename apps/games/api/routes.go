@@ -4,12 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	connectv2 "connectrpc.com/connect/v2"
-
 	gameshttp "tools.xdoubleu.com/apps/games/api/inbound/http"
 	gamesmcp "tools.xdoubleu.com/apps/games/api/inbound/mcp"
-	"tools.xdoubleu.com/apps/games/api/inbound/rpc"
-	gamesv1connect "tools.xdoubleu.com/gen/games/v1/gamesv1connect"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
@@ -20,16 +16,9 @@ func (a *Games) Routes(prefix string, r *gate.Router) {
 	r.Users().HandleFunc(
 		"GET /"+prefix+"/api/progress", a.services.WebSocket.Handler(),
 	)
-	r.Users().Connect(func(s *connectv2.Server) {
-		gamesv1connect.RegisterGamesServiceHandler(
-			s,
-			a.connectHandler(),
-		)
-	})
 }
 
-// Standalone is Games in a program of its own: only the plain HTTP API, without
-// what the old server still serves.
+// Standalone is Games in a program of its own: the plain HTTP API.
 type Standalone struct{ *Games }
 
 // Routes adds the plain HTTP API, for the users of games.
@@ -75,8 +64,4 @@ func (a *Games) ToolsFor(account gamesmcp.Account) Tools {
 // RegisterMCPTools adds the tools to t.
 func (s Tools) RegisterMCPTools(t *mcptools.Tools) {
 	gamesmcp.Register(t.Users(), s.games.services, s.account)
-}
-
-func (a *Games) connectHandler() *rpc.Handler {
-	return rpc.NewHandler(a.services)
 }

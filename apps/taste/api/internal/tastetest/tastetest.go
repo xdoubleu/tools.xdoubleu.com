@@ -5,26 +5,19 @@ package tastetest
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
 	taste "tools.xdoubleu.com/apps/taste/api"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
-	"tools.xdoubleu.com/gen/taste/v1/tastev1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
@@ -35,7 +28,6 @@ import (
 	"tools.xdoubleu.com/platform/api/consumption"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
 	"tools.xdoubleu.com/platform/api/family"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -129,46 +121,6 @@ func (s UserSource) ListConsumption(
 	return s.Events, s.Err
 }
 
-// newClient serves the app to an admin, who may read every source.
-func NewClient(
-	t *testing.T,
-	sources ...taste.Source,
-) tastev1connect.TasteServiceClient {
-	t.Helper()
-	return NewClientAs(t, sharedmocks.NewMockedAdminAuthService(UserID), sources...)
-}
-
-func NewClientAs(
-	t *testing.T,
-	authService auth.Service,
-	sources ...taste.Source,
-) tastev1connect.TasteServiceClient {
-	t.Helper()
-	a := taste.NewInner(
-		context.Background(),
-		authService,
-		logging.NewNopLogger(),
-		Cfg,
-		DB,
-		Family,
-		NewLLM(""),
-		nil,
-		NoCatalogs(),
-		sources...,
-	)
-	ts := httptest.NewServer(gatetest.BuildMux(a))
-	t.Cleanup(ts.Close)
-	return tastev1connect.NewTasteServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
-}
-
 //nolint:gochecknoglobals // fixed fixture
 var (
 	Read = time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
@@ -184,28 +136,6 @@ var (
 	}
 )
 
-func ShowCode(err error) connect.Code {
-	var ce *connect.Error
-	if errors.As(err, &ce) {
-		return ce.Code()
-	}
-	return connect.CodeUnknown
-}
-
-func AddShow(
-	t *testing.T,
-	c tastev1connect.TasteServiceClient,
-	id int64,
-) *tastev1.FavouriteShow {
-	t.Helper()
-	resp, err := c.AddFavouriteShow(
-		context.Background(),
-		&tastev1.AddFavouriteShowRequest{ItunesId: id},
-	)
-	require.NoError(t, err)
-	return resp.Favourite
-}
-
 const ProfileJSON = `{
 	"summary": "You love big ideas in science fiction.",
 	"know": ["Space opera"],
@@ -213,11 +143,6 @@ const ProfileJSON = `{
 	"drifting": [],
 	"bounce": ["Short survival games"]
 }`
-
-func Refresh(c tastev1connect.TasteServiceClient) error {
-	_, err := c.RefreshProfile(context.Background(), &tastev1.RefreshProfileRequest{})
-	return err
-}
 
 // pickLLM writes the profile and proposes two scored picks.
 type PickLLM struct{}
@@ -302,7 +227,7 @@ func PickCatalogs() taste.Catalogs {
 func RecsApp(
 	t *testing.T,
 	authService auth.Service,
-) (*taste.Taste, tastev1connect.TasteServiceClient) {
+) *taste.Taste {
 	t.Helper()
 	return RecsAppMail(t, authService, nil)
 }
@@ -312,7 +237,7 @@ func RecsAppMail(
 	t *testing.T,
 	authService auth.Service,
 	mail taste.EmailSender,
-) (*taste.Taste, tastev1connect.TasteServiceClient) {
+) *taste.Taste {
 	t.Helper()
 	ctx := context.Background()
 	tables := []string{"taste.recommendations", "taste.profiles", "taste.preferences"}
@@ -334,17 +259,7 @@ func RecsAppMail(
 		PickCatalogs(),
 		UserSource{Name: "books", Events: []consumption.Event{Book}, Err: nil},
 	)
-	ts := httptest.NewServer(gatetest.BuildMux(a))
-	t.Cleanup(ts.Close)
-	return a, tastev1connect.NewTasteServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
+	return a
 }
 
 const (
@@ -420,36 +335,6 @@ func NewShowsApp(uid string, client services.ShowCatalog) *taste.Taste {
 	).WithITunes(client)
 }
 
-// newShowsClient serves an app acting as uid; the user's favourite shows are
-// emptied before and after.
-func NewShowsClient(
-	t *testing.T,
-	uid string,
-	client services.ShowCatalog,
-) tastev1connect.TasteServiceClient {
-	t.Helper()
-	clean := func() {
-		_, err := DB.Exec(context.Background(),
-			"DELETE FROM podcasts.shows WHERE user_id = $1", uid)
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	clean()
-	t.Cleanup(clean)
-	ts := httptest.NewServer(gatetest.BuildMux(NewShowsApp(uid, client)))
-	t.Cleanup(ts.Close)
-	return tastev1connect.NewTasteServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
-}
-
 // MCPUser is an MCP client session against a taste app.
 type MCPUser struct {
 	t       *testing.T
@@ -503,7 +388,7 @@ func NewMCPUser(
 }
 
 // Call runs the tool, decoding its result into out; a tool error is returned.
-func (u MCPUser) Call(name string, args map[string]any, out proto.Message) error {
+func (u MCPUser) Call(name string, args map[string]any, out any) error {
 	u.t.Helper()
 	res, err := u.session.CallTool(
 		u.t.Context(), &mcp.CallToolParams{Name: name, Arguments: args},
@@ -514,7 +399,7 @@ func (u MCPUser) Call(name string, args map[string]any, out proto.Message) error
 	if res.IsError {
 		return errors.New(text.Text)
 	}
-	return protojson.Unmarshal([]byte(text.Text), out)
+	return json.Unmarshal([]byte(text.Text), out)
 }
 
 // Setup migrates fresh taste schemas and sets DB, Cfg and Family.

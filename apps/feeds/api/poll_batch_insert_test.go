@@ -1,3 +1,4 @@
+//nolint:exhaustruct // sparse fixtures
 package feeds_test
 
 import (
@@ -14,13 +15,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
+	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 )
 
 // A poll with more new items than the per-poll cap stores the capped items
 // and marks the overflow seen, all through batched inserts.
 func TestPollBatchesCapAndSeenMarkers(t *testing.T) {
-	client := feedstest.NewFeedsClient(t)
 	base := feedstest.UniqueBlogBase()
 	feedURL := base + "/feed.xml"
 
@@ -39,12 +39,12 @@ func TestPollBatchesCapAndSeenMarkers(t *testing.T) {
 		[]byte(feedstest.RssXML("Batch Blog", items...)),
 	)
 
-	created, err := client.CreateFeed(
-		context.Background(),
-		&feedsv1.CreateFeedRequest{Url: feedURL},
+	created, _, err := feedstest.App.Services.Feeds.CreateFeed(
+		context.Background(), feedstest.UserID,
+		services.NewFeed{URL: feedURL},
 	)
 	require.NoError(t, err)
-	feedID := created.Feed.Id
+	feedID := created.ID.String()
 	waitForSeenRows(t, feedID, 25)
 
 	var skipped int
@@ -57,7 +57,6 @@ func TestPollBatchesCapAndSeenMarkers(t *testing.T) {
 
 // A row the batch cannot store must not block the rest of the poll.
 func TestPollBatchFailureFallsBackToPerRow(t *testing.T) {
-	client := feedstest.NewFeedsClient(t)
 	base := feedstest.UniqueBlogBase()
 	feedURL := base + "/feed.xml"
 
@@ -88,12 +87,12 @@ func TestPollBatchFailureFallsBackToPerRow(t *testing.T) {
 		)),
 	)
 
-	created, err := client.CreateFeed(
-		context.Background(),
-		&feedsv1.CreateFeedRequest{Url: feedURL},
+	created, _, err := feedstest.App.Services.Feeds.CreateFeed(
+		context.Background(), feedstest.UserID,
+		services.NewFeed{URL: feedURL},
 	)
 	require.NoError(t, err)
-	feedID := created.Feed.Id
+	feedID := created.ID.String()
 	waitForSeenRows(t, feedID, 1)
 
 	var n int

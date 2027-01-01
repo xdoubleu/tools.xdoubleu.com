@@ -4,29 +4,15 @@ import (
 	"context"
 	"net/http"
 
-	connectv2 "connectrpc.com/connect/v2"
-
 	todoshttp "tools.xdoubleu.com/apps/todos/api/inbound/http"
 	todosmcp "tools.xdoubleu.com/apps/todos/api/inbound/mcp"
-	"tools.xdoubleu.com/apps/todos/api/inbound/rpc"
-	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-func (a *Todos) Routes(_ string, r *gate.Router) {
-	r.Users().Connect(func(s *connectv2.Server) {
-		todosv1connect.RegisterTodosServiceHandler(
-			s,
-			rpc.NewHandler(a.services.Todos),
-		)
-	})
-}
-
-// Standalone is Todos in a program of its own: only the plain HTTP API, without
-// what the old server still serves.
+// Standalone is Todos in a program of its own: the plain HTTP API.
 type Standalone struct{ *Todos }
 
 // DirectPath is where the system board's hook posts. The deploy-time key in

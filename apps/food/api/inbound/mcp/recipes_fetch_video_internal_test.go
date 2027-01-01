@@ -8,7 +8,6 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/types/known/structpb"
 
 	"tools.xdoubleu.com/apps/food/api/internal/services"
 )
@@ -50,14 +49,14 @@ func TestMCPFetchVideo(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://youtu.be/XsipAaImDVc", stub.got)
 
-	result, ok := msg.(*structpb.Struct)
+	result, ok := msg.(*Video)
 	require.True(t, ok)
-	assert.Equal(t, map[string]any{
-		"platform":    "youtube",
-		"url":         "https://www.youtube.com/shorts/XsipAaImDVc",
-		"title":       "White Sauce Pasta",
-		"description": "INGREDIENTS:\n2 cups Penne Pasta",
-	}, result.AsMap())
+	assert.Equal(t, &Video{
+		Platform:    "youtube",
+		URL:         "https://www.youtube.com/shorts/XsipAaImDVc",
+		Title:       "White Sauce Pasta",
+		Description: "INGREDIENTS:\n2 cups Penne Pasta",
+	}, result)
 }
 
 func TestMCPFetchVideo_Errors(t *testing.T) {

@@ -1,8 +1,8 @@
 package mcp
 
 // Authoring guidance lives in code so every MCP client sees it at connect
-// time. Keep it in lockstep with the mcp*Arg structs and toProto* helpers in
-// mcp.go.
+// time. Keep it in lockstep with the mcp*Arg structs in mcp.go and the result
+// DTOs in types.go.
 
 const (
 	// authoringGuideURI is the full guidebook's resource URI.
@@ -106,6 +106,28 @@ Everything operates only on the calling user's own paths (scoped server-side).
 
     item_id    string   required (from learningpaths_get_path)
     completed  bool     required
+
+## Result shape
+
+All tool results are JSON objects with snake_case fields.
+
+- learningpaths_list_paths returns learning_paths (array) and has_more.
+- learningpaths_get_path, learningpaths_create_path, and
+  learningpaths_update_path return learning_path with id, user_id, title, goal,
+  routine, created_at, updated_at, paused, reminder_schedules, module_count,
+  item_count, completed_item_count, modules, and resources.
+- A module carries id, learning_path_id, title, sort_order, items, and quiz
+  (prompt, options, correct_answer_index).
+- An item carries id, module_id, type, description, sort_order, completed, due,
+  and optional linked_book_id and linked_book (title, status, progress_percent,
+  cover_url).
+- A resource carries id, learning_path_id, text, sort_order, and optional
+  linked_book_id / linked_feed_item_id and their resolved linked_book /
+  linked_feed_item (title, source_url, read, bookmarked) objects.
+- learningpaths_get_progress returns learning_path_id, title, total_items,
+  completed_items, and modules (id, title, total_items, completed_items).
+
+Arrays are always arrays (never null); absent optional links are omitted.
 
 ## Authoring workflow
 

@@ -300,8 +300,8 @@ linters:
           deny:
             - pkg: connectrpc.com/connect
               desc: services know no transport
-            - pkg: tools.xdoubleu.com/gen
-              desc: services use domain types, not generated protos
+            - pkg: google.golang.org/protobuf
+              desc: services use domain types, not protobuf
             - pkg: github.com/jackc/pgx
               desc: services reach storage through their own interfaces
             - pkg: net/http
@@ -431,9 +431,7 @@ linters:
         - ^github.com/testcontainers/testcontainers-go.+Request$
         - ^github.com/testcontainers/testcontainers-go.FromDockerfile$
         - ^golang.org/x/tools/go/analysis.Analyzer$
-        - ^google.golang.org/protobuf/.+Options$
         - ^gopkg.in/yaml.v3.Node$
-        - ^tools\.xdoubleu\.com/gen/.+$
         - ^tools\.xdoubleu\.com/kit/api/httpclient\.Config$
         - ^crypto/tls.Config$
         - ^crypto/x509.Certificate$
@@ -572,4 +570,3 @@ formatters:
       - third_party$
       - builtin$
       - examples$
-      - (^|/)gen/

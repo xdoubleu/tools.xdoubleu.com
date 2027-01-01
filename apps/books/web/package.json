@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@bufbuild/protobuf": "2.17.0",
     "@readium/navigator": "2.19.1",
     "@readium/shared": "2.11.0",
     "pdfjs-dist": "6.5.438",

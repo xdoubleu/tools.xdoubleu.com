@@ -1,4 +1,18 @@
-import type { LibraryResponse, UserBook } from '@/lib/gen/books/v1/library_pb'
+export interface UserBook {
+  id: string
+}
+
+interface BookShelf {
+  name: string
+  books: UserBook[]
+}
+
+export interface LibraryResponse {
+  reading: UserBook[]
+  wishlist: UserBook[]
+  finished: UserBook[]
+  shelves: BookShelf[]
+}
 
 // Flattens the backlog (reading/wishlist/finished/shelves) into one array.
 export function flattenLibrary(library: LibraryResponse | null | undefined): UserBook[] {

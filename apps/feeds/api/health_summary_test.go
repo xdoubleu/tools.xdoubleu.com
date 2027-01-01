@@ -1,3 +1,4 @@
+//nolint:exhaustruct // sparse fixtures
 package feeds_test
 
 import (
@@ -8,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
+	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 )
 
 func TestListUnhealthyReturnsFeedsFailingToPoll(t *testing.T) {
@@ -28,18 +29,16 @@ func TestListUnhealthyReturnsFeedsFailingToPoll(t *testing.T) {
 		)),
 	)
 
-	client := feedstest.NewFeedsClient(t)
-	created, err := client.CreateFeed(
-		context.Background(),
-		&feedsv1.CreateFeedRequest{Url: feedURL},
+	created, _, err := feedstest.App.Services.Feeds.CreateFeed(
+		context.Background(), feedstest.UserID,
+		services.NewFeed{URL: feedURL},
 	)
 	require.NoError(t, err)
-	feedstest.WaitForFeedImport(t, client, created.Feed.Id)
+	feedstest.WaitForFeedImport(t, created.ID.String())
 
 	feedstest.MockWebFetch.Errs[feedURL] = assert.AnError
-	_, err = client.RefreshFeed(
-		context.Background(),
-		&feedsv1.RefreshFeedRequest{FeedId: created.Feed.Id},
+	_, err = feedstest.App.Services.Feeds.Refresh(
+		context.Background(), feedstest.UserID, created.ID,
 	)
 	require.Error(t, err)
 

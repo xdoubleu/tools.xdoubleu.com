@@ -17,15 +17,13 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	feeds "tools.xdoubleu.com/apps/feeds/api"
-	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
-	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
+	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
+	"tools.xdoubleu.com/apps/feeds/api/internal/services"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/gate/gatetest"
@@ -150,34 +148,17 @@ func NewResendReceivingStub(t *testing.T) *ResendReceivingStub {
 	return stub
 }
 
-func CreateEmailFeedFor(
-	t *testing.T, mux http.Handler,
-) (string, string, feedsv1connect.FeedServiceClient) {
+func CreateEmailFeedFor(t *testing.T) (string, string) {
 	t.Helper()
-	ts := httptest.NewServer(mux)
-	t.Cleanup(ts.Close)
-	client := feedsv1connect.NewFeedServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
-
-	resp, err := client.CreateFeed(
-		context.Background(),
-		&feedsv1.CreateFeedRequest{
-			Kind: feedsv1.FeedKind_FEED_KIND_EMAIL,
-		},
+	feed, addr, err := App.Services.Feeds.CreateFeed(
+		context.Background(), UserID,
+		services.NewFeed{Kind: domain.FeedSourceEmail},
 	)
 	require.NoError(t, err)
 
-	addr := resp.Feed.InboundAddress
 	local, _, ok := strings.Cut(addr, "@")
 	require.True(t, ok, "inbound address must contain @: %s", addr)
-	return resp.Feed.Id, local, client
+	return feed.ID.String(), local
 }
 
 func PostWebhook(
@@ -220,18 +201,17 @@ func InboundPayload(to, subject, emailID string) []byte {
 	return payload
 }
 
-// itemBySourceURL polls ListFeedItems for an item with the given source URL.
-func ItemBySourceURL(
-	t *testing.T, client feedsv1connect.FeedServiceClient, sourceURL string,
-) *feedsv1.Item {
+// ItemBySourceURL lists the inbox for an item with the given source URL.
+func ItemBySourceURL(t *testing.T, sourceURL string) *domain.Item {
 	t.Helper()
-	resp, err := client.ListFeedItems(
-		context.Background(), &feedsv1.ListFeedItemsRequest{},
+	items, _, err := App.Services.Feeds.ListItems(
+		context.Background(), UserID, 0, 0, false, nil, false,
+		services.ViewInbox,
 	)
 	require.NoError(t, err)
-	for _, item := range resp.Items {
-		if item.SourceUrl == sourceURL {
-			return item
+	for i := range items {
+		if items[i].SourceURL == sourceURL {
+			return &items[i]
 		}
 	}
 	return nil
@@ -271,21 +251,6 @@ func DismissItemInDB(t *testing.T, itemID string) {
 		FROM feeds.items i JOIN feeds.feeds f ON f.id = i.feed_id
 		WHERE i.id = $1`, itemID)
 	require.NoError(t, err)
-}
-
-func NewFeedsClient(t *testing.T) feedsv1connect.FeedServiceClient {
-	t.Helper()
-	ts := httptest.NewServer(GetRoutes())
-	t.Cleanup(ts.Close)
-	return feedsv1connect.NewFeedServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
 }
 
 func UniqueBlogBase() string {
@@ -338,36 +303,28 @@ func CountSeenRows(t *testing.T, feedID string) int {
 	return count
 }
 
-// fetchItemContent fetches an item's body via GetFeedItem (lists omit it).
-func FetchItemContent(
-	t *testing.T,
-	client feedsv1connect.FeedServiceClient,
-	itemID string,
-) string {
+// FetchItemContent fetches an item's body via GetItem (lists omit it).
+func FetchItemContent(t *testing.T, itemID uuid.UUID) string {
 	t.Helper()
-	resp, err := client.GetFeedItem(
-		context.Background(),
-		&feedsv1.GetFeedItemRequest{ItemId: itemID},
+	item, err := App.Services.Feeds.GetItem(
+		context.Background(), UserID, itemID,
 	)
 	require.NoError(t, err)
-	return resp.Item.ContentHtml
+	return item.ContentHTML
 }
 
-// waitForFeedImport waits until the feed's background import lands an item.
-func WaitForFeedImport(
-	t *testing.T,
-	client feedsv1connect.FeedServiceClient,
-	feedID string,
-) {
+// WaitForFeedImport waits until the feed's background import lands an item.
+func WaitForFeedImport(t *testing.T, feedID string) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		resp, err := client.ListFeedItems(
-			context.Background(), &feedsv1.ListFeedItemsRequest{},
+		items, _, err := App.Services.Feeds.ListItems(
+			context.Background(), UserID, 0, 0, false, nil, false,
+			services.ViewInbox,
 		)
 		require.NoError(t, err)
-		for _, item := range resp.Items {
-			if item.FeedId == feedID {
+		for _, item := range items {
+			if item.FeedID.String() == feedID {
 				return
 			}
 		}

@@ -2,6 +2,7 @@ package mcp_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -70,24 +71,60 @@ func TestMCPTools_ReadTools(t *testing.T) {
 	session := newMCPSession(t, mcpAdmin())
 
 	for _, tc := range []struct {
-		name string
-		args map[string]any
+		name  string
+		args  map[string]any
+		array string
 	}{
-		{"feeds_list_feeds", nil},
-		{"feeds_list_items", nil},
+		{"feeds_list_feeds", nil, "feeds"},
+		{"feeds_list_items", nil, "items"},
 		// A feed_id matching nothing still succeeds, proving the arg is
 		// forwarded.
 		{"feeds_list_items", map[string]any{
 			"feed_id": "00000000-0000-0000-0000-000000000000",
-		}},
-		{"feeds_list_items", map[string]any{"filtered_only": true}},
-		{"feeds_list_filter_rules", nil},
-		{"feeds_get_filter_rule_suggestions", nil},
-		{"feeds_list_curated", nil},
-		{"feeds_get_drop_suggestions", nil},
+		}, "items"},
+		{"feeds_list_items", map[string]any{"filtered_only": true}, "items"},
+		{"feeds_list_filter_rules", nil, "rules"},
+		{"feeds_get_filter_rule_suggestions", nil, "suggestions"},
+		{"feeds_list_curated", nil, "items"},
+		{"feeds_get_drop_suggestions", nil, "suggestions"},
 	} {
 		res := callFeedsTool(t, session, tc.name, tc.args)
 		assert.False(t, res.IsError, tc.name)
+		require.NotEmpty(t, res.Content)
+		text, ok := res.Content[0].(*mcp.TextContent)
+		require.True(t, ok, tc.name)
+		var decoded map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal([]byte(text.Text), &decoded), tc.name)
+		assert.NotEqual(t, "null", string(decoded[tc.array]), tc.name)
+	}
+}
+
+// TestMCPTools_ReadToolsIncludeSeeded exercises each list mapping with data.
+func TestMCPTools_ReadToolsIncludeSeeded(t *testing.T) {
+	session := newMCPSession(t, mcpAdmin())
+	feedID, _ := feedstest.CreateEmailFeedFor(t)
+	itemID := feedstest.SeedAgedItem(t, feedID, "seed-coverage", 0, "")
+	_, err := feedstest.App.Services.Feeds.CreateFilterRule(
+		context.Background(), feedstest.UserID, nil, "title", "zzz",
+	)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name  string
+		args  map[string]any
+		value string
+	}{
+		{"feeds_list_feeds", nil, feedID},
+		{"feeds_list_items", nil, "seed-coverage"},
+		{"feeds_get_item", map[string]any{"item_id": itemID}, "seed-coverage"},
+		{"feeds_list_filter_rules", nil, "zzz"},
+	} {
+		res := callFeedsTool(t, session, tc.name, tc.args)
+		assert.False(t, res.IsError, tc.name)
+		require.NotEmpty(t, res.Content)
+		text, ok := res.Content[0].(*mcp.TextContent)
+		require.True(t, ok, tc.name)
+		assert.Contains(t, text.Text, tc.value, tc.name)
 	}
 }
 

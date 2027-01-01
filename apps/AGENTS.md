@@ -10,7 +10,7 @@ Each app is its own service in its own container under `apps/<name>/`: a Go prog
 - `platform/api/` — cross-app services (auth, family, notifications, access, gateway, MCP…); never imports apps.
 - `platform/web/` — the shared React Router page server, frame, API client and service worker; holds no app domain.
 - `kit/api/` — generic libraries; imports no other tier.
-- `gen/`, `*/mocks/`, `apps/*/web/lib/api.d.ts` — generated; read the `.proto`, Go routes or interface.
+- `*/mocks/`, `apps/*/web/lib/api.d.ts` — generated; read the Go routes or interface.
 
 ## Red zones
 

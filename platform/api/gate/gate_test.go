@@ -6,10 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/access"
@@ -46,9 +44,9 @@ func booksGroups() access.Groups {
 
 func ok(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }
 
-func get(mux http.Handler, method, path string) int {
+func get(mux http.Handler, path string) int {
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(method, path, nil))
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	return rec.Code
 }
 
@@ -90,10 +88,10 @@ func TestWhoGetsIn(t *testing.T) {
 			r.SignedIn("why").HandleFunc("GET /signed-in", ok)
 			r.Public("why").HandleFunc("GET /public", ok)
 
-			assert.Equal(t, tt.forgotten, get(mux, http.MethodGet, "/forgotten"))
-			assert.Equal(t, tt.users, get(mux, http.MethodGet, "/users"))
-			assert.Equal(t, tt.signedIn, get(mux, http.MethodGet, "/signed-in"))
-			assert.Equal(t, tt.public, get(mux, http.MethodGet, "/public"))
+			assert.Equal(t, tt.forgotten, get(mux, "/forgotten"))
+			assert.Equal(t, tt.users, get(mux, "/users"))
+			assert.Equal(t, tt.signedIn, get(mux, "/signed-in"))
+			assert.Equal(t, tt.public, get(mux, "/public"))
 		})
 	}
 }
@@ -107,34 +105,12 @@ func TestAnAppWithoutGroupsIsClosed(t *testing.T) {
 	r.HandleFunc("GET /forgotten", ok)
 	r.Users().HandleFunc("GET /users", ok)
 
-	assert.Equal(t, http.StatusForbidden, get(mux, http.MethodGet, "/forgotten"))
-	assert.Equal(t, http.StatusForbidden, get(mux, http.MethodGet, "/users"))
+	assert.Equal(t, http.StatusForbidden, get(mux, "/forgotten"))
+	assert.Equal(t, http.StatusForbidden, get(mux, "/users"))
 	assert.Equal(t, []gate.Route{
 		{Pattern: "GET /forgotten", Open: "nobody"},
 		{Pattern: "GET /users", Open: "nobody"},
 	}, r.Routes())
-}
-
-func TestConnectIsForAdminsExceptWhatIsNamed(t *testing.T) {
-	const listed = trainsv1connect.TrainServiceSearchStationsProcedure
-	const other = trainsv1connect.TrainServiceListSavedCommutesProcedure
-	mux := http.NewServeMux()
-	r := gate.New(
-		mux, logging.NewNopLogger(),
-		signedInAs{person(domain.RoleUser, "books")}, booksGroups(),
-	)
-	r.Connect(func(s *connect.Server) {
-		trainsv1connect.RegisterTrainServiceHandler(
-			s, trainsv1connect.UnimplementedTrainServiceHandler{},
-		)
-	}, listed)
-
-	assert.Contains(t, r.Routes(), gate.Route{Pattern: "POST " + listed, Open: "books"})
-	assert.Contains(t, r.Routes(),
-		gate.Route{Pattern: "POST " + other, Open: "books_admin"})
-	// Past the gate, a request without a content type is refused as such.
-	assert.Equal(t, http.StatusUnsupportedMediaType, get(mux, http.MethodPost, listed))
-	assert.Equal(t, http.StatusForbidden, get(mux, http.MethodPost, other))
 }
 
 func TestMiddlewareRunsBehindTheGate(t *testing.T) {
@@ -151,9 +127,9 @@ func TestMiddlewareRunsBehindTheGate(t *testing.T) {
 	r.HandleFunc("GET /closed", ok)
 	r.Public("why").HandleFunc("GET /open", ok)
 
-	assert.Equal(t, http.StatusUnauthorized, get(mux, http.MethodGet, "/closed"))
+	assert.Equal(t, http.StatusUnauthorized, get(mux, "/closed"))
 	assert.Zero(t, ran)
-	assert.Equal(t, http.StatusOK, get(mux, http.MethodGet, "/open"))
+	assert.Equal(t, http.StatusOK, get(mux, "/open"))
 	assert.Equal(t, 1, ran)
 }
 
@@ -171,7 +147,7 @@ func TestAnAppOpensThroughTheOnesThatNeedIt(t *testing.T) {
 		mux := http.NewServeMux()
 		r := gate.New(mux, logging.NewNopLogger(), signedInAs{user}, groups)
 		r.Users().HandleFunc("GET /", ok)
-		assert.Equal(t, want, get(mux, http.MethodGet, "/"))
+		assert.Equal(t, want, get(mux, "/"))
 		assert.Equal(t, "food or movies", r.Routes()[0].Open)
 	}
 }

@@ -15,7 +15,6 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/logging"
 )
 
@@ -52,13 +51,15 @@ func insertFigureRow(t *testing.T, user string, bookID uuid.UUID, format, key st
 	require.NoError(t, err)
 }
 
-func librarySuggestion(t *testing.T, bookID uuid.UUID) *booksv1.ReadSuggestion {
+func librarySuggestion(t *testing.T, bookID uuid.UUID) *domain.ReadSuggestion {
 	t.Helper()
-	lib, _, err := testApp.BuildSharedLibrary(context.Background(), userID)
+	lib, err := testApp.TestSeeds().Services.Books.LibraryView(
+		context.Background(), userID,
+	)
 	require.NoError(t, err)
-	for _, ub := range lib.GetWishlist() {
-		if ub.GetBookId() == bookID.String() {
-			return ub.GetReadSuggestion()
+	for _, ub := range lib.Wishlist {
+		if ub.BookID == bookID {
+			return ub.ReadSuggestion
 		}
 	}
 	require.Fail(t, "book not in wishlist")
@@ -83,14 +84,14 @@ func TestFigureAnalysis_SuggestsByDensity(t *testing.T) {
 
 	got := librarySuggestion(t, heavy.BookID)
 	require.NotNil(t, got)
-	assert.Equal(t, domain.FileFormatPDF, got.GetFormat())
-	assert.EqualValues(t, 3, got.GetFigureCount())
-	assert.EqualValues(t, 2, got.GetPages())
+	assert.Equal(t, domain.FileFormatPDF, got.Format)
+	assert.EqualValues(t, 3, got.FigureCount)
+	assert.EqualValues(t, 2, got.Pages)
 
 	got = librarySuggestion(t, prose.BookID)
 	require.NotNil(t, got)
-	assert.Equal(t, domain.FileFormatEPUB, got.GetFormat())
-	assert.EqualValues(t, 5, got.GetPages())
+	assert.Equal(t, domain.FileFormatEPUB, got.Format)
+	assert.EqualValues(t, 5, got.Pages)
 }
 
 // A deduplicated upload inherits its blob's analysis; an unparsable file and

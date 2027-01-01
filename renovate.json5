@@ -96,15 +96,6 @@
       ],
       datasourceTemplate: 'docker',
     },
-    {
-      customType: 'regex',
-      managerFilePatterns: [
-        '/buf\\.gen\\.yaml$/',
-      ],
-      matchStrings: [
-        '# renovate: datasource=(?<datasource>[^\\s]+) depName=(?<depName>[^\\s]+)\\n\\s+- remote: [^:]+:(?<currentValue>v[^\\s]+)',
-      ],
-    },
     // buildGoTool versions in flake.nix; srcHash and vendorHash are updated by hand.
     {
       customType: 'regex',
@@ -143,53 +134,19 @@
       ],
     },
     {
-      groupName: 'proto',
-      matchDepNames: [
-        '@bufbuild/protobuf',
-        '@bufbuild/protoc-gen-es',
-        'bufbuild/protobuf-es',
-      ],
-    },
-    {
-      groupName: 'proto',
+      groupName: 'connectrpc',
       matchDepNames: [
         '@connectrpc/connect',
         '@connectrpc/connect-web',
       ],
     },
     {
-      groupName: 'proto',
-      matchDepNames: [
-        'google.golang.org/protobuf',
-        'google.golang.org/protobuf/cmd/protoc-gen-go',
-        'protocolbuffers/protobuf-go',
-      ],
-    },
-    {
-      groupName: 'proto',
+      groupName: 'connectrpc',
       matchDepNames: [
         'connectrpc.com/connect',
         'connectrpc.com/connect/v2',
-        'connectrpc.com/connect/v2/cmd/protoc-gen-connect-go',
         'connectrpc/connect-go',
       ],
-    },
-    // Major codegen bumps regenerate gen differently, so the proto staleness
-    // check can never pass until the code is migrated; a human decides when.
-    {
-      matchDepNames: [
-        'connectrpc.com/connect',
-        'connectrpc/connect-go',
-        'buf.build/connectrpc/go',
-        'protocolbuffers/protobuf-go',
-        'bufbuild/protobuf-es',
-      ],
-      matchUpdateTypes: [
-        'major',
-      ],
-      dependencyDashboardApproval: true,
-      addLabels: ['owner-review'],
-      prBodyNotes: ['> Held for owner review: a connect/protobuf major regenerates gen differently; migrate the code first.'],
     },
     {
       groupName: 'typescript',
@@ -199,14 +156,6 @@
         '@typescript-eslint/eslint-plugin',
         '@typescript-eslint/parser',
       ],
-    },
-    // A package path, not a module, so its own lookup finds nothing; resolving
-    // the module keeps it in the proto group with go.mod and buf.gen.yaml.
-    {
-      matchDepNames: [
-        'connectrpc.com/connect/v2/cmd/protoc-gen-connect-go',
-      ],
-      overridePackageName: 'connectrpc.com/connect/v2',
     },
     // Regex matches without a captured digest have nowhere to put one.
     {

@@ -20,8 +20,8 @@ type StopDetail struct {
 	IsAlightStop       bool
 }
 
-// stopDetailWire matches trains.v1.StopCall's protobuf JSON so websocket
-// pushes and GetJourneyDetail decode to the same client shape.
+// stopDetailWire is the JSON shape so websocket pushes and journey detail
+// decode to the same client shape.
 type stopDetailWire struct {
 	StopID             string `json:"stopId"`
 	StopName           string `json:"stopName"`
@@ -147,8 +147,8 @@ func (a JourneyAlternative) MarshalJSON() ([]byte, error) {
 	return json.Marshal(journeyAlternativeWire(a))
 }
 
-// JourneyOption mirrors trains.v1.Journey's JSON so websocket pushes and RPC
-// responses decode to the same client type.
+// JourneyOption is the JSON shape so websocket pushes and journey searches
+// decode to the same client type.
 type JourneyOption struct {
 	Legs          []JourneyOptionLeg
 	DepartureTime time.Time
@@ -179,7 +179,7 @@ func (o JourneyOption) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// JourneyOptionLeg mirrors trains.v1.Leg.
+// JourneyOptionLeg is one boarded train of a planned journey.
 type JourneyOptionLeg struct {
 	TripShortName  string
 	RouteShortName string

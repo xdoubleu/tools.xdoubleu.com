@@ -49,17 +49,6 @@
           build = buildGoTool pkgs;
         in
         {
-          "protoc-gen-connect-go" = build {
-            # renovate: datasource=github-releases depName=connectrpc/connect-go
-            pname = "protoc-gen-connect-go";
-            version = "2.2.0";
-            owner = "connectrpc";
-            repo = "connect-go";
-            srcHash = "sha256-uJx23kho/GQFMyIVzN0wzKp855FEHM+/EbTxMPlZKCI=";
-            vendorHash = "sha256-Sz+/2K5JQKnipD8E5bD5J9VqM22kn0hl/L4EeuNh8PI=";
-            subPackages = [ "cmd/protoc-gen-connect-go" ];
-            description = "Protobuf generator for Connect RPC";
-          };
           "gremlins" = build {
             # renovate: datasource=github-releases depName=go-gremlins/gremlins
             pname = "gremlins";
@@ -107,8 +96,6 @@
           pkgs.python3
           pkgs.sqlfluff
           pkgs.sqlc
-          pkgs.buf
-          pkgs.protoc-gen-go
           pkgs.golangci-lint
           pkgs.gci
           pkgs.actionlint
@@ -143,13 +130,12 @@
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
         }) {
         default = tools;
-        # For CI jobs, except the one that generates code (proto-check.yml).
         ci = cachedTools;
       });
       # The same tools as a plain bin/, for the job image's read-only store.
       packages = eachSystem (system: {
         # Built singly to learn a vendorHash.
-        inherit (goToolsFor nixpkgs.legacyPackages.${system}) protoc-gen-connect-go gremlins godepgraph;
+        inherit (goToolsFor nixpkgs.legacyPackages.${system}) gremlins godepgraph;
         default = nixpkgs.legacyPackages.${system}.buildEnv {
           name = "ci-tools";
           paths = tools nixpkgs.legacyPackages.${system};

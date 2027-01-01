@@ -3,23 +3,15 @@ package feeds
 import (
 	"context"
 
-	connectv2 "connectrpc.com/connect/v2"
-
 	feedshttp "tools.xdoubleu.com/apps/feeds/api/inbound/http"
 	feedsmcp "tools.xdoubleu.com/apps/feeds/api/inbound/mcp"
-	"tools.xdoubleu.com/apps/feeds/api/inbound/rpc"
 	"tools.xdoubleu.com/apps/feeds/api/inbound/web"
-	"tools.xdoubleu.com/gen/feeds/v1/feedsv1connect"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
 func (a *Feeds) Routes(prefix string, r *gate.Router) {
-	r.Users().Connect(func(s *connectv2.Server) {
-		feedsv1connect.RegisterFeedServiceHandler(s, a.connectHandler())
-	})
-
 	a.Newsletters(prefix, r)
 }
 
@@ -63,8 +55,4 @@ func (a *Feeds) ToolsFor(account feedsmcp.Account) Tools {
 // RegisterMCPTools adds the tools.
 func (t Tools) RegisterMCPTools(add *mcptools.Tools) {
 	feedsmcp.Register(add.Users(), t.app.Services.Feeds, t.app.Logger, t.account)
-}
-
-func (a *Feeds) connectHandler() *rpc.Handler {
-	return rpc.NewHandler(a.Services.Feeds, a.Services.Email, a.Logger)
 }

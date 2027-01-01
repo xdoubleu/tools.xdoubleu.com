@@ -18,8 +18,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/oauth2"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	"tools.xdoubleu.com/platform/api/access"
 	platformmcp "tools.xdoubleu.com/platform/api/mcp"
@@ -40,8 +38,8 @@ const (
 func startAppMCP(t *testing.T, app, key string) string {
 	t.Helper()
 	server := platformmcp.NewServer(slog.New(slog.DiscardHandler), app)
-	done := func(context.Context, mcptools.NoArgs) (proto.Message, error) {
-		return &emptypb.Empty{}, nil
+	done := func(context.Context, mcptools.NoArgs) (any, error) {
+		return map[string]any{}, nil
 	}
 	tools := mcptools.NewTools(server, access.Of(app)).Users()
 	mcptools.AddReadTool(tools, app+"_see", "see", done)

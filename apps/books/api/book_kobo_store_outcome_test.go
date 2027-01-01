@@ -8,14 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // putStoreState PUTs a store book's Reading state at percent.
@@ -59,20 +56,17 @@ func eventuallyStoreOutcome(
 	t *testing.T,
 	storeID string,
 	outcome domain.KoboStoreOutcome,
-) *booksv1.KoboStoreBook {
+) *domain.KoboStoreBookStatus {
 	t.Helper()
-	client := newBooksTestClient(t)
-	var found *booksv1.KoboStoreBook
+	books := testApp.TestSeeds().Services.Books
+	var found *domain.KoboStoreBookStatus
 	require.Eventually(t, func() bool {
-		req := &booksv1.ListKoboStoreBooksRequest{}
-		resp, err := client.ListKoboStoreBooks(
-			testhelper.WithCookie(context.Background(), accessToken.String()),
-			req,
-		)
+		resp, err := books.ListKoboStoreBooks(context.Background(), userID)
 		require.NoError(t, err)
-		for _, b := range resp.Books {
-			if b.EntitlementId == storeID && b.LastOutcome == string(outcome) {
-				found = b
+		for i := range resp {
+			b := resp[i]
+			if b.EntitlementID == storeID && b.LastOutcome == outcome {
+				found = &b
 				return true
 			}
 		}
@@ -98,13 +92,15 @@ func TestKoboPutState_StoreBook_RecordsMirrorOutcome(t *testing.T) {
 
 	putStoreState(t, ts, rawToken, storeID, 30)
 	got := eventuallyStoreOutcome(t, storeID, domain.KoboStoreMirrored)
-	assert.Equal(t, bookID.String(), got.LibraryBookId)
-	assert.Equal(t, title, got.LibraryTitle)
-	assert.Equal(t, isbn, got.Isbn13)
+	require.NotNil(t, got.Match)
+	assert.Equal(t, bookID.String(), got.Match.BookID.String())
+	assert.Equal(t, title, got.Match.Book.Title)
+	require.NotNil(t, got.ISBN13)
+	assert.Equal(t, isbn, *got.ISBN13)
 	require.NotNil(t, got.LastPercent)
 	assert.EqualValues(t, 30, *got.LastPercent)
-	assert.NotEmpty(t, got.LastReadAt)
-	assert.NotEmpty(t, got.LastMirroredAt)
+	assert.NotNil(t, got.LastReadAt)
+	assert.NotNil(t, got.LastMirroredAt)
 
 	putStoreState(t, ts, rawToken, storeID, 10)
 	eventuallyStoreOutcome(t, storeID, domain.KoboStoreNotNewer)
@@ -173,7 +169,7 @@ func TestKoboPutState_UnmatchedStoreBook_RecordsNoMatch(t *testing.T) {
 	putStoreState(t, ts, registerTestDevice(t, userID), storeID, 20)
 
 	got := eventuallyStoreOutcome(t, storeID, domain.KoboStoreNoMatch)
-	assert.Empty(t, got.LibraryBookId)
+	assert.Nil(t, got.Match)
 	assert.Equal(t, []string{"Nobody"}, got.Authors)
 	require.NotNil(t, got.LastPercent)
 	assert.EqualValues(t, 20, *got.LastPercent)
@@ -200,43 +196,12 @@ func TestKoboSync_StoreBook_ListedBeforeAnyMirror(t *testing.T) {
 	koboStoreSync(t, ts, registerTestDevice(t, userID))
 
 	got := eventuallyStoreOutcome(t, storeID, domain.KoboStoreUnrecorded)
-	assert.Equal(t, bookID.String(), got.LibraryBookId)
-	assert.True(t, got.Owned)
+	require.NotNil(t, got.Match)
+	assert.Equal(t, bookID.String(), got.Match.BookID.String())
+	assert.NotNil(t, got.Owned)
+	assert.True(t, *got.Owned)
 	assert.Nil(t, got.LastPercent)
-	assert.Empty(t, got.LastMirroredAt)
-}
-
-// TestConnectListKoboStoreBooks_DBFailure_ReturnsInternal: a failed store-book
-// or library read is an error, never an empty list.
-func TestConnectListKoboStoreBooks_DBFailure_ReturnsInternal(t *testing.T) {
-	isbn := testISBN("listfail-" + uuid.NewString())
-	upstream := koboStoreUpstream(t, nil, []any{
-		map[string]any{"Title": "Unmatched " + isbn, "Isbn": isbn},
-	})
-	ts := httptest.NewServer(getRoutesWithKoboUpstream(t, upstream.URL))
-	t.Cleanup(ts.Close)
-	storeID := uuid.NewString()
-	putStoreState(t, ts, registerTestDevice(t, userID), storeID, 5)
-	eventuallyStoreOutcome(t, storeID, domain.KoboStoreNoMatch)
-
-	for name, failSQL := range map[string]string{
-		"store books": "ORDER BY GREATEST(last_mirrored_at, updated_at)",
-		"library":     "WHERE ub.user_id = $1\nORDER BY b.title",
-	} {
-		t.Run(name, func(t *testing.T) {
-			fts := httptest.NewServer(getRoutesWithFailingDB(t, upstream.URL, failSQL))
-			t.Cleanup(fts.Close)
-			req := &booksv1.ListKoboStoreBooksRequest{}
-			_, err := newBooksClientFor(
-				fts.URL,
-			).ListKoboStoreBooks(
-				testhelper.WithCookie(context.Background(), accessToken.String()),
-				req,
-			)
-			require.Error(t, err)
-			assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
-		})
-	}
+	assert.Nil(t, got.LastMirroredAt)
 }
 
 // TestKoboPutState_OutcomeWriteFails_StillMirrors: failing to record the

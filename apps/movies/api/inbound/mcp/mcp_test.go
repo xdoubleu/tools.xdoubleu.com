@@ -3,6 +3,7 @@ package mcp_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -11,12 +12,10 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
+	moviesmcp "tools.xdoubleu.com/apps/movies/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/platform/api/access"
 	shareddomain "tools.xdoubleu.com/platform/api/domain"
@@ -106,7 +105,7 @@ func newMCPUser(t *testing.T, uid string, client services.Catalog) mcpUser {
 }
 
 // call runs the tool, decoding its result into out; a tool error is returned.
-func (u mcpUser) call(name string, args map[string]any, out proto.Message) error {
+func (u mcpUser) call(name string, args map[string]any, out any) error {
 	u.t.Helper()
 	res, err := u.session.CallTool(
 		u.t.Context(), &mcp.CallToolParams{Name: name, Arguments: args},
@@ -117,24 +116,24 @@ func (u mcpUser) call(name string, args map[string]any, out proto.Message) error
 	if res.IsError {
 		return errors.New(text.Text)
 	}
-	return protojson.Unmarshal([]byte(text.Text), out)
+	return json.Unmarshal([]byte(text.Text), out)
 }
 
-func (u mcpUser) add(args map[string]any) (*moviesv1.BacklogEntry, error) {
-	var resp moviesv1.AddTitleResponse
+func (u mcpUser) add(args map[string]any) (*moviesmcp.BacklogEntry, error) {
+	var resp moviesmcp.AddTitleResponse
 	err := u.call("movies_add_title", args, &resp)
-	return resp.Entry, err
+	return &resp.Entry, err
 }
 
-func (u mcpUser) update(args map[string]any) (*moviesv1.BacklogEntry, error) {
-	var resp moviesv1.SetStatusResponse
+func (u mcpUser) update(args map[string]any) (*moviesmcp.BacklogEntry, error) {
+	var resp moviesmcp.SetStatusResponse
 	err := u.call("movies_update_title", args, &resp)
-	return resp.Entry, err
+	return &resp.Entry, err
 }
 
-func (u mcpUser) backlog(shared bool) []*moviesv1.BacklogEntry {
+func (u mcpUser) backlog(shared bool) []moviesmcp.BacklogEntry {
 	u.t.Helper()
-	var resp moviesv1.ListBacklogResponse
+	var resp moviesmcp.ListBacklogResponse
 	require.NoError(u.t, u.call("movies_list_backlog",
 		map[string]any{"limit": 50, "shared": shared}, &resp))
 	return resp.Entries
@@ -143,20 +142,22 @@ func (u mcpUser) backlog(shared bool) []*moviesv1.BacklogEntry {
 func TestMCPReadTools(t *testing.T) {
 	u := newMCPUser(t, "mcp-movies-user", nil)
 
-	var list moviesv1.ListBacklogResponse
+	var list moviesmcp.ListBacklogResponse
 	require.NoError(t, u.call("movies_list_backlog",
 		map[string]any{"status": "want", "sort": "title", "limit": 5}, &list))
 	assert.Empty(t, list.Entries)
+	assert.NotNil(t, list.Entries, "arrays encode as [] not null")
 
-	var settings moviesv1.GetSettingsResponse
+	var settings moviesmcp.GetSettingsResponse
 	require.NoError(t, u.call("movies_get_settings", map[string]any{}, &settings))
-	assert.Empty(t, settings.ProviderIds)
+	assert.Empty(t, settings.ProviderIDs)
+	assert.NotNil(t, settings.ProviderIDs, "arrays encode as [] not null")
 
-	var search moviesv1.SearchTitlesResponse
+	var search moviesmcp.SearchTitlesResponse
 	err := u.call("movies_search_titles", map[string]any{"query": "matrix"}, &search)
 	require.ErrorContains(t, err, "TMDB is not configured")
 
-	var title moviesv1.GetTitleResponse
+	var title moviesmcp.GetTitleResponse
 	err = u.call("movies_get_title", map[string]any{"id": "not-a-uuid"}, &title)
 	require.ErrorContains(t, err, "invalid id")
 }
@@ -170,11 +171,11 @@ func TestMCPAddTitle_DefaultsToWantAndIsIdempotent(t *testing.T) {
 	assert.Equal(t, "want", first.Status)
 
 	// Adding again returns the same entry and keeps its status.
-	_, err = u.update(map[string]any{"id": first.Id, "status": "watching"})
+	_, err = u.update(map[string]any{"id": first.ID, "status": "watching"})
 	require.NoError(t, err)
 	again, err := u.add(map[string]any{"tmdb_id": 680, "media_type": "movie"})
 	require.NoError(t, err)
-	assert.Equal(t, first.Id, again.Id)
+	assert.Equal(t, first.ID, again.ID)
 	assert.Equal(t, "watching", again.Status)
 	assert.Len(t, u.backlog(false), 1)
 
@@ -198,7 +199,7 @@ func TestMCPAddTitle_WatchedIsDatedAndCountsInStats(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "watched", e.Status)
 	require.NotNil(t, e.Rating)
-	assert.Equal(t, int32(4), *e.Rating)
+	assert.Equal(t, 4, *e.Rating)
 	require.Len(t, e.WatchedAt, 1)
 	assert.Contains(t, e.WatchedAt[0], today)
 
@@ -206,9 +207,9 @@ func TestMCPAddTitle_WatchedIsDatedAndCountsInStats(t *testing.T) {
 	require.Len(t, list, 1)
 	assert.Equal(t, "watched", list[0].Status)
 
-	var stats moviesv1.GetStatsResponse
+	var stats moviesmcp.GetStatsResponse
 	require.NoError(t, u.call("movies_get_stats", map[string]any{}, &stats))
-	assert.Equal(t, int32(1), stats.MoviesWatched)
+	assert.Equal(t, 1, stats.MoviesWatched)
 }
 
 func TestMCPAddTitle_Validation(t *testing.T) {
@@ -268,7 +269,7 @@ func TestMCPUpdateAndRemoveTitle(t *testing.T) {
 	u := newMCPUser(t, "mcp-write-update", writeTMDB{})
 	added, err := u.add(map[string]any{"tmdb_id": 680, "media_type": "movie"})
 	require.NoError(t, err)
-	id := added.Id
+	id := added.ID
 
 	e, err := u.update(map[string]any{
 		"id": id, "status": "watched", "rating": 5, "watched_at": "2024-03-02",
@@ -294,7 +295,7 @@ func TestMCPUpdateAndRemoveTitle(t *testing.T) {
 	_, err = u.update(map[string]any{"id": id, "season": 1, "season_watched": true})
 	require.ErrorContains(t, err, "only applies to series")
 
-	var removed moviesv1.RemoveTitleResponse
+	var removed moviesmcp.RemoveTitleResponse
 	require.NoError(
 		t,
 		u.call("movies_remove_title", map[string]any{"id": id}, &removed),
@@ -308,7 +309,7 @@ func TestMCPUpdateTitle_SeriesSeasons(t *testing.T) {
 	u := newMCPUser(t, "mcp-write-series", writeTMDB{})
 	added, err := u.add(map[string]any{"tmdb_id": 70523, "media_type": "series"})
 	require.NoError(t, err)
-	id := added.Id
+	id := added.ID
 
 	e, err := u.update(map[string]any{
 		"id": id, "season": 1, "season_watched": true, "watched_at": "2024-05-06",
@@ -316,7 +317,7 @@ func TestMCPUpdateTitle_SeriesSeasons(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "watching", e.Status)
 
-	var title moviesv1.GetTitleResponse
+	var title moviesmcp.GetTitleResponse
 	require.NoError(t, u.call("movies_get_title", map[string]any{"id": id}, &title))
 	require.Len(t, title.Seasons, 2)
 	assert.True(t, title.Seasons[0].Aired)

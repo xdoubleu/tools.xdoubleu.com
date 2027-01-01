@@ -12,8 +12,7 @@ import (
 
 func TestFindShow(t *testing.T) {
 	const uid = "taste-shows-find-test-user"
-	c := tastetest.NewShowsClient(t, uid, tastetest.FakeITunes{})
-	a := tastetest.NewShowsApp(uid, tastetest.FakeITunes{})
+	a, c := showsClient(t, uid, tastetest.FakeITunes{})
 	ctx := context.Background()
 
 	m, err := a.FindShow(ctx, uid, "Hardcore History")
@@ -25,7 +24,7 @@ func TestFindShow(t *testing.T) {
 	assert.Equal(t, "https://podcasts.apple.com/podcast/id1", m.URL)
 	assert.False(t, m.Known)
 
-	tastetest.AddShow(t, c, 1)
+	addShow(t, c, 1)
 	m, err = a.FindShow(ctx, uid, "hardcore history")
 	require.NoError(t, err)
 	require.NotNil(t, m)

@@ -32,9 +32,8 @@ func TestSharedReadsOfTheLibrary(t *testing.T) {
 	require.NoError(t, err)
 
 	now := time.Now()
-	progress, err := testApp.BuildSharedProgress(ctx, userID, now, now)
+	_, _, err = testApp.TestSeeds().Services.Progress.GetByDates(ctx, userID, now, now)
 	require.NoError(t, err)
-	assert.Equal(t, now.Format(domain.ProgressDateFormat), progress.GetDateStart())
 }
 
 func TestDatabaseFailuresOfReadsAreReturned(t *testing.T) {

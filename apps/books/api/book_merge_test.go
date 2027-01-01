@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,8 +13,6 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 const mergeTestUser = "merge-books-test-user"
@@ -559,71 +556,6 @@ func TestMergeBooks_OrphanedLoserBookDeleted(t *testing.T) {
 	assert.Equal(t, 0, count, "orphaned loser catalog book must be deleted")
 }
 
-func TestConnectMergeBooks_InvalidCoverSourceID(t *testing.T) {
-	client := newAdminBooksTestClient(t)
-	bad := "not-a-uuid"
-	req := &booksv1.MergeBooksRequest{
-		WinnerBookId:              uuid.NewString(),
-		LoserBookIds:              []string{},
-		ResolvedCoverSourceBookId: &bad,
-	}
-
-	_, err := client.MergeBooks(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.Error(t, err)
-	var connErr *connect.Error
-	require.ErrorAs(t, err, &connErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connErr.Code())
-}
-
-func TestConnectFindDuplicates_OK(t *testing.T) {
-	client := newAdminBooksTestClient(t)
-	req := &booksv1.FindDuplicatesRequest{}
-
-	resp, err := client.FindDuplicates(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.NoError(t, err)
-	assert.NotNil(t, resp)
-}
-
-func TestConnectMergeBooks_InvalidWinnerID(t *testing.T) {
-	client := newAdminBooksTestClient(t)
-	req := &booksv1.MergeBooksRequest{
-		WinnerBookId: "not-a-uuid",
-		LoserBookIds: []string{},
-	}
-
-	_, err := client.MergeBooks(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.Error(t, err)
-	var connErr *connect.Error
-	require.ErrorAs(t, err, &connErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connErr.Code())
-}
-
-func TestConnectMergeBooks_InvalidLoserID(t *testing.T) {
-	client := newAdminBooksTestClient(t)
-	req := &booksv1.MergeBooksRequest{
-		WinnerBookId: uuid.NewString(),
-		LoserBookIds: []string{"not-a-uuid"},
-	}
-
-	_, err := client.MergeBooks(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.Error(t, err)
-	var connErr *connect.Error
-	require.ErrorAs(t, err, &connErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connErr.Code())
-}
-
 func TestMergeBooks_CustomShelfBeatsBuiltInStatus(t *testing.T) {
 	cleanupMergeUser(t)
 
@@ -719,61 +651,6 @@ func TestMergeBooks_ResolvedStatusOverridesAutoConsolidation(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, forced, status,
 		"resolved_status must override auto-consolidated status")
-}
-
-func TestConnectMergeBooks_ResolvedStatusApplied(t *testing.T) {
-	// Books created via the service are owned by the mocked auth identity.
-	isbn1 := "9780020202061"
-	isbn2 := "9780020202062"
-
-	createBook := func(title string, isbn string) *domain.UserBook {
-		t.Helper()
-		ext := services.SourceProposal{ //nolint:exhaustruct //only required fields
-			Source:   "manual",
-			Title:    title,
-			Authors:  []string{"Shelf Author"},
-			ISBN13:   isbn,
-			CoverURL: "https://example.com/cover.jpg",
-		}
-		ub, addErr := testApp.TestSeeds().Services.Books.AddToLibrary(
-			context.Background(), userID, ext, domain.StatusToRead, []string{},
-		)
-		require.NoError(t, addErr)
-		return ub
-	}
-	t.Cleanup(func() {
-		_, _ = testDB.Exec(
-			context.Background(),
-			`DELETE FROM books.user_books WHERE user_id = $1 AND status = 'connect-shelf'`,
-			userID,
-		)
-	})
-
-	winner := createBook("ConnectShelfA", isbn1)
-	loser := createBook("ConnectShelfB", isbn2)
-
-	client := newAdminBooksTestClient(t)
-	forced := "connect-shelf"
-	req := &booksv1.MergeBooksRequest{
-		WinnerBookId:   winner.BookID.String(),
-		LoserBookIds:   []string{loser.BookID.String()},
-		ResolvedStatus: &forced,
-	}
-
-	_, err := client.MergeBooks(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.NoError(t, err)
-
-	var status string
-	err = testDB.QueryRow(context.Background(),
-		`SELECT status FROM books.user_books WHERE user_id = $1 AND book_id = $2`,
-		userID, winner.BookID,
-	).Scan(&status)
-	require.NoError(t, err)
-	assert.Equal(t, forced, status,
-		"connect handler must forward resolved_status to the service")
 }
 
 const mergeTestUser2 = "merge-books-test-user-2"

@@ -4,23 +4,18 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	taste "tools.xdoubleu.com/apps/taste/api"
+	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
-	"tools.xdoubleu.com/gen/taste/v1/tastev1connect"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/kit/api/openrouter"
 	"tools.xdoubleu.com/platform/api/consumption"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/notifications"
 	"tools.xdoubleu.com/platform/api/testhelper"
@@ -28,91 +23,88 @@ import (
 
 func listRecs(
 	t *testing.T,
-	c tastev1connect.TasteServiceClient,
+	c apiClient,
 	domain, track string,
-) *tastev1.ListRecommendationsResponse {
+) tastehttp.Picks {
 	t.Helper()
-	resp, err := c.ListRecommendations(
-		context.Background(),
-		&tastev1.ListRecommendationsRequest{
-			Domain:    domain,
-			Track:     track,
-			SavedOnly: false,
-		},
-	)
-	require.NoError(t, err)
-	return resp
+	path := "/picks"
+	switch {
+	case domain != "" && track != "":
+		path = "/picks?domain=" + domain + "&track=" + track
+	case domain != "":
+		path = "/picks?domain=" + domain
+	case track != "":
+		path = "/picks?track=" + track
+	}
+	return readAPI[tastehttp.Picks](c, path)
 }
 
-func savedTitles(t *testing.T, c tastev1connect.TasteServiceClient) []string {
+func savedTitles(t *testing.T, c apiClient) []string {
 	t.Helper()
-	resp, err := c.ListRecommendations(
-		context.Background(),
-		&tastev1.ListRecommendationsRequest{Domain: "", Track: "", SavedOnly: true},
-	)
-	require.NoError(t, err)
+	resp := readAPI[tastehttp.Picks](c, "/picks?saved=true")
 	var out []string
-	for _, r := range resp.Recommendations {
+	for _, r := range resp.Picks {
 		out = append(out, r.Title)
 	}
 	return out
 }
 
 func TestRecommendations(t *testing.T) {
-	a, c := tastetest.RecsApp(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
 
 	before := listRecs(t, c, "", "")
-	assert.Empty(t, before.Recommendations)
-	assert.Empty(t, before.GeneratedAt)
+	assert.Empty(t, before.Picks)
+	assert.Nil(t, before.GeneratedAt)
 
 	require.NoError(t, a.GenerateProfilesNow(context.Background()))
 
 	all := listRecs(t, c, "", "")
-	require.Len(t, all.Recommendations, 2)
+	require.Len(t, all.Picks, 2)
 	assert.Empty(t, all.LastError)
-	at, err := time.Parse(time.RFC3339, all.GeneratedAt)
-	require.NoError(t, err)
-	assert.WithinDuration(t, time.Now(), at, time.Minute)
+	require.NotNil(t, all.GeneratedAt)
+	assert.WithinDuration(t, time.Now(), *all.GeneratedAt, time.Minute)
 
-	r := all.Recommendations[0]
-	assert.NotEmpty(t, r.Id)
+	r := all.Picks[0]
+	assert.NotEmpty(t, r.ID)
 	assert.Equal(t, "books", r.Domain)
 	assert.Equal(t, "more", r.Track)
 	assert.Equal(t, "Hyperion", r.Title)
 	assert.Equal(t, "Dan Simmons", r.Creator)
-	assert.Equal(t, int32(1989), r.Year)
-	assert.Equal(t, "https://cat.example/Hyperion", r.Url)
-	assert.Equal(t, "https://img.example/Hyperion", r.ImageUrl)
+	assert.Equal(t, 1989, r.Year)
+	assert.Equal(t, "https://cat.example/Hyperion", r.URL)
+	assert.Equal(t, "https://img.example/Hyperion", r.ImageURL)
 	assert.Equal(t, "Like Dune.", r.Why)
-	assert.Equal(t, int32(88), r.Score)
+	assert.Equal(t, 88, r.Score)
 	require.Len(t, r.Sources, 1)
-	assert.Equal(t, "https://src.example/hyperion", r.Sources[0].Url)
+	assert.Equal(t, "https://src.example/hyperion", r.Sources[0].URL)
 	assert.Equal(t, "Hyperion, reviewed", r.Sources[0].Title)
 
 	podcasts := listRecs(t, c, "podcasts", "broaden")
-	require.Len(t, podcasts.Recommendations, 1)
-	assert.Equal(t, "Radiolab", podcasts.Recommendations[0].Title)
-	assert.Empty(t, listRecs(t, c, "podcasts", "more").Recommendations)
+	require.Len(t, podcasts.Picks, 1)
+	assert.Equal(t, "Radiolab", podcasts.Picks[0].Title)
+	assert.Empty(t, listRecs(t, c, "podcasts", "more").Picks)
 }
 
 func TestRecommendations_HiddenWithoutAppAccess(t *testing.T) {
 	onlyTaste := sharedmocks.NewMockedAuthServiceWithApps(tastetest.UserID, "taste")
-	_, c := tastetest.RecsApp(t, onlyTaste)
+	_, c := recsClient(t, onlyTaste, nil)
 	id := insertPick(t, "Hidden")
-	assert.Empty(t, listRecs(t, c, "", "").Recommendations)
+	assert.Empty(t, listRecs(t, c, "", "").Picks)
 
 	ctx := context.Background()
-	_, err := c.SetSaved(ctx, &tastev1.SetSavedRequest{Id: id, Saved: true})
-	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	assert.Equal(
+		t, http.StatusNotFound,
+		c.status(http.MethodPut, "/picks/"+id+"/saved", nil),
+	)
 
-	_, err = tastetest.DB.Exec(ctx,
+	_, err := tastetest.DB.Exec(ctx,
 		"UPDATE taste.recommendations SET feedback = 'hit' WHERE id = $1", id)
 	require.NoError(t, err)
-	stats, err := c.GetStats(ctx, &tastev1.GetStatsRequest{})
-	require.NoError(t, err)
+	stats := readAPI[tastehttp.Stats](c, "/stats")
 	assert.Empty(t, stats.HitRates, "books hit rates need books access")
 }
 
@@ -135,143 +127,138 @@ func insertPick(t *testing.T, title string) string {
 }
 
 func TestRecommendations_FeedbackSaveAccept(t *testing.T) {
-	a, c := tastetest.RecsApp(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
 	ctx := context.Background()
 	require.NoError(t, a.GenerateProfilesNow(ctx))
-	first := listRecs(t, c, "", "").Recommendations
+	first := listRecs(t, c, "", "").Picks
 	require.Len(t, first, 2)
 	hyperion, radiolab := first[0], first[1]
 	assert.Empty(t, hyperion.Feedback)
 	assert.True(t, hyperion.CanAccept, "a book with a ref")
 	assert.False(t, radiolab.CanAccept, "podcasts have no backlog")
 
-	fb, err := c.SetFeedback(
-		ctx,
-		&tastev1.SetFeedbackRequest{Id: hyperion.Id, Feedback: "hit"},
+	fb := wantAPI[tastehttp.Pick](
+		c, http.StatusOK, http.MethodPut, "/picks/"+hyperion.ID+"/feedback",
+		body{"feedback": "hit"},
 	)
-	require.NoError(t, err)
-	assert.Equal(t, "hit", fb.Recommendation.Feedback)
-	saved, err := c.SetSaved(
-		ctx,
-		&tastev1.SetSavedRequest{Id: hyperion.Id, Saved: true},
+	assert.Equal(t, "hit", fb.Feedback)
+	saved := wantAPI[tastehttp.Pick](
+		c, http.StatusOK, http.MethodPut, "/picks/"+hyperion.ID+"/saved", nil,
 	)
-	require.NoError(t, err)
-	assert.True(t, saved.Recommendation.Saved)
+	assert.True(t, saved.Saved)
 	assert.Equal(t, []string{"Hyperion"}, savedTitles(t, c))
 
-	stats, err := c.GetStats(ctx, &tastev1.GetStatsRequest{})
-	require.NoError(t, err)
+	stats := readAPI[tastehttp.Stats](c, "/stats")
 	require.Len(t, stats.HitRates, 1)
 	assert.Equal(t, "books", stats.HitRates[0].Domain)
 	assert.Equal(t, "more", stats.HitRates[0].Track)
-	assert.Equal(t, int32(1), stats.HitRates[0].Hits)
+	assert.Equal(t, 1, stats.HitRates[0].Hits)
 	assert.Zero(t, stats.HitRates[0].Misses)
 
 	// The next run drops Hyperion as a candidate, keeps the touched pick and
 	// replaces the untouched Radiolab.
-	_, err = tastetest.DB.Exec(ctx,
+	_, err := tastetest.DB.Exec(ctx,
 		"UPDATE taste.profiles SET pending = true WHERE user_id = $1", tastetest.UserID)
 	require.NoError(t, err)
 	require.NoError(t, a.GenerateProfilesNow(ctx))
-	second := listRecs(t, c, "", "").Recommendations
+	second := listRecs(t, c, "", "").Picks
 	require.Len(t, second, 1)
 	assert.Equal(t, "Radiolab", second[0].Title)
-	assert.NotEqual(t, radiolab.Id, second[0].Id)
+	assert.NotEqual(t, radiolab.ID, second[0].ID)
 	assert.Equal(t, []string{"Hyperion"}, savedTitles(t, c))
 
 	tastetest.WantedRefs = nil
-	acc, err := c.AcceptRecommendation(
-		ctx,
-		&tastev1.AcceptRecommendationRequest{Id: hyperion.Id},
+	acc := wantAPI[tastehttp.Pick](
+		c, http.StatusOK, http.MethodPost, "/picks/"+hyperion.ID+"/accept", nil,
 	)
-	require.NoError(t, err)
-	assert.True(t, acc.Recommendation.Accepted)
+	assert.True(t, acc.Accepted)
 	assert.Equal(t, []string{"ref-Hyperion"}, tastetest.WantedRefs)
 
-	acc, err = c.AcceptRecommendation(
-		ctx,
-		&tastev1.AcceptRecommendationRequest{Id: second[0].Id},
+	acc = wantAPI[tastehttp.Pick](
+		c, http.StatusOK, http.MethodPost, "/picks/"+second[0].ID+"/accept", nil,
 	)
-	require.NoError(t, err)
-	assert.True(t, acc.Recommendation.Saved, "no podcasts backlog: saved")
-	assert.False(t, acc.Recommendation.Accepted)
+	assert.True(t, acc.Saved, "no podcasts backlog: saved")
+	assert.False(t, acc.Accepted)
 	assert.Equal(t, []string{"Hyperion", "Radiolab"}, savedTitles(t, c))
 }
 
 func TestRecommendations_MarkSeen(t *testing.T) {
-	a, c := tastetest.RecsApp(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
 	ctx := context.Background()
 	require.NoError(t, a.GenerateProfilesNow(ctx))
-	first := listRecs(t, c, "", "").Recommendations
+	first := listRecs(t, c, "", "").Picks
 	require.Len(t, first, 2)
 	hyperion, radiolab := first[0], first[1]
 	assert.True(t, hyperion.CanMarkSeen)
 	assert.False(t, radiolab.CanMarkSeen)
 
-	_, err := c.MarkRecommendationSeen(
-		ctx, &tastev1.MarkRecommendationSeenRequest{Id: radiolab.Id},
+	assert.Equal(
+		t, http.StatusUnprocessableEntity,
+		c.status(http.MethodPost, "/picks/"+radiolab.ID+"/seen",
+			body{"rating": 0, "unknownDate": false}),
 	)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
-	_, err = c.MarkRecommendationSeen(
-		ctx, &tastev1.MarkRecommendationSeenRequest{Id: hyperion.Id, Rating: 6},
+	assert.Equal(
+		t, http.StatusUnprocessableEntity,
+		c.status(http.MethodPost, "/picks/"+hyperion.ID+"/seen",
+			body{"rating": 6, "unknownDate": false}),
 	)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 
 	tastetest.SeenRefs = nil
-	res, err := c.MarkRecommendationSeen(
-		ctx, &tastev1.MarkRecommendationSeenRequest{Id: hyperion.Id, Rating: 4},
+	res := wantAPI[tastehttp.Pick](
+		c, http.StatusOK, http.MethodPost, "/picks/"+hyperion.ID+"/seen",
+		body{"rating": 4, "unknownDate": false},
 	)
-	require.NoError(t, err)
-	assert.Equal(t, "seen", res.Recommendation.Feedback)
+	assert.Equal(t, "seen", res.Feedback)
 	assert.Equal(t, []string{"ref-Hyperion:4"}, tastetest.SeenRefs)
 
-	open := listRecs(t, c, "", "").Recommendations
+	open := listRecs(t, c, "", "").Picks
 	require.Len(t, open, 1)
 	assert.Equal(t, "Radiolab", open[0].Title)
 }
 
 func TestRecommendations_MutationErrors(t *testing.T) {
-	_, c := tastetest.RecsApp(
+	_, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
-	ctx := context.Background()
 	id := insertPick(t, "Known")
 
-	_, err := c.SetFeedback(ctx, &tastev1.SetFeedbackRequest{Id: id, Feedback: "meh"})
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
-	_, err = c.SetSaved(ctx, &tastev1.SetSavedRequest{Id: "nope", Saved: true})
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
-	_, err = c.AcceptRecommendation(
-		ctx,
-		&tastev1.AcceptRecommendationRequest{
-			Id: "00000000-0000-0000-0000-000000000000",
-		},
+	assert.Equal(
+		t, http.StatusUnprocessableEntity,
+		c.status(http.MethodPut, "/picks/"+id+"/feedback", body{"feedback": "meh"}),
 	)
-	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	assert.Equal(
+		t, http.StatusNotFound,
+		c.status(http.MethodPut, "/picks/nope/saved", nil),
+	)
+	assert.Equal(
+		t, http.StatusNotFound,
+		c.status(http.MethodPost,
+			"/picks/00000000-0000-0000-0000-000000000000/accept", nil),
+	)
 
-	cleared, err := c.SetFeedback(
-		ctx,
-		&tastev1.SetFeedbackRequest{Id: id, Feedback: ""},
+	cleared := wantAPI[tastehttp.Pick](
+		c, http.StatusOK, http.MethodDelete, "/picks/"+id+"/feedback", nil,
 	)
-	require.NoError(t, err)
-	assert.Empty(t, cleared.Recommendation.Feedback)
+	assert.Empty(t, cleared.Feedback)
 }
 
 func TestRecommendations_InvalidArguments(t *testing.T) {
-	c := tastetest.NewClient(t)
-	for _, req := range []*tastev1.ListRecommendationsRequest{
-		{Domain: "music", Track: ""},
-		{Domain: "", Track: "sideways"},
+	c := newTestClient(t)
+	for _, path := range []string{
+		"/picks?domain=music",
+		"/picks?track=sideways",
 	} {
-		_, err := c.ListRecommendations(context.Background(), req)
-		assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+		assert.Equal(t, http.StatusUnprocessableEntity, c.status(http.MethodGet, path, nil))
 	}
 }
 
@@ -293,22 +280,13 @@ func TestGetStats_HitRateReadFails(t *testing.T) {
 			Err:    nil,
 		},
 	)
-	ts := httptest.NewServer(gatetest.BuildMux(a))
-	t.Cleanup(ts.Close)
-	c := tastev1connect.NewTasteServiceClient(
-		connect.NewClient(
-			connecthttp.NewTransport(
-				http.DefaultClient,
-				ts.URL,
-				connecthttp.WithReadMaxBytes(0),
-			),
-		),
-	)
+	c := serveApp(t, a)
 	pool.Close()
 
-	_, err := c.GetStats(context.Background(),
-		&tastev1.GetStatsRequest{})
-	assert.Error(t, err)
+	_, raw := c.send(http.MethodGet, "/stats", nil)
+	assert.NotEmpty(t, raw)
+	assert.Equal(t, http.StatusInternalServerError,
+		c.status(http.MethodGet, "/stats", nil))
 }
 
 // recordingMail records the emails the app queues.
@@ -329,12 +307,12 @@ func (m *recordingMail) EnqueueTo(
 
 func TestRecommendations_EmailsNewPicks(t *testing.T) {
 	mail := &recordingMail{to: nil, subject: nil, body: nil}
-	a, c := tastetest.RecsAppMail(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
 		mail,
 	)
-	assert.True(t, listRecs(t, c, "", "").EmailNewPicks, "on until turned off")
+	assert.True(t, listRecs(t, c, "", "").Email, "on until turned off")
 
 	require.NoError(t, a.GenerateProfilesNow(context.Background()))
 
@@ -347,34 +325,39 @@ func TestRecommendations_EmailsNewPicks(t *testing.T) {
 
 func TestRecommendations_NoEmailWhenTurnedOff(t *testing.T) {
 	mail := &recordingMail{to: nil, subject: nil, body: nil}
-	a, c := tastetest.RecsAppMail(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
 		mail,
 	)
 	ctx := context.Background()
 
-	_, err := c.SetEmailNewPicks(ctx, &tastev1.SetEmailNewPicksRequest{Enabled: false})
-	require.NoError(t, err)
-	assert.False(t, listRecs(t, c, "", "").EmailNewPicks)
+	assert.Equal(
+		t, http.StatusNoContent,
+		c.status(http.MethodPut, "/picks/email", body{"enabled": false}),
+	)
+	assert.False(t, listRecs(t, c, "", "").Email)
 
 	require.NoError(t, a.GenerateProfilesNow(ctx))
 	assert.Empty(t, mail.to, "opted out")
-	assert.Len(t, listRecs(t, c, "", "").Recommendations, 2, "picks are still written")
+	assert.Len(t, listRecs(t, c, "", "").Picks, 2, "picks are still written")
 
-	_, err = c.SetEmailNewPicks(ctx, &tastev1.SetEmailNewPicksRequest{Enabled: true})
-	require.NoError(t, err)
-	assert.True(t, listRecs(t, c, "", "").EmailNewPicks)
+	assert.Equal(
+		t, http.StatusNoContent,
+		c.status(http.MethodPut, "/picks/email", body{"enabled": true}),
+	)
+	assert.True(t, listRecs(t, c, "", "").Email)
 }
 
 func TestRecommendations_RetriedWhenPicksNeverFinished(t *testing.T) {
 	ctx := context.Background()
-	a, c := tastetest.RecsApp(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
 	require.NoError(t, a.GenerateProfilesNow(ctx))
-	require.Len(t, listRecs(t, c, "", "").Recommendations, 2)
+	require.Len(t, listRecs(t, c, "", "").Picks, 2)
 	var generated time.Time
 	require.NoError(t, tastetest.DB.QueryRow(ctx,
 		"SELECT generated_at FROM taste.profiles WHERE user_id = $1", tastetest.UserID,
@@ -393,7 +376,7 @@ func TestRecommendations_RetriedWhenPicksNeverFinished(t *testing.T) {
 	}
 	lose("NULL")
 	require.NoError(t, a.GenerateProfilesNow(ctx))
-	assert.Len(t, listRecs(t, c, "", "").Recommendations, 2, "picks are retried")
+	assert.Len(t, listRecs(t, c, "", "").Picks, 2, "picks are retried")
 	var after time.Time
 	require.NoError(t, tastetest.DB.QueryRow(ctx,
 		"SELECT generated_at FROM taste.profiles WHERE user_id = $1", tastetest.UserID,
@@ -404,13 +387,13 @@ func TestRecommendations_RetriedWhenPicksNeverFinished(t *testing.T) {
 	require.NoError(t, a.GenerateProfilesNow(ctx))
 	assert.Empty(
 		t,
-		listRecs(t, c, "", "").Recommendations,
+		listRecs(t, c, "", "").Picks,
 		"backs off after an attempt",
 	)
 
 	lose("generated_at - interval '1 second'")
 	require.NoError(t, a.GenerateProfilesNow(ctx))
-	assert.Len(t, listRecs(t, c, "", "").Recommendations, 2,
+	assert.Len(t, listRecs(t, c, "", "").Picks, 2,
 		"an attempt from before the profile doesn't count")
 
 	lose("now() - interval '7 hours'")
@@ -419,51 +402,45 @@ func TestRecommendations_RetriedWhenPicksNeverFinished(t *testing.T) {
 		WHERE user_id = $1`, tastetest.UserID)
 	require.NoError(t, err)
 	require.NoError(t, a.GenerateProfilesNow(ctx))
-	assert.Len(t, listRecs(t, c, "", "").Recommendations, 2, "retried once it is over")
+	assert.Len(t, listRecs(t, c, "", "").Picks, 2, "retried once it is over")
 }
 
-func refreshPicks(c tastev1connect.TasteServiceClient) error {
-	_, err := c.RefreshRecommendations(context.Background(),
-		&tastev1.RefreshRecommendationsRequest{Shared: false})
-	return err
+func refreshPicks(c apiClient) int {
+	c.t.Helper()
+	return c.status(http.MethodPost, "/picks/refresh", nil)
 }
 
 func TestRecommendations_RefreshOnTheirOwn(t *testing.T) {
 	ctx := context.Background()
-	a, c := tastetest.RecsApp(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
-	err := refreshPicks(c)
-	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
-	assert.ErrorContains(t, err, "no profile")
+	assert.Equal(t, http.StatusConflict, refreshPicks(c))
 
 	require.NoError(t, a.GenerateProfilesNow(ctx))
 	first := listRecs(t, c, "", "")
 	assert.False(t, first.Pending)
-	assert.Empty(t, first.NextRefreshAt)
+	assert.Nil(t, first.NextRefreshAt)
 	var profileAt time.Time
 	require.NoError(t, tastetest.DB.QueryRow(ctx,
 		"SELECT generated_at FROM taste.profiles WHERE user_id = $1", tastetest.UserID,
 	).Scan(&profileAt))
 
-	require.NoError(t, refreshPicks(c))
-	err = refreshPicks(c)
-	assert.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(err))
-	assert.ErrorContains(t, err, "refreshed in the last 6h0m0s")
+	assert.Equal(t, http.StatusNoContent, refreshPicks(c))
+	assert.Equal(t, http.StatusTooManyRequests, refreshPicks(c))
 	resp := listRecs(t, c, "", "")
 	assert.True(t, resp.Pending)
-	next, err := time.Parse(time.RFC3339, resp.NextRefreshAt)
-	require.NoError(t, err)
-	assert.WithinDuration(t, time.Now().Add(6*time.Hour), next, time.Minute)
-	assert.Empty(t, getProfile(t, c).NextRefreshAt, "the profile has its own cooldown")
+	require.NotNil(t, resp.NextRefreshAt)
+	assert.WithinDuration(t, time.Now().Add(6*time.Hour), *resp.NextRefreshAt, time.Minute)
+	assert.Nil(t, getProfile(t, c).NextRefreshAt, "the profile has its own cooldown")
 
 	require.NoError(t, a.GenerateProfilesNow(ctx))
 	resp = listRecs(t, c, "", "")
 	assert.False(t, resp.Pending)
-	assert.Len(t, resp.Recommendations, 2)
-	assert.NotEqual(t, first.Recommendations[0].Id, resp.Recommendations[0].Id,
-		"new picks")
+	assert.Len(t, resp.Picks, 2)
+	assert.NotEqual(t, first.Picks[0].ID, resp.Picks[0].ID, "new picks")
 	var after time.Time
 	require.NoError(t, tastetest.DB.QueryRow(ctx,
 		"SELECT generated_at FROM taste.profiles WHERE user_id = $1", tastetest.UserID,
@@ -473,17 +450,18 @@ func TestRecommendations_RefreshOnTheirOwn(t *testing.T) {
 
 func TestRecommendations_ProfileRefreshQueuesPicks(t *testing.T) {
 	ctx := context.Background()
-	a, c := tastetest.RecsApp(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
 	require.NoError(t, a.GenerateProfilesNow(ctx))
 
-	require.NoError(t, tastetest.Refresh(c))
+	assert.Equal(t, http.StatusNoContent, refreshProfile(c))
 	resp := listRecs(t, c, "", "")
 	assert.True(t, resp.Pending, "pending until the picks are written too")
-	assert.NotEmpty(t, resp.NextRefreshAt)
-	assert.Equal(t, connect.CodeResourceExhausted, connect.CodeOf(refreshPicks(c)))
+	assert.NotNil(t, resp.NextRefreshAt)
+	assert.Equal(t, http.StatusTooManyRequests, refreshPicks(c))
 
 	// A restart killed the run after the profile was saved.
 	_, err := tastetest.DB.Exec(ctx, `
@@ -495,19 +473,19 @@ func TestRecommendations_ProfileRefreshQueuesPicks(t *testing.T) {
 	require.NoError(t, a.GenerateProfilesNow(ctx))
 	resp = listRecs(t, c, "", "")
 	assert.False(t, resp.Pending)
-	assert.Len(t, resp.Recommendations, 2)
+	assert.Len(t, resp.Picks, 2)
 }
 
 func TestRecommendations_RefreshNotConfigured(t *testing.T) {
-	err := refreshPicks(tastetest.NewClient(t))
-	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	assert.Equal(t, http.StatusServiceUnavailable, refreshPicks(newTestClient(t)))
 }
 
 func TestRecommendations_RequestPendingUntilAttempted(t *testing.T) {
 	ctx := context.Background()
-	a, c := tastetest.RecsApp(
+	a, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
 	require.NoError(t, a.GenerateProfilesNow(ctx))
 
@@ -542,9 +520,10 @@ func (f *failingPicksLLM) Complete(
 
 func TestRecommendations_FailedPicksBackOff(t *testing.T) {
 	ctx := context.Background()
-	_, c := tastetest.RecsApp(
+	_, c := recsClient(
 		t,
 		sharedmocks.NewMockedAdminAuthService(tastetest.UserID),
+		nil,
 	)
 	llm := &failingPicksLLM{PickLLM: tastetest.PickLLM{}, proposals: 0}
 	cfg := tastetest.Cfg

@@ -3,21 +3,16 @@ package todostest
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	todos "tools.xdoubleu.com/apps/todos/api"
-	"tools.xdoubleu.com/gen/todos/v1/todosv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/factoryboard"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -74,23 +69,16 @@ func Clean(t *testing.T, db postgres.DB) {
 	})
 }
 
-// NewClient serves the app's RPCs and returns a client for them.
-func NewClient(
-	t *testing.T,
-	app *todos.Todos,
-	db postgres.DB,
-) todosv1connect.TodosServiceClient {
+// NewProject inserts an owned project for the test user and returns its id.
+func NewProject(t *testing.T, db postgres.DB, name string) string {
 	t.Helper()
-	ts := httptest.NewServer(gatetest.BuildMux(app))
-	t.Cleanup(ts.Close)
 	Clean(t, db)
-	return todosv1connect.NewTodosServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-		)),
-	)
+	id := uuid.NewString()
+	_, err := db.Exec(t.Context(), `
+		INSERT INTO todos.projects (id, owner_user_id, name, color)
+		VALUES ($1, $2, $3, '')`, id, UserID, name)
+	require.NoError(t, err)
+	return id
 }
 
 // Date is the day offsetDays from today, as the API writes it.

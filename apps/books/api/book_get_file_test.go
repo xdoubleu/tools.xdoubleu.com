@@ -6,14 +6,12 @@ import (
 	"fmt"
 	"testing"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
 	"tools.xdoubleu.com/kit/api/database"
 )
 
@@ -192,78 +190,3 @@ func TestGetBookFile_UnknownBookID_ReturnsNotFound(t *testing.T) {
 }
 
 // --- handler-level tests ---
-
-func TestConnectGetBookFile_OK(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatEPUB)
-
-	req := &booksv1.GetBookFileRequest{
-		BookId: bookID.String(),
-		Format: domain.FileFormatEPUB,
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.GetBookFile(ctx, req)
-	require.NoError(t, err)
-	assert.NotEmpty(t, resp.Url)
-	assert.NotEmpty(t, resp.ExpiresAt)
-	assert.Equal(t, domain.FileFormatEPUB, resp.Format)
-}
-
-func TestConnectGetBookFile_NoFormat_OK(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	_, bookID := uploadFileForOwner(t, userID, domain.FileFormatPDF)
-
-	req := &booksv1.GetBookFileRequest{
-		BookId: bookID.String(),
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	resp, err := client.GetBookFile(ctx, req)
-	require.NoError(t, err)
-	assert.Equal(t, domain.FileFormatPDF, resp.Format)
-}
-
-func TestConnectGetBookFile_NotFound(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	req := &booksv1.GetBookFileRequest{
-		BookId: uuid.NewString(),
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.GetBookFile(ctx, req)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeNotFound, connectErr.Code())
-}
-
-func TestConnectGetBookFile_InvalidBookID(t *testing.T) {
-	client := newBooksTestClient(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	req := &booksv1.GetBookFileRequest{
-		BookId: "not-a-uuid",
-	}
-	ctx, info := connect.NewClientContext(ctx)
-	info.RequestHeader().Set("Cookie", accessToken.String())
-
-	_, err := client.GetBookFile(ctx, req)
-	require.Error(t, err)
-	var connectErr *connect.Error
-	require.ErrorAs(t, err, &connectErr)
-	assert.Equal(t, connect.CodeInvalidArgument, connectErr.Code())
-}

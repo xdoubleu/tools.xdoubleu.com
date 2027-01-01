@@ -3,20 +3,12 @@ package trainstest
 
 import (
 	"context"
-	"net/http"
-	"net/http/httptest"
 	"testing"
-
-	"connectrpc.com/connect/v2"
-	"connectrpc.com/connect/v2/connecthttp"
-	"github.com/stretchr/testify/require"
 
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
-	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/kit/api/database/postgres"
 	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 	"tools.xdoubleu.com/platform/api/testhelper"
 )
@@ -50,28 +42,4 @@ func NewApp(t *testing.T, db postgres.DB) *trains.Trains {
 		logging.NewNopLogger(), testhelper.NewTestConfig(), db,
 		irailtest.NewFixtureClient(t),
 	)
-}
-
-// NewClient serves a new app's RPCs and returns a client for them.
-func NewClient(t *testing.T, db postgres.DB) trainsv1connect.TrainServiceClient {
-	t.Helper()
-	ts := httptest.NewServer(gatetest.BuildMux(NewApp(t, db)))
-	t.Cleanup(ts.Close)
-	return trainsv1connect.NewTrainServiceClient(
-		connect.NewClient(connecthttp.NewTransport(
-			http.DefaultClient,
-			ts.URL,
-			connecthttp.WithReadMaxBytes(0),
-			connecthttp.WithHTTPGet(),
-		)),
-	)
-}
-
-// Code returns err's RPC code.
-func Code(t *testing.T, err error) connect.Code {
-	t.Helper()
-	require.Error(t, err)
-	var connErr *connect.Error
-	require.ErrorAs(t, err, &connErr)
-	return connErr.Code()
 }

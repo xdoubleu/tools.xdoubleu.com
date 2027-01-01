@@ -42,7 +42,6 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY apps ./apps
 COPY cmd ./cmd
-COPY gen ./gen
 COPY kit ./kit
 COPY platform ./platform
 RUN CGO_ENABLED=0 go build -ldflags="-w -s" -o /program ./cmd/${APP}

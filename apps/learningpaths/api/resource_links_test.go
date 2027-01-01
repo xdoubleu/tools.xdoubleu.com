@@ -2,15 +2,14 @@ package learningpaths_test
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/apps/learningpaths/api/internal/learningpathstest"
-	learningpathsv1 "tools.xdoubleu.com/gen/learningpaths/v1"
+	lphttp "tools.xdoubleu.com/apps/learningpaths/api/inbound/http"
 )
 
 // seedLibraryBook stages a books library entry owned by owner via SQL.
@@ -60,175 +59,84 @@ func seedFeedItem(t *testing.T, owner, title string) uuid.UUID {
 }
 
 func TestCreateLearningPath_LinkedBookResolved(t *testing.T) {
-	client := learningpathstest.NewClient(getRoutes())
 	bookID := seedLibraryBook(t, userID, "Linked Book")
-
-	resp, err := client.CreateLearningPath(
-		newCtx(),
-		&learningpathsv1.CreateLearningPathRequest{
-			Title: "Path With Linked Book",
-			Resources: []*learningpathsv1.Resource{
-				{LinkedBookId: ptrTo(bookID.String())},
-			},
-		},
-	)
-	require.NoError(t, err)
-	require.Len(t, resp.LearningPath.Resources, 1)
-	res := resp.LearningPath.Resources[0]
-	assert.Equal(t, bookID.String(), res.GetLinkedBookId())
+	body := pathBody("Path With Linked Book")
+	body["resources"] = []any{map[string]any{
+		"text": "", "linkedBookId": bookID.String(),
+	}}
+	created := wantJSON[lphttp.Created](t, http.StatusCreated,
+		http.MethodPost, "/paths", body)
+	resp := wantJSON[lphttp.Path](t, http.StatusOK,
+		http.MethodGet, "/paths/"+created.ID, nil)
+	require.Len(t, resp.Resources, 1)
+	res := resp.Resources[0]
+	assert.Equal(t, bookID.String(), res.LinkedBookID)
 	require.NotNil(t, res.LinkedBook)
 	assert.Equal(t, "Linked Book", res.LinkedBook.Title)
 	assert.Equal(t, "to_read", res.LinkedBook.Status)
 }
 
 func TestCreateLearningPath_LinkedFeedItemResolved(t *testing.T) {
-	client := learningpathstest.NewClient(getRoutes())
 	itemID := seedFeedItem(t, userID, "Linked Item")
-
-	resp, err := client.CreateLearningPath(
-		newCtx(),
-		&learningpathsv1.CreateLearningPathRequest{
-			Title: "Path With Linked Feed Item",
-			Resources: []*learningpathsv1.Resource{
-				{LinkedFeedItemId: ptrTo(itemID.String())},
-			},
-		},
-	)
-	require.NoError(t, err)
-	require.Len(t, resp.LearningPath.Resources, 1)
-	res := resp.LearningPath.Resources[0]
-	assert.Equal(t, itemID.String(), res.GetLinkedFeedItemId())
+	body := pathBody("Path With Linked Feed Item")
+	body["resources"] = []any{map[string]any{
+		"text": "", "linkedFeedItemId": itemID.String(),
+	}}
+	created := wantJSON[lphttp.Created](t, http.StatusCreated,
+		http.MethodPost, "/paths", body)
+	resp := wantJSON[lphttp.Path](t, http.StatusOK,
+		http.MethodGet, "/paths/"+created.ID, nil)
+	require.Len(t, resp.Resources, 1)
+	res := resp.Resources[0]
+	assert.Equal(t, itemID.String(), res.LinkedFeedItemID)
 	require.NotNil(t, res.LinkedFeedItem)
 	assert.Equal(t, "Linked Item", res.LinkedFeedItem.Title)
 }
 
 // TestCreateLearningPath_LinkedBookForeignOwnerRejected: another user's
-// linked_book_id is rejected (InvalidArgument), never persisted.
+// linked_book_id is rejected, never persisted.
 func TestCreateLearningPath_LinkedBookForeignOwnerRejected(t *testing.T) {
-	client := learningpathstest.NewClient(getRoutes())
 	bookID := seedLibraryBook(t, "a-different-user", "Foreign Book")
-
-	_, err := client.CreateLearningPath(
-		newCtx(),
-		&learningpathsv1.CreateLearningPathRequest{
-			Title: "Path With Foreign Book",
-			Resources: []*learningpathsv1.Resource{
-				{LinkedBookId: ptrTo(bookID.String())},
-			},
-		},
-	)
-	require.Error(t, err)
-	assert.Equal(
-		t,
-		connect.CodeInvalidArgument,
-		learningpathstest.ConnectError(err).Code(),
-	)
+	body := pathBody("Path With Foreign Book")
+	body["resources"] = []any{map[string]any{
+		"text": "", "linkedBookId": bookID.String(),
+	}}
+	status, _ := sendJSON(t, http.MethodPost, "/paths", body)
+	assert.Equal(t, http.StatusUnprocessableEntity, status)
 }
 
 // TestCreateLearningPath_LinkedFeedItemForeignOwnerRejected: feeds variant.
 func TestCreateLearningPath_LinkedFeedItemForeignOwnerRejected(t *testing.T) {
-	client := learningpathstest.NewClient(getRoutes())
 	itemID := seedFeedItem(t, "a-different-user", "Foreign Item")
-
-	_, err := client.CreateLearningPath(
-		newCtx(),
-		&learningpathsv1.CreateLearningPathRequest{
-			Title: "Path With Foreign Item",
-			Resources: []*learningpathsv1.Resource{
-				{LinkedFeedItemId: ptrTo(itemID.String())},
-			},
-		},
-	)
-	require.Error(t, err)
-	assert.Equal(
-		t,
-		connect.CodeInvalidArgument,
-		learningpathstest.ConnectError(err).Code(),
-	)
+	body := pathBody("Path With Foreign Item")
+	body["resources"] = []any{map[string]any{
+		"text": "", "linkedFeedItemId": itemID.String(),
+	}}
+	status, _ := sendJSON(t, http.MethodPost, "/paths", body)
+	assert.Equal(t, http.StatusUnprocessableEntity, status)
 }
 
 // TestCreateLearningPath_LinkedBookUnknownIDRejected: a nonexistent
 // linked_book_id is rejected too.
 func TestCreateLearningPath_LinkedBookUnknownIDRejected(t *testing.T) {
-	client := learningpathstest.NewClient(getRoutes())
-
-	_, err := client.CreateLearningPath(
-		newCtx(),
-		&learningpathsv1.CreateLearningPathRequest{
-			Title: "Path With Unknown Book",
-			Resources: []*learningpathsv1.Resource{
-				{LinkedBookId: ptrTo(uuid.New().String())},
-			},
-		},
-	)
-	require.Error(t, err)
-	assert.Equal(
-		t,
-		connect.CodeInvalidArgument,
-		learningpathstest.ConnectError(err).Code(),
-	)
+	body := pathBody("Path With Unknown Book")
+	body["resources"] = []any{map[string]any{
+		"text": "", "linkedBookId": uuid.New().String(),
+	}}
+	status, _ := sendJSON(t, http.MethodPost, "/paths", body)
+	assert.Equal(t, http.StatusUnprocessableEntity, status)
 }
 
 func TestUpdateLearningPath_LinkedBookForeignOwnerRejected(t *testing.T) {
-	client := learningpathstest.NewClient(getRoutes())
-	ctx := newCtx()
-
-	createResp, err := client.CreateLearningPath(
-		ctx,
-		&learningpathsv1.CreateLearningPathRequest{
-			Title: "Path To Update With Foreign Book",
-		},
-	)
-	require.NoError(t, err)
+	created := wantJSON[lphttp.Created](t, http.StatusCreated,
+		http.MethodPost, "/paths", pathBody("Path To Update With Foreign Book"))
+	pathID := created.ID
 
 	bookID := seedLibraryBook(t, "a-different-user", "Foreign Update Book")
-
-	_, err = client.UpdateLearningPath(
-		ctx,
-		&learningpathsv1.UpdateLearningPathRequest{
-			Id:    createResp.LearningPath.Id,
-			Title: "Updated",
-			Resources: []*learningpathsv1.Resource{
-				{LinkedBookId: ptrTo(bookID.String())},
-			},
-		},
-	)
-	require.Error(t, err)
-	assert.Equal(
-		t,
-		connect.CodeInvalidArgument,
-		learningpathstest.ConnectError(err).Code(),
-	)
-}
-
-// TestCreateLearningPath_MalformedLinkedIDsTreatedAsAbsent: a non-UUID link
-// ID is dropped, not rejected.
-func TestCreateLearningPath_MalformedLinkedIDsTreatedAsAbsent(t *testing.T) {
-	client := learningpathstest.NewClient(getRoutes())
-
-	resp, err := client.CreateLearningPath(
-		newCtx(),
-		&learningpathsv1.CreateLearningPathRequest{
-			Title: "Path With Malformed Link IDs",
-			Resources: []*learningpathsv1.Resource{
-				{
-					Text:             "still has text",
-					LinkedBookId:     ptrTo("not-a-valid-uuid"),
-					LinkedFeedItemId: ptrTo("also-not-a-valid-uuid"),
-				},
-			},
-		},
-	)
-	require.NoError(t, err)
-	require.Len(t, resp.LearningPath.Resources, 1)
-	res := resp.LearningPath.Resources[0]
-	assert.Equal(t, "still has text", res.Text)
-	assert.Nil(t, res.LinkedBookId)
-	assert.Nil(t, res.LinkedFeedItemId)
-	assert.Nil(t, res.LinkedBook)
-	assert.Nil(t, res.LinkedFeedItem)
-}
-
-func ptrTo[T any](v T) *T {
-	return &v
+	body := pathBody("Updated")
+	body["resources"] = []any{map[string]any{
+		"text": "", "linkedBookId": bookID.String(),
+	}}
+	status, _ := sendJSON(t, http.MethodPut, "/paths/"+pathID, body)
+	assert.Equal(t, http.StatusUnprocessableEntity, status)
 }

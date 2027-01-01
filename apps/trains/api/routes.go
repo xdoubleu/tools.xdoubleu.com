@@ -3,34 +3,24 @@ package trains
 import (
 	"net/http"
 
-	connectv2 "connectrpc.com/connect/v2"
-
 	trainshttp "tools.xdoubleu.com/apps/trains/api/inbound/http"
 	trainsmcp "tools.xdoubleu.com/apps/trains/api/inbound/mcp"
-	"tools.xdoubleu.com/apps/trains/api/inbound/rpc"
-	"tools.xdoubleu.com/gen/trains/v1/trainsv1connect"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/gate"
 	"tools.xdoubleu.com/platform/api/mcptools"
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-// Routes registers trains.v1.TrainService for the users of trains, plus the
-// live-journey websocket at /api/journeys/live.
+// Routes registers the live-journey websocket at /api/journeys/live for the
+// users of trains.
 func (a *Trains) Routes(_ string, r *gate.Router) {
-	r.Users().Connect(func(s *connectv2.Server) {
-		trainsv1connect.RegisterTrainServiceHandler(
-			s,
-			rpc.NewHandler(a.Services),
-		)
-	})
 	r.Users().HandleFunc(
 		"GET /api/journeys/live",
 		a.journeyWS.Handler(),
 	)
 }
 
-// RegisterMCPTools exposes the trains read RPCs, which are public timetable
+// RegisterMCPTools exposes the trains read tools, which are public timetable
 // data for any caller with trains access.
 func (a *Trains) RegisterMCPTools(t *mcptools.Tools) {
 	trainsmcp.Register(t.Users(), a.Services)

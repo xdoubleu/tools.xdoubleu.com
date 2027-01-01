@@ -13,7 +13,6 @@ import (
 
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/connections"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
@@ -175,30 +174,28 @@ func TestDailyEmail_StopsWhenTurnedOff(t *testing.T) {
 	assert.Empty(t, env.mail.To(uid))
 }
 
-func TestEmailPreferences_RPC(t *testing.T) {
-	client := feedstest.NewFeedsClient(t)
+func TestEmailPreferences(t *testing.T) {
+	email := feedstest.App.Services.Email
 	ctx := context.Background()
+	check := func(wantDaily, wantProblem bool) {
+		t.Helper()
+		daily, err := email.DailyEmailEnabled(ctx, feedstest.UserID)
+		require.NoError(t, err)
+		problem, err := email.ProblemEmailEnabled(ctx, feedstest.UserID)
+		require.NoError(t, err)
+		assert.Equal(t, wantDaily, daily)
+		assert.Equal(t, wantProblem, problem)
+	}
 
-	got, err := client.GetEmailPreferences(ctx, &feedsv1.GetEmailPreferencesRequest{})
-	require.NoError(t, err)
-	assert.True(t, got.DailyEmail, "opted in by default")
-	assert.True(t, got.ProblemEmail, "opted in by default")
+	check(true, true)
 
-	_, err = client.SetEmailPreferences(ctx,
-		&feedsv1.SetEmailPreferencesRequest{DailyEmail: false, ProblemEmail: false})
-	require.NoError(t, err)
-	got, err = client.GetEmailPreferences(ctx, &feedsv1.GetEmailPreferencesRequest{})
-	require.NoError(t, err)
-	assert.False(t, got.DailyEmail)
-	assert.False(t, got.ProblemEmail)
+	require.NoError(t, email.SetDailyEmail(ctx, feedstest.UserID, false))
+	require.NoError(t, email.SetProblemEmail(ctx, feedstest.UserID, false))
+	check(false, false)
 
-	_, err = client.SetEmailPreferences(ctx,
-		&feedsv1.SetEmailPreferencesRequest{DailyEmail: true, ProblemEmail: true})
-	require.NoError(t, err)
-	got, err = client.GetEmailPreferences(ctx, &feedsv1.GetEmailPreferencesRequest{})
-	require.NoError(t, err)
-	assert.True(t, got.DailyEmail)
-	assert.True(t, got.ProblemEmail)
+	require.NoError(t, email.SetDailyEmail(ctx, feedstest.UserID, true))
+	require.NoError(t, email.SetProblemEmail(ctx, feedstest.UserID, true))
+	check(true, true)
 }
 
 func TestDailyEmailJob_Runs(t *testing.T) {

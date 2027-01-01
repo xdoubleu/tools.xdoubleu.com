@@ -2,17 +2,18 @@ package taste_test
 
 import (
 	"context"
+	"net/http"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
+	tastemcp "tools.xdoubleu.com/apps/taste/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
 	tastedb "tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 )
 
 //nolint:exhaustruct // only what the tests read
@@ -48,39 +49,29 @@ func seedVerdicts(t *testing.T, subject string, app string) {
 }
 
 func TestBacklogVerdictRPCs(t *testing.T) {
-	c := tastetest.NewClient(t)
-	ctx := context.Background()
+	c := newTestClient(t)
 	seedVerdicts(t, tastetest.UserID, "movies")
 
-	got, err := c.ListBacklogVerdicts(ctx, &tastev1.ListBacklogVerdictsRequest{})
-	require.NoError(t, err)
-	require.Len(t, got.Verdicts, 2)
+	got := readAPI[[]tastehttp.Verdict](c, "/backlog")
+	require.Len(t, got, 2)
 
-	one, err := c.ListBacklogVerdicts(
-		ctx, &tastev1.ListBacklogVerdictsRequest{App: "books"},
+	assert.Equal(
+		t, http.StatusNoContent,
+		c.status(http.MethodPut, "/backlog/movies/1/kept", nil),
 	)
-	require.NoError(t, err)
-	require.Len(t, one.Verdicts, 1)
-	assert.Equal(t, "2", one.Verdicts[0].ItemId)
-	assert.Equal(t, "up_next", one.Verdicts[0].Verdict)
-	assert.Equal(t, int32(80), one.Verdicts[0].Confidence)
+	got = readAPI[[]tastehttp.Verdict](c, "/backlog")
+	require.Len(t, got, 2)
+	for _, v := range got {
+		if v.App == "movies" {
+			assert.True(t, v.Kept)
+			assert.Equal(t, "keep", v.Verdict)
+		}
+	}
 
-	_, err = c.KeepBacklogItem(ctx, &tastev1.KeepBacklogItemRequest{
-		App: "movies", ItemId: "1",
-	})
-	require.NoError(t, err)
-	got, err = c.ListBacklogVerdicts(ctx, &tastev1.ListBacklogVerdictsRequest{
-		App: "movies",
-	})
-	require.NoError(t, err)
-	require.Len(t, got.Verdicts, 1)
-	assert.True(t, got.Verdicts[0].Dismissed)
-	assert.Equal(t, "keep", got.Verdicts[0].Verdict)
-
-	_, err = c.KeepBacklogItem(ctx, &tastev1.KeepBacklogItemRequest{
-		App: "movies", ItemId: "missing",
-	})
-	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	assert.Equal(
+		t, http.StatusNotFound,
+		c.status(http.MethodPut, "/backlog/movies/missing/kept", nil),
+	)
 }
 
 func TestMCPListBacklogVerdicts(t *testing.T) {
@@ -90,7 +81,7 @@ func TestMCPListBacklogVerdicts(t *testing.T) {
 	seedVerdicts(t, uid, "taste")
 	u := tastetest.NewMCPUser(t, uid, true)
 
-	var out tastev1.ListBacklogVerdictsResponse
+	var out tastemcp.ListBacklogVerdictsResponse
 	require.NoError(t, u.Call(
 		"taste_list_backlog_verdicts", map[string]any{"app": "taste"}, &out,
 	))
@@ -98,7 +89,7 @@ func TestMCPListBacklogVerdicts(t *testing.T) {
 	assert.Equal(t, "slow", out.Verdicts[0].Reason)
 
 	other := tastetest.NewMCPUser(t, "mcp-taste-backlog-other", true)
-	var none tastev1.ListBacklogVerdictsResponse
+	var none tastemcp.ListBacklogVerdictsResponse
 	require.NoError(t, other.Call("taste_list_backlog_verdicts", nil, &none))
 	assert.Empty(t, none.Verdicts)
 }

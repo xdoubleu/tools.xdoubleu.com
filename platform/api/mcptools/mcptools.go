@@ -1,17 +1,14 @@
 // Package mcptools holds shared MCP building blocks: the gate in front of every
-// app's tools and the proto-to-JSON result marshaler.
+// app's tools and the JSON result marshaler.
 package mcptools
 
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"slices"
 
 	"connectrpc.com/connect/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
@@ -57,34 +54,10 @@ func RequireAppWrite(ctx context.Context, appName string) error {
 	)
 }
 
-// Unwrap adapts a Connect handler's (*connect.Response[T], error) into
-// (proto.Message, error).
-func Unwrap[T any](resp *T, err error) (proto.Message, error) {
-	if err != nil {
-		return nil, err
-	}
-	msg, ok := any(resp).(proto.Message)
-	if !ok {
-		return nil, fmt.Errorf("connect response %T is not a proto.Message", resp)
-	}
-	return msg, nil
-}
-
-// Result marshals a proto response to a tool result, as JSON text content and
-// as structured output (raw protojson, embedded by the SDK).
-func Result(msg proto.Message) (*mcp.CallToolResult, any, error) {
-	return marshalResult(protojson.MarshalOptions{}, msg)
-}
-
-// ResultWithDefaults is Result with zero-valued fields emitted.
-func ResultWithDefaults(msg proto.Message) (*mcp.CallToolResult, any, error) {
-	return marshalResult(protojson.MarshalOptions{EmitUnpopulated: true}, msg)
-}
-
-func marshalResult(
-	opts protojson.MarshalOptions, msg proto.Message,
-) (*mcp.CallToolResult, any, error) {
-	data, err := opts.Marshal(msg)
+// Result marshals a JSON-serializable value to a tool result, as JSON text
+// content and as structured output (raw JSON, embedded by the SDK).
+func Result(v any) (*mcp.CallToolResult, any, error) {
+	data, err := json.Marshal(v)
 	if err != nil {
 		return nil, nil, err
 	}

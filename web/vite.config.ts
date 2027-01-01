@@ -38,7 +38,6 @@ export default defineConfig({
         'app/**/*.{ts,tsx}'
       ],
       exclude: [
-        'lib/gen/**',
         '**/*.d.ts',
         '../platform/web/app/routes.ts',
         '../apps/*/web/**/*.test.{ts,tsx}',

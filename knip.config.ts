@@ -12,7 +12,6 @@ const config: KnipConfig = {
         'hooks/**/*.{ts,tsx}',
         'scripts/*.mjs'
       ],
-      ignore: ['lib/gen/**'],
       ignoreDependencies: [
         // Used via CSS @import/@plugin directives in app/globals.css — knip cannot trace CSS imports
         '@tailwindcss/typography',
@@ -29,8 +28,7 @@ const config: KnipConfig = {
       project: ['**/*.{ts,tsx}'],
       paths: { '@/*': ['../../web/*'], '@platform/*': ['./*'] }
     }
-  },
-  ignoreBinaries: ['buf']
+  }
 }
 
 export default config

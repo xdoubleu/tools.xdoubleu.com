@@ -5,17 +5,17 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
 	"os"
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	taste "tools.xdoubleu.com/apps/taste/api"
+	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
 	"tools.xdoubleu.com/kit/api/logging"
 	"tools.xdoubleu.com/platform/api/consumption"
 	"tools.xdoubleu.com/platform/api/jobqueue"
@@ -66,7 +66,7 @@ func TestNewUsesTheProcessPushService(t *testing.T) {
 }
 
 func TestGetStats(t *testing.T) {
-	c := tastetest.NewClient(
+	c := newTestClient(
 		t,
 		tastetest.UserSource{
 			Name:   "books",
@@ -79,18 +79,18 @@ func TestGetStats(t *testing.T) {
 			Err:    nil,
 		},
 	)
-	resp, err := c.GetStats(context.Background(), &tastev1.GetStatsRequest{})
-	require.NoError(t, err)
+	resp := readAPI[tastehttp.Stats](c, "/stats")
 
 	require.Len(t, resp.Domains, 6)
 	books := resp.Domains[0]
 	assert.Equal(t, "books", books.Domain)
-	assert.Equal(t, int32(1), books.Consumed)
-	assert.Equal(t, int32(1), books.Positive)
-	assert.Equal(t, "2026-03-04T05:06:07Z", books.LastAt)
+	assert.Equal(t, 1, books.Consumed)
+	assert.Equal(t, 1, books.Liked)
+	require.NotNil(t, books.LastAt)
+	assert.True(t, tastetest.Read.Equal(*books.LastAt))
 	games := resp.Domains[2]
-	assert.Equal(t, int32(1), games.Negative)
-	assert.Empty(t, games.LastAt)
+	assert.Equal(t, 1, games.Disliked)
+	assert.Nil(t, games.LastAt)
 
 	assert.Len(t, resp.Months, 12)
 	require.Len(t, resp.TopTags, 1)
@@ -103,7 +103,7 @@ func TestGetStats(t *testing.T) {
 func TestGetStats_MonthCounts(t *testing.T) {
 	recent := tastetest.Book
 	recent.At = time.Now()
-	c := tastetest.NewClient(
+	c := newTestClient(
 		t,
 		tastetest.UserSource{
 			Name:   "books",
@@ -111,17 +111,15 @@ func TestGetStats_MonthCounts(t *testing.T) {
 			Err:    nil,
 		},
 	)
-	resp, err := c.GetStats(context.Background(), &tastev1.GetStatsRequest{})
-	require.NoError(t, err)
+	resp := readAPI[tastehttp.Stats](c, "/stats")
 	last := resp.Months[11]
 	require.Len(t, last.Counts, 1)
-	assert.Equal(t, "books", last.Counts[0].Domain)
-	assert.Equal(t, int32(1), last.Counts[0].Count)
+	assert.Equal(t, 1, last.Counts["books"])
 	assert.Empty(t, resp.Months[0].Counts)
 }
 
 func TestListEvents(t *testing.T) {
-	c := tastetest.NewClient(
+	c := newTestClient(
 		t,
 		tastetest.UserSource{
 			Name:   "books",
@@ -129,80 +127,61 @@ func TestListEvents(t *testing.T) {
 			Err:    nil,
 		},
 	)
-	resp, err := c.ListEvents(
-		context.Background(),
-		&tastev1.ListEventsRequest{Domain: "", Limit: 1, Offset: 0},
-	)
-	require.NoError(t, err)
+	resp := readAPI[tastehttp.Events](c, "/events?limit=1&offset=0")
 	require.Len(t, resp.Events, 1)
-	assert.True(t, resp.HasMore)
+	assert.True(t, resp.More)
 	e := resp.Events[0]
 	assert.Equal(t, "Dune", e.Title)
 	assert.Equal(t, "books", e.Domain)
-	assert.Equal(t, "b1", e.ItemId)
+	assert.Equal(t, "b1", e.ItemID)
 	assert.Equal(t, "Frank Herbert", e.Creator)
 	assert.Equal(t, []string{"sci-fi"}, e.Tags)
-	assert.Equal(t, "2026-03-04T05:06:07Z", e.At)
-	assert.Equal(t, int32(2), e.Signal)
+	require.NotNil(t, e.At)
+	assert.True(t, tastetest.Read.Equal(*e.At))
+	assert.Equal(t, 2, e.Signal)
 	assert.Equal(t, "rated 5★", e.Reason)
 
-	resp, err = c.ListEvents(
-		context.Background(),
-		&tastev1.ListEventsRequest{Domain: "", Limit: 1, Offset: 1},
-	)
-	require.NoError(t, err)
+	resp = readAPI[tastehttp.Events](c, "/events?limit=1&offset=1")
 	require.Len(t, resp.Events, 1)
 	assert.Equal(t, "Outer Wilds", resp.Events[0].Title)
-	assert.Empty(t, resp.Events[0].At)
-	assert.Equal(t, int32(-1), resp.Events[0].Signal)
-	assert.False(t, resp.HasMore)
+	assert.Nil(t, resp.Events[0].At)
+	assert.Equal(t, -1, resp.Events[0].Signal)
+	assert.False(t, resp.More)
 
-	resp, err = c.ListEvents(
-		context.Background(),
-		&tastev1.ListEventsRequest{Domain: "games", Limit: 0, Offset: 0},
-	)
-	require.NoError(t, err)
+	resp = readAPI[tastehttp.Events](c, "/events?domain=games")
 	require.Len(t, resp.Events, 1)
 	assert.Equal(t, "Outer Wilds", resp.Events[0].Title)
 
-	resp, err = c.ListEvents(
-		context.Background(),
-		&tastev1.ListEventsRequest{Domain: "", Limit: 0, Offset: 10},
-	)
-	require.NoError(t, err)
+	resp = readAPI[tastehttp.Events](c, "/events?offset=10")
 	assert.Empty(t, resp.Events)
-	assert.False(t, resp.HasMore)
+	assert.False(t, resp.More)
 }
 
 func TestListEvents_InvalidArguments(t *testing.T) {
-	c := tastetest.NewClient(t)
-	for _, req := range []*tastev1.ListEventsRequest{
-		{Domain: "music", Limit: 0, Offset: 0},
-		{Domain: "", Limit: 0, Offset: -1},
+	c := newTestClient(t)
+	for _, path := range []string{
+		"/events?domain=music",
+		"/events?offset=-1",
 	} {
-		_, err := c.ListEvents(context.Background(), req)
-		assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+		assert.Equal(t, http.StatusUnprocessableEntity, c.status(http.MethodGet, path, nil))
 	}
 }
 
 func TestSourceErrorIsInternal(t *testing.T) {
-	c := tastetest.NewClient(
+	c := newTestClient(
 		t,
 		tastetest.UserSource{Name: "books", Events: nil, Err: errors.New("db down")},
 	)
-	_, err := c.GetStats(context.Background(), &tastev1.GetStatsRequest{})
-	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
-	_, err = c.ListEvents(
-		context.Background(),
-		&tastev1.ListEventsRequest{Domain: "", Limit: 0, Offset: 0},
-	)
-	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
+	assert.Equal(t, http.StatusInternalServerError,
+		c.status(http.MethodGet, "/stats", nil))
+	assert.Equal(t, http.StatusInternalServerError,
+		c.status(http.MethodGet, "/events", nil))
 }
 
 // TestSourcesNeedAppAccess: a user sees only the apps they may open; the
 // mocked user has recipes access but not books.
 func TestSourcesNeedAppAccess(t *testing.T) {
-	c := tastetest.NewClientAs(
+	c := newTestClientAs(
 		t,
 		sharedmocks.NewMockedAuthServiceWithApps(tastetest.UserID, "taste", "recipes"),
 		tastetest.UserSource{
@@ -221,11 +200,7 @@ func TestSourcesNeedAppAccess(t *testing.T) {
 			Err:    errors.New("never called"),
 		},
 	)
-	resp, err := c.ListEvents(
-		context.Background(),
-		&tastev1.ListEventsRequest{Domain: "", Limit: 0, Offset: 0},
-	)
-	require.NoError(t, err)
+	resp := readAPI[tastehttp.Events](c, "/events")
 	require.Len(t, resp.Events, 1)
 	assert.Equal(t, "Outer Wilds", resp.Events[0].Title)
 }
@@ -284,7 +259,7 @@ func TestGetStats_SharedReadsOnlyTheSharedMoviesList(t *testing.T) {
 		Creator: "", Tags: []string{"sci-fi"}, At: tastetest.Read,
 		Signal: consumption.Positive, Reason: "watched",
 	}
-	c := tastetest.NewClient(
+	c := newTestClient(
 		t,
 		sharedSource{name: "movies", events: []consumption.Event{movie}},
 		sharedSource{name: "books", events: []consumption.Event{tastetest.Book}},
@@ -294,15 +269,12 @@ func TestGetStats_SharedReadsOnlyTheSharedMoviesList(t *testing.T) {
 			Err:    nil,
 		},
 	)
-	ctx := context.Background()
 
-	shared, err := c.ListEvents(ctx, &tastev1.ListEventsRequest{Shared: true})
-	require.NoError(t, err)
+	shared := readAPI[tastehttp.Events](c, "/events?list=family")
 	require.Len(t, shared.Events, 1, "only movies feed the shared taste")
 	assert.Equal(t, "The Matrix", shared.Events[0].Title)
 
-	solo, err := c.ListEvents(ctx, &tastev1.ListEventsRequest{})
-	require.NoError(t, err)
+	solo := readAPI[tastehttp.Events](c, "/events")
 	require.Len(t, solo.Events, 1, "shared watches never feed the solo taste")
 	assert.Equal(t, "Outer Wilds", solo.Events[0].Title)
 }

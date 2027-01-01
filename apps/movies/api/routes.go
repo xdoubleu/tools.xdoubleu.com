@@ -4,13 +4,10 @@ import (
 	"context"
 	"net/http"
 
-	connectv2 "connectrpc.com/connect/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	movieshttp "tools.xdoubleu.com/apps/movies/api/inbound/http"
 	moviesmcp "tools.xdoubleu.com/apps/movies/api/inbound/mcp"
-	"tools.xdoubleu.com/apps/movies/api/inbound/rpc"
-	"tools.xdoubleu.com/gen/movies/v1/moviesv1connect"
 	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/family"
 	"tools.xdoubleu.com/platform/api/gate"
@@ -18,17 +15,7 @@ import (
 	"tools.xdoubleu.com/platform/api/rest"
 )
 
-func (a *Movies) Routes(_ string, r *gate.Router) {
-	r.Users().Connect(func(s *connectv2.Server) {
-		moviesv1connect.RegisterMoviesServiceHandler(
-			s,
-			rpc.NewHandler(a.services.Movies),
-		)
-	})
-}
-
-// Standalone is Movies in a program of its own: only the plain HTTP API, without
-// what the old server still serves.
+// Standalone is Movies in a program of its own: only the plain HTTP API.
 type Standalone struct{ *Movies }
 
 // ApplyMigrations also makes the family tables that the shared list's lookup

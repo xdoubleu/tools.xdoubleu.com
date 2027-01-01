@@ -4,11 +4,8 @@ import (
 	"context"
 
 	"connectrpc.com/connect/v2"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/movies/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 )
 
 //nolint:lll // struct tags can't wrap
@@ -44,7 +41,7 @@ func invalidArgument(msg string) error {
 
 func (h *tools) mcpAddTitle(
 	ctx context.Context, args mcpAddTitleArgs,
-) (proto.Message, error) {
+) (any, error) {
 	change, err := services.NewTitleChange(args.Status, args.Rating, args.WatchedAt)
 	if err != nil {
 		return nil, mapError(err)
@@ -57,12 +54,12 @@ func (h *tools) mcpAddTitle(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &moviesv1.AddTitleResponse{Entry: protomap.Entry(entry)}, nil
+	return &AddTitleResponse{Entry: entryFrom(entry)}, nil
 }
 
 func (h *tools) mcpUpdateTitle(
 	ctx context.Context, args mcpUpdateTitleArgs,
-) (proto.Message, error) {
+) (any, error) {
 	change, err := services.NewTitleChange(args.Status, args.Rating, args.WatchedAt)
 	if err != nil {
 		return nil, mapError(err)
@@ -82,12 +79,12 @@ func (h *tools) mcpUpdateTitle(
 	if err != nil {
 		return nil, mapError(err)
 	}
-	return &moviesv1.SetStatusResponse{Entry: protomap.Entry(entry)}, nil
+	return &SetStatusResponse{Entry: entryFrom(entry)}, nil
 }
 
 func (h *tools) mcpRemoveTitle(
 	ctx context.Context, args mcpRemoveTitleArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, id, err := h.target(ctx, args.Shared, args.ID)
 	if err != nil {
 		return nil, err
@@ -95,5 +92,5 @@ func (h *tools) mcpRemoveTitle(
 	if err = h.movies.Remove(ctx, uid, id); err != nil {
 		return nil, mapError(err)
 	}
-	return &moviesv1.RemoveTitleResponse{}, nil
+	return &RemoveTitleResponse{}, nil
 }

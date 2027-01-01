@@ -1,16 +1,13 @@
-// Package mcp exposes the games app's read RPCs as MCP tools.
+// Package mcp exposes the games app's tools over MCP.
 package mcp
 
 import (
 	"context"
 
 	"connectrpc.com/connect/v2"
-	"google.golang.org/protobuf/proto"
 
-	"tools.xdoubleu.com/apps/games/api/inbound/protomap"
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	gamesv1 "tools.xdoubleu.com/gen/games/v1"
 	"tools.xdoubleu.com/kit/api/constants"
 	"tools.xdoubleu.com/kit/api/contexttools"
 	"tools.xdoubleu.com/platform/api/connecttools"
@@ -42,8 +39,7 @@ type tools struct {
 	account Account
 }
 
-// Register exposes the app's read-only RPCs as MCP tools, scoped to the
-// caller.
+// Register exposes the app's read-only tools, scoped to the caller.
 func Register(add *mcptools.Tools, svc *services.Services, account Account) {
 	t := tools{s: svc, account: account}
 
@@ -88,24 +84,24 @@ func (t tools) userID(ctx context.Context) (string, error) {
 
 func (t tools) mcpGetSteam(
 	ctx context.Context, args steamRangeArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	dateStart, dateEnd := protomap.DateRange(args.DateStart, args.DateEnd)
+	dateStart, dateEnd := dateRange(args.DateStart, args.DateEnd)
 	o, err := t.s.Library.GetSteam(
 		ctx, uid, dateStart, dateEnd, domain.PlayModeAll,
 	)
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &gamesv1.GetSteamResponse{Steam: protomap.Steam(o)}, nil
+	return &GetSteamResponse{Steam: steamFrom(o)}, nil
 }
 
 func (t tools) mcpGetSteamGame(
 	ctx context.Context, args gameIDArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -114,12 +110,12 @@ func (t tools) mcpGetSteamGame(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &gamesv1.GetSteamGameResponse{Data: protomap.SteamGame(d)}, nil
+	return &GetSteamGameResponse{Data: steamGameFrom(d)}, nil
 }
 
 func (t tools) mcpGetSteamDistribution(
 	ctx context.Context, args bucketArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -137,17 +133,17 @@ func (t tools) mcpGetSteamDistribution(
 			connecttools.Code(services.ErrInvalidBucket, connect.CodeInvalidArgument),
 		)
 	}
-	return &gamesv1.GetSteamDistributionResponse{
-		Data: &gamesv1.SteamDistributionResponse{
+	return &GetSteamDistributionResponse{
+		Data: SteamDistributionResponse{
 			Label: label,
-			Games: protomap.Games(bucketGames),
+			Games: gamesFrom(bucketGames),
 		},
 	}, nil
 }
 
 func (t tools) mcpGetRecentlyActiveGames(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -156,14 +152,14 @@ func (t tools) mcpGetRecentlyActiveGames(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &gamesv1.GetRecentlyActiveGamesResponse{
-		Games: protomap.RecentGames(games),
+	return &GetRecentlyActiveGamesResponse{
+		Games: recentGamesFrom(games),
 	}, nil
 }
 
 func (t tools) mcpGetIntegrations(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -172,14 +168,14 @@ func (t tools) mcpGetIntegrations(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &gamesv1.GetIntegrationsResponse{
-		Integrations: &gamesv1.Integrations{SteamUserId: steamID},
+	return &GetIntegrationsResponse{
+		Integrations: Integrations{SteamUserID: steamID},
 	}, nil
 }
 
 func (t tools) mcpGetWishlist(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -188,12 +184,12 @@ func (t tools) mcpGetWishlist(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &gamesv1.GetWishlistResponse{Games: protomap.Wishlist(items)}, nil
+	return &GetWishlistResponse{Games: wishlistFrom(items)}, nil
 }
 
 func (t tools) mcpGetSeries(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -202,12 +198,12 @@ func (t tools) mcpGetSeries(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &gamesv1.GetSeriesResponse{Series: protomap.Series(series)}, nil
+	return &GetSeriesResponse{Series: seriesFrom(series)}, nil
 }
 
 func (t tools) mcpGetWikidataGaps(
 	ctx context.Context, _ mcptools.NoArgs,
-) (proto.Message, error) {
+) (any, error) {
 	uid, err := t.userID(ctx)
 	if err != nil {
 		return nil, err
@@ -216,5 +212,5 @@ func (t tools) mcpGetWikidataGaps(
 	if err != nil {
 		return nil, connecttools.MapError(err)
 	}
-	return &gamesv1.GetWikidataGapsResponse{Gaps: protomap.WikidataGaps(gaps)}, nil
+	return &GetWikidataGapsResponse{Gaps: wikidataGapsFrom(gaps)}, nil
 }

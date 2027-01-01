@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -14,8 +13,6 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	booksv1 "tools.xdoubleu.com/gen/books/v1"
-	"tools.xdoubleu.com/platform/api/testhelper"
 )
 
 // removeBookUser is an isolated user ID to avoid collisions with other tests.
@@ -317,52 +314,4 @@ func TestRemoveFromLibrary_Service_R2DeleteFailsAfterRetries_LogsErrorButSucceed
 	).Scan(&count)
 	require.NoError(t, err)
 	assert.Equal(t, 0, count, "the DB row is still deleted despite the R2 failure")
-}
-
-func TestConnectRemoveBook_OK(t *testing.T) {
-	book, err := testApp.TestSeeds().Services.Books.AddToLibrary(
-		context.Background(), userID,
-		services.SourceProposal{ //nolint:exhaustruct //only required fields
-			Source:   "manual",
-			Title:    "RemoveHandlerBook",
-			Authors:  []string{"H Author"},
-			ISBN13:   "9780316769492",
-			CoverURL: "https://example.com/cover.jpg",
-		},
-		domain.StatusToRead,
-		[]string{},
-	)
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		_, _ = testDB.Exec(context.Background(),
-			`DELETE FROM books.user_books WHERE user_id = $1 AND book_id = $2`,
-			userID, book.BookID)
-	})
-
-	client := newBooksTestClient(t)
-	req := &booksv1.RemoveBookRequest{BookId: book.BookID.String()}
-	_, err = client.RemoveBook(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.NoError(t, err)
-
-	var count int
-	err = testDB.QueryRow(context.Background(),
-		`SELECT COUNT(*) FROM books.user_books WHERE user_id = $1 AND book_id = $2`,
-		userID, book.BookID,
-	).Scan(&count)
-	require.NoError(t, err)
-	assert.Equal(t, 0, count)
-}
-
-func TestConnectRemoveBook_InvalidBookID(t *testing.T) {
-	client := newBooksTestClient(t)
-	req := &booksv1.RemoveBookRequest{BookId: "not-a-uuid"}
-	_, err := client.RemoveBook(
-		testhelper.WithCookie(context.Background(), accessToken.String()),
-		req,
-	)
-	require.Error(t, err)
-	assert.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
 }

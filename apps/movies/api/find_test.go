@@ -1,3 +1,4 @@
+//nolint:exhaustruct // sparse filters
 package movies_test
 
 import (
@@ -12,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	movies "tools.xdoubleu.com/apps/movies/api"
+	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	moviesv1 "tools.xdoubleu.com/gen/movies/v1"
 	"tools.xdoubleu.com/platform/api/consumption"
 	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
@@ -112,11 +113,10 @@ func TestWantTitle(t *testing.T) {
 	require.NoError(t, a.WantTitle(ctx, uid, "movie:129"))
 	add(t, c, "movie", 603, "watched")
 	require.NoError(t, a.WantTitle(ctx, uid, "movie:603"))
-	resp, err := c.ListBacklog(ctx, &moviesv1.ListBacklogRequest{})
-	require.NoError(t, err)
+	entries, _ := listEntries(t, c, false, domain.ListFilter{})
 	statuses := map[string]string{}
-	for _, e := range resp.Entries {
-		statuses[e.Title] = e.Status
+	for _, e := range entries {
+		statuses[e.Title.Title] = e.Status
 	}
 	assert.Equal(t, map[string]string{
 		"Spirited Away": "want", "The Matrix": "watched",
@@ -136,11 +136,14 @@ func TestMarkTitleSeen(t *testing.T) {
 	require.NoError(t, a.MarkTitleSeen(ctx, uid, "movie:129", seenAs(5)))
 	require.NoError(t, a.MarkTitleSeen(ctx, uid, "movie:603", seenAs(0)))
 	require.NoError(t, a.MarkTitleSeen(ctx, uid, "movie:603", seenAs(3)))
-	resp, err := c.ListBacklog(ctx, &moviesv1.ListBacklogRequest{})
-	require.NoError(t, err)
+	entries, _ := listEntries(t, c, false, domain.ListFilter{})
 	got := map[string]string{}
-	for _, e := range resp.Entries {
-		got[e.Title] = fmt.Sprintf("%s %d", e.Status, e.GetRating())
+	for _, e := range entries {
+		rating := 0
+		if e.Rating != nil {
+			rating = *e.Rating
+		}
+		got[e.Title.Title] = fmt.Sprintf("%s %d", e.Status, rating)
 	}
 	assert.Equal(t, map[string]string{
 		"Spirited Away": "watched 5", "The Matrix": "watched 3",

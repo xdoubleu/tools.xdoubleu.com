@@ -10,13 +10,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	feedsv1 "tools.xdoubleu.com/gen/feeds/v1"
 )
 
 // TestEmailInbound_ValidSignature_IngestsItem covers the full happy path.
 func TestEmailInbound_ValidSignature_IngestsItem(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedID, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	feedID, token := feedstest.CreateEmailFeedFor(t)
 	stub := feedstest.NewResendReceivingStub(t)
 	stub.HTML = "<p>Fresh newsletter content</p>"
 
@@ -33,12 +32,12 @@ func TestEmailInbound_ValidSignature_IngestsItem(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 
 	sourceURL := "mailto:" + feedID + "/" + feedstest.MessageIDFor("email-1")
-	item := feedstest.ItemBySourceURL(t, client, sourceURL)
+	item := feedstest.ItemBySourceURL(t, sourceURL)
 	require.NotNil(t, item)
 	assert.Equal(t, "This week's issue", item.Title)
 	assert.True(t, item.HasContent)
 	assert.Contains(
-		t, feedstest.FetchItemContent(t, client, item.Id), "Fresh newsletter content",
+		t, feedstest.FetchItemContent(t, item.ID), "Fresh newsletter content",
 	)
 }
 
@@ -46,7 +45,7 @@ func TestEmailInbound_ValidSignature_IngestsItem(t *testing.T) {
 // default title.
 func TestEmailInbound_BlankSubject_DefaultsTitle(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedID, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	feedID, token := feedstest.CreateEmailFeedFor(t)
 	feedstest.NewResendReceivingStub(t)
 
 	to := token + "@mail.example.com"
@@ -64,14 +63,14 @@ func TestEmailInbound_BlankSubject_DefaultsTitle(t *testing.T) {
 	sourceURL := "mailto:" + feedID + "/" + feedstest.MessageIDFor(
 		"email-blank-subject",
 	)
-	item := feedstest.ItemBySourceURL(t, client, sourceURL)
+	item := feedstest.ItemBySourceURL(t, sourceURL)
 	require.NotNil(t, item)
 	assert.Equal(t, "Email newsletter", item.Title)
 }
 
 func TestEmailInbound_InvalidSignature_Rejected(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	_, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	_, token := feedstest.CreateEmailFeedFor(t)
 	feedstest.NewResendReceivingStub(t)
 
 	to := token + "@mail.example.com"
@@ -85,7 +84,7 @@ func TestEmailInbound_InvalidSignature_Rejected(t *testing.T) {
 
 	rec := feedstest.PostWebhook(mux, body, headers)
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	assert.Nil(t, feedstest.ItemBySourceURL(t, client, "mailto:x/email-2"))
+	assert.Nil(t, feedstest.ItemBySourceURL(t, "mailto:x/email-2"))
 }
 
 func TestEmailInbound_UnknownToken_NoOp(t *testing.T) {
@@ -121,8 +120,8 @@ func TestEmailInbound_MalformedBody_BadRequest(t *testing.T) {
 
 func TestEmailInbound_SourceURLUniqueness(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedA, tokenA, client := feedstest.CreateEmailFeedFor(t, mux)
-	feedB, tokenB, _ := feedstest.CreateEmailFeedFor(t, mux)
+	feedA, tokenA := feedstest.CreateEmailFeedFor(t)
+	feedB, tokenB := feedstest.CreateEmailFeedFor(t)
 	stub := feedstest.NewResendReceivingStub(t)
 	stub.HTML = "<p>Same message id, different feeds</p>"
 
@@ -140,18 +139,18 @@ func TestEmailInbound_SourceURLUniqueness(t *testing.T) {
 	}
 
 	msgID := feedstest.MessageIDFor("shared-email-id")
-	itemA := feedstest.ItemBySourceURL(t, client, "mailto:"+feedA+"/"+msgID)
-	itemB := feedstest.ItemBySourceURL(t, client, "mailto:"+feedB+"/"+msgID)
+	itemA := feedstest.ItemBySourceURL(t, "mailto:"+feedA+"/"+msgID)
+	itemB := feedstest.ItemBySourceURL(t, "mailto:"+feedB+"/"+msgID)
 	require.NotNil(t, itemA)
 	require.NotNil(t, itemB)
-	assert.NotEqual(t, itemA.Id, itemB.Id)
+	assert.NotEqual(t, itemA.ID, itemB.ID)
 }
 
 // TestEmailInbound_ResendFetchFails_NoOp: a failed body fetch still acks 200,
 // ingests nothing, and records last_error.
 func TestEmailInbound_ResendFetchFails_NoOp(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedID, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	feedID, token := feedstest.CreateEmailFeedFor(t)
 	stub := feedstest.NewResendReceivingStub(t)
 	stub.Status = http.StatusInternalServerError
 
@@ -167,29 +166,29 @@ func TestEmailInbound_ResendFetchFails_NoOp(t *testing.T) {
 	rec := feedstest.PostWebhook(mux, body, headers)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
-	assert.Nil(t, feedstest.ItemBySourceURL(
-		t, client, "mailto:"+feedID+"/"+feedstest.MessageIDFor("email-fetchfail"),
-	))
+	missing := feedstest.ItemBySourceURL(
+		t, "mailto:"+feedID+"/"+feedstest.MessageIDFor("email-fetchfail"),
+	)
+	assert.Nil(t, missing)
 
-	list, err := client.ListFeeds(
-		context.Background(), &feedsv1.ListFeedsRequest{},
+	list, err := feedstest.App.Services.Feeds.List(
+		context.Background(), feedstest.UserID,
 	)
 	require.NoError(t, err)
-	var found *feedsv1.Feed
-	for _, f := range list.Feeds {
-		if f.Id == feedID {
-			found = f
+	var lastError string
+	for _, f := range list {
+		if f.ID.String() == feedID && f.LastError != nil {
+			lastError = *f.LastError
 		}
 	}
-	require.NotNil(t, found)
-	assert.Contains(t, found.LastError, "500")
+	assert.Contains(t, lastError, "500")
 }
 
 // TestEmailInbound_Resend_KeepsDismissedItemHidden: resending the same email
 // leaves a dismissed item dismissed, since the signal is history.
 func TestEmailInbound_Resend_KeepsDismissedItemHidden(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedID, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	feedID, token := feedstest.CreateEmailFeedFor(t)
 	stub := feedstest.NewResendReceivingStub(t)
 	stub.HTML = "<p>Computer club newsletter</p>"
 
@@ -205,20 +204,20 @@ func TestEmailInbound_Resend_KeepsDismissedItemHidden(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 
 	sourceURL := "mailto:" + feedID + "/" + feedstest.MessageIDFor("email-resend")
-	item := feedstest.ItemBySourceURL(t, client, sourceURL)
+	item := feedstest.ItemBySourceURL(t, sourceURL)
 	require.NotNil(t, item)
 
-	feedstest.DismissItemInDB(t, item.Id)
+	feedstest.DismissItemInDB(t, item.ID.String())
 
 	rec = feedstest.PostWebhook(mux, body, headers)
 	require.Equal(t, http.StatusOK, rec.Code)
 
-	assert.Nil(t, feedstest.ItemBySourceURL(t, client, sourceURL))
+	assert.Nil(t, feedstest.ItemBySourceURL(t, sourceURL))
 }
 
 func TestEmailInbound_IgnoredEventType_NoOp(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	_, token, _ := feedstest.CreateEmailFeedFor(t, mux)
+	_, token := feedstest.CreateEmailFeedFor(t)
 
 	to := token + "@mail.example.com"
 	payload, _ := json.Marshal(map[string]any{
@@ -241,7 +240,7 @@ func TestEmailInbound_IgnoredEventType_NoOp(t *testing.T) {
 
 func TestEmailInbound_MissingMessageID_FallsBackToEmailID(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedID, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	feedID, token := feedstest.CreateEmailFeedFor(t)
 	stub := feedstest.NewResendReceivingStub(t)
 	stub.HTML = "<p>No message id in payload</p>"
 
@@ -264,7 +263,7 @@ func TestEmailInbound_MissingMessageID_FallsBackToEmailID(t *testing.T) {
 	rec := feedstest.PostWebhook(mux, payload, headers)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
-	item := feedstest.ItemBySourceURL(t, client, "mailto:"+feedID+"/email-no-msgid")
+	item := feedstest.ItemBySourceURL(t, "mailto:"+feedID+"/email-no-msgid")
 	require.NotNil(t, item)
 	assert.Equal(t, "No message id", item.Title)
 }
@@ -272,7 +271,7 @@ func TestEmailInbound_MissingMessageID_FallsBackToEmailID(t *testing.T) {
 // TestEmailInbound_ReceivedForFallback_IngestsItem: "received_for" is tried.
 func TestEmailInbound_ReceivedForFallback_IngestsItem(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedID, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	feedID, token := feedstest.CreateEmailFeedFor(t)
 	stub := feedstest.NewResendReceivingStub(t)
 	stub.HTML = "<p>Found via received_for</p>"
 
@@ -298,7 +297,7 @@ func TestEmailInbound_ReceivedForFallback_IngestsItem(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 
 	item := feedstest.ItemBySourceURL(
-		t, client, "mailto:"+feedID+"/"+feedstest.MessageIDFor("email-received-for"),
+		t, "mailto:"+feedID+"/"+feedstest.MessageIDFor("email-received-for"),
 	)
 	require.NotNil(t, item)
 	assert.Equal(t, "Via received_for", item.Title)
@@ -308,7 +307,7 @@ func TestEmailInbound_ReceivedForFallback_IngestsItem(t *testing.T) {
 // non-matching "to" address.
 func TestEmailInbound_SkipsNonMatchingToAddress(t *testing.T) {
 	mux := feedstest.GetRoutes()
-	feedID, token, client := feedstest.CreateEmailFeedFor(t, mux)
+	feedID, token := feedstest.CreateEmailFeedFor(t)
 	stub := feedstest.NewResendReceivingStub(t)
 	stub.HTML = "<p>Found on the second address</p>"
 
@@ -333,9 +332,7 @@ func TestEmailInbound_SkipsNonMatchingToAddress(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 
 	item := feedstest.ItemBySourceURL(
-		t,
-		client,
-		"mailto:"+feedID+"/"+feedstest.MessageIDFor("email-multi-to"),
+		t, "mailto:"+feedID+"/"+feedstest.MessageIDFor("email-multi-to"),
 	)
 	require.NotNil(t, item)
 	assert.Equal(t, "Multiple recipients", item.Title)

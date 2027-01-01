@@ -3,16 +3,25 @@ package mcp_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	taste "tools.xdoubleu.com/apps/taste/api"
+	tastemcp "tools.xdoubleu.com/apps/taste/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	tastev1 "tools.xdoubleu.com/gen/taste/v1"
+	"tools.xdoubleu.com/kit/api/constants"
+	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/platform/api/access"
 	"tools.xdoubleu.com/platform/api/consumption"
+	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	"tools.xdoubleu.com/platform/api/mcptools"
+	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
 )
 
 type staticSource []consumption.Event
@@ -31,32 +40,32 @@ func TestMCPTools(t *testing.T) {
 		{Domain: consumption.DomainPodcasts, Title: "Show", At: time.Now(), Signal: 2},
 	})
 
-	var stats tastev1.GetStatsResponse
+	var stats tastemcp.GetStatsResponse
 	require.NoError(t, u.Call("taste_get_stats", nil, &stats))
-	assert.Equal(t, int32(1), stats.Domains[5].Consumed)
+	assert.Equal(t, 1, stats.Domains[5].Consumed)
 
-	var events tastev1.ListEventsResponse
+	var events tastemcp.ListEventsResponse
 	require.NoError(t, u.Call(
 		"taste_list_events", map[string]any{"domain": "podcasts", "limit": 5}, &events,
 	))
 	require.Len(t, events.Events, 1)
 	assert.Equal(t, "Show", events.Events[0].Title)
 
-	var recs tastev1.ListRecommendationsResponse
+	var recs tastemcp.ListRecommendationsResponse
 	require.NoError(t, u.Call(
 		"taste_list_recommendations",
 		map[string]any{"domain": "podcasts", "track": "more"}, &recs,
 	))
 	assert.Empty(t, recs.Recommendations)
 
-	var profile tastev1.GetProfileResponse
+	var profile tastemcp.GetProfileResponse
 	require.NoError(t, u.Call("taste_get_profile", nil, &profile))
 	assert.False(t, profile.Configured)
 }
 
 func TestMCPToolsNeedAppAccess(t *testing.T) {
 	u := tastetest.NewMCPUser(t, "mcp-taste-denied", false)
-	var stats tastev1.GetStatsResponse
+	var stats tastemcp.GetStatsResponse
 	require.Error(t, u.Call("taste_get_stats", nil, &stats))
 }
 
@@ -78,23 +87,93 @@ func TestMCPFavouriteShowTools(t *testing.T) {
 	require.NoError(t, err)
 
 	mine := tastetest.NewMCPUser(t, uid, true)
-	var favs tastev1.ListFavouriteShowsResponse
+	var favs tastemcp.ListFavouriteShowsResponse
 	require.NoError(t, mine.Call("taste_list_favourite_shows", nil, &favs))
 	require.Len(t, favs.Favourites, 1)
 	assert.Equal(t, "Mcp Show", favs.Favourites[0].Title)
 
 	// Another user sees none of it and can't remove it.
 	theirs := tastetest.NewMCPUser(t, other, true)
-	var theirFavs tastev1.ListFavouriteShowsResponse
+	var theirFavs tastemcp.ListFavouriteShowsResponse
 	require.NoError(t, theirs.Call("taste_list_favourite_shows", nil, &theirFavs))
 	assert.Empty(t, theirFavs.Favourites)
-	var removed tastev1.RemoveFavouriteShowResponse
+	var removed tastemcp.RemoveFavouriteShowResponse
 	require.Error(t, theirs.Call(
 		"taste_remove_favourite_show", map[string]any{"id": uuid.NewString()}, &removed,
 	))
 
-	var added tastev1.AddFavouriteShowResponse
+	var added tastemcp.AddFavouriteShowResponse
 	require.Error(t, mine.Call(
 		"taste_add_favourite_show", map[string]any{"itunes_id": 0}, &added,
 	))
+}
+
+// TestMCPConfiguredProfileAndRecommendations covers the configured profile and
+// recommendation mapping with real generated rows.
+func TestMCPConfiguredProfileAndRecommendations(t *testing.T) {
+	const uid = "mcp-taste-configured-user"
+	ctx := context.Background()
+	for _, table := range []string{
+		"taste.recommendations", "taste.profiles", "taste.preferences",
+	} {
+		_, err := tastetest.DB.Exec(ctx,
+			"DELETE FROM "+table+" WHERE user_id = $1", uid)
+		require.NoError(t, err)
+	}
+	cfg := tastetest.Cfg
+	cfg.OpenRouterAPIKey = "test-key"
+	a := taste.NewInner(
+		ctx, sharedmocks.NewMockedAdminAuthService(uid),
+		logging.NewNopLogger(), cfg, tastetest.DB, tastetest.Family,
+		tastetest.PickLLM{}, nil, tastetest.PickCatalogs(),
+		staticSource{tastetest.Book},
+	)
+	srv := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
+	a.RegisterMCPTools(mcptools.NewTools(srv, access.Of("taste")))
+	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+			//nolint:exhaustruct // only ID and role matter for the gate
+			user := shareddomain.User{ID: uid, Role: shareddomain.RoleAdmin}
+			return next(
+				context.WithValue(ctx, constants.UserContextKey, user),
+				method, req,
+			)
+		}
+	})
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	serverSession, err := srv.Connect(ctx, serverTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = serverSession.Close() })
+	c := mcp.NewClient(&mcp.Implementation{Name: "client", Version: "0"}, nil)
+	session, err := c.Connect(ctx, clientTransport, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = session.Close() })
+	call := func(name string, out any) {
+		t.Helper()
+		res, callErr := session.CallTool(
+			ctx,
+			//nolint:exhaustruct // name alone suffices
+			&mcp.CallToolParams{Name: name},
+		)
+		require.NoError(t, callErr)
+		require.False(t, res.IsError)
+		text, ok := res.Content[0].(*mcp.TextContent)
+		require.True(t, ok)
+		require.NoError(t, json.Unmarshal([]byte(text.Text), out))
+	}
+
+	var empty tastemcp.GetProfileResponse
+	call("taste_get_profile", &empty)
+	assert.True(t, empty.Configured)
+	assert.Nil(t, empty.Sections)
+	require.NoError(t, a.GenerateProfilesNow(ctx))
+	var filled tastemcp.GetProfileResponse
+	call("taste_get_profile", &filled)
+	require.NotNil(t, filled.Sections)
+	assert.NotEmpty(t, filled.Model)
+
+	var recs tastemcp.ListRecommendationsResponse
+	call("taste_list_recommendations", &recs)
+	require.NotEmpty(t, recs.Recommendations)
+	assert.NotEmpty(t, recs.Recommendations[0].Sources)
 }
