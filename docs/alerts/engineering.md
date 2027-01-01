@@ -10,7 +10,7 @@ How Alerts is built, and the technical decisions behind it.
 - Todos hook targets are named in the same configuration; Todos keeps the hooks themselves. Ingest keys come from Pocket ID, made and withdrawn there.
 - Runtime state stays in Alerts' own database for deliveries and issue signals; device push subscriptions live in the platform's shared push service. The delivery log is read through the API, metrics and logs.
 - Board tasks carry a stable external id from the alert's source, rule and fingerprint, so a resolved alert can find and close the card it opened.
-- Issue-signal collection exposes item identities so a board hook can create and close one card per failing PR, security alert, slow job or similar, with the diagnostic fields an agent needs.
+- Issue-signal collection exposes item identities so a board hook can create and close one card per failing PR, security alert, Sentry issue, slow job or similar, with the diagnostic fields an agent needs; closing or resolving the item closes its linked card.
 - Prometheus alert rules and Alertmanager routes stay in infrastructure config; Alerts routing rules are app config, not Tofu. Monitoring scope stays environment config and vendor tokens still come from Connections.
 - Urgent delivery does not depend on another app being up; the bridge is its own container.
 
