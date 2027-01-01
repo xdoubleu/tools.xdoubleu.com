@@ -36,19 +36,28 @@ image() { { git show "$2:infra/services/$1/Dockerfile" 2>/dev/null || cat "infra
 
 # start <service> <container> <image>
 start() {
-	python3 - "$1" >"$work/$1.env" <<-'PY'
-		import sys, yaml
-		clear = yaml.safe_load(open(f"config/deploy.{sys.argv[1]}.yml"))["env"]["clear"]
-		for key, value in clear.items():
-		    print(f"{key}={str(value).lower() if isinstance(value, bool) else value}")
-	PY
-	# The same limits as live, so a service that needs a right it doesn't get fails here.
-	python3 - "$1" >"$work/$1.flags" <<-'PY'
-		import sys, yaml
-		options = yaml.safe_load(open(f"config/deploy.{sys.argv[1]}.yml"))["servers"]["web"]["options"]
-		for key in ("cap-drop", "security-opt", "pids-limit"):
-		    print(f"--{key}={options[key]}")
-	PY
+	case "$1" in
+	pocket-id)
+		# The runtime stack's env, not a Kamal config.
+		cp infra/runtime/pocket-id.env "$work/$1.env"
+		printf '%s\n' --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=512 >"$work/$1.flags"
+		;;
+	open-webui)
+		python3 - "$1" >"$work/$1.env" <<-'PY'
+			import sys, yaml
+			clear = yaml.safe_load(open(f"config/deploy.{sys.argv[1]}.yml"))["env"]["clear"]
+			for key, value in clear.items():
+			    print(f"{key}={str(value).lower() if isinstance(value, bool) else value}")
+		PY
+		# The same limits as live, so a service that needs a right it doesn't get fails here.
+		python3 - "$1" >"$work/$1.flags" <<-'PY'
+			import sys, yaml
+			options = yaml.safe_load(open(f"config/deploy.{sys.argv[1]}.yml"))["servers"]["web"]["options"]
+			for key in ("cap-drop", "security-opt", "pids-limit"):
+			    print(f"--{key}={options[key]}")
+		PY
+		;;
+	esac
 	sed -i.bak -e "s#https://id.xdoubleu.com#$id#" -e "s#https://ai.xdoubleu.com#$ai#" "$work/$1.env"
 	local networks=(--network "$net")
 	[ "$1" = open-webui ] && networks+=(--network "$owui_net")
@@ -71,7 +80,7 @@ wait_for() {
 # other version uploaded. The defaults are the app network and <container>.test.
 sign_in() {
 	local code network=${2:-$net} target=${3:-$1.test}
-	code=$(docker exec "$net-pocket-id-old" /app/pocket-id one-time-access-token owner 2>/dev/null | sed -n 's#.*/lc/##p')
+	code=$(docker exec "$pocket_id" /app/pocket-id one-time-access-token owner 2>/dev/null | sed -n 's#.*/lc/##p')
 	curl_in_on "$network" -e CODE="$code" -e ID="$id" -e AI="$ai" -e TARGET="$target" "$webui" <<'EOF'
 cd /tmp
 ai() { curl -sS --connect-to "ai.localhost:8080:$TARGET:8080" -b jar -c jar "$@"; }
@@ -122,6 +131,7 @@ docker exec "$net-postgres" psql -qU postgres -c 'create database pocket_id' -c 
 
 echo "==> live versions"
 start pocket-id pocket-id-old "$(image pocket-id "$base")" --network-alias pocket-id.test
+pocket_id=$net-pocket-id-old
 start open-webui open-webui-old "$(image open-webui "$base")"
 wait_for pocket-id-old.test:1411/healthz
 KEY=$key ID=$id AI=$ai docker run --rm -i --network "$net" -e KEY -e ID -e AI --entrypoint python3 "$webui" - <<'PY'
@@ -143,17 +153,18 @@ code=$(curl_in "$webui" -c "curl -s -o /dev/null -w '%{http_code}' -H 'Content-T
 	-d '{\"email\":\"a@example.com\",\"password\":\"x\"}' http://open-webui-old.test:8080/api/v1/auths/signin")
 [ "$code" = 403 ] || fail "password sign-in is not off: $code"
 
-echo "==> new versions next to them"
-start pocket-id pocket-id-new "$(image pocket-id HEAD)"
+echo "==> new Open WebUI next to the old one (rolling)"
 start open-webui open-webui-new "$(image open-webui HEAD)"
-wait_for pocket-id-new.test:1411/healthz
 wait_for open-webui-new.test:8080/health
-[ "$(sign_in open-webui-old)" = admin ] || fail "the old versions broke while the new ones started"
-docker network disconnect "$net" "$net-pocket-id-old"
-docker network connect "$net" "$net-pocket-id-old"
-docker network disconnect "$net" "$net-pocket-id-new"
-docker network connect --alias pocket-id.test --alias pocket-id-new.test "$net" "$net-pocket-id-new"
-[ "$(sign_in open-webui-new)" = admin ] || fail "sign-in on the new versions"
+[ "$(sign_in open-webui-old)" = admin ] || fail "the old version broke while the new one started"
+[ "$(sign_in open-webui-new)" = admin ] || fail "sign-in on the new Open WebUI"
+
+echo "==> new Pocket ID replacing the old one (single replica)"
+docker rm -f "$net-pocket-id-old" >/dev/null
+start pocket-id pocket-id-new "$(image pocket-id HEAD)" --network-alias pocket-id.test
+pocket_id=$net-pocket-id-new
+wait_for pocket-id-new.test:1411/healthz
+[ "$(sign_in open-webui-new)" = admin ] || fail "sign-in after replacing Pocket ID"
 
 echo "==> files are in R2"
 # Not grep -q: it stops at the first match, and pipefail then fails on find's broken pipe.
