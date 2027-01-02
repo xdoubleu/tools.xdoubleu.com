@@ -11,16 +11,15 @@ Everything below is set once, by hand, at Cloudflare. A key that could do it fro
 - **Networking → Tunnels**: a tunnel `server`. Its token is the GitHub secret `CLOUDFLARED_TUNNEL_TOKEN`.
 - **Networking → Routes**: `<server>/32` through that tunnel. It is the server's own address, so SSH and deploys use the same one with the VPN on.
 - **The same tunnel → Routes → Published application**: `*.xdoubleu.com` to `https://localhost:443`, with **Match SNI to Host** on and **No TLS Verify** off. One rule for every hostname: agentgateway terminates TLS here, signs people in and applies rights, then forwards by hostname to the internal kamal-proxy, which only picks each app's healthy container. Pocket ID (`id`) and Open WebUI (`ai`) pass through agentgateway without a gateway session; their own containers receive the Cloudflare headers through the gateway. No Cloudflare change is needed when moving from kamal-proxy to agentgateway: the tunnel still points at `https://localhost:443` and verifies the same Cloudflare Origin CA certificate. Only agentgateway publishes host port 443; kamal-proxy has no published ports.
-- **Coding VM tunnel**: a second remote-managed tunnel `coding-vm`, with a **Private hostname** route `opencode.xdoubleu.internal` -> `coding-vm` (Match **Only this hostname**). Its token lives in the Mac Keychain (`coding-terminal` / `cloudflared-vm`) and is injected into the VM's `/run/coding-keys/cloudflared-vm`; it is not in GitHub or the Nix store. The VM's `dnsmasq` answers the hostname with the private non-loopback address `10.88.0.1`, where OpenCode listens on port `49374`; no public DNS record or inbound port exists.
 
 - **DNS → Records**: `*`, a proxied CNAME to `<tunnel ID>.cfargotunnel.com`. It skips a name with any other record.
 
 The server has no open ports (`infra/main.tf`). When the tunnel can't be repaired, open 80 and 443 in Hetzner's console and make the records a proxied A record to `<server>`.
 
-**Internal apps, SSH and the coding VM** use private hostnames under `xdoubleu.internal`, a domain with no public DNS record; the public `*` CNAME does not cover it:
+**Internal apps and SSH** use private hostnames under `xdoubleu.internal`, a domain with no public DNS record; the public `*` CNAME does not cover it:
 
-- **Networking → Routes → Tunnel hostname**: on tunnel `server`, explicit routes for `ssh.xdoubleu.internal` and each internal app hostname (for example `grafana.xdoubleu.internal`), not a wildcard; `opencode.xdoubleu.internal` stays on tunnel `coding-vm` as an exact route.
-- **Private hostname resolution:** Cloudflare Gateway resolves a private hostname by asking the tunnel host's DNS resolver, and requires a non-loopback routable private address. Loopback `/etc/hosts` answers return NXDOMAIN. On the coding VM `dnsmasq` answers `10.88.0.1`; the server's tunnel host needs equivalent private, non-loopback resolution for its internal hostnames.
+- **Networking → Routes → Tunnel hostname**: on tunnel `server`, explicit routes for `ssh.xdoubleu.internal` and each internal app hostname (for example `grafana.xdoubleu.internal`), not a wildcard.
+- **Private hostname resolution:** Cloudflare Gateway resolves a private hostname by asking the tunnel host's DNS resolver, and requires a non-loopback routable private address. Loopback answers return NXDOMAIN; the server's tunnel host needs private, non-loopback resolution for its internal hostnames.
 - **Zero Trust → Traffic policies → Firewall policies → Network**: see the rules below; internal apps still require Pocket ID sign-in at agentgateway even when the Cloudflare-account WARP identity reaches the network.
 
 ## Pocket ID's images
@@ -47,7 +46,7 @@ To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>
 **Zero Trust → Integrations → Identity providers**
 
 - **Pocket ID**, with `groups` under both **OIDC Scopes** (Cloudflare asks for them) and **OIDC Claims** (the rules below can use them).
-- **Cloudflare**, with **Restrict to account members** on. A member of this Cloudflare account can use SSH and the coding VM, and it is the way in when Pocket ID is down; this WARP identity also reaches the internal-app network, but apps still require Pocket ID sign-in at agentgateway.
+- **Cloudflare**, with **Restrict to account members** on. A member of this Cloudflare account can use SSH, and it is the way in when Pocket ID is down; this WARP identity also reaches the internal-app network, but apps still require Pocket ID sign-in at agentgateway.
 
 **Zero Trust → Team & Resources → Devices → Device profiles → Management → Device enrollment permissions → Manage**
 
@@ -70,11 +69,9 @@ To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>
 | Internal apps — Cloudflare account | Allow | same traffic | Cloudflare account / `not groups=cloudflare_one` |
 | SSH to the server | Allow | `net.dst.ip == <server> and net.dst.port == 22` | `not(any(identity.oidc_claims[*] == "groups=cloudflare_one"))` |
 | SSH over its internal hostname | Allow | `ssh.xdoubleu.internal` port 22 | Cloudflare account only, never Pocket ID |
-| Coding VM OpenCode — Cloudflare account | Allow | Destination Port `49374`, TCP | Cloudflare account / `not groups=cloudflare_one` |
-| Coding VM OpenCode — block others | Block | Destination Port `49374`, TCP | Everyone |
 | Nothing else on the server | Block | `net.dst.ip == <server>` | |
 
-SSH and the coding VM are for a member of this Cloudflare account, who can change these rules anyway, and for the deploy service token (SSH only). Pocket ID group `cloudflare_one` reaches internal apps but not SSH or OpenCode. Pocket ID itself runs on the server: whoever takes it over can't get to the shell with it. SSH still asks for a key of its own, and OpenCode keeps its own pairing/password. The Cloudflare-account WARP identity can reach internal app hostnames at the network layer; agentgateway still requires Pocket ID sign-in, so Pocket ID remains the only way to use the apps and Pocket ID/VPS outages do not lock out SSH or the coding VM. Partner uses WARP with Pocket ID only.
+SSH is for a member of this Cloudflare account, who can change these rules anyway, and for the deploy service token. Pocket ID group `cloudflare_one` reaches internal apps but not SSH. Pocket ID itself runs on the server: whoever takes it over can't get to the shell with it. SSH still asks for a key of its own. The Cloudflare-account WARP identity can reach internal app hostnames at the network layer; agentgateway still requires Pocket ID sign-in, so Pocket ID remains the only way to use the apps and Pocket ID/VPS outages do not lock out SSH. Partner uses WARP with Pocket ID only.
 
 ## Devices
 
