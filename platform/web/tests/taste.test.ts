@@ -312,17 +312,17 @@ describe('the profile', () => {
 })
 
 describe('the stats', () => {
-  it('count everything, or one domain a month', async () => {
+  it('counts everything by colour per kind each month', async () => {
     const html = await page('/stats')
     expect(html).toMatch(/2 liked · 1 disliked · last 25\/12\/2029/)
-    expect(html).toContain('>5</span>')
+    expect(html).toContain('0 + 4')
+    expect(html).toContain('3 + 2')
+    expect(html).toContain('Books')
+    expect(html).toContain('Games')
+    expect(html).toContain('Books 3, Games 2')
     expect(html).toContain('sci-fi')
     expect(html).toContain('No liked creators yet.')
     expect(html).toContain('67% (2 of 3)')
-    const books = await page('/stats?domain=books')
-    expect(books).toContain('>3</span>')
-    expect(books).toContain('>0</span>')
-    expect(books).not.toContain('>5</span>')
   })
 
   it('are empty at first', async () => {
@@ -365,10 +365,12 @@ describe('the history', () => {
 })
 
 describe('the favourite shows', () => {
-  it('are listed, searched and removed', async () => {
+  it('are listed, counted, searched and removed', async () => {
     expect(await page('/shows')).toContain('Radiolab')
+    expect(await page('/shows')).toContain('2 shows count as podcasts')
     const html = await page('/shows?q=carlin')
     expect(html).toContain('Hardcore History')
+    expect(html).toContain('1 of 2 shows count as podcasts')
     expect(html).not.toContain('Radiolab')
     expect(await page('/shows?q=zz')).toContain('No shows match.')
     expect(leadsTo(await post('/shows?q=carlin', { id: 's1' }))).toBe('/shows?q=carlin')

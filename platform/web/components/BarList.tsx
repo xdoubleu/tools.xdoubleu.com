@@ -10,12 +10,19 @@ interface Bar {
 
 interface BarListProps {
   'aria-label': string
-  /** What the numbers of a bar count, at most two. One needs no legend. */
+  /** What the numbers of a bar count, one colour each. One needs no legend. */
   kinds: string[]
   bars: Bar[]
 }
 
-const COLOURS = ['bg-[rgb(var(--series-1-rgb))]', 'bg-[rgb(var(--series-2-rgb))]']
+const COLOURS = [
+  'bg-[rgb(var(--series-1-rgb))]',
+  'bg-[rgb(var(--series-2-rgb))]',
+  'bg-[rgb(var(--series-3-rgb))]',
+  'bg-[rgb(var(--series-4-rgb))]',
+  'bg-[rgb(var(--series-5-rgb))]',
+  'bg-[rgb(var(--series-6-rgb))]'
+]
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
@@ -53,7 +60,7 @@ function Row({ bar: { label, values, href }, kinds, most }: RowProps) {
         ))}
       </span>
       <span className="w-14 shrink-0 text-right font-medium tabular-nums">
-        {values.join(' + ')}
+        {values.length > 2 ? sum(values) : values.join(' + ')}
       </span>
     </>
   )
