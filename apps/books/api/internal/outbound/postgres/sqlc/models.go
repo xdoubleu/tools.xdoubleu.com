@@ -25,7 +25,6 @@ type BooksBook struct {
 	UpdatedAt              time.Time
 	MetadataSource         *string
 	HardcoverFound         pgtype.Bool
-	Category               string
 	SourceUrl              *string
 	ContentHtml            *string
 	SeriesName             *string

@@ -35,6 +35,20 @@ func TestApplyMigrations_NoOrphanFeedTables(t *testing.T) {
 	}
 }
 
+func TestApplyMigrations_NoRetiredBookCategory(t *testing.T) {
+	var exists bool
+	err := testDB.QueryRow(
+		t.Context(),
+		`SELECT EXISTS(
+			SELECT 1 FROM information_schema.columns
+			WHERE table_schema = 'books' AND table_name = 'books'
+			  AND column_name = 'category'
+		)`,
+	).Scan(&exists)
+	require.NoError(t, err)
+	assert.False(t, exists)
+}
+
 func booksSchemaXmin(t *testing.T) string {
 	t.Helper()
 	var xmin string
