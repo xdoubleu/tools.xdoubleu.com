@@ -87,4 +87,17 @@ describe('PlanForm', () => {
     })
     expect(requests).toEqual([])
   })
+
+  it('waits while only the destination is set', async () => {
+    open()
+    await act(async () => {
+      await Promise.resolve()
+    })
+    requests.length = 0
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: 'Ghent' } })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    expect(requests).toEqual([])
+  })
 })

@@ -85,8 +85,8 @@ export function PlanForm({ search, from, to, stations, when, whenError }: PlanFo
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       const data = new FormData(form)
-      const origin = String(data.get('from') ?? '').trim()
-      const destination = String(data.get('to') ?? '').trim()
+      const origin = String(data.get('from') || '').trim()
+      const destination = String(data.get('to') || '').trim()
       if (!origin || !destination) return
       void submit(form, { preventScrollReset: true, replace: true })
     }, 400)
