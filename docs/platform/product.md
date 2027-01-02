@@ -12,6 +12,7 @@ The shared base every app stands on: identity, navigation, sharing, agents and o
 - Family is managed in one small app of its own: everyone manages their own by inviting and accepting, without an admin. Apps only read it.
 - Accounts at other services, and the mail that apps send, are managed in one small app, [Connections](../connections/product.md). Notifications reach the owner's devices through the shared web push service.
 - Usage is recorded to see how pages are used and whether they need a redesign, not to count visits. Someone without an account is never recorded: they agreed to nothing.
+- The owner gets a monthly mail with what the setup costs: one estimated total and a breakdown across tokens, the server and the other paid services, with estimates marked and missing sources named. Splitting costs per person comes later.
 - An urgent alert reaches the owner through the Alerts app and web push on their devices, independently of the app it describes; an independent dead-man check emails the owner when the alert path stops. Everything else waits for the agents as a task on the board, a project in Todos.
 - The owner sees how the server and server-only services behave in one internal Grafana: Prometheus metrics and dashboards, reached only over the VPN behind Pocket ID.
 - Code quality and agent-fix success are visible over time: per-app quality trends and counts of issues flagged, fixed and reworked in Grafana.
