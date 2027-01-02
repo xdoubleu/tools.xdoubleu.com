@@ -104,8 +104,8 @@ func mcpUser(id string) shareddomain.User {
 }
 
 // TestMCPTools_CreateRecipeIsDraft: food_create_recipe persists through the
-// same service layer as the HTTP API and always lands as a draft, even
-// though its arguments carry no is_draft flag.
+// same service layer as the HTTP API and defaults to a draft unless draft is
+// passed explicitly.
 func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	session := recipesNewMCPSession(t, mcpUser(recipesUserID))
 
@@ -119,6 +119,8 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 		},
 		"base_servings":  4,
 		"batch_servings": 8,
+		"meal_type":      domain.MealTypeMain,
+		"effort":         domain.EffortLow,
 		"ingredients": []map[string]any{
 			{"name": "pasta", "amount": 400, "unit": "g"},
 			{"name": "basilicum", "amount": 1, "unit": "pot", "group_name": "pesto"},
@@ -127,6 +129,19 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	}, created)
 	assert.True(t, created.Recipe.IsDraft)
 	assert.Equal(t, recipesUserID, created.Recipe.UserID)
+	assert.Equal(t, domain.MealTypeMain, created.Recipe.MealType)
+	assert.Equal(t, domain.EffortLow, created.Recipe.Effort)
+
+	published := &foodmcp.CreateRecipeResponse{}
+	callTool(t, session, "food_create_recipe", map[string]any{
+		"name": "Soep", "steps": []string{"1. Kook de soep."},
+		"base_servings": 2, "draft": false,
+		"meal_type": domain.MealTypeLight, "effort": domain.EffortHigh,
+		"ingredients": []map[string]any{{"name": "water", "amount": 1, "unit": "l"}},
+	}, published)
+	assert.False(t, published.Recipe.IsDraft)
+	assert.Equal(t, domain.MealTypeLight, published.Recipe.MealType)
+	assert.Equal(t, domain.EffortHigh, published.Recipe.Effort)
 
 	got := &foodmcp.GetRecipeResponse{}
 	callTool(
@@ -162,6 +177,17 @@ func TestMCPTools_CreateRecipeIsDraft(t *testing.T) {
 	assert.Contains(t, listJSON, created.Recipe.ID)
 	assert.NotContains(t, listJSON, "Kook de pasta",
 		"the list tool leaves instructions to food_get_recipe")
+
+	filtered := callTool(t, session, "food_list_recipes", map[string]any{
+		"meal_type": domain.MealTypeMain, "effort": domain.EffortLow,
+	}, nil)
+	assert.Contains(t, filtered, created.Recipe.ID)
+	assert.NotContains(t, filtered, published.Recipe.ID)
+	other := callTool(t, session, "food_list_recipes", map[string]any{
+		"meal_type": domain.MealTypeLight, "effort": domain.EffortHigh,
+	}, nil)
+	assert.NotContains(t, other, created.Recipe.ID)
+	assert.Contains(t, other, published.Recipe.ID)
 }
 
 // TestMCPTools_UpdateRecipe sets categories and ingredient alternatives on an
@@ -225,6 +251,22 @@ func TestMCPTools_UpdateRecipe(t *testing.T) {
 	require.NotNil(t, byName["rijst"].AlternativeGroup)
 	assert.Equal(t, "basis", *byName["pasta"].AlternativeGroup)
 	assert.Equal(t, "basis", *byName["rijst"].AlternativeGroup)
+
+	// Passing draft explicitly publishes or unpublishes the recipe.
+	unpublished := &foodmcp.GetRecipeResponse{}
+	callTool(t, session, "food_update_recipe", map[string]any{
+		"id":            created.Recipe.ID,
+		"name":          "Pasta of rijst",
+		"steps":         []string{"1. Kook de pasta of rijst."},
+		"base_servings": 2,
+		"meal_type":     domain.MealTypeMain,
+		"effort":        domain.EffortLow,
+		"draft":         true,
+		"ingredients": []map[string]any{
+			{"name": "pasta", "amount": 200, "unit": "g"},
+		},
+	}, unpublished)
+	assert.True(t, unpublished.Recipe.IsDraft)
 }
 
 // TestMCPTools_UpdateRecipeWithoutCaller: no authenticated user is an error.

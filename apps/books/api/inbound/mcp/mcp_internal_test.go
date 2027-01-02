@@ -77,6 +77,15 @@ func TestReconcileOwnDigitalTag(t *testing.T) {
 		reconcileOwnDigitalTag([]string{"fantasy"}, nil))
 }
 
+func TestSearchLibraryPage(t *testing.T) {
+	limit, offset := searchLibraryPage(0)
+	assert.EqualValues(t, 20, limit)
+	assert.EqualValues(t, 0, offset)
+	limit, offset = searchLibraryPage(3)
+	assert.EqualValues(t, 20, limit)
+	assert.EqualValues(t, 40, offset)
+}
+
 func TestUserBookFromCarriesFileVersions(t *testing.T) {
 	versions := map[string]string{domain.FileFormatEPUB: "file-id:0"}
 	book := userBookFrom(domain.UserBook{ //nolint:exhaustruct // optional fields omitted

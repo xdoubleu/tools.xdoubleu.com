@@ -84,25 +84,32 @@ func TestMCPTasks(t *testing.T) {
 	s := mcpSession(t, []string{"todos"})
 
 	projectID := todostest.NewProject(t, testDB, "Home")
+	taskID := "6f0cc9f8-1c1b-4a3e-bf5f-1c8a0a5b0c11"
 	var added todosmcp.CreateTaskResponse
 	require.NoError(t, callTool(t, s, "todos_add_task", map[string]any{
-		"title": "Buy milk", "description": "2 litres", "priority": 2,
-		"due_date": todostest.Date(0), "project_id": projectID,
+		"id": taskID, "title": "Buy milk", "description": "2 litres", "priority": 2,
+		"due_date": todostest.Date(0), "deadline": todostest.Date(1),
+		"recur": "every thursday", "project_id": projectID,
 	}, &added))
 	id := added.Task.ID
+	assert.Equal(t, taskID, id)
 	assert.Equal(t, "Buy milk", added.Task.Title)
+	assert.Equal(t, todostest.Date(1), added.Task.Deadline)
+	assert.Equal(t, "every thursday", added.Task.Recur)
 
 	// Only the passed fields change; an empty project_id moves it to the Inbox.
 	var updated todosmcp.UpdateTaskResponse
 	require.NoError(t, callTool(t, s, "todos_update_task", map[string]any{
 		"id": id, "title": "Buy oat milk", "project_id": "", "due_date": todostest.Date(3),
-		"label_ids": []string{},
+		"deadline": "", "recur": "", "label_ids": []string{},
 	}, &updated))
 	assert.Equal(t, "Buy oat milk", updated.Task.Title)
 	assert.Equal(t, "2 litres", updated.Task.Description)
 	assert.EqualValues(t, 2, updated.Task.Priority)
 	assert.Empty(t, updated.Task.ProjectID)
 	assert.Equal(t, todostest.Date(3), updated.Task.DueDate)
+	assert.Empty(t, updated.Task.Deadline)
+	assert.Empty(t, updated.Task.Recur)
 
 	// An untouched update keeps everything.
 	var same todosmcp.UpdateTaskResponse
@@ -116,6 +123,11 @@ func TestMCPTasks(t *testing.T) {
 	require.NoError(t, callTool(t, s, "todos_list_tasks",
 		map[string]any{"view": "inbox"}, &inbox))
 	require.Len(t, inbox.Tasks, 1)
+
+	var open todosmcp.ListTasksResponse
+	require.NoError(t, callTool(t, s, "todos_list_tasks",
+		map[string]any{"view": "open"}, &open))
+	require.Len(t, open.Tasks, 1)
 
 	var got todosmcp.GetTaskResponse
 	require.NoError(t, callTool(t, s, "todos_get_task", map[string]any{"id": id}, &got))

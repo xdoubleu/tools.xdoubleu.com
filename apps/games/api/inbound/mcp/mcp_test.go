@@ -118,6 +118,10 @@ func TestMCPSteamTools(t *testing.T) {
 	assert.Len(t, steam.Steam.Distribution, 11)
 	assert.Positive(t, steam.Steam.Distribution[10])
 
+	var filtered gamesmcp.GetSteamResponse
+	require.NoError(t, callTool(t, s, "games_get_steam",
+		map[string]any{"mode": "co-op"}, &filtered))
+
 	var game gamesmcp.GetSteamGameResponse
 	require.NoError(t, callTool(t, s, "games_get_steam_game",
 		map[string]any{"game_id": 1}, &game))
@@ -251,6 +255,10 @@ func TestMCPToolErrors(t *testing.T) {
 		map[string]any{"bucket": 99}, &out), "invalid bucket")
 	require.ErrorContains(t, callTool(t, s, "games_get_steam_distribution",
 		map[string]any{"bucket": 0, "mode": "bogus"}, &out), "invalid play mode")
+
+	var steam gamesmcp.GetSteamResponse
+	require.ErrorContains(t, callTool(t, s, "games_get_steam",
+		map[string]any{"mode": "bogus"}, &steam), "invalid play mode")
 
 	var game gamesmcp.GetSteamGameResponse
 	require.Error(t, callTool(t, s, "games_get_steam_game",

@@ -26,6 +26,7 @@ type mcpListCuratedArgs struct {
 //nolint:lll // struct tags can't wrap
 type mcpListItemsArgs struct {
 	FeedID       string `json:"feed_id,omitempty"       jsonschema:"restrict to one feed"`
+	View         string `json:"view,omitempty"          jsonschema:"saved, expired or filtered; default saved"`
 	Limit        int32  `json:"limit,omitempty"         jsonschema:"page size, 0 for default"`
 	Offset       int32  `json:"offset,omitempty"        jsonschema:"page offset"`
 	UnreadOnly   bool   `json:"unread_only,omitempty"   jsonschema:"exclude read items"`
@@ -135,6 +136,17 @@ func (t tools) mcpListItems(
 		feedID = &parsed
 	}
 	view := services.ViewInbox
+	switch args.View {
+	case "", "saved":
+	case "expired":
+		view = services.ViewExpired
+	case "filtered":
+		view = services.ViewFiltered
+	default:
+		return nil, connect.NewError(
+			connect.CodeInvalidArgument, "view must be saved, expired or filtered",
+		)
+	}
 	if args.FilteredOnly {
 		view = services.ViewFiltered
 	}

@@ -199,23 +199,32 @@ func TestNewTitleChange(t *testing.T) {
 	five, six := 5, 6
 
 	cases := map[string]struct {
-		status    string
-		rating    *int
-		watchedAt string
-		want      string
+		status      string
+		rating      *int
+		watchedAt   string
+		unknownDate bool
+		want        string
 	}{
 		"empty is fine":  {},
 		"valid":          {status: "watched", rating: &five, watchedAt: "2024-01-02"},
+		"unknown date":   {status: "watched", unknownDate: true},
 		"bad status":     {status: "seen", want: "status must be"},
 		"bad rating":     {rating: &six, want: "rating must be"},
 		"bad date":       {watchedAt: "yesterday", want: "YYYY-MM-DD"},
 		"zero clears":    {rating: new(int)},
 		"negative":       {rating: new(-1), want: "rating must be"},
 		"valid watching": {status: "watching"},
+		"unknown too": {
+			status:      "watched",
+			watchedAt:   "2024-01-02",
+			unknownDate: true,
+			want:        "can't both",
+		},
+		"unknown want": {status: "want", unknownDate: true, want: "needs status watched"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			change, err := NewTitleChange(tc.status, tc.rating, tc.watchedAt)
+			change, err := NewTitleChange(tc.status, tc.rating, tc.watchedAt, tc.unknownDate)
 			if tc.want != "" {
 				require.ErrorContains(t, err, tc.want)
 				return

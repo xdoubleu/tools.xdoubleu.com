@@ -2,8 +2,6 @@ package mcp
 
 import (
 	"context"
-
-	"github.com/google/uuid"
 )
 
 //nolint:lll // struct tags can't wrap
@@ -13,6 +11,7 @@ type listSectionsArgs struct {
 
 //nolint:lll // struct tags can't wrap
 type createSectionArgs struct {
+	ID        string `json:"id,omitempty"       jsonschema:"chosen id, so a repeat adds nothing"`
 	ProjectID string `json:"project_id"         jsonschema:"project id, from todos_list_projects"`
 	Name      string `json:"name"               jsonschema:"section name"`
 	Position  int32  `json:"position,omitempty" jsonschema:"sort position, lowest first"`
@@ -62,9 +61,12 @@ func (t *tools) createSection(
 	if err != nil {
 		return nil, err
 	}
+	id, err := parseOptionalID("section ID", args.ID)
+	if err != nil {
+		return nil, err
+	}
 	created, err := t.todos.CreateSection(
-		ctx, uid, uuid.NullUUID{UUID: uuid.Nil, Valid: false}, projectID,
-		args.Name, int(args.Position),
+		ctx, uid, id, projectID, args.Name, int(args.Position),
 	)
 	if err != nil {
 		return nil, mapError(err)

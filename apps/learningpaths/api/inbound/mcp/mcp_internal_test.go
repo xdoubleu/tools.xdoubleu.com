@@ -62,9 +62,18 @@ func TestToModules_LinkedBookIDAndQuiz(t *testing.T) {
 
 //nolint:exhaustruct // zero values are the point of these tests
 func TestToResources_OrderedByPosition(t *testing.T) {
-	resources := toResources([]mcpResourceArg{{Text: "a"}, {Text: "b"}})
+	bookID := "6f0cc9f8-1c1b-4a3e-bf5f-1c8a0a5b0c11"
+	feedID := "6f0cc9f8-1c1b-4a3e-bf5f-1c8a0a5b0c12"
+	resources := toResources([]mcpResourceArg{
+		{Text: "a", LinkedBookID: &bookID},
+		{Text: "b", LinkedFeedItemID: &feedID},
+	})
 	assert.Equal(t, "b", resources[1].Text)
 	assert.Equal(t, 1, resources[1].SortOrder)
+	require.NotNil(t, resources[0].LinkedBookID)
+	assert.Equal(t, bookID, resources[0].LinkedBookID.String())
+	require.NotNil(t, resources[1].LinkedFeedItemID)
+	assert.Equal(t, feedID, resources[1].LinkedFeedItemID.String())
 }
 
 //nolint:exhaustruct // zero values are the point of these tests

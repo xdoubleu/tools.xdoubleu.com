@@ -12,9 +12,10 @@ import (
 // TitleChange is the validated edit of an entry's status, rating and latest
 // watch date; zero fields change nothing.
 type TitleChange struct {
-	Status    string
-	Rating    *int
-	WatchedAt *time.Time
+	Status      string
+	Rating      *int
+	WatchedAt   *time.Time
+	UnknownDate bool
 }
 
 // SeasonTick ticks or unticks one series season.
@@ -25,8 +26,12 @@ type SeasonTick struct {
 
 // NewTitleChange validates the optional status, rating (0 clears) and
 // watched_at (YYYY-MM-DD).
-func NewTitleChange(status string, rating *int, watchedAt string) (TitleChange, error) {
-	change := TitleChange{Status: status, Rating: nil, WatchedAt: nil}
+func NewTitleChange(
+	status string, rating *int, watchedAt string, unknownDate bool,
+) (TitleChange, error) {
+	change := TitleChange{
+		Status: status, Rating: nil, WatchedAt: nil, UnknownDate: unknownDate,
+	}
 	if status != "" && !domain.IsStatus(status) {
 		return change, badRequest("status must be want, watching, watched or dropped")
 	}
@@ -40,6 +45,12 @@ func NewTitleChange(status string, rating *int, watchedAt string) (TitleChange, 
 			return change, badRequest("watched_at must be YYYY-MM-DD")
 		}
 		change.WatchedAt = &day
+	}
+	if unknownDate && change.WatchedAt != nil {
+		return change, badRequest("watched_at and unknown_date can't both be set")
+	}
+	if unknownDate && change.Status != domain.StatusWatched {
+		return change, badRequest("unknown_date needs status watched")
 	}
 	return change, nil
 }
@@ -103,9 +114,9 @@ func (s *MovieService) applyChange(
 	}
 
 	var err error
-	if change.Status != "" && change.Status != entry.Status {
+	if change.Status != "" && (change.Status != entry.Status || change.UnknownDate) {
 		if entry, err = s.SetStatus(
-			ctx, userID, entry.ID, change.Status, false,
+			ctx, userID, entry.ID, change.Status, change.UnknownDate,
 		); err != nil {
 			return nil, err
 		}
