@@ -18,9 +18,9 @@ The server has no open ports (`infra/main.tf`). When the tunnel can't be repaire
 
 **Internal apps and SSH** use private hostnames under `xdoubleu.internal`, a domain with no public DNS record; the public `*` CNAME does not cover it:
 
-- **Networking → Routes → Tunnel hostname**: `*.xdoubleu.internal` through tunnel `server`. On the server, `/etc/hosts` resolves the names to `127.0.0.1`, so the port picks the service: `grafana.xdoubleu.internal` reaches agentgateway on 443, `ssh.xdoubleu.internal` reaches sshd on 22. A new internal app adds a gateway route and a `/etc/hosts` line, not a Zero Trust rule.
-- **Zero Trust → Traffic policies → Firewall policies → Network**: one policy for internal app hostnames allows the Pocket ID group `cloudflare_one`; `ssh.xdoubleu.internal` keeps the SSH row's identity rule below, Cloudflare account only and never Pocket ID.
-- The tunnel's private hostname resolution uses the server's `/etc/hosts`; Cloudflare Gateway answers WARP clients with a private address from its hostname range, so no internal name resolves without WARP.
+- **Networking → Routes → Tunnel hostname**: on tunnel `server`, explicit routes for `ssh.xdoubleu.internal` and each internal app hostname (for example `grafana.xdoubleu.internal`), not a wildcard.
+- **Private hostname resolution:** Cloudflare Gateway resolves a private hostname by asking the tunnel host's DNS resolver, and requires a non-loopback routable private address. Loopback answers return NXDOMAIN; the server's tunnel host needs private, non-loopback resolution for its internal hostnames.
+- **Zero Trust → Traffic policies → Firewall policies → Network**: see the rules below; internal apps still require Pocket ID sign-in at agentgateway even when the Cloudflare-account WARP identity reaches the network.
 
 ## Pocket ID's images
 
@@ -46,11 +46,11 @@ To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>
 **Zero Trust → Integrations → Identity providers**
 
 - **Pocket ID**, with `groups` under both **OIDC Scopes** (Cloudflare asks for them) and **OIDC Claims** (the rules below can use them).
-- **Cloudflare**, with **Restrict to account members** on. The only way for a person to use SSH, and the way in when Pocket ID is down.
+- **Cloudflare**, with **Restrict to account members** on. A member of this Cloudflare account can use SSH, and it is the way in when Pocket ID is down; this WARP identity also reaches the internal-app network, but apps still require Pocket ID sign-in at agentgateway.
 
 **Zero Trust → Team & Resources → Devices → Device profiles → Management → Device enrollment permissions → Manage**
 
-- Login methods: those two, and **Apply instant authentication** off, so Cloudflare asks which one.
+- Login methods: those two, and **Apply instant authentication** off, so Cloudflare asks which one. Both identities are in this one team; one WARP identity is active per client, and a multi-organization profile is not needed.
 - Policies:
 
   | Policy | Action | Include | Require |
@@ -65,17 +65,18 @@ To check: `curl -sI` `/api/application-assets/background` and `/api/clients/<id>
 
 | Rule | Action | Traffic | Identity |
 |---|---|---|---|
-| Internal apps | Allow | Internal app hostnames, e.g. `grafana.xdoubleu.internal` | OIDC Claim of Pocket ID: `groups` = `cloudflare_one` |
+| Internal apps — Pocket ID | Allow | SNI Domain `xdoubleu.internal`, port `443`, TCP | OIDC Claim of Pocket ID: `groups` = `cloudflare_one` |
+| Internal apps — Cloudflare account | Allow | same traffic | Cloudflare account / `not groups=cloudflare_one` |
 | SSH to the server | Allow | `net.dst.ip == <server> and net.dst.port == 22` | `not(any(identity.oidc_claims[*] == "groups=cloudflare_one"))` |
-| SSH over its internal hostname | Allow | `ssh.xdoubleu.internal` port 22 | same Cloudflare-account identity as SSH above, never Pocket ID |
+| SSH over its internal hostname | Allow | `ssh.xdoubleu.internal` port 22 | Cloudflare account only, never Pocket ID |
 | Nothing else on the server | Block | `net.dst.ip == <server>` | |
 
-SSH is for a member of this Cloudflare account, who can change these rules anyway, and for a deploy. Neither has Pocket ID's groups, so the rule names who is kept out: they end at the second one. Pocket ID itself runs on the server: whoever takes it over can't get to SSH with it. SSH still asks for a key of its own. Switching between the Pocket ID and Cloudflare accounts on a device is accepted: internal apps never accept the Cloudflare account and SSH never accepts Pocket ID.
+SSH is for a member of this Cloudflare account, who can change these rules anyway, and for the deploy service token. Pocket ID group `cloudflare_one` reaches internal apps but not SSH. Pocket ID itself runs on the server: whoever takes it over can't get to the shell with it. SSH still asks for a key of its own. The Cloudflare-account WARP identity can reach internal app hostnames at the network layer; agentgateway still requires Pocket ID sign-in, so Pocket ID remains the only way to use the apps and Pocket ID/VPS outages do not lock out SSH. Partner uses WARP with Pocket ID only.
 
 ## Devices
 
 - The proxy is on for TCP and UDP. UDP carries the DNS lookups of private names.
-- **Default profile**, split tunnels in **Include** mode. Only this goes through the VPN: `<server>/32`, `100.80.0.0/16` and `2606:4700:0cf1:4000::/64` (private hostnames), and the hosts `id.xdoubleu.com` and `<team>.cloudflareaccess.com` (signing in).
+- **Default profile**, split tunnels in **Include** mode. Only this goes through the VPN: `<server>/32`, `172.64.128.0/20` and `2606:4700:0cf1:4000::/64` (private hostnames), and the hosts `id.xdoubleu.com` and `<team>.cloudflareaccess.com` (signing in). Local Domain Fallback must not list `internal`, or the private hostname never reaches Gateway.
 - **Profile `GitHub deploys`**, for the service token of that name: only `<server>/32`, and traffic only, without DNS, so image builds go on as without the VPN.
 
 ## The key for deploys
