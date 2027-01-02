@@ -1,3 +1,5 @@
+import { useEffect, useRef, type FormEvent } from 'react'
+import { useSubmit } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -73,8 +75,25 @@ interface PlanFormProps {
 
 /** The search as a plain form, so the page's address holds all of it. */
 export function PlanForm({ search, from, to, stations, when, whenError }: PlanFormProps) {
+  const submit = useSubmit()
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  function searchWhileTyping(event: FormEvent<HTMLFormElement>) {
+    const form = event.currentTarget
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      const data = new FormData(form)
+      const origin = String(data.get('from') || '').trim()
+      const destination = String(data.get('to') || '').trim()
+      if (!origin || !destination) return
+      void submit(form, { preventScrollReset: true, replace: true })
+    }, 400)
+  }
+
   return (
-    <form action="/" className="space-y-4">
+    <form action="/" className="space-y-4" onChange={searchWhileTyping}>
       <StationField side="from" end={from} search={search} />
       <StationField side="to" end={to} search={search} />
       <datalist id="stations">
