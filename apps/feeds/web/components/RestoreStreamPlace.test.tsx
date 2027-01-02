@@ -14,3 +14,10 @@ it('scrolls back to where the stream was left', () => {
   render(<RestoreStreamPlace />)
   expect(scroll).toHaveBeenCalledWith(0, 300)
 })
+
+it('stays at the top when there is no remembered place', () => {
+  const scroll = vi.fn()
+  vi.stubGlobal('scrollTo', scroll)
+  render(<RestoreStreamPlace />)
+  expect(scroll).not.toHaveBeenCalled()
+})
