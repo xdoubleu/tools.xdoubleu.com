@@ -4,8 +4,8 @@ import (
 	"context"
 
 	lpmcp "tools.xdoubleu.com/apps/learningpaths/api/inbound/mcp"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 // Routes adds nothing: the plain HTTP API lives on Standalone.

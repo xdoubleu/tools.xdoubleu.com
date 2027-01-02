@@ -14,13 +14,13 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
 	"tools.xdoubleu.com/apps/books/api/internal/services/webpub"
-	"tools.xdoubleu.com/kit/api/threading"
-	"tools.xdoubleu.com/kit/api/webfetch"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/jobqueue"
-	"tools.xdoubleu.com/platform/api/progresshistory"
-	"tools.xdoubleu.com/platform/api/progressws"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/jobqueue"
+	"tools.xdoubleu.com/common/api/kit/threading"
+	"tools.xdoubleu.com/common/api/kit/webfetch"
+	"tools.xdoubleu.com/common/api/progresshistory"
+	"tools.xdoubleu.com/common/api/progressws"
 )
 
 // Stores are the persistence ports the services run on.

@@ -14,10 +14,10 @@ import (
 	taste "tools.xdoubleu.com/apps/taste/api"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 type body map[string]any

@@ -15,7 +15,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/githubrelease"
-	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/common/api/config"
 )
 
 type releaseBody struct {

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/database"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 type fakeSeriesBooks struct {

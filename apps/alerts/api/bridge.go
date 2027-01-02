@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/push"
+	"tools.xdoubleu.com/common/api/push"
 )
 
 // matchedRule picks the most specific enabled rule for event. Ties go to the

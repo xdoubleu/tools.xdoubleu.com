@@ -8,11 +8,11 @@ import (
 
 	movieshttp "tools.xdoubleu.com/apps/movies/api/inbound/http"
 	moviesmcp "tools.xdoubleu.com/apps/movies/api/inbound/mcp"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/family"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/family"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/mcptools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // Standalone is Movies in a program of its own: only the plain HTTP API.

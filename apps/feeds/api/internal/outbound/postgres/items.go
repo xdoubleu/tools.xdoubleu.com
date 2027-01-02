@@ -10,8 +10,8 @@ import (
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/pagination"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/pagination"
 )
 
 // ItemsRepository stores ingested feed entries and each feed's seen set.

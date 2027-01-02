@@ -5,7 +5,7 @@ import (
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // Event is one consumed item. Signal is engagement normalized within its

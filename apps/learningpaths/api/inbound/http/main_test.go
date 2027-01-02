@@ -17,11 +17,11 @@ import (
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	lphttp "tools.xdoubleu.com/apps/learningpaths/api/inbound/http"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 const (

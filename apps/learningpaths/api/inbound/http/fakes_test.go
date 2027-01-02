@@ -9,7 +9,7 @@ import (
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 //nolint:gochecknoglobals //needed for tests

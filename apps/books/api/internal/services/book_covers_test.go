@@ -13,8 +13,8 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/coverfetch"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 // TestCacheCoverFromURL_SlowSourceFailsFast is a regression test for #769: a

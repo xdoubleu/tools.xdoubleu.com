@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/mocks"
 )
 
 const blogIndexHTML = `

@@ -7,7 +7,7 @@ import (
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
 	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // ListItemNames returns distinct normalized names from the custom

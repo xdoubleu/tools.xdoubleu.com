@@ -13,7 +13,7 @@ import (
 
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
 )
 
 const (

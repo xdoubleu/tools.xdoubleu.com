@@ -12,7 +12,7 @@ import (
 	"tools.xdoubleu.com/apps/games/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 type fakeWikidataStore struct {

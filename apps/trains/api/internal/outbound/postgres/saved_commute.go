@@ -10,8 +10,8 @@ import (
 
 	"tools.xdoubleu.com/apps/trains/api/internal/domain"
 	"tools.xdoubleu.com/apps/trains/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 // SavedCommutesRepository accesses trains.saved_commutes; every method is

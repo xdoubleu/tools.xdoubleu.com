@@ -13,10 +13,10 @@ import (
 	taste "tools.xdoubleu.com/apps/taste/api"
 	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/consumption"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 // profileApp is the app with an OpenRouter key and llm, as authService's

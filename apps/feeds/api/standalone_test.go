@@ -10,16 +10,16 @@ import (
 
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/service"
 )
 
-// standalone is Feeds as cmd/feeds runs it.
+// standalone is Feeds as apps/feeds/api/cmd runs it.
 func standalone(t *testing.T) feeds.Standalone {
 	t.Helper()
-	//nolint:exhaustruct // what cmd/feeds sets
+	//nolint:exhaustruct // what apps/feeds/api/cmd sets
 	return feeds.NewStandalone(t.Context(), feedstest.App.Logger, feedstest.DB,
 		config.Config{
 			EmailInboundDomain: "mail.example.com",
@@ -28,7 +28,7 @@ func standalone(t *testing.T) feeds.Standalone {
 		}, &feedstest.Mail{})
 }
 
-// serveAlone sends one request to Feeds as cmd/feeds runs it.
+// serveAlone sends one request to Feeds as apps/feeds/api/cmd runs it.
 func serveAlone(t *testing.T, groups, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	app := standalone(t)

@@ -5,9 +5,9 @@ import (
 
 	"connectrpc.com/connect/v2"
 
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
 )
 
 // Account returns who a user of the server with the tools is in Food.

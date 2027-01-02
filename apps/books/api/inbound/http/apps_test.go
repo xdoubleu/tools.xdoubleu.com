@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	booksclient "tools.xdoubleu.com/platform/api/books"
-	"tools.xdoubleu.com/platform/api/gate"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/access"
+	booksclient "tools.xdoubleu.com/common/api/books"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 func appRoutes(t *testing.T) http.Handler {

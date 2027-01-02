@@ -6,10 +6,10 @@ import (
 	"net/http"
 
 	alertjobs "tools.xdoubleu.com/apps/alerts/api/inbound/jobs"
-	"tools.xdoubleu.com/platform/api/github"
-	"tools.xdoubleu.com/platform/api/issuesignals"
-	"tools.xdoubleu.com/platform/api/observability"
-	"tools.xdoubleu.com/platform/api/reposignals"
+	"tools.xdoubleu.com/common/api/github"
+	"tools.xdoubleu.com/common/api/issuesignals"
+	"tools.xdoubleu.com/common/api/observability"
+	"tools.xdoubleu.com/common/api/reposignals"
 )
 
 // staticRepos is the monitoring scope from Alerts' own settings.

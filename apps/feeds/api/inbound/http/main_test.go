@@ -16,10 +16,10 @@ import (
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	feedshttp "tools.xdoubleu.com/apps/feeds/api/inbound/http"
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 const (

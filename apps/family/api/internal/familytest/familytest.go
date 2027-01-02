@@ -6,10 +6,10 @@ import (
 
 	family "tools.xdoubleu.com/apps/family/api"
 	"tools.xdoubleu.com/apps/family/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // New returns the app on a freshly migrated family schema, and its database.

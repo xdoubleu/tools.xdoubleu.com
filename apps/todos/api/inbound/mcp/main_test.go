@@ -6,7 +6,7 @@ import (
 
 	todos "tools.xdoubleu.com/apps/todos/api"
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 //nolint:gochecknoglobals //needed for tests

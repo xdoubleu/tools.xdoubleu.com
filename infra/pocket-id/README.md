@@ -24,7 +24,7 @@ For each one:
    - `connections-api` and `gateway-api`: `users:read` only.
 3. Give it an icon. Only an admin can change a client with rights in Pocket ID, so the apply can't add one; its log warns while `opentofu` has none.
 
-The client IDs are code values, not secrets: `connections-api` is in `config/deploy.app.yml` and `gateway-api` is in `infra/runtime/pocket-id-proxy.env` (and is the sidecar's default). Only the client secrets go in GitHub production secrets.
+The client IDs are code values, not secrets: `connections-api` is in `infra/config/deploy.app.yml` and `gateway-api` is in `infra/runtime/pocket-id-proxy.env` (and is the sidecar's default). Only the client secrets go in GitHub production secrets.
 
 ### OpenTofu
 
@@ -62,7 +62,7 @@ On its page, create a client secret and set it:
 gh secret set GATEWAY_POCKET_ID_CLIENT_SECRET --env production
 ```
 
-To rotate it, create a new client secret on the client's page, set the same GitHub secret, deploy the runtime stack (`scripts/deploy_runtime.sh`), then delete the old client secret in Pocket ID. A sign-in through the gateway working after the deploy proves the new secret.
+To rotate it, create a new client secret on the client's page, set the same GitHub secret, deploy the runtime stack (`scripts/kamal/deploy_runtime.sh`), then delete the old client secret in Pocket ID. A sign-in through the gateway working after the deploy proves the new secret.
 
 ## Retiring the personal read keys
 

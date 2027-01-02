@@ -8,10 +8,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	iapp "tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/consumption"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/rest"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // RoutesForApps adds what other apps, such as Taste, may ask Games.

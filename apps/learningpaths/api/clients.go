@@ -8,9 +8,9 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database"
-	booksclient "tools.xdoubleu.com/platform/api/books"
-	feedsclient "tools.xdoubleu.com/platform/api/feeds"
+	booksclient "tools.xdoubleu.com/common/api/books"
+	feedsclient "tools.xdoubleu.com/common/api/feeds"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // HTTPBooks adapts the Books app's own HTTP API to the ports Learning paths uses.

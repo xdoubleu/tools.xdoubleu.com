@@ -6,10 +6,10 @@ import (
 
 	todoshttp "tools.xdoubleu.com/apps/todos/api/inbound/http"
 	todosmcp "tools.xdoubleu.com/apps/todos/api/inbound/mcp"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/mcptools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // Standalone is Todos in a program of its own: the plain HTTP API.

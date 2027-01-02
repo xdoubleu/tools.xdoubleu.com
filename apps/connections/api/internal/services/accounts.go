@@ -14,8 +14,8 @@ import (
 	"golang.org/x/oauth2"
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/oauthconn"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/oauthconn"
 )
 
 // renewBefore keeps an app from getting a token that ends while it is used.

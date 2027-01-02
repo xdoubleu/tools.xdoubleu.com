@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/push"
+	"tools.xdoubleu.com/common/api/push"
 )
 
 type fakePush struct {

@@ -6,8 +6,8 @@ import (
 
 	food "tools.xdoubleu.com/apps/food/api"
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/family"
+	"tools.xdoubleu.com/common/api/family"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 //nolint:gochecknoglobals //needed for tests

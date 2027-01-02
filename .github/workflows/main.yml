@@ -57,7 +57,7 @@ jobs:
       - id: filter
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
-        run: scripts/ci_changes.sh "$BASE" >> "$GITHUB_OUTPUT"
+        run: scripts/ci/ci_changes.sh "$BASE" >> "$GITHUB_OUTPUT"
 
   # Every app that changed, or that uses what changed, in one job. Waits for
   # shared checks when those run so a shared failure doesn't waste app jobs.
@@ -143,7 +143,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
           CI_ONLY: secret-scan
-        run: ./scripts/ci.sh "$BASE"
+        run: ./scripts/ci/ci.sh "$BASE"
 
   # Pull-request CodeQL analysis, under the one required check; docs-only PRs
   # skip it at the job level, so no runner is used for them.
@@ -252,7 +252,7 @@ jobs:
       services: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.services == 'true' }}
 
   # Every app with a container of its own that this commit changed, each in its own
-  # version. A new app needs cmd/<app> and a line in config/app-keys.json; nothing
+  # version. A new app needs apps/<app>/api/cmd and a line in infra/config/app-keys.json; nothing
   # here.
   deploy-app:
     # After infra-apply, whose rebuild would drop what this just deployed.
@@ -326,8 +326,8 @@ jobs:
         env:
           APPS_KEY: ${{ secrets.APPS_KEY }}
         run: |
-          source ../../scripts/app_keys.sh
-          TF_VAR_client_secrets=$(../../scripts/client_secrets.sh)
+          source ../../scripts/infra/app_keys.sh
+          TF_VAR_client_secrets=$(../../scripts/infra/client_secrets.sh)
           export TF_VAR_client_secrets
           tofu apply -auto-approve -input=false
 

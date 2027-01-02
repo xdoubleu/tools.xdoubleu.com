@@ -16,10 +16,10 @@ import (
 	connectionsdb "tools.xdoubleu.com/apps/connections/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/connections/api/internal/outbound/sites"
 	"tools.xdoubleu.com/apps/connections/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/mailer"
 )
 
 //go:embed migrations/*.sql

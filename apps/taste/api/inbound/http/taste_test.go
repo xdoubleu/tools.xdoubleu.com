@@ -14,10 +14,10 @@ import (
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
 	tastedb "tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/family"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/family"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 func TestTheLogAndItsStats(t *testing.T) {

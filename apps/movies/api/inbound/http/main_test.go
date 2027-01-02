@@ -16,9 +16,9 @@ import (
 	movieshttp "tools.xdoubleu.com/apps/movies/api/inbound/http"
 	"tools.xdoubleu.com/apps/movies/api/internal/movietest"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/consumption"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 const (

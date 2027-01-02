@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 type PreferencesRepository struct {

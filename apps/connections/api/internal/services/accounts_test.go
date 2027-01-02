@@ -7,7 +7,7 @@ import (
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
 	"tools.xdoubleu.com/apps/connections/api/internal/services"
-	"tools.xdoubleu.com/platform/api/access"
+	"tools.xdoubleu.com/common/api/access"
 )
 
 func TestSomeAppAsksForEachService(t *testing.T) {

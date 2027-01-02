@@ -10,7 +10,7 @@ import (
 
 	connections "tools.xdoubleu.com/apps/connections/api"
 	"tools.xdoubleu.com/apps/connections/api/internal/connectionstest"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 //nolint:gochecknoglobals //needed for tests

@@ -8,8 +8,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	iapp "tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/consumption"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 func (a *Feeds) apps(api huma.API) {

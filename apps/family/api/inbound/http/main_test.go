@@ -15,13 +15,13 @@ import (
 	family "tools.xdoubleu.com/apps/family/api"
 	familyhttp "tools.xdoubleu.com/apps/family/api/inbound/http"
 	"tools.xdoubleu.com/apps/family/api/internal/familytest"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 //nolint:gochecknoglobals //needed for tests

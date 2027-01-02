@@ -12,7 +12,7 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 // seedSteamData imports steam games for userID via the mock client.

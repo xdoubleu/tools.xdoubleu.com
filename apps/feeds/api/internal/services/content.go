@@ -9,7 +9,7 @@ import (
 
 	readability "codeberg.org/readeck/go-readability/v2"
 
-	"tools.xdoubleu.com/kit/api/webfetch"
+	"tools.xdoubleu.com/common/api/kit/webfetch"
 )
 
 // ErrUnsupportedURL is returned for URLs that are not http/https.

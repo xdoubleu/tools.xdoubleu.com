@@ -5,7 +5,7 @@ import (
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 // ListEngaged returns the user's read, bookmarked or dismissed items with

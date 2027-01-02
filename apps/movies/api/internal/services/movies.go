@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // ErrNotConfigured is returned by TMDB-backed calls when no API key is set.

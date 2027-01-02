@@ -1,7 +1,7 @@
 // Package postgres stores todos in the "todos" schema.
 package postgres
 
-import "tools.xdoubleu.com/kit/api/database/postgres"
+import "tools.xdoubleu.com/common/api/kit/database/postgres"
 
 type Repository struct {
 	db postgres.DB

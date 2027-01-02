@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 const (

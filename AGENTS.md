@@ -4,12 +4,14 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 
 ## Map
 
-- The repo root is the Go module `tools.xdoubleu.com` (Go 1.27). Every app is its own service in its own container: `apps/<name>/{api,web}`, a program in `cmd/<name>/`, a plain HTTP API and React Router pages rendered by `platform/web`. An app never imports another app; shared Go code is `platform/api` and `kit/api`, shared frontend code is `platform/web` and `web/`.
-- `cmd/<name>/` — one program per app; its own migrations run in the app's database.
-- `platform/web/` — React Router framework-mode page server shared by every app's `apps/<name>/web/routes` (listed in `config/pages.json`). Each app image bundles its own copy, so no page server is shared at runtime.
-- `web/` — shared React components, hooks and libraries used by `platform/web` and `apps/*/web`.
-- `config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.open-webui.yml`), `app-keys.json` and `pages.json`; `infra/runtime/` — the Compose stack for gateway, Pocket ID and pocket-id-proxy (`compose.yml` + their env files).
-- `infra/` — host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests).
+- The repo root is the Go module `tools.xdoubleu.com` (Go 1.27). Every app is its own service in its own container: `apps/<name>/{api,web}`, a program in `apps/<name>/api/cmd/`, a plain HTTP API and React Router pages rendered by `common/web/server`. An app never imports another app; shared Go code is `common/api` (helpers under `common/api/kit`), shared frontend code is `common/web/ui` and `common/web/server`.
+- `apps/<name>/api/cmd/` — one program per app; its own migrations run in the app's database.
+- `common/web/server/` — React Router framework-mode page server; each app's `apps/<name>/web/routes.ts` declares its own pages. Each app image bundles its own copy, so no page server is shared at runtime.
+- `common/web/ui/` — shared React components, hooks and libraries used by `common/web/server` and `apps/*/web`.
+- `common/mk/app.mk` — shared Make targets for every app.
+- `infra/config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.open-webui.yml`), `app-keys.json` and `app-networks.json`; `infra/runtime/` — the Compose stack for gateway, Pocket ID and pocket-id-proxy (`compose.yml` + their env files).
+- `infra/` — config only: host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), `infra/config/`, and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests). Custom service source lives with `common/api` or its build recipe.
+- `scripts/` — repo automation grouped by use case: `scripts/ci`, `scripts/dev`, `scripts/images`, `scripts/infra`, `scripts/kamal`, `scripts/lint`, `scripts/mutation`.
 - `apps/books/kobo-gateway/` — the native Swift macOS menu-bar helper for Kobo devices; it updates through Sparkle.
 - `.agents/repo.json` — board MCP tool names, labels, gates and ops settings; `.agents/wardcase.toml` narrows the session plugins.
 
@@ -17,10 +19,10 @@ Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit
 
 ## Red zones
 
-Changes here need extra care and the owner's eye: auth and identity (`platform/api/auth`, `platform/api/identity`), agent grants (`mcptools`), Pocket ID configuration (`infra/pocket-id/`), migrations, and deploy secrets.
+Changes here need extra care and the owner's eye: auth and identity (`common/api/auth`, `common/api/identity`), agent grants (`mcptools`), Pocket ID configuration (`infra/pocket-id/`), migrations, and deploy secrets.
 
 - **Never push to `main`**: it deploys without re-testing. Never merge on red CI; only Renovate auto-merges.
-- Every fetch of a **user-supplied URL** goes through `kit/api/safedial`, never a bare `http.Client`.
+- Every fetch of a **user-supplied URL** goes through `common/api/kit/safedial`, never a bare `http.Client`.
 - A deploy secret is listed in three agreeing places (`make lint/kamal-secrets`).
 - A migration that changes an existing column's meaning needs a backfill or a comment saying why not.
 - Never skip, disable or quarantine a test, or bypass hooks or signing, unless a human asks for that specific exception.
@@ -43,17 +45,17 @@ make lint/shared                          # shared Go + repo lint
 
 # server / SQL / whole repo, from the root (docker-compose up -d for Postgres)
 make test | lint | lint/fix | lint/vuln | test/cov/report
-make openapi                              # regenerate OpenAPI and platform/web types (needs test DB)
+make openapi                              # regenerate OpenAPI and common/web/server types (needs test DB)
 make migration/new app=<name> name=<slug> # or app=global
 make test/mutation/diff
 make arch/diagram
 
-# frontend (root workspaces: web, platform/web, apps/*/web)
+# frontend (root workspaces: common/web/ui, common/web/server, apps/*/web)
 npm ci
-npm run dev -w platform/web                # page server dev on :3100 (set API_URL)
-cd web && npm run test | lint | lint:fix
-cd web && npm run test:cov:diff           # coverage on changed lines
-cd web && npm run test:mutation:diff
+npm run dev -w common/web/server                # page server dev on :3100 (set API_URL)
+cd common/web/ui && npm run test | lint | lint:fix
+cd common/web/ui && npm run test:cov:diff           # coverage on changed lines
+cd common/web/ui && npm run test:mutation:diff
 
 # apps/books/kobo-gateway/ (macOS only)
 make -C apps/books/kobo-gateway build | dist | test
@@ -63,11 +65,11 @@ make ci | flake/build | lint/docs | lint/workflows | lint/infra | lint/pocket-id
 
 ```
 
-`make ci` runs the `ci-pass` set (`scripts/ci.sh`, inside `nix develop` when nix is present), picking checks by the `changes` path filter (`scripts/ci_changes.sh`, vs origin/main): a line per check, JSON summary at `$CI_REPORT`; checks needing docker, nix, tofu or macOS report `skipped (reason)`. `CI_ALL=1` ignores the diff, `CI_DRY=1` only plans.
+`make ci` runs the `ci-pass` set (`scripts/ci/ci.sh`, inside `nix develop` when nix is present), picking checks by the `changes` path filter (`scripts/ci/ci_changes.sh`, vs origin/main): a line per check, JSON summary at `$CI_REPORT`; checks needing docker, nix, tofu or macOS report `skipped (reason)`. `CI_ALL=1` ignores the diff, `CI_DRY=1` only plans.
 
 `sed -i` drops script modes: `make lint/script-modes`.
 
-**Dependencies:** manifests are `go.mod`, `apps/books/kobo-gateway/Package.swift` (pinned Sparkle download in `scripts/fetch-sparkle.sh`) and the root `package.json` workspaces (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
+**Dependencies:** manifests are `go.mod`, `apps/books/kobo-gateway/Package.swift` (pinned Sparkle download in `apps/books/kobo-gateway/scripts/fetch-sparkle.sh`) and the root `package.json` workspaces (`npm install <pkg>@<fixed>`, then lint, test, build). Its `overrides` is one shared map: one override PR in flight.
 
 Generated mocks and OpenAPI types are committed, not edited. Add a target for any uncovered check.
 

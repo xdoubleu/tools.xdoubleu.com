@@ -51,7 +51,7 @@
     "analyticsQueries": [
       {
         "name": "slow loading",
-        "file": "web/lib/uxTiming.sql"
+        "file": "common/web/ui/lib/uxTiming.sql"
       }
     ],
     "gather": {
@@ -102,12 +102,12 @@
       "commentAuthor": "xdoubleu-routines"
     },
     "web": {
-      "dir": "web",
+      "dir": "common/web/ui",
       "viewport": {
         "width": 375,
         "height": 667
       },
-      "auditCommand": "npm --prefix web run mobile:audit --"
+      "auditCommand": "npm --prefix common/web/ui run mobile:audit --"
     },
     "pentest": {
       "target": "https://id.xdoubleu.com"

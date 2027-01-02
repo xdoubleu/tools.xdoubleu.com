@@ -4,7 +4,7 @@ const config: KnipConfig = {
   workspaces: {
     // The root holds only tool configs found from app folders.
     '.': { entry: ['eslint.config.mjs', 'prettier.config.cjs'], project: ['*.{mjs,cjs,ts}'] },
-    web: {
+    'common/web/ui': {
       entry: ['components/**/*.{ts,tsx}', 'scripts/*.mjs'],
       project: [
         'components/**/*.{ts,tsx}',
@@ -21,12 +21,15 @@ const config: KnipConfig = {
     'apps/*/web': {
       entry: ['routes/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
       project: ['**/*.{ts,tsx}'],
-      paths: { '@/*': ['../../../web/*'], '@platform/*': ['../../../platform/web/*'] }
+      paths: {
+        '@/*': ['../../../common/web/ui/*'],
+        '@platform/*': ['../../../common/web/server/*']
+      }
     },
-    'platform/web': {
+    'common/web/server': {
       entry: ['tests/**/*.test.ts', 'app/sw.ts'],
       project: ['**/*.{ts,tsx}'],
-      paths: { '@/*': ['../../web/*'], '@platform/*': ['./*'] }
+      paths: { '@/*': ['../ui/*'], '@platform/*': ['./*'] }
     }
   }
 }

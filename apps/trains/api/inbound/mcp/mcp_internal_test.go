@@ -12,11 +12,11 @@ import (
 	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
 	trainsdb "tools.xdoubleu.com/apps/trains/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/mcptools"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 type noTopics struct{}

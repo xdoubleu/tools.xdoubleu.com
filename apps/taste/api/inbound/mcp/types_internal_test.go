@@ -11,7 +11,7 @@ import (
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 func TestEventAndStatsMappers(t *testing.T) {

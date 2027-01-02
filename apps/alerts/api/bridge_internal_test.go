@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/push"
+	"tools.xdoubleu.com/common/api/push"
 )
 
 func TestExternalIDShortAndHashed(t *testing.T) {

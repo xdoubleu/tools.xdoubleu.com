@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	food "tools.xdoubleu.com/apps/food/api"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // Its own program migrates a database that already has everything, too.

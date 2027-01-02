@@ -14,8 +14,8 @@ import (
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/movietest"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // movieClient calls the movies service directly as one user.

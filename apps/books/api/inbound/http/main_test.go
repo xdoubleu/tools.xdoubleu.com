@@ -19,13 +19,13 @@ import (
 	bookshttp "tools.xdoubleu.com/apps/books/api/inbound/http"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 const (

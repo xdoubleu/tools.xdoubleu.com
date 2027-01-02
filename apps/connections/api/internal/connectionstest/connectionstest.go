@@ -10,9 +10,9 @@ import (
 	"sync"
 
 	connections "tools.xdoubleu.com/apps/connections/api"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // Request is what another service was asked.

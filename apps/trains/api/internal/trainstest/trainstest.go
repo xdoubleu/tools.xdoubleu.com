@@ -7,10 +7,10 @@ import (
 
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/apps/trains/api/internal/outbound/irail/irailtest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // UserID is the signed-in user of the mocked auth service.

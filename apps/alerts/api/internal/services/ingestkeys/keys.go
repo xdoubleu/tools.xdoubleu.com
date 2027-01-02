@@ -10,7 +10,7 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/common/api/app"
 )
 
 const (

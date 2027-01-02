@@ -14,12 +14,12 @@ import (
 
 	alerts "tools.xdoubleu.com/apps/alerts/api"
 	"tools.xdoubleu.com/apps/alerts/api/internal/alertstest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/jobqueue"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/jobqueue"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 //nolint:gochecknoglobals //needed for tests

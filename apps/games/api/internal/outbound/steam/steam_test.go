@@ -13,7 +13,7 @@ import (
 
 	"tools.xdoubleu.com/apps/games/api/internal/outbound/steam"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

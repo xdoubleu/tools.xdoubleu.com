@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	"tools.xdoubleu.com/kit/api/database"
-	booksclient "tools.xdoubleu.com/platform/api/books"
-	feedsclient "tools.xdoubleu.com/platform/api/feeds"
+	booksclient "tools.xdoubleu.com/common/api/books"
+	feedsclient "tools.xdoubleu.com/common/api/feeds"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 func TestHTTPPortsMapAnswersAndErrors(t *testing.T) {

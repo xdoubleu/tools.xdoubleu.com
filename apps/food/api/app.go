@@ -13,10 +13,10 @@ import (
 	foodpg "tools.xdoubleu.com/apps/food/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/food/api/internal/outbound/videofetch"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 // appName is the one grant, route prefix and MCP app of all three subjects.

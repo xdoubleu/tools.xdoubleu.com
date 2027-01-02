@@ -12,10 +12,10 @@ import (
 	familyhttp "tools.xdoubleu.com/apps/family/api/inbound/http"
 	familydb "tools.xdoubleu.com/apps/family/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/family/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 //go:embed migrations/*.sql

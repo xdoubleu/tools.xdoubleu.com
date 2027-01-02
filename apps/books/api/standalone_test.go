@@ -8,13 +8,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	books "tools.xdoubleu.com/apps/books/api"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/service"
 )
 
-// askAlone sends one request to Books as cmd/books runs it.
+// askAlone sends one request to Books as apps/books/api/cmd runs it.
 func askAlone(t *testing.T, path, groups string) int {
 	t.Helper()
 	app := books.NewStandalone(t.Context(), logging.NewNopLogger(), testDB,

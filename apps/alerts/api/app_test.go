@@ -11,10 +11,10 @@ import (
 
 	alerts "tools.xdoubleu.com/apps/alerts/api"
 	"tools.xdoubleu.com/apps/alerts/api/internal/alertstest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/factoryboard"
-	"tools.xdoubleu.com/platform/api/push"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/factoryboard"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/push"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 func TestItRunsOnItsOwn(t *testing.T) {

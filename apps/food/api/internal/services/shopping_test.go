@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
 	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/postgrestest"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 var errNotFound = database.ErrResourceNotFound

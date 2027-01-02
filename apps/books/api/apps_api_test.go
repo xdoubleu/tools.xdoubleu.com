@@ -9,13 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/consumption"
-	"tools.xdoubleu.com/platform/api/consumptionclient"
-	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/consumptionclient"
+	"tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 type everyoneAllowed struct{}

@@ -11,7 +11,7 @@ import (
 
 	feedshttp "tools.xdoubleu.com/apps/feeds/api/inbound/http"
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 func TestStream(t *testing.T) {

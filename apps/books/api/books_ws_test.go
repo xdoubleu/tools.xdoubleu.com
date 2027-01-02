@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // Job runs are triggered through the admin-gated RPCs, not a GET route.

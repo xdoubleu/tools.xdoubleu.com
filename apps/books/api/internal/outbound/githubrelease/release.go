@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/safedial"
-	"tools.xdoubleu.com/platform/api/config"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/kit/safedial"
 )
 
 const (

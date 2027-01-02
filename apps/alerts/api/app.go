@@ -18,13 +18,13 @@ import (
 	"tools.xdoubleu.com/apps/alerts/api/internal/outbound/pocketid"
 	alertdb "tools.xdoubleu.com/apps/alerts/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/alerts/api/internal/services/ingestkeys"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/factoryboard"
-	"tools.xdoubleu.com/platform/api/jobqueue"
-	"tools.xdoubleu.com/platform/api/observability"
-	"tools.xdoubleu.com/platform/api/push"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/factoryboard"
+	"tools.xdoubleu.com/common/api/jobqueue"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/observability"
+	"tools.xdoubleu.com/common/api/push"
 )
 
 // webURL is where people reach Alerts.

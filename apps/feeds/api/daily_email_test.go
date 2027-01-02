@@ -13,11 +13,11 @@ import (
 
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/connections"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/push"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/push"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // dailyEmailEnv is a feeds app whose mails a test can read.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"tools.xdoubleu.com/platform/api/progresshistory"
+	"tools.xdoubleu.com/common/api/progresshistory"
 )
 
 // ProgressService stores and reads the cumulative books-read progress graph.

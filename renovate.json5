@@ -12,7 +12,7 @@
     'tools.xdoubleu.com/selfupdate',
   ],
   // flake.lock is the nixpkgs pin (Go's patch, every tool): refresh it weekly;
-  // the PR runs every CI job (scripts/ci_changes.sh) and auto-merges on green.
+  // the PR runs every CI job (scripts/ci/ci_changes.sh) and auto-merges on green.
   nix: {
     enabled: true,
   },
@@ -89,7 +89,7 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/^scripts/lint_infra\\.sh$/',
+        '/^scripts/infra/lint_infra\\.sh$/',
       ],
       matchStrings: [
         'prom_image="(?<depName>[^:"]+):(?<currentValue>[^"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"',

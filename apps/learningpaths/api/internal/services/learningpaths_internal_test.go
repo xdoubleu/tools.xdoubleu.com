@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/kit/api/logging"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/kit/database"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 // fakeLearningPathsStore is an in-memory LearningPathsStore.

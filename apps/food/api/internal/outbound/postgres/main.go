@@ -4,7 +4,7 @@ package postgres
 import (
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 type Repositories struct {

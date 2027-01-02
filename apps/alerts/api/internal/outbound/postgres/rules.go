@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
 	"tools.xdoubleu.com/apps/alerts/api/internal/outbound/postgres/sqlc"
-	postgres "tools.xdoubleu.com/kit/api/database/postgres"
+	postgres "tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 func ruleFromRow(row sqlc.GetRuleRow) domain.Rule {

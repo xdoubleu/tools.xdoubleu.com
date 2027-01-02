@@ -8,7 +8,7 @@ import (
 
 	family "tools.xdoubleu.com/apps/family/api"
 	"tools.xdoubleu.com/apps/family/api/internal/familytest"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 //nolint:gochecknoglobals //needed for tests

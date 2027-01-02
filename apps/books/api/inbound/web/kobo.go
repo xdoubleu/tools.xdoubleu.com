@@ -13,11 +13,11 @@ import (
 	"tools.xdoubleu.com/apps/books/api/inbound/kobo"
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	"tools.xdoubleu.com/kit/api/database"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/gate"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // koboRoutes mounts the Kobo sync protocol under /{prefix}/kobo/{token}/. The

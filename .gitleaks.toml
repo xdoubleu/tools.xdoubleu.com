@@ -11,7 +11,7 @@ paths = [
   '''(^|/)_?testdata/''',
   '''_test\.go$''',
   '''\.test\.tsx?$''',
-  '''^web/__tests__/''',
+  '''^common/web/ui/__tests__/''',
   # Kobo store API URL map, including the public Zendesk widget key.
   '''^apps/books/api/inbound/kobo/resources\.json$''',
 ]

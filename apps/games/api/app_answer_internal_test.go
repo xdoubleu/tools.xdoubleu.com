@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"tools.xdoubleu.com/kit/api/logging"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 func TestAppAnswerHandlesErrors(t *testing.T) {

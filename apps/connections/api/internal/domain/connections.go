@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/oauth2"
 
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
 )
 
 // What can go wrong. The texts are for whoever asked, so they tell no details.

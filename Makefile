@@ -1,22 +1,22 @@
 # promtool check and unit tests of infra/prometheus-rules. Needs promtool or Docker.
 lint/prometheus-rules:
-	./scripts/lint_prometheus_rules.sh
+	./scripts/infra/lint_prometheus_rules.sh
 
 # Pre-merge gate: infra-apply wouldn't fail on a malformed prometheus.yml.
 lint/infra:
-	./scripts/lint_infra.sh
+	./scripts/infra/lint_infra.sh
 
 # Describe each app's API in its openapi.yaml, and make the web's types from that.
 # Needs a test database. api-test and web-lint fail when one is behind.
 openapi:
 	UPDATE_OPENAPI=1 go test -count=1 -p 1 -run '^TestDescription$$' ./apps/...
-	npm run generate:api -w platform/web
+	npm run generate:api -w @tools/platform-web
 
 lint/pocket-id:
 	tofu -chdir=infra/pocket-id fmt -check -diff
 	tofu -chdir=infra/pocket-id init -backend=false -input=false >/dev/null
 	tofu -chdir=infra/pocket-id validate
-	./scripts/plan_pocket_id.sh
+	./scripts/infra/plan_pocket_id.sh
 
 # Fail on leftover merge-conflict markers in any tracked file.
 lint/conflict-markers:
@@ -32,14 +32,14 @@ flake/build:
 
 # Fail when a script lost its executable bit.
 lint/script-modes:
-	./scripts/lint_script_modes.sh
+	./scripts/lint/lint_script_modes.sh
 
 # Exercise the deploy job's scripts against a stubbed GitHub, Kamal and host.
 lint/deploy-version:
-	./scripts/test_update_kamal_proxy.sh
-	./scripts/test_app_networks.sh
-	./scripts/test_cutover_gateway.sh
-	./scripts/test_selfupdate_gateway.sh
+	./scripts/kamal/test_update_kamal_proxy.sh
+	./scripts/kamal/test_app_networks.sh
+	./scripts/kamal/test_cutover_gateway.sh
+	./scripts/kamal/test_selfupdate_gateway.sh
 
 # Line budgets for agent instruction files, skills and decision docs, and backticked
 # repo paths that must exist: the xdoubleu/skills doc-budgets plugin at a
@@ -50,22 +50,21 @@ DOC_BUDGETS_VERSION ?= f5fdc75cdaa97587711c6dec0e323e9a5c71106a
 DOC_BUDGETS_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/doc-budgets/$(DOC_BUDGETS_VERSION)
 lint/docs:
 	@test -x "$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh" || \
-		./scripts/fetch_doc_budgets.sh $(DOC_BUDGETS_VERSION) "$(DOC_BUDGETS_DIR)"
+		./scripts/ci/fetch_doc_budgets.sh $(DOC_BUDGETS_VERSION) "$(DOC_BUDGETS_DIR)"
 	"$(DOC_BUDGETS_DIR)/scripts/lint_docs.sh"
 	"$(DOC_BUDGETS_DIR)/scripts/lint_doc_paths.sh"
 
-# Exercise scripts/fetch_doc_budgets.sh against a fake proxy, and the
+# Exercise scripts/ci/fetch_doc_budgets.sh against a fake proxy, and the
 # changed-area rules against a synthetic repo.
 lint/docs/test:
-	./scripts/test_mutation_diff.sh
-	./scripts/test_fetch_doc_budgets.sh
-	./scripts/test_ci_changes.sh
-	./scripts/test_dod_config.sh
+	./scripts/mutation/test_mutation_diff.sh
+	./scripts/ci/test_fetch_doc_budgets.sh
+	./scripts/ci/test_ci_changes.sh
 
 # Everything ci-pass aggregates, selected by the path filter vs origin/main.
 # One line per check; JSON summary at $CI_REPORT. CI_ALL=1 ignores the diff.
 ci:
-	./scripts/ci.sh $(BASE)
+	./scripts/ci/ci.sh $(BASE)
 
 # --- Go: the api server ---
 
@@ -88,7 +87,7 @@ endif
 export TEST_DB_RUN
 
 # Every test package copies an empty template database
-# (platform/api/testhelper/worktree_db.go); this drops this run's template and
+# (common/api/testhelper/worktree_db.go); this drops this run's template and
 # copies.
 test/db/clean:
 	@base=test_$$(printf %s "$(CURDIR)" | sha256sum | cut -c1-10)_$(TEST_DB_RUN); \
@@ -115,34 +114,34 @@ db/reset:
 
 # Tools come from the flake's dev shell (`nix develop`); these only check PATH.
 tools/lint/go:
-	@./scripts/require_tools.sh golangci-lint gci gosec golines
+	@./scripts/dev/require_tools.sh golangci-lint gci gosec golines
 
 tools/lint/golines:
-	@./scripts/require_tools.sh golines
+	@./scripts/dev/require_tools.sh golines
 
 tools/lint/sql:
-	@./scripts/require_tools.sh sqlfluff
+	@./scripts/dev/require_tools.sh sqlfluff
 
 tools/lint/sqlc:
-	@./scripts/require_tools.sh sqlc
+	@./scripts/dev/require_tools.sh sqlc
 
 tools/mutation:
-	@./scripts/require_tools.sh gremlins
+	@./scripts/dev/require_tools.sh gremlins
 
 tools/vuln:
-	@./scripts/require_tools.sh govulncheck
+	@./scripts/dev/require_tools.sh govulncheck
 
 tools/arch:
-	@./scripts/require_tools.sh godepgraph
+	@./scripts/dev/require_tools.sh godepgraph
 
 tools/lint: tools/lint/go tools/lint/sql
 
 tools: tools/lint
 
 # Where the Go code lives: the root also holds the web app and other modules.
-GO_DIRS = apps cmd kit platform
+GO_DIRS = apps common/api
 # An app's own code: its folder, and its program when it has one.
-APP_DIRS = $(patsubst %/,%,$(wildcard apps/$(a)/api/ cmd/$(a)/))
+APP_DIRS = $(patsubst %/,%,$(wildcard apps/$(a)/api/))
 APP_PACKAGES = $(addprefix ./,$(addsuffix /...,$(APP_DIRS)))
 
 # --tab-len 1 matches lll, which counts a tab as one column.
@@ -176,45 +175,45 @@ migration/new:
 	printf -- '-- +goose Up\n\n-- +goose Down\n' > "$$f"; echo "$$f"
 
 lint/migrations:
-	./scripts/test_check_migration_versions.sh
-	./scripts/check_migration_versions.sh
+	./scripts/lint/test_check_migration_versions.sh
+	./scripts/lint/check_migration_versions.sh
 	sqlfluff lint --dialect postgres apps/*/api/migrations
 
 lint/kamal-secrets:
-	./scripts/check_kamal_secrets.sh
+	./scripts/kamal/check_kamal_secrets.sh
 
 lint/cross-schema:
-	./scripts/test_check_cross_schema.sh
-	./scripts/check_cross_schema.sh
+	./scripts/lint/test_check_cross_schema.sh
+	./scripts/lint/check_cross_schema.sh
 
 lint/scalar-subqueries:
-	./scripts/test_check_scalar_subqueries.sh
-	./scripts/check_scalar_subqueries.sh
+	./scripts/lint/test_check_scalar_subqueries.sh
+	./scripts/lint/check_scalar_subqueries.sh
 
 # bare `go` statements under apps/ (use Base.Background.Go)
 lint/goroutines:
-	./scripts/test_check_goroutines.sh
-	./scripts/check_goroutines.sh
+	./scripts/lint/test_check_goroutines.sh
+	./scripts/lint/check_goroutines.sh
 
 # One struct per file. The list is the packages that already comply; add each one
 # as it is fixed.
 ONE_STRUCT_DIRS =
 
 lint/one-struct:
-	go test ./tools/onestruct
-	go run ./tools/onestruct $(ONE_STRUCT_DIRS) tools/onestruct
+	go test ./scripts/lint/onestruct
+	go run ./scripts/lint/onestruct $(ONE_STRUCT_DIRS) scripts/lint/onestruct
 
 # wide TEXT columns read outside a marked single-row read
 lint/wide-text:
-	./scripts/test_check_wide_text.sh
-	./scripts/check_wide_text.sh
+	./scripts/lint/test_check_wide_text.sh
+	./scripts/lint/check_wide_text.sh
 
 # Mermaid package-dependency diagram of the platform's packages.
 # Diagnostic only; output is not committed.
 arch/diagram: tools/arch
 	godepgraph -format mermaid -s -novendor \
 		-onlyprefixes tools.xdoubleu.com \
-		tools.xdoubleu.com/platform/... > package-graph.mmd
+		tools.xdoubleu.com/common/api/... > package-graph.mmd
 
 lint: tools/lint
 	golangci-lint run
@@ -228,14 +227,14 @@ lint/apps: tools/lint
 
 # The code the apps share, and what only shows over the whole repo.
 lint/shared: tools/lint
-	golangci-lint run ./cmd/... ./kit/... ./platform/... ./infra/services/gateway/... ./tools/...
-	$(MAKE) lint/golines GO_DIRS="cmd kit platform"
-	$(MAKE) lint/sql GO_DIRS="cmd kit platform"
+	golangci-lint run ./common/api/... ./scripts/lint/onestruct/... ./scripts/lint/gateway/...
+	$(MAKE) lint/golines GO_DIRS="common/api"
+	$(MAKE) lint/sql GO_DIRS="common/api"
 	$(MAKE) lint/repo
 
 # Lint the changed areas using the same selection as CI (no tests or builds).
 lint/preflight:
-	./scripts/lint_preflight.sh $(BASE)
+	./scripts/ci/lint_preflight.sh $(BASE)
 
 lint/repo:
 	$(MAKE) lint/migrations
@@ -307,7 +306,7 @@ test/pprof:
 # mutant is still SKIPPED and lists NOT COVERED ones. Serial because test packages share Postgres
 # schemas. .gremlins.yaml excludes *_mock.go.
 test/mutation/diff: tools/mutation
-	@pkgs=$$(python3 tools/diff_packages_go.py) || exit 1; \
+	@pkgs=$$(python3 scripts/mutation/diff_packages_go.py) || exit 1; \
 	if [ -z "$$pkgs" ]; then \
 		echo "No changed Go packages vs origin/main -- nothing to mutation-test."; \
 	else \
@@ -321,7 +320,7 @@ test/mutation/diff: tools/mutation
 				GIT_CONFIG_KEY_1=diff.context GIT_CONFIG_VALUE_1=0 \
 				gremlins unleash --diff origin/main --workers 1 \
 					--output "$$report" "$$PWD") && \
-			python3 tools/check_mutation_report_go.py "$$pkg" "$$report" || status=1; \
+			python3 scripts/mutation/check_mutation_report_go.py "$$pkg" "$$report" || status=1; \
 		done; \
 		rm -f "$$report"; \
 		exit $$status; \
@@ -336,7 +335,7 @@ COVERAGE ?= coverage.out
 
 # -count=1: a cached package result would leave stale blocks in the profile.
 test/cov/report:
-	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./common/api/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
 
@@ -345,13 +344,13 @@ test/cov/apps:
 	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $(foreach a,$(APPS),$(APP_PACKAGES)) -coverpkg=$(subst $(space),$(comma),$(strip $(foreach a,$(APPS),./apps/$(a)/...))) -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
-	./scripts/diff_coverage.sh go $(foreach a,$(APPS),--include 'apps/$(a)/**') $(COVERAGE)
+	./scripts/ci/diff_coverage.sh go $(foreach a,$(APPS),--include 'apps/$(a)/**') $(COVERAGE)
 
 test/cov/shared:
-	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $$(go list ./... | grep -v '^tools.xdoubleu.com/apps/') -coverpkg=./cmd/pocket-id-proxy,./kit/...,./platform/... -covermode=set -coverprofile=$(COVERAGE).tmp
+	TZ=UTC go test -p $(TEST_PACKAGES) -count=1 $$(go list ./... | grep -v '^tools.xdoubleu.com/apps/') -coverpkg=./common/api/... -covermode=set -coverprofile=$(COVERAGE).tmp
 	$(MAKE) test/cov/merge
 	$(MAKE) test/db/clean
-	./scripts/diff_coverage.sh go --exclude 'apps/**' $(COVERAGE)
+	./scripts/ci/diff_coverage.sh go --exclude 'apps/**' $(COVERAGE)
 
 test/cov/merge:
 	cat $(COVERAGE).tmp | grep -v "_mock.go" > $(COVERAGE).filtered
@@ -369,13 +368,13 @@ test/cov: test/cov/report
 # existing profile without re-running the suite.
 test/cov/diff:
 ifndef COV_REUSE
-	@pg_isready -q -h 127.0.0.1 || { echo "no Postgres on 127.0.0.1: DB-backed tests cannot run, changed-line coverage would be overstated (scripts/sandbox_postgres.sh starts one)"; exit 1; }
-	@TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./cmd/pocket-id-proxy,./kit/...,./platform/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
+	@pg_isready -q -h 127.0.0.1 || { echo "no Postgres on 127.0.0.1: DB-backed tests cannot run, changed-line coverage would be overstated (scripts/dev/sandbox_postgres.sh starts one)"; exit 1; }
+	@TZ=UTC go test -p $(TEST_PACKAGES) -count=1 ./... -coverpkg=./common/api/...,./apps/... -covermode=set -coverprofile=$(COVERAGE).tmp > $(COVERAGE).log 2>&1 \
 		|| { grep -v -e '^ok ' -e 'no test files' -e '^coverage:' $(COVERAGE).log; echo "tests failed (full log: $(COVERAGE).log)"; exit 1; }
 	@$(MAKE) --no-print-directory test/cov/merge > /dev/null
 	@$(MAKE) --no-print-directory test/db/clean
 endif
-	@./scripts/diff_coverage.sh go $(COVERAGE)
+	@./scripts/ci/diff_coverage.sh go $(COVERAGE)
 
 test/cov/open:
 	open ./coverage.html
@@ -402,10 +401,10 @@ test/cov/per-pkg:
 	go test ./apps/food/api/... \
 		-coverpkg=./apps/food/api/... \
 		-covermode=set -count=1 -coverprofile=cov_food_pkg.out
-	go test ./platform/api/app \
-		-coverpkg=./platform/api/app \
+	go test ./common/api/app \
+		-coverpkg=./common/api/app \
 		-covermode=set -count=1 -coverprofile=cov_internal_app.out
-	./scripts/diff_coverage.sh merge \
+	./scripts/ci/diff_coverage.sh merge \
 		cov_todos_pkg.out cov_todos_internal.out \
 		cov_games_pkg.out cov_games_internal.out \
 		cov_books_pkg.out cov_books_internal.out \
@@ -414,5 +413,5 @@ test/cov/per-pkg:
 
 # List targets with the comment above each.
 help:
-	@./scripts/make_help.sh
+	@./scripts/dev/make_help.sh
 .PHONY: help

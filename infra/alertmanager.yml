@@ -1,5 +1,5 @@
 # Every alert goes to the Alerts bridge, which routes and formats it for Todos
-# and Web Push (critical alerts reach the owner's devices). scripts/lint_infra.sh
+# and Web Push (critical alerts reach the owner's devices). scripts/infra/lint_infra.sh
 # tests who gets what.
 route:
   receiver: alerts

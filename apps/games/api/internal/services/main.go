@@ -4,9 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/jobqueue"
-	"tools.xdoubleu.com/platform/api/progressws"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/jobqueue"
+	"tools.xdoubleu.com/common/api/progressws"
 )
 
 type Services struct {

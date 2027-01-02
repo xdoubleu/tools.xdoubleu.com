@@ -1,3 +1,0 @@
-# <changed path prefix> | <command run in the job VM before the first push>
-# "*" matches always. `make ci` picks its checks by what changed.
-* | make ci

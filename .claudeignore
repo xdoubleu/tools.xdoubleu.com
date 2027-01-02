@@ -1,10 +1,10 @@
 # Build outputs
-web/coverage/
+common/web/ui/coverage/
 bin/
 
 # Dependencies
-web/node_modules/
-web/.yarn/
+common/web/ui/node_modules/
+common/web/ui/.yarn/
 
 # IDE / OS
 .DS_Store

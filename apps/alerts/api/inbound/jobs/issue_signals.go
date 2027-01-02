@@ -10,10 +10,10 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
-	essentialogger "tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/github"
-	"tools.xdoubleu.com/platform/api/reposignals"
-	"tools.xdoubleu.com/platform/api/sentryapi"
+	"tools.xdoubleu.com/common/api/github"
+	essentialogger "tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/reposignals"
+	"tools.xdoubleu.com/common/api/sentryapi"
 )
 
 // Issue-signal gauges, refreshed on a timer (never at scrape time) because

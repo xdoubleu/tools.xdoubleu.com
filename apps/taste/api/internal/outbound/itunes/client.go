@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
-	"tools.xdoubleu.com/kit/api/httpclient"
+	"tools.xdoubleu.com/common/api/kit/httpclient"
 )
 
 //nolint:gochecknoglobals // overridable in tests

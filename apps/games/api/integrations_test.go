@@ -10,8 +10,8 @@ import (
 	games "tools.xdoubleu.com/apps/games/api"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/platform/api/connections"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/connections"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 func TestGetIntegrationsConnected(t *testing.T) {

@@ -1,6 +1,6 @@
 package postgres
 
-import "tools.xdoubleu.com/kit/api/database/postgres"
+import "tools.xdoubleu.com/common/api/kit/database/postgres"
 
 type Repositories struct {
 	Movies *MoviesRepository

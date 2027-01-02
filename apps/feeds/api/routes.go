@@ -6,9 +6,9 @@ import (
 	feedshttp "tools.xdoubleu.com/apps/feeds/api/inbound/http"
 	feedsmcp "tools.xdoubleu.com/apps/feeds/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/feeds/api/inbound/web"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/mcptools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 func (a *Feeds) Routes(prefix string, r *gate.Router) {

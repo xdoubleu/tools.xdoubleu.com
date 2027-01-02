@@ -11,7 +11,7 @@ import (
 
 	"tools.xdoubleu.com/apps/polls/api/internal/domain"
 	"tools.xdoubleu.com/apps/polls/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 type Repository struct {

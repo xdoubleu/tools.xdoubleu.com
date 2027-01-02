@@ -2,9 +2,9 @@
   "name": "tools",
   "private": true,
   "workspaces": [
-    "web",
+    "common/web/ui",
     "apps/*/web",
-    "platform/web"
+    "common/web/server"
   ],
   "overrides": {
     "@readium/shared": "2.11.0",

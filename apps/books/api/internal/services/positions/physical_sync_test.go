@@ -18,8 +18,8 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/kit/api/threading"
+	"tools.xdoubleu.com/common/api/kit/database"
+	"tools.xdoubleu.com/common/api/kit/threading"
 )
 
 type fakePhysicalStore struct {

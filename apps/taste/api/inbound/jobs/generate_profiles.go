@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
 )
 
 // GenerateProfilesID is the job's ID, for ForceRun.

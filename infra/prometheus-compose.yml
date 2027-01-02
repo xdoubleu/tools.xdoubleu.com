@@ -95,7 +95,7 @@ networks:
   # Pre-created (infra/README.md); external because Kamal also uses it.
   kamal:
     external: true
-  # Alerts' own app network (config/app-networks.json).
+  # Alerts' own app network (infra/config/app-networks.json).
   app-alerts:
     external: true
 

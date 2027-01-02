@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/webfetch"
+	"tools.xdoubleu.com/common/api/kit/webfetch"
 )
 
 type pollAllStore struct {

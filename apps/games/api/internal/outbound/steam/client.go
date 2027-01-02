@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/httpclient"
-	httptools "tools.xdoubleu.com/platform/api/communication/httptools"
+	httptools "tools.xdoubleu.com/common/api/communication/httptools"
+	"tools.xdoubleu.com/common/api/kit/httpclient"
 )
 
 const BaseURLRESTAPI = "http://api.steampowered.com"

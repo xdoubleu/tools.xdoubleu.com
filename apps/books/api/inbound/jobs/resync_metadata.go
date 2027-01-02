@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/platform/api/progressws"
+	"tools.xdoubleu.com/common/api/progressws"
 )
 
 // ResyncMetadataJob scans the catalog against UniCat and Hardcover and stores

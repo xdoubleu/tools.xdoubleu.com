@@ -11,7 +11,7 @@ variable "cloudflare_callback_url" {
 }
 
 # What the gateway signs in to Pocket ID with, per app. The gateway gets the same,
-# from scripts/app_keys.sh.
+# from scripts/infra/app_keys.sh.
 variable "client_secrets" {
   type      = map(string)
   sensitive = true
@@ -19,7 +19,7 @@ variable "client_secrets" {
 
   validation {
     condition     = alltrue([for secret in values(var.client_secrets) : can(regex("^[A-Za-z0-9]{32,}$", secret))])
-    error_message = "A client secret is missing or not 32+ letters and digits: see scripts/app_keys.sh and the GitHub secret APPS_KEY."
+    error_message = "A client secret is missing or not 32+ letters and digits: see scripts/infra/app_keys.sh and the GitHub secret APPS_KEY."
   }
 }
 
@@ -27,7 +27,7 @@ variable "client_secrets" {
 # itself, never here.
 locals {
   # The same list the API's gate reads, so the names can't differ.
-  apps = jsondecode(file("${path.module}/../../platform/api/access/apps.json"))
+  apps = jsondecode(file("${path.module}/../../common/api/access/apps.json"))
 
   # Who may open each app: its users and admins, and those of the apps that need it,
   # such as Food for Family. The gateway asks for the same groups.
@@ -38,11 +38,11 @@ locals {
     ]))
   }
 
-  # The version of each app's keys (scripts/app_keys.sh).
-  key_versions = jsondecode(file("${path.module}/../../config/app-keys.json"))
+  # The version of each app's keys (scripts/infra/app_keys.sh).
+  key_versions = jsondecode(file("${path.module}/../config/app-keys.json"))
 
   # What a program may do per app; the gateway and the API read the same list.
-  mcp = jsondecode(file("${path.module}/../../platform/api/access/mcp.json"))
+  mcp = jsondecode(file("${path.module}/../../common/api/access/mcp.json"))
 
   groups = toset(concat(
     # Not what an app needs of another: that gives no group.

@@ -15,8 +15,8 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/identity/pocketidapi"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/identity/pocketidapi"
 )
 
 const maxAnswer = 1 << 20

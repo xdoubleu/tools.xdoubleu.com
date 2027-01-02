@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // ListBacklog returns userID's to-read books, for the taste app's backlog

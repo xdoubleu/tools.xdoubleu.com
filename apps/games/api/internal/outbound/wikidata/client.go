@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/httpclient"
+	"tools.xdoubleu.com/common/api/kit/httpclient"
 )
 
 // QueryURL is the public Wikidata SPARQL endpoint; it is never user-supplied.
