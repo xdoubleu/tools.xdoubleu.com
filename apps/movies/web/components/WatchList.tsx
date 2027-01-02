@@ -13,14 +13,16 @@ interface WatchListProps {
   timeZone: string
 }
 
+/** Saves a watch date that changed, when its form has the Save button. */
+export function saveWatchDate(input: HTMLInputElement) {
+  const form = input.form
+  const save = form?.querySelector<HTMLButtonElement>('button[value="edit-watch"]')
+  if (form && save) form.requestSubmit(save)
+}
+
 /** The times something was watched, to change, remove and add; an empty date is unknown. */
 export function WatchList({ anchor, watches, season, timeZone }: WatchListProps) {
   const fields: Record<string, number> = season === undefined ? {} : { season }
-  const saveOnChange = (input: HTMLInputElement) => {
-    const form = input.form
-    const save = form?.querySelector<HTMLButtonElement>('button[value="edit-watch"]')
-    if (form && save) form.requestSubmit(save)
-  }
   return (
     <div className="space-y-2">
       <ul className="space-y-2">
@@ -35,7 +37,7 @@ export function WatchList({ anchor, watches, season, timeZone }: WatchListProps)
                 name="day"
                 aria-label={`Watch ${index + 1} date`}
                 defaultValue={watchDay(watch, timeZone)}
-                onChange={(event) => saveOnChange(event.currentTarget)}
+                onChange={(event) => saveWatchDate(event.currentTarget)}
                 className="w-full sm:w-44"
               />
               {!watch.at && <span className="text-sm text-muted">Date unknown</span>}
