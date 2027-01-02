@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lint the changed areas using the same selection as CI, without tests or builds.
 # App work runs through apps/<app>/Makefile; shared work runs root Makefile targets.
-# Usage: scripts/ci/lint_preflight.sh [base-ref]   (default origin/main, else main)
+# Usage: scripts/ci/lint_precommit.sh [base-ref]   (default origin/main, else main)
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
