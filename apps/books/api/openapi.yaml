@@ -1079,8 +1079,14 @@ components:
         lastRun:
           format: date-time
           type: string
+        processed:
+          format: int64
+          type: integer
         running:
           type: boolean
+        total:
+          format: int64
+          type: integer
       required:
         - running
       type: object
@@ -1777,6 +1783,24 @@ paths:
           description: Error
       summary: Delete books kobo devices by ID
   /books/kobo/devices/{id}/log:
+    delete:
+      operationId: delete-books-kobo-devices-by-id-log
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Delete books kobo devices by ID log
     get:
       operationId: list-books-kobo-devices-by-id-log
       parameters:
@@ -2660,6 +2684,19 @@ paths:
                 $ref: "#/components/schemas/ErrorModel"
           description: Error
       summary: Put books shelves by name
+  /books/storage/scan:
+    post:
+      operationId: post-books-storage-scan
+      responses:
+        "202":
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ErrorModel"
+          description: Error
+      summary: Post books storage scan
   /books/tags/{name}:
     delete:
       operationId: delete-books-tags-by-name

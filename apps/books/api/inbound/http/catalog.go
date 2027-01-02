@@ -134,15 +134,16 @@ func (h *Handler) merge(ctx context.Context, in *merge) (*answer[Merged], error)
 
 // ScanState is the state of the scan that compares the catalogue with other sites.
 type ScanState struct {
-	Running bool       `json:"running"`
-	LastRun *time.Time `json:"lastRun,omitempty"`
+	Running   bool       `json:"running"`
+	LastRun   *time.Time `json:"lastRun,omitempty"`
+	Processed *int       `json:"processed,omitempty"`
+	Total     *int       `json:"total,omitempty"`
 }
 
 func (h *Handler) scanState(
 	_ context.Context, _ *struct{},
 ) (*answer[ScanState], error) {
-	running, last := h.scan()
-	return &answer[ScanState]{Body: ScanState{Running: running, LastRun: last}}, nil
+	return &answer[ScanState]{Body: h.scan()}, nil
 }
 
 type newScan struct {
@@ -158,4 +159,10 @@ func (h *Handler) startScan(ctx context.Context, in *newScan) (*struct{}, error)
 
 func (h *Handler) stopScan(ctx context.Context, _ *struct{}) (*struct{}, error) {
 	return h.done(ctx, h.services.Catalog.CancelResync(user(ctx)))
+}
+
+func (h *Handler) startStorageScan(
+	ctx context.Context, _ *struct{},
+) (*struct{}, error) {
+	return h.done(ctx, h.services.Catalog.StartStorageScan(user(ctx)))
 }

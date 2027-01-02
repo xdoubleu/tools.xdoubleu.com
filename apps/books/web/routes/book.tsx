@@ -13,7 +13,7 @@ import { text } from '@platform/lib/forms'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { todayIn } from '@platform/lib/today'
 import { Button } from '@/components/ui/button'
-import { DetailHeader } from '@/components/ui/detail-header'
+import { DetailHeader, type DetailHeaderProps } from '@/components/ui/detail-header'
 import { PageHeaderLink } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { EmptyState } from '@/components/ui/states'
@@ -134,6 +134,17 @@ const Authors = ({ names }: AuthorsProps) =>
     </span>
   ))
 
+type Trail = DetailHeaderProps['breadcrumb']
+
+function trailOf(book: Book['book'], series: Loaded['series']): Trail {
+  const trail: Trail = [{ label: 'Library', href: '/library' }]
+  const author = book.authors[0]
+  if (author) trail.push({ label: author, href: `/author/${encodeURIComponent(author)}` })
+  if (series && !series.lone) trail.push({ label: series.name, href: seriesHref(series.name) })
+  trail.push({ label: book.title })
+  return trail
+}
+
 export default function BookPage() {
   const loaded = useLoaderData<typeof loader>()
   const attempt = useActionData<typeof action>()
@@ -143,7 +154,7 @@ export default function BookPage() {
     <AppFrame app={books} current="/library">
       <title>{book.title}</title>
       <DetailHeader
-        breadcrumb={[{ label: 'Library', href: '/library' }, { label: book.title }]}
+        breadcrumb={trailOf(book, series)}
         title={book.title}
         artwork={<Cover title={book.title} src={book.cover} size="lg" />}
         meta={book.authors.length > 0 ? <Authors names={book.authors} /> : undefined}

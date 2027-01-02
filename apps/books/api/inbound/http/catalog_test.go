@@ -35,6 +35,7 @@ func TestTheCatalogueIsForAdmins(t *testing.T) {
 		{post, "/catalog/scan"},
 		{del, "/catalog/scan"},
 		{get, "/catalog/stats"},
+		{post, "/storage/scan"},
 	} {
 		assert.Equal(
 			t,
@@ -142,6 +143,7 @@ func TestTheScan(t *testing.T) {
 	assert.Equal(t, accepted,
 		c.status(post, "/catalog/scan", body{"everything": true}))
 	c.does(del, "/catalog/scan", nil)
+	assert.Equal(t, accepted, c.status(post, "/storage/scan", nil))
 
 	stats := read[bookshttp.Stats](c, "/catalog/stats")
 	assert.Positive(t, stats.Books)

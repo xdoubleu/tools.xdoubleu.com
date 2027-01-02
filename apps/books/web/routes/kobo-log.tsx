@@ -1,15 +1,18 @@
-import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
+import { useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { LiveForm } from '@platform/components/LiveForm'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
-import { answered } from '@platform/lib/api.server'
+import { accepted, answered } from '@platform/lib/api.server'
+import { text } from '@platform/lib/forms'
 import { showDateTime } from '@platform/lib/times'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PageHeader, PageHeaderLink } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
 import { books } from '../app'
 import { Unfold } from '../components/Unfold'
-import { booksApi, refuse, type Schemas } from '../lib/api.server'
+import { afterForm, booksApi, refuse, type Schemas } from '../lib/api.server'
 
 /** What one of the visitor's Kobos asked, and what it got back. */
 export async function loader(visit: LoaderFunctionArgs) {
@@ -26,6 +29,15 @@ export async function loader(visit: LoaderFunctionArgs) {
     entries: entries.toReversed(),
     timeZone: visitorTimeZone(visit.request)
   }
+}
+
+export async function action(visit: ActionFunctionArgs) {
+  const form = await visit.request.formData()
+  if (text(form, 'intent') !== 'clear') return refuse()
+  const id = new URL(visit.request.url).pathname.split('/')[3]
+  const params = { path: { id } }
+  accepted(visit, await booksApi(visit).DELETE('/books/kobo/devices/{id}/log', { params }))
+  return afterForm(visit, form)
 }
 
 type HeadersProps = { label: string; headers?: Record<string, string> }
@@ -86,7 +98,16 @@ export default function KoboLogPage() {
         breadcrumb={[{ label: 'Settings', href: '/settings' }, { label: title }]}
         title={title}
         description="Kept in memory only, so a restart of the server empties it."
-        actions={<PageHeaderLink href={`/settings/kobos/${device.id}/log`}>Refresh</PageHeaderLink>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <PageHeaderLink href={`/settings/kobos/${device.id}/log`}>Refresh</PageHeaderLink>
+            <LiveForm fields={{ intent: 'clear' }}>
+              <Button type="submit" variant="secondary" disabled={entries.length === 0}>
+                Clear
+              </Button>
+            </LiveForm>
+          </div>
+        }
       />
       {entries.length === 0 && (
         <EmptyState placement="inline">

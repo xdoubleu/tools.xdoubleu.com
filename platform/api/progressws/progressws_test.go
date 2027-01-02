@@ -35,6 +35,22 @@ func TestUpdateState_UnknownTopic(t *testing.T) {
 	svc.UpdateState("unknown", true, nil)
 }
 
+func TestProgress_TracksCountsAndClearsWhenDone(t *testing.T) {
+	svc := newTestService(t)
+	_, _, ok := svc.Progress("scan")
+	assert.False(t, ok)
+
+	svc.UpdateProgress("scan", 2, 5)
+	processed, total, ok := svc.Progress("scan")
+	assert.True(t, ok)
+	assert.Equal(t, 2, processed)
+	assert.Equal(t, 5, total)
+
+	svc.UpdateState("scan", false, nil)
+	_, _, ok = svc.Progress("scan")
+	assert.False(t, ok)
+}
+
 func TestSubscribeMessageDtoTopic(t *testing.T) {
 	dto := progressws.SubscribeMessageDto{Subject: "steam"}
 	assert.Equal(t, "steam", dto.Topic())

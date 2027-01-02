@@ -1,12 +1,13 @@
 import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Field } from '@/components/ui/field'
-import { Select } from '@/components/ui/select'
+import { RadioGroup, RadioGroupButton, RadioGroupItem } from '@/components/ui/radio-group'
 import type { Book } from '../lib/library'
 import { Unfold } from './Unfold'
 
 type CompleteFormProps = { entry: Book }
+
+const STARS = [1, 2, 3, 4, 5]
 
 /** Puts a book among the read ones, with what someone thought of it. */
 export function CompleteForm({ entry }: CompleteFormProps) {
@@ -17,16 +18,23 @@ export function CompleteForm({ entry }: CompleteFormProps) {
         fields={{ intent: 'status', book: entry.book.id, status: 'read' }}
         className="space-y-3"
       >
-        <Field label="Rating" htmlFor={`rating-${entry.id}`}>
-          <Select id={`rating-${entry.id}`} name="rating" defaultValue={entry.rating ?? 0}>
-            <option value={0}>No rating</option>
-            {[5, 4, 3, 2, 1].map((stars) => (
-              <option key={stars} value={stars}>
-                {'★'.repeat(stars)}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <RadioGroup
+          name="rating"
+          defaultValue={String(entry.rating ?? 0)}
+          aria-label="Rating"
+          className="flex-row flex-wrap items-center gap-1"
+        >
+          {STARS.map((star) => (
+            <RadioGroupButton
+              key={star}
+              value={String(star)}
+              label="★"
+              aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+              className="min-w-11 flex-none px-2 text-xl leading-none text-border has-checked:border-star has-checked:text-star"
+            />
+          ))}
+          <RadioGroupItem value="0" label="No rating" />
+        </RadioGroup>
         <Checkbox
           name="favourite"
           value="1"

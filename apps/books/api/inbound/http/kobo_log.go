@@ -48,6 +48,16 @@ func (h *Handler) koboLog(
 		h.services.Library.KoboDeviceLogs(ctx, visitor(ctx), idOf(in.ID)))
 }
 
+// clearLog drops what the visitor's own Kobo logged and keeps logging on.
+func (h *Handler) clearLog(ctx context.Context, in *Path) (*struct{}, error) {
+	id := idOf(in.ID)
+	_, err := h.services.Kobo.GetKoboDevice(ctx, visitor(ctx), id)
+	if err == nil {
+		h.services.KoboLog.Clear(id.String())
+	}
+	return h.done(ctx, err)
+}
+
 func (h *Handler) startLogging(ctx context.Context, in *Path) (*struct{}, error) {
 	return h.setLogging(ctx, in, true)
 }

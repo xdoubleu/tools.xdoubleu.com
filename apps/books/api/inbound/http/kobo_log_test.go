@@ -87,6 +87,14 @@ func TestKoboLog(t *testing.T) {
 	_, raw := c.send(get, device+"/log", nil)
 	assert.NotContains(t, raw, token)
 
+	c.does(del, device+"/log", nil)
+	assert.True(t, logging(), "clearing leaves logging on")
+	assert.Empty(t, read[[]bookshttp.KoboLogEntry](c, device+"/log"))
+	asks(t, sync, token)
+	require.Eventually(t, func() bool {
+		return len(read[[]bookshttp.KoboLogEntry](c, device+"/log")) == 1
+	}, 5*time.Second, 10*time.Millisecond)
+
 	c.does(del, device+"/logging", nil)
 	assert.False(t, logging())
 	assert.Empty(t, read[[]bookshttp.KoboLogEntry](c, device+"/log"))
@@ -99,6 +107,7 @@ func TestKoboLogOfSomeoneElse(t *testing.T) {
 	for _, device := range []string{id, uuid.NewString(), "none"} {
 		base := "/kobo/devices/" + device
 		assert.Equal(t, unknown, c.status(get, base+"/log", nil))
+		assert.Equal(t, unknown, c.status(del, base+"/log", nil))
 		assert.Equal(t, unknown, c.status(put, base+"/logging", nil))
 		assert.Equal(t, unknown, c.status(del, base+"/logging", nil))
 	}

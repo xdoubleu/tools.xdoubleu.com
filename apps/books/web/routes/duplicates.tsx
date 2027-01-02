@@ -96,7 +96,7 @@ function GroupCard({ group, conflicts, place }: GroupCardProps) {
       <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {group.books.map((entry) => (
           <li key={entry.id}>
-            <BookItem entry={entry} />
+            <BookItem entry={entry} allowFavourite={false} />
           </li>
         ))}
       </ol>

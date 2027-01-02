@@ -179,12 +179,16 @@ func NewInner(
 		clients.ObjectStore,
 		a.repositories.BookFiles,
 	)
+	control := resyncControl{
+		job: a.resyncBooksJob, storageScan: a.storageScanJob, queue: a.jobQueue,
+	}
 	a.services.Catalog = services.NewCatalogService(
 		logger,
 		a.services.Books,
 		a.services.Progress,
-		resyncControl{job: a.resyncBooksJob, queue: a.jobQueue},
+		control,
 		a.services.WikidataSeries,
+		control,
 	)
 	a.figuresJob = jobs.NewFigureAnalysisJob(a.services.Figures)
 	a.kepubJob = jobs.NewKEPUBConversionJob(a.services.KEPUBQueue)
@@ -202,10 +206,11 @@ func NewInner(
 	return a
 }
 
-// resyncControl adapts the resync job and the queue to services.ResyncJob.
+// resyncControl adapts the background jobs and the queue to the services.
 type resyncControl struct {
-	job   *jobs.ResyncMetadataJob
-	queue *jobqueue.JobQueue
+	job         *jobs.ResyncMetadataJob
+	storageScan *jobs.StorageScanJob
+	queue       *jobqueue.JobQueue
 }
 
 func (r resyncControl) Start(force bool) {
@@ -215,6 +220,10 @@ func (r resyncControl) Start(force bool) {
 
 func (r resyncControl) Cancel() {
 	r.job.Cancel()
+}
+
+func (r resyncControl) StartStorageScan() {
+	r.queue.ForceRun(r.storageScan.ID())
 }
 
 // kepubs adapts the conversion service and queue to kobo.KEPUBs.

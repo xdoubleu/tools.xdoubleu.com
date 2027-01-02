@@ -48,7 +48,7 @@ func TestNormalizeISBN13(t *testing.T) {
 func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 	resync := new(fakeResync)
 	// nil book and progress services: any admin-gated call reaching them panics.
-	svc := NewCatalogService(nil, nil, nil, resync, nil)
+	svc := NewCatalogService(nil, nil, nil, resync, nil, nil)
 	ctx := context.Background()
 	member := user(string(shareddomain.RoleUser))
 	id := uuid.New()
@@ -60,6 +60,7 @@ func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 	require.ErrorIs(t, err, ErrAdminRequired)
 	require.ErrorIs(t, svc.StartResync(member, true), ErrAdminRequired)
 	require.ErrorIs(t, svc.CancelResync(member), ErrAdminRequired)
+	require.ErrorIs(t, svc.StartStorageScan(member), ErrAdminRequired)
 	_, err = svc.ListResyncProposals(ctx, member)
 	require.ErrorIs(t, err, ErrAdminRequired)
 	require.ErrorIs(
@@ -90,21 +91,30 @@ func TestCatalog_RejectsNonAdminBeforeTouchingStorage(t *testing.T) {
 	assert.Zero(t, resync.cancelled)
 }
 
+type fakeStorageScan struct {
+	started int
+}
+
+func (f *fakeStorageScan) StartStorageScan() { f.started++ }
+
 func TestCatalog_ResyncControl(t *testing.T) {
 	resync := new(fakeResync)
-	svc := NewCatalogService(nil, nil, nil, resync, nil)
+	scan := new(fakeStorageScan)
+	svc := NewCatalogService(nil, nil, nil, resync, nil, scan)
 	admin := user(string(shareddomain.RoleAdmin))
 
 	require.NoError(t, svc.StartResync(admin, true))
 	require.NoError(t, svc.StartResync(admin, false))
 	require.NoError(t, svc.CancelResync(admin))
+	require.NoError(t, svc.StartStorageScan(admin))
 
 	assert.Equal(t, []bool{true, false}, resync.started)
 	assert.Equal(t, 1, resync.cancelled)
+	assert.Equal(t, 1, scan.started)
 }
 
 func TestCatalog_AdminEditValidation(t *testing.T) {
-	svc := NewCatalogService(nil, nil, nil, new(fakeResync), nil)
+	svc := NewCatalogService(nil, nil, nil, new(fakeResync), nil, nil)
 	ctx := context.Background()
 	admin := user(string(shareddomain.RoleAdmin))
 	id := uuid.New()

@@ -290,7 +290,8 @@ export interface paths {
         get: operations["list-books-kobo-devices-by-id-log"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete books kobo devices by ID log */
+        delete: operations["delete-books-kobo-devices-by-id-log"];
         options?: never;
         head?: never;
         patch?: never;
@@ -744,6 +745,23 @@ export interface paths {
         post?: never;
         /** Delete books shelves by name */
         delete: operations["delete-books-shelves-by-name"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/books/storage/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post books storage scan */
+        post: operations["post-books-storage-scan"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1316,7 +1334,11 @@ export interface components {
         ScanState: {
             /** Format: date-time */
             lastRun?: string;
+            /** Format: int64 */
+            processed?: number;
             running: boolean;
+            /** Format: int64 */
+            total?: number;
         };
         Series: {
             name: string;
@@ -2043,6 +2065,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["KoboLogEntry"][];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "delete-books-kobo-devices-by-id-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
@@ -3193,6 +3244,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Changed"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "post-books-storage-scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {
