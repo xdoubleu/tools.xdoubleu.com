@@ -60,6 +60,7 @@ lint/docs/test:
 	./scripts/mutation/test_mutation_diff.sh
 	./scripts/ci/test_fetch_doc_budgets.sh
 	./scripts/ci/test_ci_changes.sh
+	./scripts/ci/test_test_tools.sh
 
 # Everything ci-pass aggregates, selected by the path filter vs origin/main.
 # One line per check; JSON summary at $CI_REPORT. CI_ALL=1 ignores the diff.
@@ -362,6 +363,14 @@ test/cov/merge:
 test/cov: test/cov/report
 	go tool cover -html=$(COVERAGE) -o=coverage.html
 	make test/cov/open
+
+# Test-pyramid overview and unit-vs-integration duplicate coverage audit.
+# Deterministic: same commit + inputs yield identical data and contentHash.
+test/overview:
+	python3 scripts/test_overview.py
+
+test/coverage-audit:
+	python3 scripts/test_coverage_audit.py static
 
 # Test output goes to $(COVERAGE).log (only failures are echoed) so the
 # changed-lines table is the last thing printed. COV_REUSE=1 re-reads the
