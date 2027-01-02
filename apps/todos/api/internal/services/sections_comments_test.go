@@ -1,41 +1,33 @@
+//nolint:exhaustruct // test inputs set only the fields under test
 package services_test
 
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
-	tododb "tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/todos/api/internal/services"
 	"tools.xdoubleu.com/common/api/kit/database"
 )
 
-//nolint:funlen // one flow covers sections and comments rules
+//nolint:funlen // one flow covers the rules
 func TestSectionsAndCommentsRules(t *testing.T) {
 	ctx := context.Background()
-	s := services.NewTodosService(tododb.New(testDB), time.Now)
-	owner := uuid.NewString()
-	t.Cleanup(func() {
-		for _, table := range []string{
-			"comments", "sections", "tasks", "projects", "labels",
-		} {
-			_, err := testDB.Exec(ctx,
-				"DELETE FROM todos."+table+" WHERE owner_user_id = $1", owner)
-			require.NoError(t, err)
-		}
-	})
+	f := newTestService(t)
+	s := f.svc
+	owner := userID
+	other := uuid.NewString()
 
 	project, err := s.CreateProject(ctx, owner, noID(), "Home", "")
 	require.NoError(t, err)
 	projectID := uuid.MustParse(project.ID)
-	other, err := s.CreateProject(ctx, owner, noID(), "Work", "")
+	otherProject, err := s.CreateProject(ctx, owner, noID(), "Work", "")
 	require.NoError(t, err)
-	otherID := uuid.MustParse(other.ID)
+	otherID := uuid.MustParse(otherProject.ID)
 
 	_, err = s.CreateSection(ctx, owner, noID(), uuid.Nil, "Todo", 0)
 	require.ErrorIs(t, err, services.ErrInvalid)
@@ -52,6 +44,8 @@ func TestSectionsAndCommentsRules(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, section, got)
 	_, err = s.GetSection(ctx, owner, uuid.New())
+	require.ErrorIs(t, err, database.ErrResourceNotFound)
+	_, err = s.GetSection(ctx, other, uuid.MustParse(section.ID))
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
 
 	list, err := s.ListSections(ctx, owner, uuid.NullUUID{UUID: projectID, Valid: true})
@@ -102,11 +96,12 @@ func TestSectionsAndCommentsRules(t *testing.T) {
 	assert.Equal(t, []domain.Comment{comment}, comments)
 	_, err = s.ListComments(ctx, owner, uuid.New())
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
+	_, err = s.ListComments(ctx, other, taskID)
+	require.ErrorIs(t, err, database.ErrResourceNotFound)
 
 	err = s.DeleteSection(ctx, owner, uuid.MustParse(section.ID))
 	require.NoError(t, err)
-	left, err := s.GetTask(ctx, owner, taskID)
+	left, err := s.ListSections(ctx, owner, uuid.NullUUID{UUID: projectID, Valid: true})
 	require.NoError(t, err)
-	assert.Equal(t, project.ID, left.ProjectID)
-	assert.Empty(t, left.SectionID)
+	assert.Empty(t, left)
 }
