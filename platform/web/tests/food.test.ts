@@ -220,6 +220,28 @@ describe('the plan', () => {
     expect(
       (await post('/', { plan: 'p1', intent: 'move', day: '2029-12-29', slot: 'noon' })).status
     ).toBe(400)
+    expect(
+      leadsTo(
+        await post('/?from=2030-01-01', {
+          plan: 'p1',
+          intent: 'move',
+          meal: 'm1',
+          day: '2029-12-29',
+          slot: 'noon'
+        })
+      )
+    ).toBe('/?plan=p1&from=2030-01-01')
+    expect(
+      leadsTo(
+        await post('/', {
+          plan: 'p1',
+          intent: 'move',
+          meal: 'm1',
+          day: '2029-12-29',
+          slot: 'noon'
+        })
+      )
+    ).toBe('/?plan=p1&from=2029-12-29')
   })
 
   it('shows another week, with a way back', async () => {

@@ -14,7 +14,10 @@ interface SuggestionsProps {
 /** Recipes that fit the moment; picking one fills in the form. */
 export function Suggestions({ suggestions, recipes, onPick }: SuggestionsProps) {
   const names = new Map(recipes.map(({ id, name }) => [id, name]))
-  const known = suggestions.filter(({ recipeId }) => names.has(recipeId))
+  const known = suggestions.flatMap((suggestion) => {
+    const name = names.get(suggestion.recipeId)
+    return name === undefined ? [] : [{ ...suggestion, name }]
+  })
   if (known.length === 0) return null
   return (
     <section className="space-y-2">
@@ -22,8 +25,7 @@ export function Suggestions({ suggestions, recipes, onPick }: SuggestionsProps) 
         Suggestions
       </SectionHeading>
       <ul className="flex flex-wrap gap-2">
-        {known.map(({ recipeId, servings, fresh }) => {
-          const name = names.get(recipeId) ?? ''
+        {known.map(({ recipeId, servings, fresh, name }) => {
           const choice = { recipeId, recipe: name, servings: String(servings) }
           return (
             <li key={recipeId} className="max-w-full">
