@@ -4,7 +4,7 @@ The owner's intent: what the project is for, how it should behave and the soluti
 
 ## Layout
 
-The whole project and each unit have a `product.md` and, when there is technical intent, an `engineering.md`. A unit is a functional whole that could live in its own repo; its folder moves with it. Detailed docs are added only when a unit needs them.
+The whole project and each unit have a `product.md`. A unit also has an `engineering.md` only when it has real technical complexity (architecture, access, data, deployment or non-trivial technical decisions); a small app keeps technical constraints in its product doc instead of a standalone engineering file. A unit is a functional whole that could live in its own repo; its folder moves with it. Detailed docs are added only when a unit needs them. Put each fact in one canonical file; link to it from elsewhere instead of repeating it.
 
 - **product.md**: what it is for and for whom, and the product decisions (data sources, sharing, what it replaces).
 - **engineering.md**: how it is built, and the technical decisions (languages, architecture, infrastructure).
