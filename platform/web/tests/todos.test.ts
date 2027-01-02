@@ -672,6 +672,10 @@ describe('quick add over a list', () => {
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(await res.json()).toMatchObject({ title: 'Pay rent', project: 'home' })
     expect(sent(PREVIEW)).toEqual([{ text: 'Pay rent #home', today }])
+
+    const blank = await get('/quick-add/preview')
+    expect(blank.status).toBe(200)
+    expect(sent(PREVIEW).at(-1)).toEqual({ text: '', today })
   })
 })
 
