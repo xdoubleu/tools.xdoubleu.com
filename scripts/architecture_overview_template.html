@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tools.xdoubleu.com — Architecture Navigator</title>
+<style>
+:root{--bg:#0b1017;--panel:#111923;--panel2:#162231;--border:#263647;--fg:#e6edf5;--muted:#91a4b7;--accent:#5cc8ff;--accent2:#9b8cff;--green:#4fd1a1;--amber:#ffb36b;--red:#ff7a7a;--chip:#1b2a3b;--shadow:0 10px 30px rgba(0,0,0,.35);--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html[data-theme="light"]{--bg:#f5f7fa;--panel:#ffffff;--panel2:#eef3f8;--border:#d8e1eb;--fg:#172534;--muted:#5c6f83;--accent:#0878b8;--accent2:#6247d9;--green:#0b8a67;--amber:#a85e11;--red:#b53737;--chip:#e6eef7;--shadow:0 8px 24px rgba(30,50,70,.12)}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.45}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.top{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;letter-spacing:.01em}.brand small{font-weight:500;color:var(--muted);margin-left:8px;font-family:var(--mono);font-size:11px}
+.top .spacer{flex:1}
+.search-global{position:relative;flex:1;min-width:220px;max-width:520px}
+.search-global input{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--panel);outline:none}
+.search-global input:focus{border-color:var(--accent)}
+.search-results{position:absolute;top:42px;left:0;right:0;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);max-height:420px;overflow:auto;z-index:100}
+.search-results button{display:flex;width:100%;text-align:left;gap:8px;padding:8px 10px;border:0;background:transparent;border-bottom:1px solid var(--border);align-items:center}
+.search-results button:hover{background:var(--panel2)}
+.tabs{display:flex;gap:4px;padding:0 18px;overflow-x:auto}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:9px 12px;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.active{color:var(--fg);border-bottom-color:var(--accent)}
+main{padding:18px;max-width:1800px;margin:0 auto}
+h1,h2,h3,h4{margin:0 0 10px} h1{font-size:22px} h2{font-size:17px} h3{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.muted{color:var(--muted)} .mono{font-family:var(--mono)} .small{font-size:12px}
+.grid{display:grid;gap:12px}.cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.cols-3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.cols-4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+.stat .n{font-size:24px;font-weight:700}.stat .l{color:var(--muted);font-size:12px}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:11px;margin:1px 2px 1px 0}
+.badge.g{background:color-mix(in srgb,var(--green) 20%,transparent);color:var(--green)}.badge.a{background:color-mix(in srgb,var(--amber) 20%,transparent);color:var(--amber)}.badge.r{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}.badge.b{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:4px}.bar>i{display:block;height:100%;background:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:12.5px} th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top} th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel);z-index:2}
+tr.click:hover{background:var(--panel2);cursor:pointer}
+input[type=search],select{padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--panel)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.gap16{gap:16px}
+.btn{border:1px solid var(--border);background:var(--panel2);border-radius:8px;padding:6px 10px}.btn:hover{border-color:var(--accent)}
+.hidden{display:none!important}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--border);padding:10px;border-radius:8px;margin:0;font-family:var(--mono);font-size:11.5px}
+.copy{cursor:pointer;color:var(--accent);font-size:11px}
+.app-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}.app-list{max-height:calc(100vh - 190px);overflow:auto;position:sticky;top:120px}
+.app-list button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;color:var(--fg)}.app-list button:hover{background:var(--panel2)}.app-list button.active{background:var(--panel2);outline:1px solid var(--accent)}
+.app-card{display:block;width:100%;text-align:left;color:var(--fg);background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:11px;cursor:pointer}.app-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.explorer{display:grid;grid-template-columns:320px minmax(0,1fr) 360px;gap:12px;align-items:start}
+.tree{max-height:calc(100vh - 210px);overflow:auto;font-family:var(--mono);font-size:11.5px;line-height:1.5}
+.tree details{margin-left:8px}.tree summary{cursor:pointer;color:var(--fg);padding:1px 0;white-space:nowrap}.tree summary .c{color:var(--muted);font-size:10px}
+.tree .file{display:block;margin-left:16px;padding:1px 4px;border-radius:4px;color:var(--muted);cursor:pointer;white-space:nowrap}.tree .file:hover,.tree .file.active{background:var(--panel2);color:var(--fg)}
+.file-list{max-height:calc(100vh - 270px);overflow:auto;border:1px solid var(--border);border-radius:8px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.filters button{border:1px solid var(--border);background:var(--panel);color:var(--muted);border-radius:999px;padding:3px 9px;font-size:11px}.filters button.active{border-color:var(--accent);color:var(--fg);background:var(--panel2)}
+.detail{position:sticky;top:118px;max-height:calc(100vh - 140px);overflow:auto}
+.detail dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 8px;margin:0}.detail dt{color:var(--muted)}
+.arch-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px}
+.arch-canvas{position:relative;overflow:auto;max-height:calc(100vh - 190px);border:1px solid var(--border);border-radius:12px;background:linear-gradient(var(--panel),var(--panel)) padding-box, radial-gradient(circle at 20% 10%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 36%),radial-gradient(circle at 80% 70%,color-mix(in srgb,var(--accent2) 8%,transparent),transparent 36%) border-box}
+.arch-inner{position:relative;display:grid;grid-template-columns:150px 170px minmax(330px,1.4fr) 190px 180px;gap:22px;padding:22px;min-width:1120px;align-items:start}
+.arch-col{position:relative;z-index:2}.arch-col h3{margin-bottom:8px;font-size:11px}
+.node{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:6px 8px;margin-bottom:7px;color:var(--fg);position:relative;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.node:hover,.node.active{border-color:var(--accent);outline:1px solid var(--accent)}
+.node .t{font-weight:600;font-size:12px}.node .s{color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.kind-db,.node.kind-objectstore{border-left:3px solid var(--amber)}.node.kind-app{border-left:3px solid var(--accent2)}.node.kind-gateway,.node.kind-idp{border-left:3px solid var(--green)}.node.kind-external{border-left:3px solid var(--muted)}
+svg.edges{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+svg.edges path{fill:none;stroke:var(--muted);stroke-opacity:.16;stroke-width:1.1}.edge-hi{stroke:var(--accent)!important;stroke-opacity:.9!important;stroke-width:2!important}.edge-dim{stroke-opacity:.055!important}
+.legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin:8px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:var(--muted)}.legend .l-app i{background:var(--accent2)}.legend .l-gate i{background:var(--green)}.legend .l-data i{background:var(--amber)}
+.toggle{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.tree-badge{color:var(--muted);font-size:10px}.section{margin-bottom:18px}.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:1100px){.explorer{grid-template-columns:1fr}.app-layout{grid-template-columns:1fr}.arch-wrap{grid-template-columns:1fr}.tree,.app-list,.detail{position:static;max-height:none}.detail{max-height:none}}
+.artifact-link{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:9px;margin-bottom:8px;background:var(--panel)}
+.artifact-link:hover{border-color:var(--accent);text-decoration:none}
+.kbd{font-family:var(--mono);font-size:10px;padding:1px 5px;border:1px solid var(--border);border-radius:4px;color:var(--muted)}
+.split-list{columns:2;column-gap:26px}@media(max-width:800px){.split-list{columns:1}}
+.progress{height:7px;background:var(--panel2);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent)}
+.small-table td,.small-table th{padding:5px 6px}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 10px;font-size:12.5px}.kv dt{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">tools.xdoubleu.com <small id="meta"></small></div>
+    <div class="spacer"></div>
+    <div class="search-global">
+      <input id="globalSearch" type="search" placeholder="Search files, symbols, routes, endpoints, tables, apps… (⌘K)" autocomplete="off">
+      <div id="searchResults" class="search-results hidden"></div>
+    </div>
+    <button class="btn" id="themeBtn" title="Toggle theme">◐</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<script>
+const DATA = __DATA__;
+const $ = (s, r=document)=>r.querySelector(s);
+const el = (t, a={}, ...kids)=>{const e=document.createElement(t);for(const [k,v] of Object.entries(a)){if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on')&&typeof v==='function')e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,String(v));}for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k instanceof Node?k:document.createTextNode(String(k)));}return e;};
+const esc = s => String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n => Number(n||0).toLocaleString('en-US');
+const github = p => `https://github.com/${DATA.meta.repo}/blob/${DATA.meta.commit}/${p}`;
+const appById = Object.fromEntries(DATA.apps.map(a=>[a.id,a]));
+const fileByPath = Object.fromEntries(DATA.files.map(f=>[f.path,f]));
+const ghLink = (p, label) => el('a',{href:github(p),target:'_blank',rel:'noopener',title:'Open on GitHub at '+DATA.meta.short,onclick:e=>e.stopPropagation()},label||p);
+const pathLink = (p, label) => el('span',{class:'mono',style:'font-size:11.5px'},ghLink(p,label||p));
+const copyBtn = (text) => {const b=el('span',{class:'copy',title:'Copy path'},'copy');b.onclick=()=>{navigator.clipboard?.writeText(text).then(()=>{b.textContent='copied';setTimeout(()=>b.textContent='copy',900)})};return b;};
+const tabs = [
+  ['overview','Overview'],['architecture','Architecture map'],['apps','Apps'],['explorer','Code explorer'],['data','Data · Routes · MCP'],['workflows','Workflows'],['artifacts','Artifacts']
+];
+let state = {tab:'overview', app:DATA.apps[0].id, file:null, dir:null, symFilter:'', lang:'', tier:'', fileKind:'', tableQuery:'', epApp:'', mcpApp:'', graphNode:null, showPairs:false, query:''};
+function setTab(t){state.tab=t;render();window.scrollTo({top:0});}
+function renderTabs(){const nav=$('#tabs');nav.innerHTML='';for(const [id,label] of tabs){nav.append(el('button',{class:state.tab===id?'active':'',onclick:()=>setTab(id)},label));}}
+function initMeta(){$('#meta').textContent=`${DATA.meta.short} · ${DATA.stats.files} files · source ${DATA.meta.commitDate.slice(0,10)}`;}
+function stat(label, value, sub){return el('div',{class:'card stat'},el('div',{class:'n'},value),el('div',{class:'l'},label),sub?el('div',{class:'small muted',style:'margin-top:4px'},sub):null);}
+function render(){
+  renderTabs();
+  const main=$('#main'); main.innerHTML='';
+  if(state.tab==='overview') main.append(viewOverview());
+  else if(state.tab==='architecture') main.append(viewArchitecture());
+  else if(state.tab==='apps') main.append(viewApps());
+  else if(state.tab==='explorer') main.append(viewExplorer());
+  else if(state.tab==='data') main.append(viewData());
+  else if(state.tab==='workflows') main.append(viewWorkflows());
+  else if(state.tab==='artifacts') main.append(viewArtifacts());
+}
+function viewOverview(){
+  const s=DATA.stats;
+  const wrap=el('div');
+  wrap.append(el('div',{class:'row between',style:'margin-bottom:12px'},
+    el('div',{},el('h1',{},'Repository at a glance'),el('div',{class:'muted'},`${DATA.meta.repo} · ${s.subject} · ${DATA.meta.commitDate.slice(0,10)}`))));
+  wrap.append(el('div',{class:'grid cols-4 section'},
+    stat('Tracked files',fmt(s.files)),stat('Lines',fmt(s.lines)),stat('Apps',s.apps),stat('Pages',s.pageCount),
+    stat('HTTP API endpoints',fmt(s.endpointCount)),stat('MCP tools',fmt(s.mcpToolCount)),stat('DB tables (migrations)',fmt(s.tableCount)),stat('Go/TS symbols',fmt(s.symbolCount)),
+    stat('Tests',fmt(s.testFiles)+' files'),stat('Docs files',fmt(s.docsFiles)),stat('Workflows',s.workflowFiles),stat('Generated files',fmt(s.generatedFiles))
+  ));
+  const topDirs = s.topDirs.map(d=>{const fs=DATA.files.filter(f=>f.path===d||f.path.startsWith(d+'/')); return {d,n:fs.length,lines:fs.reduce((a,f)=>a+f.lines,0)};});
+  const folderRows = topDirs.map(x=>el('tr',{class:'click',onclick:()=>{state.tab='explorer';state.dir=x.d;state.query='';render();}},
+    el('td',{},el('span',{class:'mono'},x.d+'/')),el('td',{},fmt(x.n)),el('td',{},fmt(x.lines))));
+  const langRows = s.languages.slice(0,12).map(x=>el('tr',{},el('td',{},x.lang),el('td',{},fmt(x.lines)),
+    el('td',{style:'width:45%'},el('div',{class:'bar'},el('i',{style:`width:${Math.round(x.lines/s.lines*100)}%`})))));
+  wrap.append(el('div',{class:'grid cols-2 section'},
+    el('div',{class:'card'},el('h2',{},'Top-level structure'),el('table',{},el('thead',{},el('tr',{},el('th',{},'folder'),el('th',{},'files'),el('th',{},'lines'))),el('tbody',{},...folderRows))),
+    el('div',{class:'card'},el('h2',{},'Languages by lines'),el('table',{},el('tbody',{},...langRows)))
+  ));
+  const appCards = DATA.apps.map(a=>el('button',{class:'app-card',onclick:()=>{state.tab='apps';state.app=a.id;render();}},
+    el('div',{class:'row between'},el('strong',{},a.id),el('span',{class:'badge b'},`${a.stats.routes} pages`)),
+    el('div',{class:'muted small',style:'margin-top:4px'},`${a.stats.endpoints} HTTP · ${a.stats.mcpTools} MCP · ${a.stats.tables} tables · ${a.stats.components} components`),
+    el('div',{class:'small muted',style:'margin-top:6px'},`${a.stats.lines.toLocaleString()} lines · ${a.stats.testsGo + a.stats.testsWeb} test files`)));
+  wrap.append(el('div',{class:'section'},el('h2',{},'Apps'),el('div',{class:'grid cols-3'},...appCards)));
+  const bigFiles = s.largestFiles.slice(0,15).map(f=>el('tr',{class:'click',onclick:()=>openFile(f.path)},el('td',{},pathLink(f.path,f.path.replace(/^.*\/apps\//,'apps/'))),el('td',{},fmt(f.lines)),el('td',{},f.lang)));
+  const bigTests = s.largestTests.map(f=>el('tr',{class:'click',onclick:()=>openFile(f.path)},el('td',{},pathLink(f.path,f.path.replace(/^.*\/apps\//,'apps/'))),el('td',{},fmt(f.lines))));
+  wrap.append(el('div',{class:'grid cols-2 section'},
+    el('div',{class:'card'},el('h2',{},'Largest non-test files'),el('table',{class:'small-table'},el('tbody',{},...bigFiles))),
+    el('div',{class:'card'},el('h2',{},'Largest test files'),el('table',{class:'small-table'},el('tbody',{},...bigTests)))
+  ));
+  wrap.append(el('div',{class:'card section'},el('h2',{},'How to use this artifact'),
+    el('p',{},`This is a self-contained navigator built from the repository at ${DATA.meta.short}.`),
+    el('ul',{},
+      el('li',{},el('strong',{},'Architecture map'),' — click runtime nodes and trace their evidence.'),
+      el('li',{},el('strong',{},'Apps'),' — per-app pages, HTTP endpoints, MCP tools, jobs, tables, components and tests.'),
+      el('li',{},el('strong',{},'Code explorer'),' — every tracked file, folder, language, symbol outline and source link at this commit.'),
+      el('li',{},el('strong',{},'Data · Routes · MCP'),' — searchable tables, endpoints, tools and network pairs.'),
+      el('li',{},el('strong',{},'Artifacts'),' — Markdown reports or index files sitting next to this overview.'))));
+  return wrap;
+}
+function openFile(path){state.file=path;state.tab='explorer';render();renderFileDetail();}
+function viewApps(){
+  const wrap=el('div'); const layout=el('div',{class:'app-layout'});
+  const list=el('div',{class:'card app-list'}); list.append(el('h3',{},'Apps'));
+  for(const a of DATA.apps) list.append(el('button',{class:state.app===a.id?'active':'',onclick:()=>{state.app=a.id;render();}},a.id,el('span',{class:'muted small',style:'float:right'},`${a.stats.routes}p · ${a.stats.endpoints}api`)));
+  layout.append(list);
+  const a=appById[state.app]; const d=el('div');
+  d.append(el('div',{class:'row between'},el('h1',{},a.id),el('div',{class:'row'},el('button',{class:'btn',onclick:()=>{state.tab='architecture';state.graphNode='app:'+a.id;render();}},'Show in architecture map'))));
+  d.append(el('div',{class:'grid cols-4 section'},stat('Pages',a.stats.routes),stat('HTTP endpoints',a.stats.endpoints),stat('MCP tools',a.stats.mcpTools),stat('Tables',a.stats.tables),stat('Components',a.stats.components),stat('Go packages',a.api.packages.length),stat('Go tests',a.stats.testsGo),stat('Web tests',a.stats.testsWeb)));
+  const metaCard=el('div',{class:'card section'},el('h2',{},'At a glance'));
+  const kv=el('dl',{class:'kv'});
+  kv.append(el('dt',{},'Host'),el('dd',{},`${a.id}.xdoubleu.com`));
+  kv.append(el('dt',{},'Key version'),el('dd',{},a.keyVersion??'—'));
+  kv.append(el('dt',{},'Access'),el('dd',{},JSON.stringify(a.access)));
+  kv.append(el('dt',{},'MCP rights'),el('dd',{},a.mcpRights?a.mcpRights.join(', '):'— (no MCP target)'));
+  kv.append(el('dt',{},'Needs'),el('dd',{},(a.access.needs||[]).join(', ')||'—'));
+  kv.append(el('dt',{},'Connections'),el('dd',{},(a.access.connections||[]).join(', ')||'—'));
+  kv.append(el('dt',{},'Pair networks'),el('dd',{},(a.pairs||[]).join(', ')||'—'));
+  kv.append(el('dt',{},'Docs'),el('dd',{},...a.docs.map(p=>el('div',{},ghLink(p,p)))));
+  kv.append(el('dt',{},'OpenAPI'),el('dd',{},ghLink(a.api.openapi,a.api.openapi)));
+  metaCard.append(kv); d.append(metaCard);
+  const section=(title, content)=>el('div',{class:'card section'},el('h2',{},title),content);
+  const tbl=(head, rows, empty='—')=>el('table',{},el('thead',{},el('tr',{},...head.map(h=>el('th',{},h)))),el('tbody',{},rows.length?rows:el('tr',{},el('td',{colspan:head.length,class:'muted'},empty))));
+  d.append(el('div',{class:'split section'},
+    section('Pages / routes', tbl(['Path','File'],a.routes.map(r=>el('tr',{class:'click',onclick:()=>openFile(r.file)},el('td',{},el('span',{class:'mono'},r.path)),el('td',{},pathLink(r.file,r.file.replace('apps/'+a.id+'/web/',''))))))),
+    section('HTTP API endpoints', tbl(['Method','Path','Summary'],a.api.endpoints.map(ep=>el('tr',{},el('td',{},el('span',{class:'badge b'},ep.method)),el('td',{},el('span',{class:'mono'},ep.path)),el('td',{},ep.summary||'')))))
+  ));
+  d.append(el('div',{class:'split section'},
+    section('MCP tools', tbl(['Tool','Access','Source'],a.api.mcp.map(t=>el('tr',{},el('td',{},el('span',{class:'mono'},t.name)),el('td',{},el('span',{class:'badge'},t.access)),el('td',{},el('span',{class:'small'},t.file.replace('apps/'+a.id+'/',''))))), 'No MCP tools exposed')),
+    section('Jobs & background work', el('div',{},a.api.jobs.length?el('div',{},...a.api.jobs.map(j=>el('span',{class:'badge'},j))):el('p',{class:'muted'},'No inbound/jobs files')))
+  ));
+  const pkg=el('div',{},...a.api.packages.map((p,i)=>el('div',{class:'mono small',style:'margin-bottom:3px'},ghLink(p,p))));
+  const cmp=el('div',{},...a.web.components.slice(0,80).map(p=>el('div',{class:'small'},ghLink(p,p.replace('apps/'+a.id+'/web/','')))));
+  d.append(el('div',{class:'split section'},section('Go package roots',pkg),section('Web components',cmp)));
+  d.append(el('div',{class:'split section'},
+    section('Database tables', tbl(['Table','Defined in'],a.tables.map(t=>el('tr',{class:'click',onclick:()=>{state.tab='data';state.tableQuery=t.name;render();}},el('td',{},el('span',{class:'mono'},t.name)),el('td',{},el('span',{class:'small'},t.file.replace('apps/'+a.id+'/api/',''))))), 'No CREATE TABLE found')),
+    section('Tests', tbl(['Kind','File'], [...a.api.tests.map(p=>['Go',p]),...a.web.tests.map(p=>['Web',p])].map(([k,p])=>el('tr',{class:'click',onclick:()=>openFile(p)},el('td',{},el('span',{class:'badge'},k)),el('td',{},pathLink(p,p.replace('apps/'+a.id+'/','')))))))
+  ));
+  layout.append(d); wrap.append(layout); return wrap;
+}
+function buildTree(){
+  const root={name:'root',path:'',dirs:new Map(),files:[]};
+  for(const f of DATA.files){
+    const parts=f.path.split('/'); let cur=root;
+    for(let i=0;i<parts.length-1;i++){const name=parts[i]; if(!cur.dirs.has(name)) cur.dirs.set(name,{name,path:parts.slice(0,i+1).join('/'),dirs:new Map(),files:[]}); cur=cur.dirs.get(name);}
+    cur.files.push(f);
+  }
+  const decorate=(n)=>{n.count=0;n.lines=0;for(const f of n.files){n.count++;n.lines+=f.lines;} for(const c of n.dirs.values()){decorate(c);n.count+=c.count;n.lines+=c.lines;} return n;};
+  return decorate(root);
+}
+const TREE=buildTree();
+function renderTree(){
+  const box=el('div',{class:'tree'}); box.id='treeBox';
+  function addDir(parentEl, n, depth){
+    const det=el('details',{open:depth<1 || (state.dir && (state.dir===n.path || state.dir.startsWith(n.path+'/')))});
+    det.append(el('summary',{},el('span',{onclick:e=>{e.preventDefault();state.dir=n.path;render();}} ,n.name+'/'),' ',el('span',{class:'c'},`${n.count} files · ${fmt(n.lines)}`)));
+    for(const c of [...n.dirs.values()].sort((a,b)=>a.name.localeCompare(b.name))) addDir(det,c,depth+1);
+    for(const f of n.files.sort((a,b)=>a.name.localeCompare(b.name))) det.append(el('span',{class:'file'+(state.file===f.path?' active':''),onclick:(e)=>{e.stopPropagation();openFile(f.path);},title:f.path},f.name));
+    parentEl.append(det);
+  }
+  // show top-level dirs and root files
+  for(const c of [...TREE.dirs.values()].sort((a,b)=>a.name.localeCompare(b.name))) addDir(box,c,0);
+  for(const f of TREE.files.sort((a,b)=>a.name.localeCompare(b.name))) box.append(el('span',{class:'file'+(state.file===f.path?' active':''),onclick:()=>openFile(f.path)},f.name));
+  return box;
+}
+function filteredFiles(){
+  let fs=DATA.files;
+  if(state.dir) fs=fs.filter(f=>f.path===state.dir || f.path.startsWith(state.dir+'/'));
+  if(state.lang) fs=fs.filter(f=>f.lang===state.lang);
+  if(state.tier) fs=fs.filter(f=>f.tier===state.tier);
+  if(state.fileKind==='test') fs=fs.filter(f=>f.test);
+  if(state.fileKind==='generated') fs=fs.filter(f=>f.generated);
+  if(state.fileKind==='source') fs=fs.filter(f=>!f.test&&!f.generated);
+  if(state.query){const q=state.query.toLowerCase(); fs=fs.filter(f=>f.path.toLowerCase().includes(q) || f.symbols.some(s=>s.name.toLowerCase().includes(q)));}
+  return fs;
+}
+function renderFileDetail(){
+  const box=$('#fileDetail'); if(!box) return;
+  const f=state.file?fileByPath[state.file]:null;
+  box.innerHTML='';
+  if(!f){box.append(el('div',{class:'card detail'},el('h2',{},'Select a file'),el('p',{class:'muted'},'Pick a file form the tree or list to see its path, symbols, imports and source link.')));return;}
+  const c=el('div',{class:'card detail'});
+  c.append(el('div',{class:'row between'},el('h2',{style:'word-break:break-word;font-size:14px'},f.name),copyBtn(f.path)));
+  c.append(el('div',{class:'small muted mono',style:'margin-bottom:8px;word-break:break-all'},f.path));
+  c.append(el('div',{class:'row',style:'margin-bottom:10px'},el('span',{class:'badge b'},f.lang),el('span',{class:'badge'},f.tier),el('span',{class:'badge'},`${fmt(f.lines)} lines`),el('span',{class:'badge'},`${fmt(f.bytes)} B`),f.test?el('span',{class:'badge a'},'test'):null,f.generated?el('span',{class:'badge'},'generated'):null));
+  c.append(el('div',{class:'row',style:'margin-bottom:10px'},ghLink(f.path,'Open source on GitHub ↗')));
+  if(f.symbols?.length){c.append(el('h3',{},`Symbols (${f.symbols.length})`)); const list=el('div',{style:'max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px;margin-bottom:10px'});for(const s of f.symbols){list.append(el('div',{class:'small mono',title:s.kind},`${String(s.line).padStart(4,' ')}  ${s.kind.padEnd(9,' ')} ${s.name}${s.exported?' *':''}${s.component?' ◇':''}`));}c.append(list);}
+  if(f.imports?.length){c.append(el('h3',{},`Imports (${f.imports.length})`));const d=el('div',{class:'row'});for(const imp of f.imports.slice(0,80)) d.append(el('span',{class:'badge mono'},imp)); c.append(d);}
+  if(f.tables?.length){c.append(el('h3',{},'Tables created/mentioned')); for(const t of f.tables) c.append(el('div',{},el('span',{class:'badge b mono',style:'cursor:pointer',onclick:()=>{state.tab='data';state.tableQuery=t;render();}},t)));}
+  box.append(c);
+}
+function viewExplorer(){
+  const wrap=el('div');
+  wrap.append(el('div',{class:'row between section'},
+    el('div',{},el('h1',{},'Code explorer'),el('div',{class:'muted'},'Every tracked file, folder, symbol and import at this commit. Click a folder, search, or filter by language, tier or kind.')),
+    el('div',{class:'mono small muted'},`source commit ${DATA.meta.short}`)));
+  const layout=el('div',{class:'explorer'});
+  const treeCard=el('div',{class:'card'});
+  treeCard.append(el('div',{class:'row between',style:'margin-bottom:8px'},el('h3',{style:'margin:0'},'Folders'),
+    el('button',{class:'btn',style:'padding:2px 7px;font-size:11px',onclick:()=>{state.dir=null;state.query='';render();}},'root')));
+  treeCard.append(renderTree());
+  layout.append(treeCard);
+  const mid=el('div');
+  const filters=el('div',{class:'filters'});
+  const addFilter=(label,active,fn)=>filters.append(el('button',{class:active?'active':'',onclick:fn},label));
+  addFilter('All files', !state.fileKind && !state.lang, ()=>{state.fileKind='';state.lang='';render();});
+  addFilter('Source', state.fileKind==='source', ()=>{state.fileKind=state.fileKind==='source'?'':'source';render();});
+  addFilter('Tests', state.fileKind==='test', ()=>{state.fileKind=state.fileKind==='test'?'':'test';render();});
+  addFilter('Generated', state.fileKind==='generated', ()=>{state.fileKind=state.fileKind==='generated'?'':'generated';render();});
+  for(const l of ['Go','TSX','TypeScript','SQL','Markdown','YAML','Shell','Swift']) addFilter(l, state.lang===l, ()=>{state.lang=state.lang===l?'':l;render();});
+  mid.append(filters);
+  const search=el('input',{type:'search',placeholder:'Filter path or symbol…',value:state.query,style:'width:100%;margin-bottom:8px'});
+  mid.append(search);
+  const count=el('div',{class:'small muted',style:'margin-bottom:6px'});
+  mid.append(count);
+  const list=el('div',{class:'file-list'});
+  const table=el('table',{},el('thead',{},el('tr',{},el('th',{},'Path'),el('th',{},'Lang'),el('th',{},'Tier'),el('th',{},'Lines'),el('th',{},'Syms'),el('th',{},''))),el('tbody',{}));
+  const tbody=table.querySelector('tbody');
+  list.append(table); mid.append(list);
+  const draw=()=>{
+    tbody.innerHTML='';
+    const fs=filteredFiles().sort((a,b)=>a.path.localeCompare(b.path));
+    for(const f of fs.slice(0,800)){
+      const tr=el('tr',{class:'click'+(state.file===f.path?' active':''),onclick:()=>{state.file=f.path;render();}});
+      tr.append(el('td',{class:'mono small'},f.path),el('td',{},el('span',{class:'badge'},f.lang)),el('td',{},el('span',{class:'badge'},f.tier)),el('td',{},fmt(f.lines)),el('td',{},String(f.symbols.length)),el('td',{},f.test?'test':f.generated?'gen':''));
+      tbody.append(tr);
+    }
+    if(!fs.length) tbody.append(el('tr',{},el('td',{class:'muted',colspan:6},'No matching files')));
+    count.textContent=`${fmt(fs.length)} files · ${fmt(fs.reduce((a,f)=>a+f.lines,0))} lines`+(state.dir?` · in ${state.dir}/`:'')+(fs.length>800?' · showing first 800':'');
+  };
+  search.addEventListener('input',()=>{state.query=search.value;draw();});
+  draw();
+  layout.append(mid);
+  const detail=el('div'); detail.id='fileDetail'; layout.append(detail);
+  wrap.append(layout);
+  setTimeout(()=>renderFileDetail(),0);
+  return wrap;
+}
+function viewArchitecture(){
+  const wrap=el('div');
+  wrap.append(el('div',{class:'row between section'},el('div',{},el('h1',{},'Runtime architecture map'),el('div',{class:'muted'},'Click a node to see its evidence and connections. Based on current main; docs-first target items are linked to open board cards.')),el('label',{class:'toggle'},el('input',{type:'checkbox',checked:state.showPairs,onchange:e=>{state.showPairs=e.target.checked;render();}}),'show pair networks')));
+  wrap.append(el('div',{class:'legend'},el('span',{class:'l-gate'},el('i'),'Access / gateway'),el('span',{class:'l-app'},el('i'),'App container'),el('span',{class:'l-data'},el('i'),'Data store'),el('span',{},el('i'),'Edge / External / Platform')));
+  const layout=el('div',{class:'arch-wrap'});
+  const canvas=el('div',{class:'arch-canvas'}); const inner=el('div',{class:'arch-inner'}); inner.id='archInner';
+  const cols=[['Edge','Edge'],['Access','Access'],['App','Apps & Platform'],['Data','Data & Monitoring'],['External','External services']];
+  const colEls={};
+  for(const [g,title] of cols){
+    const c=el('div',{class:'arch-col',html:`<h3>${title}</h3>`});
+    const items=DATA.graph.nodes.filter(n=>n.group===g);
+    for(const n of items){
+      const btn=el('button',{class:'node kind-'+n.kind+(state.graphNode===n.id?' active':''),onclick:()=>{state.graphNode=n.id;render();}});
+      btn.append(el('div',{class:'t'},n.label));
+      const sub=[n.host, n.card].filter(Boolean).join(' · ');
+      if(sub)btn.append(el('div',{class:'s'},sub));
+      btn.dataset.node=n.id; c.append(btn);
+    }
+    colEls[g]=c; inner.append(c);
+  }
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('class','edges'); inner.append(svg);
+  canvas.append(inner);
+  const detail=el('div',{class:'card detail'}); detail.id='archDetail';
+  layout.append(canvas); layout.append(detail);
+  wrap.append(layout);
+  setTimeout(()=>drawEdges(),0); window.addEventListener('resize',()=>{if(state.tab==='architecture')drawEdges();},{passive:true});
+  return wrap;
+}
+function drawEdges(){
+  const inner=$('#archInner'); if(!inner)return; const svg=inner.querySelector('svg.edges'); if(!svg)return;
+  const base=inner.getBoundingClientRect(); svg.setAttribute('viewBox',`0 0 ${inner.scrollWidth} ${inner.scrollHeight}`); svg.style.width=inner.scrollWidth+'px'; svg.style.height=inner.scrollHeight+'px';
+  const positions={}; inner.querySelectorAll('.node').forEach(n=>{const r=n.getBoundingClientRect(); positions[n.dataset.node]={x:r.left-base.left+r.width/2,y:r.top-base.top+r.height/2,el:n};});
+  svg.innerHTML='';
+  const sel=state.graphNode; const connected=new Set(sel?[sel]:[]);
+  if(sel){for(const e of DATA.graph.edges){if(e.from===sel)connected.add(e.to);if(e.to===sel)connected.add(e.from);}}
+  for(const e of DATA.graph.edges){
+    if(e.label==='pair network' && !state.showPairs) continue;
+    const a=positions[e.from],b=positions[e.to]; if(!a||!b)continue;
+    const hi=sel&&(e.from===sel||e.to===sel); const dim=sel&&!hi;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    const mx=(a.x+b.x)/2; const my=(a.y+b.y)/2; const d=`M ${a.x} ${a.y} C ${a.x+(mx-a.x)*.5} ${a.y}, ${b.x} ${b.x===a.x?b.y:my}, ${b.x} ${b.y}`;
+    path.setAttribute('d',`M ${a.x} ${a.y} L ${b.x} ${b.y}`);
+    // use straight-ish cubic for readability
+    path.setAttribute('d',`M ${a.x} ${a.y} C ${a.x+(b.x-a.x)*.45} ${a.y}, ${a.x+(b.x-a.x)*.55} ${b.y}, ${b.x} ${b.y}`);
+    if(hi)path.classList.add('edge-hi'); if(dim)path.classList.add('edge-dim');
+    svg.append(path);
+    if(hi && e.label){const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',mx);t.setAttribute('y',my-4);t.setAttribute('fill','var(--accent)');t.setAttribute('font-size','10');t.setAttribute('text-anchor','middle');t.textContent=e.label;svg.append(t);}
+  }
+  const detail=$('#archDetail'); if(!detail)return; detail.innerHTML='';
+  const n=state.graphNode?DATA.graph.nodes.find(x=>x.id===state.graphNode):null;
+  if(!n){detail.append(el('h2',{},'Explore the map'),el('p',{class:'muted'},'Click any node to highlight its connections and read the evidence behind it. Toggle pair networks to see app-to-app access.')); const cards=el('div'); cards.append(el('h3',{},'Open target / board cards')); for(const c of DATA.stats.openCards) cards.append(el('div',{style:'padding:4px 0;border-bottom:1px solid var(--border)'},el('span',{class:'badge a'},'#'+c.number),el('span',{class:'small'},c.title))); detail.append(cards); return;}
+  detail.append(el('h2',{},n.label),el('div',{class:'row',style:'margin-bottom:8px'},el('span',{class:'badge b'},n.group),n.kind?el('span',{class:'badge'},n.kind):null,n.host?el('span',{class:'badge mono'},n.host):null,n.card?el('span',{class:'badge a'},'open card '+n.card):null));
+  detail.append(el('p',{},n.detail||''));
+  if(n.evidence)detail.append(el('div',{class:'small muted',style:'margin-bottom:8px'},'Evidence: ',el('span',{class:'mono'},n.evidence)));
+  if(n.app){const a=appById[n.app]; detail.append(el('div',{class:'row',style:'margin-bottom:10px'},el('button',{class:'btn',onclick:()=>{state.tab='apps';state.app=n.app;render();}},'Open '+n.app+' details')));}
+  const edges=DATA.graph.edges.filter(e=>e.from===n.id||e.to===n.id);
+  detail.append(el('h3',{},`Connections (${edges.length})`));
+  for(const e of edges){const other=e.from===n.id?e.to:e.from; const on=DATA.graph.nodes.find(x=>x.id===other); detail.append(el('div',{class:'small',style:'padding:3px 0'},el('button',{class:'btn',style:'padding:1px 6px;font-size:11px',onclick:()=>{state.graphNode=other;render();}},on?.label||other),e.label?el('span',{class:'muted'},' — '+e.label):null));}
+  return;
+}
+function viewData(){
+  const wrap=el('div');
+  wrap.append(el('h1',{},'Data · Routes · MCP'));
+  const s=DATA.stats;
+  const tabs2=el('div',{class:'row',style:'margin:8px 0 12px'});
+  for(const [id,label] of [['tables','Tables ('+DATA.tables.length+')'],['endpoints','HTTP endpoints ('+DATA.endpoints.length+')'],['mcp','MCP tools ('+DATA.mcpTools.length+')'],['pages','Pages & routes ('+DATA.stats.pageCount+')'],['access','Access & network pairs']]) tabs2.append(el('button',{class:'btn',style:'font-size:12px',onclick:()=>{state.dataTab=id;render();}},label));
+  state.dataTab=state.dataTab||'tables'; wrap.append(tabs2);
+  if(state.dataTab==='tables'){
+    const inp=el('input',{type:'search',placeholder:'Filter tables or columns…',value:state.tableQuery,oninput:e=>{state.tableQuery=e.target.value;renderDataSection();}}); inp.id='tableSearch'; wrap.append(inp);
+    const box=el('div',{id:'dataSection'}); wrap.append(box); setTimeout(()=>renderDataSection(),0);
+  } else if(state.dataTab==='endpoints'){
+    const sel=el('select',{onchange:e=>{state.epApp=e.target.value;renderDataSection();}},el('option',{value:''},'All apps'),...DATA.apps.map(a=>el('option',{value:a.id,selected:state.epApp===a.id},a.id)));
+    const inp=el('input',{type:'search',placeholder:'Filter endpoints…',oninput:e=>{state.epQuery=e.target.value;renderDataSection();}}); inp.id='epSearch';
+    wrap.append(el('div',{class:'row',style:'margin-top:8px'},sel,inp)); const box=el('div',{id:'dataSection'}); wrap.append(box); setTimeout(()=>renderDataSection(),0);
+  } else if(state.dataTab==='mcp'){
+    const inp=el('input',{type:'search',placeholder:'Filter MCP tools…',oninput:e=>{state.mcpQuery=e.target.value;renderDataSection();}}); inp.id='mcpSearch'; wrap.append(inp); const box=el('div',{id:'dataSection'}); wrap.append(box); setTimeout(()=>renderDataSection(),0);
+  } else if(state.dataTab==='pages'){
+    const box=el('div',{id:'dataSection'}); wrap.append(box); setTimeout(()=>renderDataSection(),0);
+  } else {
+    const box=el('div',{id:'dataSection'}); wrap.append(box); setTimeout(()=>renderDataSection(),0);
+  }
+  return wrap;
+}
+function renderDataSection(){
+  const box=$('#dataSection'); if(!box)return; box.innerHTML='';
+  if(state.dataTab==='tables'){
+    const q=(state.tableQuery||'').toLowerCase(); const tables=DATA.tables.filter(t=>!q||t.name.toLowerCase().includes(q)||(t.columns||[]).some(c=>(c.name||c.constraint||'').toLowerCase().includes(q)));
+    box.append(el('div',{class:'small muted',style:'margin:8px 0'},`${tables.length} tables (from SQL migrations; column lists are extracted from CREATE TABLE/ALTER statements)`));
+    const tbl=el('table',{},el('thead',{},el('tr',{},el('th',{},'Table'),el('th',{},'Columns'),el('th',{},'Files / alters'))),el('tbody',{}));
+    for(const t of tables){
+      const cols=(t.columns||[]).map(c=>c.name?`${c.name} ${c.type}`:c.constraint);
+      const tr=el('tr',{}); tr.append(el('td',{},el('span',{class:'mono'},t.name)),el('td',{},el('span',{class:'small mono'},cols.join(', '))),el('td',{},el('div',{class:'small'},ghLink(t.file,t.file.replace(/^.*\/migrations\//,'migrations/'))),t.alters?.length?el('div',{class:'small muted'},`${t.alters.length} ALTERs`):null)); tbl.append(tr);
+    }
+    box.append(tbl);
+  } else if(state.dataTab==='endpoints'){
+    const app=state.epApp||''; const q=($('#epSearch')?.value||'').toLowerCase();
+    const eps=DATA.endpoints.filter(ep=>(!app||ep.app===app)&&(!q||(ep.method+' '+ep.path+' '+ep.summary).toLowerCase().includes(q)));
+    box.append(el('div',{class:'small muted',style:'margin:8px 0'},`${eps.length} endpoints across ${new Set(eps.map(e=>e.app)).size} apps`));
+    const tbl=el('table',{},el('thead',{},el('tr',{},el('th',{},'App'),el('th',{},'Method'),el('th',{},'Path'),el('th',{},'Summary'),el('th',{},'OpenAPI'))),el('tbody',{}));
+    for(const ep of eps){const tr=el('tr',{});tr.append(el('td',{},el('span',{class:'badge b'},ep.app)),el('td',{},el('span',{class:'badge'},ep.method)),el('td',{class:'mono'},ep.path),el('td',{},el('span',{class:'small'},ep.summary||'')),el('td',{},el('span',{class:'small'},ghLink(ep.file,ep.file.replace('apps/','')))));tbl.append(tr);} box.append(tbl);
+  } else if(state.dataTab==='mcp'){
+    const q=($('#mcpSearch')?.value||'').toLowerCase(); const tools=DATA.mcpTools.filter(t=>!q||t.name.toLowerCase().includes(q)||t.access.includes(q));
+    box.append(el('div',{class:'small muted',style:'margin:8px 0'},`${tools.length} tools`));
+    const tbl=el('table',{},el('thead',{},el('tr',{},el('th',{},'Tool'),el('th',{},'Access'),el('th',{},'Source'))),el('tbody',{}));
+    for(const t of tools){const app=t.file.split('/')[1]; const tr=el('tr',{class:'click',onclick:()=>openFile(t.file)}); tr.append(el('td',{},el('span',{class:'mono'},t.name)),el('td',{},el('span',{class:'badge '+(t.access==='write'?'a':'b')},t.access)),el('td',{},el('span',{class:'small'},app+' · '+t.file.replace('apps/'+app+'/','')+':'+t.line)));tbl.append(tr);} box.append(tbl);
+  } else if(state.dataTab==='pages'){
+    const tbl=el('table',{},el('thead',{},el('tr',{},el('th',{},'App'),el('th',{},'Path'),el('th',{},'Route file'))),el('tbody',{}));
+    for(const a of DATA.apps) for(const r of a.routes){const tr=el('tr',{class:'click',onclick:()=>openFile(r.file)}); tr.append(el('td',{},el('span',{class:'badge b'},a.id)),el('td',{},el('span',{class:'mono'},r.path)),el('td',{},pathLink(r.file,r.file.replace('apps/'+a.id+'/web/',''))));tbl.append(tr);}
+    box.append(tbl);
+  } else {
+    const pairs=DATA.stats.pairs.map(p=>p[0]+' ↔ '+p[1]);
+    const kv=el('dl',{class:'kv'});
+    for(const [k,v] of [['Pocket ID apps',DATA.stats.pocketIdApps],['Metrics apps',DATA.stats.metricsApps],['Pair networks',pairs],['Needs per app',Object.entries(DATA.stats.needs).map(([a,n])=>a+' → '+n.join(', '))],['Connection providers',Object.entries(DATA.stats.externalConnections).map(([a,n])=>a+': '+n.join(', '))]]) kv.append(el('dt',{},k),el('dd',{},v.length?v.join('; '):'—'));
+    box.append(el('div',{class:'card'},kv));
+  }
+}
+function viewWorkflows(){
+  const wrap=el('div'); wrap.append(el('h1',{},'Workflows'),el('p',{class:'muted'},'Hosted GitHub Actions workflows at this commit.'));
+  for(const w of DATA.workflows){
+    const c=el('div',{class:'card section'});
+    c.append(el('div',{class:'row between'},el('h2',{},w.name),el('span',{class:'small'},ghLink(w.path,w.path.replace('.github/workflows/','workflows/')))));
+    c.append(el('div',{class:'small muted',style:'margin-bottom:8px'},`triggers: ${w.triggers.map(t=>typeof t==='string'?t:'object').join(', ')} · ${w.lines} lines`));
+    const tbl=el('table',{class:'small-table'},el('thead',{},el('tr',{},el('th',{},'Job'),el('th',{},'Runs on'),el('th',{},'Needs'),el('th',{},'Steps'),el('th',{},'Matrix'))),el('tbody',{}));
+    for(const j of w.jobs){const tr=el('tr',{}); tr.append(el('td',{},el('span',{class:'mono'},j.name)),el('td',{},typeof j.runs_on==='string'?j.runs_on:'custom'),el('td',{},Array.isArray(j.needs)?j.needs.join(', '):j.needs||'—'),el('td',{},String(j.steps)),el('td',{},j.matrix?el('span',{class:'badge'},'matrix'):''));tbl.append(tr);} c.append(tbl); wrap.append(c);
+  }
+  return wrap;
+}
+function viewArtifacts(){
+  const wrap=el('div');
+  wrap.append(el('h1',{},'Artifacts'));
+  wrap.append(el('p',{class:'muted'},'Reports or index files in this output folder, if any; architecture-data.json, architecture.mmd and this page are generated here too.'));
+  for(const a of (DATA.meta.artifacts||[])){
+    wrap.append(el('a',{class:'artifact-link',href:a.file},
+      el('div',{},el('strong',{},a.title),el('div',{class:'small muted'},a.file)),el('span',{class:'muted'},'open ↗')));
+  }
+  const pre=el('pre',{},'python3 scripts/architecture_overview.py --out <dir>\n# deterministic: same commit + root yields identical data/mmd/html + meta.contentHash');
+  wrap.append(el('div',{class:'card',style:'margin-top:14px'},
+    el('h2',{},'Rebuild this navigator'),
+    el('p',{class:'small muted'},`Source data: architecture-data.json (commit ${DATA.meta.short}). Re-run:`),
+    pre));
+  return wrap;
+}
+// Global search
+function runSearch(q){
+  const box=$('#searchResults'); const query=q.trim().toLowerCase(); if(!query){box.classList.add('hidden');return;}
+  const res=[];
+  for(const a of DATA.apps){if(a.id.includes(query))res.push({type:'App',label:a.id,sub:a.stats.endpoints+' endpoints',go:()=>{state.tab='apps';state.app=a.id;render();}});}
+  for(const f of DATA.files){if(res.length>7)break;if(f.path.toLowerCase().includes(query))res.push({type:'File',label:f.path,sub:f.lang+' · '+f.lines+' lines',go:()=>openFile(f.path)});}
+  for(const s of DATA.symbols){if(res.length>=24)break;if(s.name.toLowerCase().includes(query))res.push({type:s.kind,label:s.name,sub:s.path+':'+s.line,go:()=>openFile(s.path)});}
+  for(const ep of DATA.endpoints){if(res.length>=32)break;if((ep.method+' '+ep.path).toLowerCase().includes(query))res.push({type:'API',label:ep.method+' '+ep.path,sub:ep.app+' · '+ep.summary,go:()=>{state.tab='data';state.dataTab='endpoints';state.epApp=ep.app;render();}});}
+  for(const t of DATA.tables){if(res.length>=38)break;if(t.name.toLowerCase().includes(query))res.push({type:'Table',label:t.name,sub:t.file,go:()=>{state.tab='data';state.dataTab='tables';state.tableQuery=t.name;render();}});}
+  for(const t of DATA.mcpTools){if(res.length>=44)break;if(t.name.toLowerCase().includes(query))res.push({type:'MCP',label:t.name,sub:t.file+':'+t.line,go:()=>openFile(t.file)});}
+  box.innerHTML=''; if(!res.length){box.append(el('div',{style:'padding:10px',class:'muted small'},'No matches'));box.classList.remove('hidden');return;}
+  for(const r of res){const b=el('button',{onclick:()=>{box.classList.add('hidden');$('#globalSearch').value='';r.go();}});b.append(el('span',{class:'badge b'},r.type),el('span',{style:'flex:1;min-width:0'},el('div',{class:'small mono',style:'word-break:break-all'},r.label),el('div',{class:'small muted',style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},r.sub)));box.append(b);}
+  box.classList.remove('hidden');
+}
+$('#globalSearch').addEventListener('input',e=>runSearch(e.target.value));
+$('#globalSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';$('#searchResults').classList.add('hidden');}});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();$('#globalSearch').focus();}});
+document.addEventListener('click',e=>{const box=$('#searchResults');if(box&&!box.contains(e.target)&&e.target!==$('#globalSearch'))box.classList.add('hidden');});
+$('#themeBtn').onclick=()=>{const cur=document.documentElement.dataset.theme;const next=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('arch-theme',next)}catch{}};
+try{const t=localStorage.getItem('arch-theme');if(t)document.documentElement.dataset.theme=t}catch{}
+initMeta();render();
+</script>
+</body>
+</html>
