@@ -14,18 +14,39 @@ import (
 )
 
 const countOwnedLabels = `-- name: CountOwnedLabels :one
-SELECT COUNT(*) FROM todos.labels
-WHERE id = ANY($1::uuid[])
-	AND owner_user_id = $2::text
+SELECT COUNT(*) FROM todos.labels AS l
+WHERE l.id = ANY($1::uuid[])
+	AND (
+		l.owner_user_id = $2::text
+		OR EXISTS (
+			SELECT 1 FROM todos.projects AS p
+			WHERE p.owner_user_id = l.owner_user_id
+				AND (
+					$3::boolean
+					OR EXISTS (
+						SELECT 1 FROM todos.project_shares AS ps
+						WHERE ps.project_id = p.id
+							AND ps.group_name = ANY($4::text[])
+					)
+				)
+		)
+	)
 `
 
 type CountOwnedLabelsParams struct {
 	LabelIds []uuid.UUID
 	Owner    string
+	Admin    bool
+	Groups   []string
 }
 
 func (q *Queries) CountOwnedLabels(ctx context.Context, arg CountOwnedLabelsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countOwnedLabels, arg.LabelIds, arg.Owner)
+	row := q.db.QueryRow(ctx, countOwnedLabels,
+		arg.LabelIds,
+		arg.Owner,
+		arg.Admin,
+		arg.Groups,
+	)
 	var count int64
 	err := row.Scan(&count)
 	return count, err

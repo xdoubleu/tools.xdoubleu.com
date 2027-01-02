@@ -79,8 +79,23 @@ func TestStandaloneDirectPath(t *testing.T) {
 func TestFactoryBoardIsOnlyForAdmins(t *testing.T) {
 	c := newBoardClient(t)
 
+	// Shared-project labels are not visible outside the project's group.
+	var sharedLabelID string
+	require.NoError(t, testDB.QueryRow(context.Background(), `
+		INSERT INTO todos.labels (owner_user_id, name, color)
+		VALUES ($1, 'platform', '')
+		RETURNING id::text
+	`, factoryboard.Owner).Scan(&sharedLabelID))
+	status, raw := c.send(http.MethodGet, "/labels", todostest.UserID, "todos", nil)
+	require.Equal(t, http.StatusOK, status, raw)
+	var labels []todoshttp.Tag
+	require.NoError(t, json.Unmarshal([]byte(raw), &labels))
+	assert.NotContains(t, labels, todoshttp.Tag{
+		ID: sharedLabelID, Name: "platform", Color: "", Locked: false,
+	})
+
 	// A Todos user outside the admin group can neither see nor change the board.
-	status, raw := c.send(http.MethodGet, "/projects", todostest.UserID, "todos", nil)
+	status, raw = c.send(http.MethodGet, "/projects", todostest.UserID, "todos", nil)
 	require.Equal(t, http.StatusOK, status, raw)
 	var own []todoshttp.Tag
 	require.NoError(t, json.Unmarshal([]byte(raw), &own))
@@ -124,9 +139,27 @@ func TestFactoryBoardIsOnlyForAdmins(t *testing.T) {
 func TestFactoryBoardActions(t *testing.T) {
 	c := newBoardClient(t)
 
+	// Shared projects expose their owner's labels to the group.
+	status, raw := c.admin(http.MethodGet, "/labels", nil)
+	require.Equal(t, http.StatusOK, status, raw)
+	var emptyLabels []todoshttp.Tag
+	require.NoError(t, json.Unmarshal([]byte(raw), &emptyLabels))
+	assert.Empty(t, emptyLabels)
+	var sharedLabel todoshttp.Tag
+	require.NoError(t, testDB.QueryRow(context.Background(), `
+		INSERT INTO todos.labels (owner_user_id, name, color)
+		VALUES ($1, 'platform', '')
+		RETURNING id::text, name, color
+	`, factoryboard.Owner).Scan(&sharedLabel.ID, &sharedLabel.Name, &sharedLabel.Color))
+	status, raw = c.admin(http.MethodGet, "/labels", nil)
+	require.Equal(t, http.StatusOK, status, raw)
+	var labels []todoshttp.Tag
+	require.NoError(t, json.Unmarshal([]byte(raw), &labels))
+	assert.Equal(t, []todoshttp.Tag{sharedLabel}, labels)
+
 	// The board is a normal project shared with the Factory admin group.
 	// It is not a special header mode.
-	status, raw := c.admin(http.MethodGet, "/projects", nil)
+	status, raw = c.admin(http.MethodGet, "/projects", nil)
 	require.Equal(t, http.StatusOK, status, raw)
 	var projects []todoshttp.Tag
 	require.NoError(t, json.Unmarshal([]byte(raw), &projects))
@@ -157,12 +190,24 @@ func TestFactoryBoardActions(t *testing.T) {
 	status, raw = c.admin(http.MethodPost, "/tasks", body{
 		"title": "Ship the board", "projectId": factoryboard.ProjectID,
 		"sectionId": ready.ID, "priority": 2,
+		"labelIds": []string{sharedLabel.ID},
 	})
 	require.Equal(t, http.StatusCreated, status, raw)
 	var task todoshttp.Task
 	require.NoError(t, json.Unmarshal([]byte(raw), &task))
 	assert.Equal(t, factoryboard.ProjectID, task.ProjectID)
 	assert.Equal(t, ready.ID, task.SectionID)
+	assert.Equal(t, []string{sharedLabel.ID}, task.LabelIDs)
+
+	status, raw = c.admin(http.MethodPut, "/tasks/"+task.ID, body{
+		"title": "Ship the board", "projectId": factoryboard.ProjectID,
+		"sectionId": ready.ID, "priority": 2,
+		"labelIds": []string{sharedLabel.ID},
+	})
+	require.Equal(t, http.StatusOK, status, raw)
+	var changed todoshttp.Task
+	require.NoError(t, json.Unmarshal([]byte(raw), &changed))
+	assert.Equal(t, []string{sharedLabel.ID}, changed.LabelIDs)
 
 	// The task is created by the admin, not the system owner.
 	var owner string

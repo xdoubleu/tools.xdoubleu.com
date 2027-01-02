@@ -188,6 +188,7 @@ func checkOwned(
 	}
 	n, err := q.CountOwnedLabels(ctx, sqlc.CountOwnedLabelsParams{
 		LabelIds: in.LabelIDs, Owner: caller.UserID,
+		Admin: caller.Admin, Groups: caller.Groups,
 	})
 	if err != nil {
 		return err

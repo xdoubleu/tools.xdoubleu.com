@@ -95,7 +95,7 @@ func (s *TodosService) labelsByName(
 	userID string,
 	names []string,
 ) ([]uuid.UUID, error) {
-	labels, err := s.repo.ListLabels(ctx, userID)
+	labels, err := s.repo.ListLabels(ctx, caller(ctx, userID))
 	if err != nil {
 		return nil, err
 	}
