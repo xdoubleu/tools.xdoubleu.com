@@ -381,7 +381,7 @@ linters:
               desc: services return domain errors; handlers map them with connecttools.MapError
         repositories-domain-errors:
           files:
-            - "**/common/api/repositories/**"
+            - "**/common/api/jobqueue/jobruns.go"
             - "**/common/api/family/repository.go"
             - "**/common/api/oauthconn/repository.go"
           deny:

@@ -7,7 +7,7 @@ import {
 import { AppFrame } from '@platform/components/AppFrame'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { accepted, answered } from '@platform/lib/api.server'
-import { anchor, text } from '@platform/lib/forms'
+import { anchor, text } from '@/lib/forms'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'

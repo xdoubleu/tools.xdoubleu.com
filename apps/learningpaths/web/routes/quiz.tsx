@@ -6,7 +6,7 @@ import {
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
 import { answered } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
 import { learningPaths } from '../app'

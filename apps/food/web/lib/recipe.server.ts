@@ -1,6 +1,6 @@
 import { data, redirect, type LoaderFunctionArgs } from 'react-router'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { foodApi } from './api.server'
 import { getNames } from './names.server'
 import { readRecipe, recipeBody, type RecipeDraft } from './recipe'

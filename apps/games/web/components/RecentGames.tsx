@@ -1,4 +1,4 @@
-import { showDate } from '@platform/lib/times'
+import { showDate } from '@/lib/times'
 import { LinkCard } from '@/components/ui/link-card'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { EmptyState } from '@/components/ui/states'

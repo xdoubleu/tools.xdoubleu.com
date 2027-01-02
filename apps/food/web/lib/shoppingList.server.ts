@@ -1,5 +1,5 @@
 import { accepted, type Visit } from '@platform/lib/api.server'
-import { anchor, text } from '@platform/lib/forms'
+import { anchor, text } from '@/lib/forms'
 import { foodApi, refuse } from './api.server'
 import { itemOf, readLines, type Line } from './lines'
 import { readTicks, ticksCookie } from './ticks'

@@ -25,23 +25,25 @@ any() {
 md='\.md$'
 
 # The Go code at the repo root.
-go_paths='^(apps/|common/api/|common/mk/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|scripts/(lint/|infra/ensure_service_database\.sh$)|scripts/.*\.go$)'
+go_paths='^(apps/|common/api/|services/|common/mk/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|scripts/(lint/|infra/ensure_service_database\.sh$)|scripts/.*\.go$)'
 # Each app's web sits beside its Go code and belongs to the web checks.
 app_web='^(apps/[a-z]+/web/|common/web/)'
-api=0; any "$go_paths" "$md|$app_web" || api=1
-web_paths="$app_web|^redocly\.yaml$|^apps/[a-z]+/api/openapi\.yaml$|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
+# Web tooling and custom ESLint rules live under scripts/ too.
+web_scripts='^scripts/(web/|dev/mobile_audit\.mjs$|images/generate_icons\.mjs$|lint/eslint-rules/)'
+api=0; any "$go_paths" "$md|$app_web|$web_scripts" || api=1
+web_paths="$app_web|$web_scripts|^redocly\.yaml$|^apps/[a-z]+/api/openapi\.yaml$|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
 # This list of components is generated from common/web/ui, and web-lint compares it.
 web=0; any "$web_paths" "$md" || any '^common/web/ui/components/ui/README\.md$' '' || web=1
 infra=0; any '^infra/' "$md|^infra/(cloudflare|pocket-id|services)/" || infra=1
 cloudflare=0; any '^infra/cloudflare/' "$md" || cloudflare=1
 migrations=0; any '(^|/)migrations/.*\.sql$' '' || migrations=1
 pocket_id=0; any '^(infra/pocket-id/|infra/config/app-keys\.json$|common/api/access/(apps|mcp)\.json$|apps/[a-z]+/web/icon\.svg$)' "$md" || pocket_id=1
-services=0; any '^(infra/services/|infra/runtime/|infra/runtime-setup\.sh$|scripts/kamal/deploy_runtime\.sh$|infra/config/app-keys\.json$|scripts/infra/(app_keys\.sh|services_test\.sh)$|common/api/(service/|mcp/|access/mcp\.|identity/pocketidapi/)|apps/polls/api/cmd/|infra/config/deploy\.(open-webui|app)\.yml$|infra/postgres-compose\.yml$|scripts/lint/gateway/)' "$md" || services=1
+services=0; any '^(infra/services/|infra/runtime/|infra/runtime-setup\.sh$|scripts/kamal/deploy_runtime\.sh$|infra/config/app-keys\.json$|scripts/infra/(app_keys\.sh|services_test\.sh)$|common/api/(service/|mcp/|access/mcp\.|clients/pocketidapi/)|services/pocket-id-proxy/|apps/polls/api/cmd/|infra/config/deploy\.(open-webui|app)\.yml$|infra/postgres-compose\.yml$|scripts/lint/gateway/)' "$md" || services=1
 # Apps with a program of their own (apps/<app>/api/cmd) that the gateway sends visitors to.
 # Each is built and deployed for its own files and for what every such app shares.
 # One that is still being written has a program but no address: nothing to deploy.
 own_apps=() changed_apps=() own_paths=''
-shared='^(common/api/|common/web/|common/mk/|go\.(mod|sum)$|package(-lock)?\.json$|infra/config/(app-keys\.json|deploy\.app\.yml)$|\.kamal/)'
+shared='^(common/api/|services/|common/web/|common/mk/|go\.(mod|sum)$|package(-lock)?\.json$|infra/config/(app-keys\.json|deploy\.app\.yml)$|\.kamal/)'
 for main in apps/*/api/cmd/main.go; do
 	app=$(printf '%s\n' "$main" | cut -d/ -f2)
 	[ -d "apps/$app" ] || continue
@@ -54,8 +56,8 @@ for main in apps/*/api/cmd/main.go; do
 done
 # Apps whose own checks run (ci-app.yml): changed themselves, using a changed
 # app, or built on changed shared code.
-api_shared='^(common/api/|common/mk/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|\.golangci\.yml$)'
-web_shared='^(common/web/|redocly\.yaml$|(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs)$)'
+api_shared='^(common/api/|services/|common/mk/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|\.golangci\.yml$)'
+web_shared='^(common/web/|redocly\.yaml$|(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs)$)|^scripts/(web/|dev/mobile_audit\.mjs$|images/generate_icons\.mjs$|lint/eslint-rules/)'
 api_apps=() web_apps=() all_api=() all_web=()
 uses() { grep -rqE "$1" "apps/$2" --include='*.go' --include='*.ts' --include='*.tsx' --exclude-dir=node_modules; }
 for dir in apps/*/; do

@@ -1,5 +1,5 @@
 // `npm run test:mutation` runs the full baseline;
-// scripts/test-mutation-diff.sh scopes `mutate` to changed files.
+// scripts/mutation/test_mutation_diff_web.sh scopes `mutate` to changed files.
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 export default {
   packageManager: 'npm',

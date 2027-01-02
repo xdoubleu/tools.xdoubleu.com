@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { showDateTime } from '@platform/lib/times'
+import { showDateTime } from '@/lib/times'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ProgressBar } from '@/components/ui/progress-bar'

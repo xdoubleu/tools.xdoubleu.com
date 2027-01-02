@@ -1,6 +1,6 @@
 import { redirect } from 'react-router'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
-import { anchor, text } from '@platform/lib/forms'
+import { anchor, text } from '@/lib/forms'
 import { feedsApi, type Schemas } from './api.server'
 import { firstOf, pageAt, pageWith, shownOn, streamPage } from './paging'
 

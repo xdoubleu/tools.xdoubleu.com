@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
-import { keepPlaceSubmit } from '@platform/lib/keepPlace'
+import { keepPlaceSubmit } from '@/lib/keepPlace'
 
 interface FavouriteFormProps {
   id: number

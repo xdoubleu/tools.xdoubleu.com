@@ -14,9 +14,9 @@ import (
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
 	"tools.xdoubleu.com/common/api/app"
 	"tools.xdoubleu.com/common/api/auth"
+	todoclient "tools.xdoubleu.com/common/api/clients/todos"
 	"tools.xdoubleu.com/common/api/config"
 	"tools.xdoubleu.com/common/api/kit/database/postgres"
-	todoclient "tools.xdoubleu.com/common/api/todos"
 )
 
 const name = "learningpaths"

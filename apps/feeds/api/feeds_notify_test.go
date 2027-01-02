@@ -16,7 +16,7 @@ import (
 	feeds "tools.xdoubleu.com/apps/feeds/api"
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
-	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/clients/connections"
 	"tools.xdoubleu.com/common/api/kit/logging"
 	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 	"tools.xdoubleu.com/common/api/testhelper"

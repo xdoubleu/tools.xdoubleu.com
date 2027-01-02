@@ -7,7 +7,7 @@ import {
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
 import { accepted, answered } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { Artwork } from '@/components/ui/artwork'
 import { Button } from '@/components/ui/button'
 import { CollectionGrid } from '@/components/ui/collection-grid'

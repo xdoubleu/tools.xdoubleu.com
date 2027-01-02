@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	booksclient "tools.xdoubleu.com/common/api/books"
+	booksclient "tools.xdoubleu.com/common/api/clients/books"
+	feedsclient "tools.xdoubleu.com/common/api/clients/feeds"
 	"tools.xdoubleu.com/common/api/config"
-	feedsclient "tools.xdoubleu.com/common/api/feeds"
 	"tools.xdoubleu.com/common/api/service"
 )
 

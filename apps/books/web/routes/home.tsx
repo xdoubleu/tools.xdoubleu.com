@@ -6,7 +6,7 @@ import {
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
-import { todayIn } from '@platform/lib/today'
+import { todayIn } from '@/lib/today'
 import { Button } from '@/components/ui/button'
 import { CollectionGrid } from '@/components/ui/collection-grid'
 import { PageHeader } from '@/components/ui/page-header'

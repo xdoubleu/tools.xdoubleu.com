@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { pushConfig, pushPost, type PushConfig } from '../lib/push'
+import { pushConfig, pushPost, type PushConfig } from '@/lib/push'
 
 function urlBase64ToUint8Array(value: string) {
   const padding = '='.repeat((4 - (value.length % 4)) % 4)

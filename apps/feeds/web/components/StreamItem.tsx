@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { LiveForm } from '@platform/components/LiveForm'
-import { showDate } from '@platform/lib/times'
+import { showDate } from '@/lib/times'
 import { Button } from '@/components/ui/button'
 import type { Schemas } from '../lib/api.server'
 import { expiresLabel } from '../lib/expiry'

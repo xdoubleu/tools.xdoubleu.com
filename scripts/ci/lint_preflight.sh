@@ -44,7 +44,7 @@ if [ "$(flag shared_web)" = true ] || [ -n "$web_apps" ]; then
 		run npm ci
 	fi
 	if [ "$(flag shared_web)" = true ]; then
-		run npm run lint:shared -w web
+		run npm run lint:shared -w @tools/ui
 	fi
 	if [ -n "$web_apps" ]; then
 		read -r -a web_app_list <<<"$web_apps"

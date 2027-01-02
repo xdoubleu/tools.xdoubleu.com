@@ -58,7 +58,7 @@ func UpgradeErrorResponse(w http.ResponseWriter, r *http.Request, err error) {
 	w.WriteHeader(http.StatusInternalServerError)
 }
 
-// FailedValidationResponse handles a [validate.Validator] error on a WebSocket.
+// FailedValidationResponse handles a a struct validator error on a WebSocket.
 func FailedValidationResponse(
 	ctx context.Context,
 	conn *websocket.Conn,

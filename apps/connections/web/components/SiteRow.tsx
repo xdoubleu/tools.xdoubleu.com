@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { ConnectionRow } from '@/components/ui/connection-row'
 import { Input } from '@/components/ui/input'
-import { showDate } from '@platform/lib/times'
+import { showDate } from '@/lib/times'
 import type { Connection } from '../lib/api.server'
 import { siteOf } from '../lib/sites'
 

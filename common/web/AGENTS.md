@@ -1,15 +1,15 @@
 # common/web — Frontend
 
-React 19 / TypeScript strict / Vite 8 / Vitest. `ui/` holds the shared UI primitives, hooks and helpers; `server/` is the React Router framework-mode page server that renders each app's `apps/<name>/web/routes` on the server and hydrates them in the browser. Run `npm` commands from the repo root (workspaces `common/web/ui`, `common/web/server`, `apps/*/web`) or from `common/web/ui`; shared commands are in the root `AGENTS.md`.
+React 19 / TypeScript strict / Vite 8 / Vitest. `ui/` (workspace `@tools/ui`) holds the shared React primitives, hooks and client-safe helpers; `server/` is the React Router framework-mode page server (`@tools/platform-web`) that renders each app's `apps/<name>/web/routes` on the server and hydrates them in the browser. `ui/` has no server or route-loader imports; `server/` owns the React Router shell, server-only loaders/session and route-bound page components. Run `npm` commands from the repo root (workspaces `common/web/ui`, `common/web/server`, `apps/*/web`) or from `common/web/ui`; shared commands are in the root `AGENTS.md`.
 
 ## Layout
 
 - `ui/app/globals.css` — Tailwind theme and base styles shared with the page server.
-- `ui/components/`, `ui/hooks/`, `ui/lib/` — shared UI primitives, hooks and helpers used by the page server and apps. `lib/env.ts`, `lib/cn.ts`, `lib/dates.ts`, `lib/format.ts`.
-- `ui/public/` — static files shared with `server/` (`theme-init.js`, `time-zone.js`, `offline.js`, `analytics.js`, `offline.html`, `icon.svg`, icons). `ui/scripts/generate-icons.mjs` renders the PNG icons from each app's `web/icon.svg`, copies the SVGs to `public/icons/`, and writes `server/lib/iconVersions.json`; both `ui` and `server` dev/build run it. The page server appends that content version to icon URLs so iOS doesn't keep a cached icon.
+- `ui/components/`, `ui/hooks/`, `ui/lib/` — shared UI primitives, hooks and client-safe helpers used by the page server and apps. `lib/env.ts`, `lib/cn.ts`, `lib/dates.ts`, `lib/format.ts`, `lib/forms.ts`, `lib/keepPlace.ts`, `lib/push.ts`, `lib/times.ts`, `lib/today.ts`.
+- `ui/public/` — static files shared with `server/` (`theme-init.js`, `time-zone.js`, `offline.js`, `analytics.js`, `offline.html`, `icon.svg`). App icons stay in each app's `web/icon.svg`; `scripts/images/generate_icons.mjs` renders the PNG icons and copies the SVGs into the gitignored `public/icons/` at build/dev time and writes `server/lib/iconVersions.json`. The page server appends that content version to icon URLs so iOS doesn't keep a cached icon.
 - `server/` — the page server and hydrated shell:
   - `app/routes.ts` aggregates each app's `apps/<name>/web/routes.ts`; `app/root.tsx` is the document, CSP and error pages; `app/entry.client.tsx` hydrates with `HydratedRouter`; `app/manifest.ts`, `app/push.ts` and `app/sw.ts` serve the PWA manifest, push endpoints and service worker.
-  - `lib/api.server.ts` calls the app API as the visitor; `lib/session.server.ts` forwards and renews cookies without keeping a session of its own; `lib/requestUrl.server.ts` normalizes client single-fetch requests; `lib/analytics.server.ts`, `lib/times.ts` and `lib/timeZone.server.ts` hold shared server helpers.
+  - `lib/api.server.ts` calls the app API as the visitor; `lib/session.server.ts` forwards and renews cookies without keeping a session of its own; `lib/requestUrl.server.ts` normalizes client single-fetch requests; `lib/analytics.server.ts`, `lib/appMeta.ts`, `lib/appRoutes.ts` and `lib/timeZone.server.ts` hold shared server helpers. Client-safe shared helpers live under `ui/lib/`.
   - `components/` — the shared `AppFrame`, `PushControl`, `LiveForm`, `KeepPlaceForm`, `UndoNotice`, `CopyButton` and other page pieces used by the hydrated routes.
 - An app's `web/` has `routes.ts` (its route config), `routes/` (page modules in the SSR page server), `components/`, and `lib/` with its generated `api.d.ts` and API client.
 
@@ -28,13 +28,14 @@ React 19 / TypeScript strict / Vite 8 / Vitest. `ui/` holds the shared UI primit
 npm ci                                  # at the repo root, one lockfile/workspaces
 cd common/web/ui && npm run test:cov:diff         # coverage on lines changed vs origin/main
 cd common/web/ui && npm run generate:ui-catalog   # regenerate components/ui/README.md (lint fails if stale)
+cd common/web/ui && npm run mobile:audit -- /trains /books   # mobile viewport audit
 rm -f tsconfig.tsbuildinfo              # before npx tsc --noEmit after a lockfile change
 make openapi                            # regenerate app api.d.ts from Go routes (needs test DB)
 ```
 
 ## UI rules
 
-- **ESLint rejects raw controls and hand-rolled forms of existing primitives** (`<h1>`, cards, banners…) via `ui/*` rules in `eslint-rules/`. Check [`components/ui/README.md`](ui/components/ui/README.md) first; add a primitive, not a raw element. A new class-pattern check needs a RuleTester case.
+- **ESLint rejects raw controls and hand-rolled forms of existing primitives** (`<h1>`, cards, banners…) via `ui/*` rules in `scripts/lint/eslint-rules/`. Check [`components/ui/README.md`](ui/components/ui/README.md) first; add a primitive, not a raw element. A new class-pattern check needs a RuleTester case. Custom lint scripts live under root `scripts/`, not in `common/web`.
 - Merge classes with `cn()`; navigating cards use `LinkCard`, with controls in its `actions` footer.
 - Pending buttons use a present participle with the typographic `…`, never `...`.
 - Tailwind v4 CSS-first (no JS config); dark tokens key off `:root[data-theme='dark']`, owned by `public/theme-init.js`.

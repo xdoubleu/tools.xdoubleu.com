@@ -2,7 +2,7 @@ import { useLoaderData, type ActionFunctionArgs, type LoaderFunctionArgs } from 
 import { AppFrame } from '@platform/components/AppFrame'
 import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
-import { showDate } from '@platform/lib/times'
+import { showDate } from '@/lib/times'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'

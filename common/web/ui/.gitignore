@@ -8,5 +8,5 @@ stryker.log
 .env*.local
 public/*.png
 public/icons/*.png
+public/icons/*.svg
 *.tsbuildinfo
-public/icons/artwork.json

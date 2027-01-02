@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"tools.xdoubleu.com/common/api/clients/mailer"
 	"tools.xdoubleu.com/common/api/domain"
-	"tools.xdoubleu.com/common/api/mailer"
 )
 
 const (

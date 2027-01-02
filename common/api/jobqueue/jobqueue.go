@@ -13,7 +13,6 @@ import (
 
 	"tools.xdoubleu.com/common/api/kit/database/postgres"
 	"tools.xdoubleu.com/common/api/kit/threading"
-	platformrepositories "tools.xdoubleu.com/common/api/repositories"
 )
 
 // tickInterval is how often the scheduler checks for due jobs; every RunEvery
@@ -55,7 +54,7 @@ func NewJobQueue(
 	return &JobQueue{
 		ctx:  ctx,
 		pool: threading.NewWorkerPool(ctx, logger, amountWorkers, size),
-		repo: platformrepositories.NewJobRunsRepository(db),
+		repo: NewJobRunsRepository(db),
 		jobs: make(map[string]*queuedJob),
 	}
 }

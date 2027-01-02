@@ -11,9 +11,9 @@ import (
 
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
 	"tools.xdoubleu.com/common/api/access"
+	todoclient "tools.xdoubleu.com/common/api/clients/todos"
 	"tools.xdoubleu.com/common/api/gate"
 	"tools.xdoubleu.com/common/api/kit/logging"
-	todoclient "tools.xdoubleu.com/common/api/todos"
 )
 
 func appRoutes() http.Handler {

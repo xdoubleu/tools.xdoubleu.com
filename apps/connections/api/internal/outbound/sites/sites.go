@@ -8,8 +8,8 @@ import (
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
 	"tools.xdoubleu.com/apps/connections/api/internal/services"
-	"tools.xdoubleu.com/common/api/github"
-	"tools.xdoubleu.com/common/api/sentryapi"
+	"tools.xdoubleu.com/common/api/clients/github"
+	"tools.xdoubleu.com/common/api/clients/sentryapi"
 )
 
 // All returns every service that has been set up. address is our own, where

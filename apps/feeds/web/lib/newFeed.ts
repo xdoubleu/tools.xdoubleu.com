@@ -1,4 +1,4 @@
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { buildArxivFeed } from './arxivQuery'
 
 /** What can be followed, and what the page says about it. */

@@ -1,6 +1,6 @@
 import { data, redirect } from 'react-router'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { pathsApi, type Schemas } from './api.server'
 import { pathBody, problemOf, type PathDraft } from './draft'
 import { readDraft } from './draftForm'

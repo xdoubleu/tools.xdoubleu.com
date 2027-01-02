@@ -170,7 +170,7 @@ jobs:
           for svc in pocket-id open-webui gateway pocket-id-proxy; do
             ctx="infra/services/$svc"
             file="infra/services/$svc/Dockerfile"
-            if [ "$svc" = pocket-id-proxy ]; then ctx=.; file=common/api/identity/pocketidapi/cmd/Dockerfile; fi
+            if [ "$svc" = pocket-id-proxy ]; then ctx=.; file=services/pocket-id-proxy/Dockerfile; fi
             echo "==> image $svc"
             docker buildx build \
               --file "$file" \

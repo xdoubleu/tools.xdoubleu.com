@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react'
-import { keepPlaceSubmit, rememberPlace, restorePlace } from '@platform/lib/keepPlace'
+import { keepPlaceSubmit, rememberPlace, restorePlace } from '@/lib/keepPlace'
 
 const storageOf = (initial: Record<string, string> = {}) => {
   const kept = new Map(Object.entries(initial))

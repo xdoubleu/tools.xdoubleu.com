@@ -1,10 +1,10 @@
 // @ts-check
 import typescriptEslint from 'typescript-eslint'
 import js from '@eslint/js'
-import uiPlugin from './eslint-rules/index.mjs'
+import uiPlugin from '../../../scripts/lint/eslint-rules/index.mjs'
 import design from './eslint-design.mjs'
 
-// ui/* rules (eslint-rules/). The first
+// ui/* rules (scripts/lint/eslint-rules/). The first
 // three also apply inside components/ui; the rest police call sites.
 const uiEverywhere = {
   'ui/mobile-first-classes': 'error',
@@ -21,6 +21,21 @@ const uiCallSites = {
   'ui/field-labels': 'error',
   'ui/touch-targets': 'error',
   'ui/use-primitives': 'error'
+}
+
+const satisfies = {
+  selector: 'TSSatisfiesExpression',
+  message: 'Avoid satisfies; type the value instead.'
+}
+const unknownCast = {
+  selector: 'TSAsExpression > TSAsExpression > TSUnknownKeyword',
+  message: 'Do not cast through unknown: narrow the value or build the type.'
+}
+const toLocale = {
+  selector:
+    'MemberExpression[property.name=/^(toLocaleString|toLocaleDateString|toLocaleTimeString)$/]',
+  message:
+    'toLocale* prints differently per browser and page. Use @/lib/dates (formatDate, formatDateTime, formatTime…) or @/lib/format (formatNumber, formatPercent, formatQuantity, pluralize).'
 }
 
 // A test that asks for today sees two days when it runs around midnight.
@@ -57,20 +72,14 @@ export default [
       ui: uiPlugin
     },
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'TSSatisfiesExpression',
-          message: 'Avoid satisfies; type the value instead.'
-        }
-      ]
+      'no-restricted-syntax': ['error', satisfies, unknownCast]
     }
   },
   {
     // Values print through lib/dates.ts and lib/format.ts, the only files allowed toLocale*.
     files: ['**/*.{ts,tsx}'],
     ignores: ['lib/dates.ts', 'lib/format.ts'],
-    rules: { 'ui/no-tolocale': 'error' }
+    rules: { 'no-restricted-syntax': ['error', satisfies, unknownCast, toLocale] }
   },
   {
     // Interactive controls go through components/ui/ primitives.
@@ -89,10 +98,9 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector: 'TSSatisfiesExpression',
-          message: 'Avoid satisfies; type the value instead.'
-        },
+        satisfies,
+        unknownCast,
+        toLocale,
         {
           selector: "JSXOpeningElement[name.name='button']",
           message:
@@ -120,13 +128,7 @@ export default [
   {
     files: ['components/ui/**/*.tsx'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'TSSatisfiesExpression',
-          message: 'Avoid satisfies; type the value instead.'
-        }
-      ],
+      'no-restricted-syntax': ['error', satisfies, unknownCast, toLocale],
       ...uiEverywhere,
       'ui/card-padding': 'off',
       'ui/control-overrides': 'off',
@@ -138,7 +140,11 @@ export default [
     }
   },
   {
-    files: ['scripts/**/*.mjs', 'eslint-rules/**/*.mjs'],
+    files: [
+      'scripts/**/*.mjs',
+      'eslint-rules/**/*.mjs',
+      '../../../scripts/lint/eslint-rules/**/*.mjs'
+    ],
     languageOptions: {
       globals: {
         console: 'readonly',
@@ -179,7 +185,7 @@ export default [
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
       // Tests render bare elements as fixtures; the primitive rules don't apply.
-      'no-restricted-syntax': ['error', ...realToday]
+      'no-restricted-syntax': ['error', ...realToday, unknownCast, toLocale]
     }
   },
   ...design

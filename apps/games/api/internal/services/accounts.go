@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/clients/connections"
 )
 
 // SteamAccounts is where the Steam account of each person comes from.

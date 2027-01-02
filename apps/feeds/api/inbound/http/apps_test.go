@@ -11,7 +11,7 @@ import (
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	"tools.xdoubleu.com/common/api/access"
-	feedsclient "tools.xdoubleu.com/common/api/feeds"
+	feedsclient "tools.xdoubleu.com/common/api/clients/feeds"
 	"tools.xdoubleu.com/common/api/gate"
 	"tools.xdoubleu.com/common/api/kit/logging"
 )

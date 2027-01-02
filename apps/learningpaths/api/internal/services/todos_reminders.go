@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	todoclient "tools.xdoubleu.com/common/api/todos"
+	todoclient "tools.xdoubleu.com/common/api/clients/todos"
 )
 
 // ReminderProjectName is the user's Todos project holding learning-path reminders.

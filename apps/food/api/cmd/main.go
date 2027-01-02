@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	food "tools.xdoubleu.com/apps/food/api"
+	"tools.xdoubleu.com/common/api/clients/family"
 	"tools.xdoubleu.com/common/api/config"
-	"tools.xdoubleu.com/common/api/family"
 	"tools.xdoubleu.com/common/api/service"
 )
 

@@ -1,0 +1,39 @@
+package wstools
+
+// ValidatedType is implemented by any struct with a Validate method.
+type ValidatedType interface {
+	Validate() (bool, map[string]string)
+}
+
+// Validator collects errors from [Check].
+type Validator struct {
+	errors map[string]string
+}
+
+// NewValidator creates a new [Validator].
+func NewValidator() *Validator {
+	return &Validator{errors: make(map[string]string)}
+}
+
+// Valid checks if a [Validator] has any errors.
+func (v *Validator) Valid() bool {
+	return len(v.errors) == 0
+}
+
+// Errors returns the [Validator] errors.
+func (v *Validator) Errors() map[string]string {
+	return v.errors
+}
+
+func (v *Validator) addError(key, message string) {
+	if _, exists := v.errors[key]; !exists {
+		v.errors[key] = message
+	}
+}
+
+// Check records an error under key if value fails validatorFunc.
+func Check[T any](v *Validator, key string, value T, validatorFunc ValidatorFunc[T]) {
+	if result, message := validatorFunc(value); !result {
+		v.addError(key, message)
+	}
+}

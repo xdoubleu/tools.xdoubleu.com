@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	booksclient "tools.xdoubleu.com/common/api/books"
-	feedsclient "tools.xdoubleu.com/common/api/feeds"
+	booksclient "tools.xdoubleu.com/common/api/clients/books"
+	feedsclient "tools.xdoubleu.com/common/api/clients/feeds"
 	"tools.xdoubleu.com/common/api/kit/database"
 )
 

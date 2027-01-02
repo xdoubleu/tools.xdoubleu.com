@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	alertjobs "tools.xdoubleu.com/apps/alerts/api/inbound/jobs"
-	"tools.xdoubleu.com/common/api/github"
+	"tools.xdoubleu.com/common/api/clients/github"
 	"tools.xdoubleu.com/common/api/issuesignals"
 	"tools.xdoubleu.com/common/api/observability"
 	"tools.xdoubleu.com/common/api/reposignals"

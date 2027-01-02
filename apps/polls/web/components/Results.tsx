@@ -1,4 +1,4 @@
-import { showDateTime } from '@platform/lib/times'
+import { showDateTime } from '@/lib/times'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/cn'

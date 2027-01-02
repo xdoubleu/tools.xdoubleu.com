@@ -8,7 +8,7 @@
     "dev": "npm run generate:icons && react-router dev --port 3100",
     "start": "NODE_ENV=production react-router-serve ./build/server/index.js",
     "generate:api": "openapi-typescript --redocly ../../../redocly.yaml",
-    "generate:icons": "node ../ui/scripts/generate-icons.mjs"
+    "generate:icons": "node ../../../scripts/images/generate_icons.mjs"
   },
   "dependencies": {
     "@react-router/node": "8.5.5",

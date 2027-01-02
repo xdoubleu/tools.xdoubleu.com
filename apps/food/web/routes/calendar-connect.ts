@@ -1,5 +1,5 @@
 import { redirect, type ActionFunctionArgs } from 'react-router'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { startCalendarKey } from '../lib/calendar.server'
 
 /** Sends the visitor to Pocket ID to make a calendar key for their plan. */

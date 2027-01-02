@@ -17,9 +17,9 @@ import (
 	"tools.xdoubleu.com/apps/connections/api/internal/outbound/sites"
 	"tools.xdoubleu.com/apps/connections/api/internal/services"
 	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/clients/mailer"
 	"tools.xdoubleu.com/common/api/config"
 	"tools.xdoubleu.com/common/api/kit/database/postgres"
-	"tools.xdoubleu.com/common/api/mailer"
 )
 
 //go:embed migrations/*.sql

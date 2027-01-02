@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useRevalidator } from 'react-router'
-import { showDateTime } from '@platform/lib/times'
+import { showDateTime } from '@/lib/times'
 import { ProgressBar } from '@/components/ui/progress-bar'
 import type { Schemas } from '../lib/api.server'
 

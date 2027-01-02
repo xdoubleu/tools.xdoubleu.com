@@ -137,7 +137,7 @@ func startStack(t *testing.T) *stack {
 	docker(t, "build", "-q", "-t", id+"-gateway", root+"/infra/services/gateway")
 	docker(t, "build", "-q", "-t", id+"-pocket-id", root+"/infra/services/pocket-id")
 	docker(t, "build", "-q", "-t", id+"-pocket-id-proxy", "--file",
-		root+"/common/api/identity/pocketidapi/cmd/Dockerfile", root)
+		root+"/services/pocket-id-proxy/Dockerfile", root)
 	docker(t, "build", "-q", "-t", id+"-polls", "--target", "app",
 		"--build-arg", "APP=polls", "-f", root+"/common/web/server/Dockerfile", root)
 	docker(t, "network", "create", id)

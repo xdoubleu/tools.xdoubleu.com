@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"tools.xdoubleu.com/common/api/clients/mailer"
 	"tools.xdoubleu.com/common/api/kit/logging"
-	"tools.xdoubleu.com/common/api/mailer"
 	"tools.xdoubleu.com/common/api/notifications"
 )
 
