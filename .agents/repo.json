@@ -115,10 +115,6 @@
   },
   "dod": {
     "pushGate": "ci",
-    "preflight": [
-      "git diff --check",
-      "make lint/preflight"
-    ],
     "ciCheck": "ci-pass",
     "commands": [
       "make ci"

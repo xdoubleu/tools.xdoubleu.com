@@ -44,8 +44,10 @@ make -C apps/<app> lint              # one app's linters
 make lint/docs                       # doc budgets and paths
 ```
 
-Full command list: [AGENTS.md](AGENTS.md#commands). Run `make lint/fix` before
-committing web or Go changes.
+Run `make hooks` once per clone to install the real git pre-commit hook
+(changed-area lint via `make lint/precommit`). Full command list:
+[AGENTS.md](AGENTS.md#commands). Run `make lint/fix` before committing web or Go
+changes.
 
 ## Deploy Overview
 

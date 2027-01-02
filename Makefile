@@ -26,6 +26,10 @@ lint/workflows:
 flake/build:
 	nix develop .# --command true
 
+# Install the repo's git hooks.
+hooks:
+	git config core.hooksPath .githooks
+
 # Fail when a script lost its executable bit.
 lint/script-modes:
 	./scripts/lint/lint_script_modes.sh
@@ -229,8 +233,8 @@ lint/shared: tools/lint
 	$(MAKE) lint/repo
 
 # Lint the changed areas using the same selection as CI (no tests or builds).
-lint/preflight:
-	./scripts/ci/lint_preflight.sh $(BASE)
+lint/precommit:
+	./scripts/ci/lint_precommit.sh $(BASE)
 
 lint/repo:
 	$(MAKE) lint/migrations

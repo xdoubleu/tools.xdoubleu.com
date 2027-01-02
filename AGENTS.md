@@ -62,7 +62,7 @@ cd common/web/ui && npm run test:mutation:diff
 make -C apps/books/kobo-gateway build | dist | test
 
 # whole repo
-make ci | flake/build | lint/docs | lint/workflows | lint/infra | lint/pocket-id | lint/deploy-version | lint/kamal-secrets | lint/script-modes
+make ci | flake/build | hooks | lint/docs | lint/workflows | lint/infra | lint/pocket-id | lint/deploy-version | lint/kamal-secrets | lint/script-modes
 
 ```
 
@@ -79,7 +79,7 @@ Generated mocks and OpenAPI types are committed, not edited. Add a target for an
 Fresh worktree off up-to-date `main`, a board task with a real scope before the first edit, the gates, a PR, green CI. Agents use `start-task`/`finish-task` (marketplace plugin `core`, configured by `.agents/repo.json`) inside wardcase.
 
 - **Intent first.** Product or engineering intent is settled at refine time, in a docs-only PR merged before the task goes to Ready. Never change `docs/` and code in one PR; if the code you're writing conflicts with the docs, stop and move the task to Needs you.
-- **Finishing:** bring the branch up to date with `origin/main` before the final gate; lint every module the diff touches plus `make lint/docs`; ≥80% coverage on changed lines; `make lint/preflight`, and full `make ci` for CI/tooling/build/infra paths (`.agents/repo.json` `fullLocalPaths`). Open a non-draft PR linking the task with `Task: <title> (<id>)`, no closing keyword, and watch CI to green.
+- **Finishing:** bring the branch up to date with `origin/main` before the final gate; lint every module the diff touches plus `make lint/docs`; ≥80% coverage on changed lines; `make lint/precommit`, and full `make ci` for CI/tooling/build/infra paths (`.agents/repo.json` `fullLocalPaths`). Open a non-draft PR linking the task with `Task: <title> (<id>)`, no closing keyword, and watch CI to green.
 - **Filing a task:** the board is Todos' Factory project; search it with the configured board tools (`todos_list_tasks`) for an existing card first and comment on an open match. New cards go in the board's Backlog section with one type and one scope label; only the owner moves a card to Ready.
 - **Spec on the card**, as markdown headings. Feature: **Outcome**, **Evidence** (a docs line, signal or request) and **Done when**, each line ending `→ check:` with a test or command; `owner retest (<what>)` only for what no agent can check. Bug: **Signal** (with repro) and **Root cause**; done when the reported bug is gone. An unknown root cause makes it a spike.
 - **CodeQL** runs only in CI and agents can't dismiss alerts: for an unavoidable finding, comment why and file a task for the owner.
