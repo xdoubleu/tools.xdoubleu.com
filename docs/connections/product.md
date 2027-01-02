@@ -8,7 +8,7 @@ One place for the accounts at other services and for the messages apps send.
 - A person connects their own account, such as Steam, by signing in there, never by pasting an ID or a key.
 - An account that serves everyone, such as GitHub or Sentry, belongs to the app that uses it: whoever manages that app connects it.
 - Disconnecting counts immediately here, and is passed on to the other service where that service allows it.
-- Apps send mail through it. For a person's mail it names the person, never an address; the address comes from Pocket ID. A family invite goes to its invited address, because that person may not have an account yet.
+- Apps send mail through it. For a person's mail it names the person, never an address; the address comes from Pocket ID. A family invite goes to the Pocket ID email address of the existing user who is invited.
 - Apps reach the owner's devices with web push through the platform's shared push service: a service worker shows the notification and opens its page, and each device opts in in the app. Urgent alerts from Alerts use the same path.
 
 ## Not
