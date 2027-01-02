@@ -19,7 +19,7 @@ server_tests_for_app() {
 	local app=$1 f apps
 	for f in "$server_tests"/*.test.ts; do
 		apps=$(grep -oE "pagesOf\(['\"][a-z]+['\"]\)" "$f" 2>/dev/null |
-			sed -E "s/.*['\"]([a-z]+)['\"].*/\1/" | sort -u)
+			sed -E "s/.*['\"]([a-z]+)['\"].*/\1/" | sort -u || true)
 		[ "$apps" = "$app" ] && printf '%s\n' "$f"
 	done
 }

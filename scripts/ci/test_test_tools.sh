@@ -121,6 +121,7 @@ web="$tmp/web"
 mkdir -p "$web/scripts/dev" "$web/scripts/ci" "$web/common/web/ui" \
 	"$web/common/web/server/tests" "$web/apps/a/web" "$web/apps/b/web" "$tmp/bin"
 cp "$root/scripts/dev/web_apps.sh" "$web/scripts/dev/web_apps.sh"
+printf 'no pages here\n' >"$web/common/web/server/tests/00-helper.test.ts"
 printf 'pagesOf(%s)\n' "'a'" >"$web/common/web/server/tests/a.test.ts"
 printf 'pagesOf(%s)\n' "'b'" >"$web/common/web/server/tests/b.test.ts"
 printf 'shared\n' >"$web/common/web/server/tests/shared.test.ts"
@@ -133,6 +134,9 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$web/scripts/ci/diff_coverage.sh"
 chmod +x "$web/scripts/ci/diff_coverage.sh"
 PATH="$tmp/bin:$PATH" NPX_LOG="$tmp/npx-a.log" "$web/scripts/dev/web_apps.sh" test a
 grep -F '../server/tests/a.test.ts' "$tmp/npx-a.log" >/dev/null
-! grep -E 'b\.test\.ts|shared\.test\.ts' "$tmp/npx-a.log"
+! grep -E '00-helper\.test\.ts|b\.test\.ts|shared\.test\.ts' "$tmp/npx-a.log"
+PATH="$tmp/bin:$PATH" NPX_LOG="$tmp/npx-b.log" "$web/scripts/dev/web_apps.sh" test b
+grep -F '../server/tests/b.test.ts' "$tmp/npx-b.log" >/dev/null
+! grep -E '00-helper\.test\.ts|a\.test\.ts|shared\.test\.ts' "$tmp/npx-b.log"
 PATH="$tmp/bin:$PATH" NPX_LOG="$tmp/npx-shared.log" "$web/scripts/dev/web_apps.sh" test-shared
 grep -F '../server/tests/' "$tmp/npx-shared.log" >/dev/null
