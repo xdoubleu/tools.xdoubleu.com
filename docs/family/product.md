@@ -4,7 +4,7 @@ Who belongs together, managed by the people themselves.
 
 ## Intent
 
-- One place where everyone manages their own family: see who is in it, invite someone, accept or decline, and leave. Members show by name and Pocket ID profile picture.
+- One place where everyone manages their own family: see who is in it, invite someone, accept or decline, and leave. An invite is sent by mail through Connections to the invited person's address. Members show by name and Pocket ID profile picture.
 - Whoever has an app that shares, such as Food, has Family too. No admin is involved.
 - Apps that share (recipes, films) read it and link to it. None has family settings of its own.
 - It is a convenience: someone without a family uses every app on their own.
@@ -12,6 +12,7 @@ Who belongs together, managed by the people themselves.
 ## Constraints
 
 - A person is in one family at most.
+- Only someone who already has a Pocket ID account can be invited.
 - Joining takes both sides: an invite, and the invited person accepting it while signed in.
 - Being in a family opens no app. Access to an app stays a group in Pocket ID; the family only decides whose shared data someone sees there.
 - What someone makes always stays theirs. A family is only permission for the others to see and use it, for as long as they are in the same family.

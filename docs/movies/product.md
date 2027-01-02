@@ -5,6 +5,7 @@ The owner's watchlist and watch history, owned rather than kept by a tech compan
 ## Intent
 
 - Track films and series to watch and already watched, with ratings, for the owner and shared with the family.
+- See where a title streams and whether it is on the services the owner already has.
 - The data is the owner's to export, combine and build on.
 
 ## Not

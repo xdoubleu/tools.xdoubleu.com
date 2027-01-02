@@ -1,13 +1,13 @@
 # Platform: engineering
 
-How Platform is built, and the technical decisions behind it.
+How Platform is built, and the technical decisions behind it. Product behavior is in [product](product.md) and each unit's product doc; this file holds the shared architecture, access and data constraints.
 
 ## Constraints
 
 - Identity is always on. Pocket ID owns people, sign-in, app permissions and agent clients. Apps store Pocket ID's ID of a person with their data; there are no user records beside it.
 - An app is one group in Pocket ID for people, and one read and one write permission for clients acting for a person or as an agent. A missing group or permission means no access.
 - Groups are narrow: managing what an app's users share, or setting the factory to work, is a group beside the app's own. Administering the platform opens no app.
-- Pocket ID is the gatekeeper, and an app does nothing about it. One gateway, agentgateway, stands in front of every app: it terminates TLS, signs people in, checks their groups and tells the app who it is. It is the only public entry point; `kamal-proxy` is internal and only picks the healthy container per app. An app has no sign-in, session, token or key code, and answers only the gateway and the apps that may ask it for data. Each app has its own key for that, so one that is broken into can't pose as the gateway to another. App-to-app keys are static `<APP>_*_KEY` values derived from `APPS_KEY`, not Pocket ID client credentials.
+- Pocket ID is the gatekeeper, and an app does nothing about it. One gateway, agentgateway, stands in front of every app: it terminates TLS, signs people in, checks their groups and tells the app who it is. It is the only public entry point; the deploy controller's internal proxy sits behind it and only picks the healthy container per app. An app has no sign-in, session, token or key code, and answers only the gateway and the apps that may ask it for data. Each app has its own key for that, so one that is broken into can't pose as the gateway to another. App-to-app keys are static `<APP>_*_KEY` values derived from `APPS_KEY`, not Pocket ID client credentials.
 - Every service runs on its own Docker network and joins only the pair networks it needs to reach another. Every app runs in its own container. No app can reach monitoring or SSH.
 - Internal apps are behind the same gateway and Pocket ID access list as public apps, but on private hostnames reachable only over the VPN with Pocket ID; none has a public hostname. Internal apps share one private hostname route and one Zero Trust policy; SSH has an internal hostname of its own and accepts only the Cloudflare account over the VPN, never Pocket ID.
 - Monitoring has a network of its own, apart from app networks, and no app joins it; Prometheus and Alertmanager still require credentials on their HTTP endpoints. Grafana is an internal app on the monitoring network, with datasources and dashboards provisioned from this repo.
@@ -45,7 +45,6 @@ How Platform is built, and the technical decisions behind it.
 ## Direction
 
 - Deploy moves from Kamal to a host controller described in [deploy](deploy.md), after secrets move to Infisical and images to a private registry on the server.
-- Co-locate each app (layout in [engineering](../engineering.md#code-layout)).
 - Agents authenticate with the Workload Authorization Grant once the draft settles and Pocket ID accepts it; until the controller returns, agents act on the board on behalf of the signed-in user.
 - Backend latency regressions alert from Sentry; the removed Prometheus transaction p95 gauge does not return.
 

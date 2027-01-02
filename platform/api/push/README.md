@@ -32,12 +32,13 @@ that tap.
   `clear-offline` at sign-out.
 - `platform/web/app/manifest.ts` and `platform/web/lib/appMeta.ts` serve the
   per-app manifest and home-screen tags.
-- `web/public/push.js` runs the permission flow and posts the subscription
-  through `platform/web/app/push.ts` to this package's API.
+- `platform/web/components/PushControl.tsx` is the hydrated opt-in: it registers
+  `/sw.js`, asks for permission, subscribes and posts through
+  `platform/web/app/push.ts` to this package's API. Without JavaScript it stays
+  hidden.
 - `platform/api/push` stores subscriptions per user and sends with VAPID.
   Feeds' daily email and problem-feed notifications and Taste's new-picks
   notification call `Service.Notify` through `push.FromContext`; Alerts sends
   critical alerts to every subscribed device with `Service.NotifyAll`. Other
-  apps hook in the same way. Family's invite mail is not wired yet: Family sends
-  it through Connections to an email address, before the recipient has a user
-  session.
+  apps hook in the same way. Family's invite mail goes through Connections to
+  the Pocket ID email address of an existing user.

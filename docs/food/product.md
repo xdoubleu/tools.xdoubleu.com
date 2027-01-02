@@ -5,6 +5,7 @@ Cooking for the family: recipes, a meal plan and the shopping it needs.
 ## Intent
 
 - Recipes the family cooks, a weekly meal plan built from them, and a shopping list that follows from the plan.
+- A meal plan can be subscribed to as a calendar.
 - Shared with the whole family.
 
 ## Components
