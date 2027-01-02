@@ -25,6 +25,7 @@ coverage.html
 coverage.out*
 package-graph.mmd
 apps/books/api/internal/services/testdata/pdf.local/
+test-overview/
 
 # The page server's build (common/web/server).
 common/web/server/build/
