@@ -39,6 +39,7 @@ function Legend({ kinds }: LegendProps) {
 type RowProps = { bar: Bar; kinds: string[]; most: number }
 
 function Row({ bar: { label, values, href }, kinds, most }: RowProps) {
+  const tip = `${label}: ${kinds.map((kind, i) => `${kind} ${values[i]}`).join(', ')}`
   const row = (
     <>
       <span className="w-16 shrink-0 text-muted">{label}</span>
@@ -56,10 +57,16 @@ function Row({ bar: { label, values, href }, kinds, most }: RowProps) {
       </span>
     </>
   )
-  if (!href) return <span className={cn(rowClass, 'min-h-8')}>{row}</span>
+  if (!href)
+    return (
+      <span className={cn(rowClass, 'min-h-8')} title={tip}>
+        {row}
+      </span>
+    )
   return (
     <a
       href={href}
+      title={tip}
       className={cn(
         rowClass,
         'min-h-11 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:min-h-9'

@@ -323,6 +323,7 @@ describe('the stats', () => {
   it('show what was watched', async () => {
     const html = await page('/stats')
     expect(html).toContain('2 + 1')
+    expect(html).toContain('Movies 2, Seasons 1')
     expect(html).toContain('Top genres')
     expect(html).toContain('4 out of 5 stars')
   })
