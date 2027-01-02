@@ -18,7 +18,14 @@ import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { polls } from '../app'
 import { pollsApi } from '../lib/api.server'
-import { EMPTY_POLL, MAX_OPTIONS, newPoll, readPollFields, withMoreDates } from '../lib/newPoll'
+import {
+  EMPTY_POLL,
+  MAX_OPTIONS,
+  newPoll,
+  readPollFields,
+  withMoreDates,
+  withoutDate
+} from '../lib/newPoll'
 
 /** Asks for the polls only to send someone without access away before they fill in the form. */
 export async function loader(visit: LoaderFunctionArgs) {
@@ -29,7 +36,12 @@ export async function loader(visit: LoaderFunctionArgs) {
 export async function action(visit: ActionFunctionArgs) {
   const form = await visit.request.formData()
   const fields = readPollFields(form)
-  if (form.get('intent') === 'more-dates') return { fields: withMoreDates(fields), error: '' }
+  const intent = form.get('intent')
+  if (intent === 'more-dates') return { fields: withMoreDates(fields), error: '' }
+  if (typeof intent === 'string' && intent.startsWith('remove-date:')) {
+    const index = Number(intent.slice('remove-date:'.length))
+    return { fields: withoutDate(fields, index), error: '' }
+  }
 
   const poll = newPoll(fields, visitorTimeZone(visit.request))
   if ('error' in poll) return data({ fields, error: poll.error }, 400)
@@ -67,13 +79,26 @@ export default function NewPollPage() {
           <p className="text-sm text-muted">Leave a date empty to skip it.</p>
           <TimeZoneNote timeZone={timeZone} />
           {fields.dates.map((date, i) => (
-            <Input
-              key={i}
-              type="datetime-local"
-              name="date"
-              aria-label={`Date ${i + 1}`}
-              defaultValue={date}
-            />
+            <div key={i} className="flex items-center gap-2">
+              <Input
+                type="datetime-local"
+                name="date"
+                aria-label={`Date ${i + 1}`}
+                defaultValue={date}
+              />
+              {fields.dates.length > 1 && (
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  name="intent"
+                  value={`remove-date:${i}`}
+                  formNoValidate
+                  aria-label={`Remove date ${i + 1}`}
+                >
+                  Remove
+                </Button>
+              )}
+            </div>
           ))}
         </fieldset>
         <Field label="Deadline (optional)" htmlFor="closes-at">

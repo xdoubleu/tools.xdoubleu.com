@@ -7,6 +7,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { CopyButton } from '@platform/components/CopyButton'
 import { ConfirmDelete } from '@platform/components/ConfirmDelete'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { accepted, answered } from '@platform/lib/api.server'
@@ -82,7 +83,16 @@ function HookCard({ hook, timeZone, refused }: HookCardProps) {
         <CardTitle className="break-words">{hook.name}</CardTitle>
         <p className="text-sm text-muted">{`Created ${showDateTime(hook.createdAt, timeZone)}`}</p>
       </div>
-      <Input readOnly value={hook.url} aria-label={`URL of ${hook.name}`} className="font-mono" />
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id={`hook-url-${hook.id}`}
+          readOnly
+          value={hook.url}
+          aria-label={`URL of ${hook.name}`}
+          className="min-w-0 flex-1 font-mono"
+        />
+        <CopyButton target={`hook-url-${hook.id}`} />
+      </div>
       {error && <Alert tone="danger">{error}</Alert>}
       <details>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted">

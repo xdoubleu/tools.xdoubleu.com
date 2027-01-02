@@ -1,4 +1,11 @@
-import { EMPTY_POLL, MAX_OPTIONS, newPoll, readPollFields, withMoreDates } from './newPoll'
+import {
+  EMPTY_POLL,
+  MAX_OPTIONS,
+  newPoll,
+  readPollFields,
+  withMoreDates,
+  withoutDate
+} from './newPoll'
 
 const filled = { ...EMPTY_POLL, title: 'Dinner', dates: ['2030-01-05T19:00', ''] }
 
@@ -40,5 +47,19 @@ describe('readPollFields', () => {
       closesAt: '',
       hideParticipants: false
     })
+  })
+})
+
+describe('withoutDate', () => {
+  it('removes only the date at that place, keeping the rest of the form', () => {
+    expect(withoutDate({ ...filled, dates: ['a', 'b', 'c'] }, 1)).toEqual({
+      ...filled,
+      dates: ['a', 'c']
+    })
+  })
+
+  it('leaves the fields alone when there is no such date', () => {
+    expect(withoutDate(filled, 9)).toBe(filled)
+    expect(withoutDate(filled, -1)).toBe(filled)
   })
 })

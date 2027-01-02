@@ -178,6 +178,8 @@ describe('the owner', () => {
   it('sees one poll, with its votes, link and deadline', async () => {
     const html = await (await get('/p1')).text()
     expect(html).toContain(`value="${site}/vote/tok"`)
+    expect(html).toContain('data-copy-target="share-link"')
+    expect(html).toContain('>Copy<')
     expect(html).toContain('Sam')
     expect(html).toContain('value="2030-01-01T12:00"')
     expect(html.match(/<script[^>]*src="[^"]*"[^>]*>/gi)).toEqual([
@@ -270,6 +272,25 @@ describe('a new poll', () => {
     expect(html).toContain('value="Dinner"')
     expect(html).toContain('value="2030-01-05T19:00"')
     expect(called(CREATE)).toHaveLength(0)
+  })
+
+  it('removes a date while the poll is being made, keeping the others', async () => {
+    const withThree = [
+      ['title', 'Dinner'],
+      ['date', '2030-01-05T19:00'],
+      ['date', '2030-01-06T19:00'],
+      ['date', '2030-01-07T19:00']
+    ]
+    const html = await (await post('/new', [...withThree, ['intent', 'remove-date:1']])).text()
+    expect(html.match(/name="date"/g)).toHaveLength(2)
+    expect(html).toContain('value="2030-01-05T19:00"')
+    expect(html).toContain('value="2030-01-07T19:00"')
+    expect(html).not.toContain('value="2030-01-06T19:00"')
+    expect(html).toContain('aria-label="Remove date 1"')
+    expect(called(CREATE)).toHaveLength(0)
+
+    const same = await (await post('/new', [...withThree, ['intent', 'remove-date:9']])).text()
+    expect(same.match(/name="date"/g)).toHaveLength(3)
   })
 
   it('says what is wrong, keeping what was filled in', async () => {

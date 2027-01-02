@@ -7,6 +7,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { CopyButton } from '@platform/components/CopyButton'
 import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { answered } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
@@ -128,11 +129,14 @@ export default function PollPage() {
           <Field label="Link to share" htmlFor="share-link">
             <Input id="share-link" className="ph-no-capture" value={shareUrl} readOnly />
           </Field>
-          <Button asChild variant="secondary">
-            <Link href={shareUrl} className="ph-no-capture">
-              Open the voting page
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <CopyButton target="share-link" />
+            <Button asChild variant="secondary">
+              <Link href={shareUrl} className="ph-no-capture">
+                Open the voting page
+              </Link>
+            </Button>
+          </div>
         </Card>
         {!poll.closed && (
           <Card>

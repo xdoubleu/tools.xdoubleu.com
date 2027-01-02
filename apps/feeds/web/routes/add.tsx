@@ -7,6 +7,7 @@ import {
   type LoaderFunctionArgs
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { CopyButton } from '@platform/components/CopyButton'
 import { ChoiceLinks } from '@platform/components/ChoiceLinks'
 import { answered } from '@platform/lib/api.server'
 import { text } from '@platform/lib/forms'
@@ -56,7 +57,10 @@ function NewAddress({ address }: NewAddressProps) {
         label="Subscribe to the newsletter with this address. Copy it now, it won’t be shown again:"
         htmlFor="address"
       >
-        <Input id="address" readOnly value={address} />
+        <div className="flex flex-wrap gap-2">
+          <Input id="address" readOnly value={address} className="min-w-0 flex-1" />
+          <CopyButton target="address" />
+        </div>
       </Field>
       <Button asChild variant="link">
         <a href="/manage">See your feeds</a>

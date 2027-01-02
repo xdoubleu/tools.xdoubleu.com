@@ -1,5 +1,6 @@
 import { useLoaderData, type LoaderFunctionArgs } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
+import { CopyButton } from '@platform/components/CopyButton'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
@@ -39,7 +40,15 @@ export default function HooksCallbackPage() {
         <div className="max-w-md space-y-4">
           <Field label="Send deliveries to this address" htmlFor="webhook-url">
             {/* Whoever has the link can post as the person, so it is never recorded. */}
-            <Input id="webhook-url" className="ph-no-capture" value={url} readOnly />
+            <div className="flex flex-wrap gap-2">
+              <Input
+                id="webhook-url"
+                className="ph-no-capture min-w-0 flex-1"
+                value={url}
+                readOnly
+              />
+              <CopyButton target="webhook-url" />
+            </div>
           </Field>
           <p className="text-sm text-muted">
             The token in this address is held by Pocket ID and is shown only once. To withdraw all

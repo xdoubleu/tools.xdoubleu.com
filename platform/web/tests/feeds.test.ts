@@ -1,5 +1,6 @@
 import { FakeApi } from './fakeApi'
 import { pagesOf } from './pages'
+
 import { withoutScripts } from './pageHtml'
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
@@ -448,6 +449,7 @@ describe('adding a feed', () => {
     expect(res.status).toBe(200)
     const html = await res.text()
     expect(html).toContain('value="reading@mail.example"')
+    expect(html).toContain('data-copy-target="address"')
     expect(changes()).toEqual([[SUBSCRIBE, { kind: 'email', title: 'Weekly' }]])
   })
 
