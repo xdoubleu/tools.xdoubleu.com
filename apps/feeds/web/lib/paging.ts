@@ -50,3 +50,15 @@ export function moreAt(url: URL, more: boolean): string | undefined {
   next.searchParams.set('show', String(shown + STEP))
   return pageAt(next)
 }
+
+/** The stream page an article came from; the stream when it is missing or unsafe. */
+export function streamPage(raw: string | null | undefined): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/'
+  try {
+    const url = new URL(raw, 'http://page.invalid')
+    if (url.origin !== 'http://page.invalid') return '/'
+    return pageAt(url)
+  } catch {
+    return '/'
+  }
+}

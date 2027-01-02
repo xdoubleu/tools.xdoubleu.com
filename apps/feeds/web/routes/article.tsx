@@ -15,10 +15,13 @@ import { Button } from '@/components/ui/button'
 import { DetailHeader } from '@/components/ui/detail-header'
 import { EmptyState } from '@/components/ui/states'
 import { feeds } from '../app'
+import { ArticleBody } from '../components/ArticleBody'
 import { BookmarkButton } from '../components/BookmarkButton'
+import { ReadToEnd } from '../components/ReadToEnd'
 import FeedItemCategories from '../components/FeedItemCategories'
 import { feedsApi, loadNames } from '../lib/api.server'
 import { changeItem } from '../lib/items.server'
+import { streamPage } from '../lib/paging'
 import { nameIn } from '../lib/names'
 
 type Asked = { id?: string }
@@ -29,10 +32,12 @@ export async function loader(visit: LoaderFunctionArgs) {
   const id = idOf(visit.params)
   const api = feedsApi(visit)
   const params = { path: { id } }
-  if (new URL(visit.request.url).searchParams.has('opened')) {
+  const query = new URL(visit.request.url).searchParams
+  const from = streamPage(query.get('from'))
+  if (query.has('opened')) {
     accepted(visit, await api.POST('/items/{id}/openings', { params }))
     // Reloading the page isn't opening the item again.
-    return redirect(`/${id}`)
+    return redirect(`/${id}${from === '/' ? '' : `?from=${encodeURIComponent(from)}`}`)
   }
   const [answer, names] = await Promise.all([api.GET('/items/{id}', { params }), loadNames(visit)])
   const { contentHtml, ...item } = answered(visit, answer)
@@ -40,6 +45,7 @@ export async function loader(visit: LoaderFunctionArgs) {
     item,
     source: nameIn(names, item.feed),
     html: safeArticle(contentHtml, item.link),
+    from,
     timeZone: visitorTimeZone(visit.request)
   }
 }
@@ -57,18 +63,18 @@ function ReadButton({ read }: ReadButtonProps) {
 }
 
 export default function ArticlePage() {
-  const { item, source, html, timeZone } = useLoaderData<typeof loader>()
+  const { item, source, html, from, timeZone } = useLoaderData<typeof loader>()
   const { title, link, categories, bookmarked } = item
   const read = item.readAt !== undefined
   return (
     <AppFrame app={feeds}>
       <title>{title}</title>
       <DetailHeader
-        breadcrumb={[{ label: 'Stream', href: '/' }, { label: source }]}
+        breadcrumb={[{ label: 'Stream', href: from }, { label: source }]}
         title={title}
         meta={`${source} · ${showDate(item.publishedAt, timeZone)}`}
         status={
-          <KeepPlaceForm anchor="" className="flex flex-wrap items-center gap-2">
+          <KeepPlaceForm anchor="" fields={{ from }} className="flex flex-wrap items-center gap-2">
             <ReadButton read={read} />
             <Button type="submit" name="intent" value="dismiss" variant="secondary">
               Dismiss
@@ -89,15 +95,8 @@ export default function ArticlePage() {
         {html ? (
           <>
             {/* Contained, so that nothing in it can be put over the rest of the page. */}
-            <article
-              className="prose max-w-none overflow-x-auto text-fg wrap-anywhere [contain:content]"
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-            {!read && (
-              <KeepPlaceForm anchor="" fields={{ finished: 1 }}>
-                <ReadButton read={false} />
-              </KeepPlaceForm>
-            )}
+            <ArticleBody html={html} />
+            <ReadToEnd read={read} />
           </>
         ) : (
           <EmptyState placement="inline">The text of this item isn’t stored here.</EmptyState>
