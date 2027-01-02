@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # The server that renders pages without JavaScript (target `pages`), and an app on
 # its own: that server behind the app's Go program (target `app`, with APP the
 # app's folder under apps/<app>/api/cmd). Build context is the repo root: pages
