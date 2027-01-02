@@ -13,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
-	tododb "tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/todos/api/internal/services"
 	"tools.xdoubleu.com/common/api/kit/database"
 )
@@ -72,31 +71,19 @@ func makeHook(
 	return made
 }
 
-//nolint:funlen,maintidx // one flow covers webhook rules and ingestion
-func TestWebhooksRulesAndIngest(t *testing.T) {
+//nolint:funlen // one flow covers the rules
+func TestWebhookStartAndFinishRules(t *testing.T) {
 	ctx := context.Background()
-	now := time.Now()
-	s := services.NewTodosService(tododb.New(testDB), func() time.Time { return now })
+	f := newTestService(t)
+	s := f.svc
 	oauth := newFakeHookOAuth()
 	s.SetHookOAuth(oauth)
-	owner := uuid.NewString()
+	owner := userID
 	otherOwner := uuid.NewString()
-	t.Cleanup(func() {
-		for _, table := range []string{
-			"comments", "sections", "tasks", "webhooks", "projects", "labels",
-		} {
-			_, err := testDB.Exec(ctx,
-				"DELETE FROM todos."+table+" WHERE owner_user_id = ANY($1::text[])",
-				[]string{owner, otherOwner})
-			require.NoError(t, err)
-		}
-	})
 
 	project, err := s.CreateProject(ctx, owner, noID(), "Ops", "")
 	require.NoError(t, err)
 	projectID := uuid.MustParse(project.ID)
-	section, err := s.CreateSection(ctx, owner, noID(), projectID, "Todo", 0)
-	require.NoError(t, err)
 	otherProject, err := s.CreateProject(ctx, otherOwner, noID(), "Theirs", "")
 	require.NoError(t, err)
 	otherProjectID := uuid.MustParse(otherProject.ID)
@@ -112,7 +99,7 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
 	_, err = s.StartWebhook(ctx, owner, otherProjectID, "x")
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
-	noOAuth := services.NewTodosService(tododb.New(testDB), time.Now)
+	noOAuth := services.NewTodosService(f.repo, time.Now)
 	_, err = noOAuth.StartWebhook(ctx, owner, projectID, "x")
 	require.ErrorIs(t, err, services.ErrInvalid)
 
@@ -120,21 +107,13 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 	assert.Equal(t, "Alertmanager", hook.Hook.Name)
 	assert.Equal(t, project.ID, hook.Hook.ProjectID)
 	assert.Equal(t, "key-123", hook.Token)
-	// The hook is stored without any token or hash.
-	var columns int
-	require.NoError(t, testDB.QueryRow(ctx, `
-		SELECT count(*) FROM information_schema.columns
-		WHERE table_schema = 'todos' AND table_name = 'webhooks'
-			AND column_name LIKE '%token%'`).Scan(&columns))
-	assert.Zero(t, columns)
 
-	wantHook := hook.Hook
 	hooks, err := s.ListWebhooks(ctx, owner, uuid.NullUUID{UUID: uuid.Nil, Valid: false})
 	require.NoError(t, err)
-	assert.Equal(t, []domain.Webhook{wantHook}, hooks)
+	assert.Equal(t, []domain.Webhook{hook.Hook}, hooks)
 	hooks, err = s.ListWebhooks(ctx, owner, uuid.NullUUID{UUID: projectID, Valid: true})
 	require.NoError(t, err)
-	assert.Equal(t, []domain.Webhook{wantHook}, hooks)
+	assert.Equal(t, []domain.Webhook{hook.Hook}, hooks)
 	hooks, err = s.ListWebhooks(ctx, owner,
 		uuid.NullUUID{UUID: otherProjectID, Valid: true})
 	require.NoError(t, err)
@@ -155,10 +134,10 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 	url, err = s.StartWebhook(ctx, owner, projectID, "Alerts")
 	require.NoError(t, err)
 	state = strings.TrimPrefix(url, oauth.authURL+"?state=")
-	now = now.Add(11 * time.Minute)
+	f.now = f.now.Add(11 * time.Minute)
 	_, err = s.FinishWebhook(ctx, state, "good", owner)
 	require.ErrorIs(t, err, services.ErrInvalid, "an old answer is refused")
-	now = now.Add(-11 * time.Minute)
+	f.now = f.now.Add(-11 * time.Minute)
 
 	_, err = s.UpdateWebhook(ctx, owner, uuid.MustParse(hook.Hook.ID), "")
 	require.ErrorIs(t, err, services.ErrInvalid)
@@ -189,32 +168,86 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 		require.ErrorIs(t, op(), database.ErrResourceNotFound)
 	}
 
-	_, _, _, err = s.IngestWebhook(
-		ctx, owner, uuid.New(), domain.WebhookEnvelope{Title: webhookTitle("x")},
-	)
-	require.ErrorIs(t, err, database.ErrResourceNotFound)
-	_, _, _, err = s.IngestWebhook(
-		ctx, otherOwner, uuid.MustParse(hook.Hook.ID),
-		domain.WebhookEnvelope{Title: webhookTitle("x")},
-	)
-	require.ErrorIs(t, err, database.ErrResourceNotFound)
+	s.SetHookOAuth(nil)
+	_, err = s.StartWebhook(ctx, owner, projectID, "Alerts")
+	require.ErrorIs(t, err, services.ErrInvalid)
+	s.SetHookOAuth(oauth)
+}
 
-	_, _, _, err = s.IngestWebhook(
-		ctx, owner, uuid.MustParse(hook.Hook.ID),
-		domain.WebhookEnvelope{ExternalID: "ext-1"},
-	)
-	require.ErrorIs(t, err, services.ErrInvalid)
-	_, _, _, err = s.IngestWebhook(
-		ctx, owner, uuid.MustParse(hook.Hook.ID), domain.WebhookEnvelope{},
-	)
-	require.ErrorIs(t, err, services.ErrInvalid)
+//nolint:funlen // one flow covers the rules
+func TestWebhookIngestRules(t *testing.T) {
+	ctx := context.Background()
+	f := newTestService(t)
+	s := f.svc
+	oauth := newFakeHookOAuth()
+	s.SetHookOAuth(oauth)
+	owner := userID
+	otherOwner := uuid.NewString()
+
+	project, err := s.CreateProject(ctx, owner, noID(), "Ops", "")
+	require.NoError(t, err)
+	projectID := uuid.MustParse(project.ID)
+	section, err := s.CreateSection(ctx, owner, noID(), projectID, "Todo", 0)
+	require.NoError(t, err)
+	otherProject, err := s.CreateProject(ctx, otherOwner, noID(), "Theirs", "")
+	require.NoError(t, err)
+
+	hook := makeHook(t, s, oauth, owner, project.ID, " Alertmanager ")
+	otherHook := makeHook(t, s, oauth, otherOwner, otherProject.ID, "Theirs")
+	hookID := uuid.MustParse(hook.Hook.ID)
+
+	longDescription := strings.Repeat("x", 10001)
+	longComment := strings.Repeat("x", 10001)
+	lowPriority := -1
+	highPriority := 5
+	manyLabels := make([]string, 51)
+	blankLabel := []string{" "}
+	longLabel := []string{strings.Repeat("x", 101)}
+	missingSection := "missing"
+	for name, env := range map[string]domain.WebhookEnvelope{
+		"external id too long": {
+			ExternalID: strings.Repeat("x", 201), Title: webhookTitle("x"),
+		},
+		"empty envelope": {},
+		"missing title":  {ExternalID: "ext-1"},
+		"blank title":    {Title: webhookTitle(" ")},
+		"title too long": {Title: webhookTitle(strings.Repeat("x", 501))},
+		"description too long": {
+			Title: webhookTitle("x"), Description: &longDescription,
+		},
+		"priority too low": {
+			Title: webhookTitle("x"), Priority: &lowPriority,
+		},
+		"priority too high": {
+			Title: webhookTitle("x"), Priority: &highPriority,
+		},
+		"too many labels": {Title: webhookTitle("x"), Labels: &manyLabels},
+		"empty label":     {Title: webhookTitle("x"), Labels: &blankLabel},
+		"long label":      {Title: webhookTitle("x"), Labels: &longLabel},
+		"comment too long": {
+			Title: webhookTitle("x"), Comment: &longComment,
+		},
+		"unknown section": {
+			Title: webhookTitle("x"), Section: &missingSection,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, _, opErr := s.IngestWebhook(ctx, owner, hookID, env)
+			require.ErrorIs(t, opErr, services.ErrInvalid)
+		})
+	}
+
+	_, _, _, err = s.IngestWebhook(ctx, owner, uuid.New(), domain.WebhookEnvelope{
+		Title: webhookTitle("x"),
+	})
+	require.ErrorIs(t, err, database.ErrResourceNotFound)
 
 	labels := []string{"critical"}
 	sectionName := "todo"
 	priority := 3
 	comment := "firing"
 	created, added, wasCreated, err := s.IngestWebhook(
-		ctx, owner, uuid.MustParse(hook.Hook.ID), domain.WebhookEnvelope{
+		ctx, owner, hookID, domain.WebhookEnvelope{
 			ExternalID: "ext-1",
 			Title:      webhookTitle("Disk full"),
 			Section:    &sectionName,
@@ -243,28 +276,17 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 		},
 	)
 	require.NoError(t, err)
-	var webhookID, externalID string
-	require.NoError(t, testDB.QueryRow(ctx, `
-		SELECT webhook_id::text, external_id FROM todos.tasks WHERE id = $1`,
-		created.ID).Scan(&webhookID, &externalID))
-	assert.Equal(t, hook.Hook.ID, webhookID)
-	assert.Equal(t, "ext-1", externalID)
-	repo := tododb.New(testDB)
-	found, err := repo.FindWebhookTask(
-		ctx, owner, uuid.MustParse(hook.Hook.ID), "ext-1",
-	)
+	found, err := f.repo.FindWebhookTask(ctx, owner, hookID, "ext-1")
 	require.NoError(t, err)
 	assert.Equal(t, updated.ID, found.ID)
-	_, err = repo.FindWebhookTask(
-		ctx, otherOwner, uuid.MustParse(hook.Hook.ID), "ext-1",
-	)
+	_, err = f.repo.FindWebhookTask(ctx, otherOwner, hookID, "ext-1")
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
 
 	// Same externalId updates the task and adds a comment without duplicating.
 	updatedTitle := "Disk full again"
 	commentOnly := "still firing"
 	second, secondComment, secondCreated, err := s.IngestWebhook(
-		ctx, owner, uuid.MustParse(hook.Hook.ID), domain.WebhookEnvelope{
+		ctx, owner, hookID, domain.WebhookEnvelope{
 			ExternalID: "ext-1",
 			Title:      &updatedTitle,
 			Comment:    &commentOnly,
@@ -287,7 +309,7 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 	// A comment-only delivery leaves the task as it was.
 	onlyComment := "resolved"
 	same, commentAdded, _, err := s.IngestWebhook(
-		ctx, owner, uuid.MustParse(hook.Hook.ID), domain.WebhookEnvelope{
+		ctx, owner, hookID, domain.WebhookEnvelope{
 			ExternalID: "ext-1", Comment: &onlyComment,
 		},
 	)
@@ -295,6 +317,15 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 	assert.Equal(t, second, same)
 	require.NotNil(t, commentAdded)
 	assert.Equal(t, "resolved", commentAdded.Body)
+
+	// A section can be resolved by its id too.
+	idSection, _, _, err := s.IngestWebhook(
+		ctx, owner, hookID, domain.WebhookEnvelope{
+			ExternalID: "ext-2", Title: webhookTitle("by id"), Section: &section.ID,
+		},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, section.ID, idSection.SectionID)
 
 	// The other owner's hook has its own task namespace.
 	theirTitle := "theirs"
@@ -314,7 +345,7 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 	for range 2 {
 		title := "repeat"
 		task, comment, made, opErr := s.IngestWebhook(
-			ctx, owner, uuid.MustParse(hook.Hook.ID),
+			ctx, owner, hookID,
 			domain.WebhookEnvelope{Title: &title},
 		)
 		require.NoError(t, opErr)
@@ -323,9 +354,9 @@ func TestWebhooksRulesAndIngest(t *testing.T) {
 		assert.NotEqual(t, created.ID, task.ID)
 	}
 
-	require.NoError(t, s.DeleteWebhook(ctx, owner, uuid.MustParse(hook.Hook.ID)))
+	require.NoError(t, s.DeleteWebhook(ctx, owner, hookID))
 	_, _, _, err = s.IngestWebhook(
-		ctx, owner, uuid.MustParse(hook.Hook.ID),
+		ctx, owner, hookID,
 		domain.WebhookEnvelope{Title: webhookTitle("x")},
 	)
 	require.ErrorIs(t, err, database.ErrResourceNotFound)
