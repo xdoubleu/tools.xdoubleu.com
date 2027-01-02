@@ -77,7 +77,7 @@ func ForbiddenResponse(w http.ResponseWriter, r *http.Request) {
 	ErrorResponse(w, r, http.StatusForbidden, errortools.MessageForbidden)
 }
 
-// FailedValidationResponse is used to handle an error of a [validate.Validator].
+// FailedValidationResponse is used to handle an error of a a struct validator.
 func FailedValidationResponse(
 	w http.ResponseWriter,
 	r *http.Request,

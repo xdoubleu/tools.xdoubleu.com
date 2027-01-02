@@ -1,5 +1,5 @@
 import { redirect, type ActionFunctionArgs } from 'react-router'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { startKoboKey } from '../lib/koboKey.server'
 
 /** Sends the visitor to Pocket ID to make a Kobo key for their Kobo. */

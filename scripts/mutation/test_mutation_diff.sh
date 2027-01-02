@@ -36,7 +36,7 @@ for dir in .; do
   PATH="$tmp/bin:$PATH" make -s -C "$ROOT_DIR/$dir" -o tools/mutation test/mutation/diff >/dev/null 2>&1
   check "$dir target fails closed" "$?" "2"
 done
-PATH="$tmp/bin:$PATH" bash "$ROOT_DIR/common/web/ui/scripts/test-mutation-diff.sh" >/dev/null 2>&1
+PATH="$tmp/bin:$PATH" bash "$ROOT_DIR/scripts/mutation/test_mutation_diff_web.sh" >/dev/null 2>&1
 check "web script fails closed" "$?" "1"
 
 exit $((fails > 0))

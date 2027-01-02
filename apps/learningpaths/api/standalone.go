@@ -15,11 +15,11 @@ import (
 	"tools.xdoubleu.com/common/api/access"
 	"tools.xdoubleu.com/common/api/app"
 	"tools.xdoubleu.com/common/api/auth"
+	todoclient "tools.xdoubleu.com/common/api/clients/todos"
 	"tools.xdoubleu.com/common/api/config"
 	"tools.xdoubleu.com/common/api/gate"
 	"tools.xdoubleu.com/common/api/kit/database/postgres"
 	"tools.xdoubleu.com/common/api/rest"
-	todoclient "tools.xdoubleu.com/common/api/todos"
 )
 
 // Books is what Learning paths asks the Books app.

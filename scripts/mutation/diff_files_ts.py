@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Resolve the common/web/ui TS/TSX lines changed vs origin/main, for scoping a
-diff-only StrykerJS `--mutate` run (see `common/web/ui/scripts/test-mutation-diff.sh`).
+diff-only StrykerJS `--mutate` run (see `scripts/mutation/test_mutation_diff_web.sh`).
 Reuses `diff_lines.py`'s `get_changed_lines`.
 
 Usage:

@@ -1,1 +1,1 @@
-export { anchor, text } from '@platform/lib/forms'
+export { anchor, text } from '@/lib/forms'

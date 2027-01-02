@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/clients/connections"
 	"tools.xdoubleu.com/common/api/push"
 )
 

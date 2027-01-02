@@ -12,6 +12,7 @@ COPY --parents apps/*/web/package.json ./
 RUN npm ci
 COPY common/web/ui ./common/web/ui
 COPY common/web/server ./common/web/server
+COPY scripts/images/generate_icons.mjs ./scripts/images/generate_icons.mjs
 COPY --parents apps/*/web ./
 ARG APP
 RUN APP=${APP} npm run build -w common/web/server

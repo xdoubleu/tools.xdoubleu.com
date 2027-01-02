@@ -1,18 +1,21 @@
 package app_test
 
 import (
+	"embed"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/common/api/app/migrationsfixture"
 	"tools.xdoubleu.com/common/api/testhelper"
 )
 
+//go:embed testdata/migrations/*.sql
+var migrationsFixture embed.FS
+
 // Timestamp versions sort after sequential ones, so they apply last, and
 // re-running is a no-op.
-func TestApplyMigrationsFromFS_TimestampAfterSequential(t *testing.T) {
+func TestApplyMigrationsFromDir_TimestampAfterSequential(t *testing.T) {
 	cfg := testhelper.NewTestConfig()
 	pool := testhelper.ConnectTestDB(cfg.DBDsn)
 	ctx := t.Context()
@@ -31,7 +34,9 @@ func TestApplyMigrationsFromFS_TimestampAfterSequential(t *testing.T) {
 	for range 2 {
 		require.NoError(
 			t,
-			base.ApplyMigrationsFromFS(ctx, pool, migrationsfixture.FS, schema),
+			base.ApplyMigrationsFromDir(
+				ctx, pool, migrationsFixture, "testdata/migrations", schema,
+			),
 		)
 	}
 

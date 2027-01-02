@@ -1,6 +1,6 @@
 import { ConfirmDelete } from '@platform/components/ConfirmDelete'
 import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
-import { showDateTime } from '@platform/lib/times'
+import { showDateTime } from '@/lib/times'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'

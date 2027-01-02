@@ -1,4 +1,4 @@
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import type { Schemas } from './api.server'
 import { itemOf, linesOf, nameKey, readLines, type Line } from './lines'
 import type { Meal } from './plan'

@@ -50,6 +50,13 @@ mkdir -p apps/x/web && echo x >apps/x/web/routes.ts
 flag web=true; flag api=false
 rm -r apps/x
 
+# Web tooling and custom lint rules in scripts/ are web changes, not Go changes.
+for f in scripts/web/generate_ui_catalog.mjs scripts/images/generate_icons.mjs scripts/dev/mobile_audit.mjs scripts/lint/eslint-rules/no-tolocale.mjs; do
+	mkdir -p "$(dirname "$f")" && echo x >"$f"
+	flag web=true; flag api=false
+	rm -rf scripts/web scripts/images scripts/dev scripts/lint
+done
+
 # Pocket ID follows the apps' group list, and never infra-apply, which can
 # rebuild the server.
 mkdir -p common/api/access && echo '{}' >common/api/access/apps.json

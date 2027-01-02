@@ -9,7 +9,7 @@ import {
 import { AppFrame } from '@platform/components/AppFrame'
 import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
-import { anchor, text } from '@platform/lib/forms'
+import { anchor, text } from '@/lib/forms'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'

@@ -12,9 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/common/api/github"
+	"tools.xdoubleu.com/common/api/clients/github"
+	"tools.xdoubleu.com/common/api/clients/sentryapi"
 	"tools.xdoubleu.com/common/api/reposignals"
-	"tools.xdoubleu.com/common/api/sentryapi"
 )
 
 type stubGithubClient struct {

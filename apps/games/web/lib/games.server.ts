@@ -1,6 +1,6 @@
 import { redirect } from 'react-router'
 import { accepted, answered, type Visit } from '@platform/lib/api.server'
-import { anchor, text } from '@platform/lib/forms'
+import { anchor, text } from '@/lib/forms'
 import { gamesApi } from './api.server'
 
 /** Handles the buttons that lists of games have, and goes back to the same place. */

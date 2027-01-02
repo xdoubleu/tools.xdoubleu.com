@@ -1,4 +1,4 @@
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import type { ItemDraft, ModuleDraft, PathDraft, ResourceDraft, Schedule } from './draft'
 
 // As many as the API takes; a form that claims more is not read further.

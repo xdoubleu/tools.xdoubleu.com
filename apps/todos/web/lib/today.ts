@@ -1,1 +1,1 @@
-export { todayIn } from '@platform/lib/today'
+export { todayIn } from '@/lib/today'

@@ -1,4 +1,4 @@
-import { fromInput, toInput } from '@platform/lib/times'
+import { fromInput, toInput } from '@/lib/times'
 import type { Schemas } from './api.server'
 
 type Station = Schemas['Station']

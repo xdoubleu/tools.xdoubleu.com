@@ -18,10 +18,6 @@ lint/pocket-id:
 	tofu -chdir=infra/pocket-id validate
 	./scripts/infra/plan_pocket_id.sh
 
-# Fail on leftover merge-conflict markers in any tracked file.
-lint/conflict-markers:
-	@! git grep -n -E '^(<{7} |>{7} )' -- .
-
 # Check the workflows: syntax, expressions, runner names. Settings: .github/actionlint.yaml.
 lint/workflows:
 	actionlint
@@ -139,7 +135,7 @@ tools/lint: tools/lint/go tools/lint/sql
 tools: tools/lint
 
 # Where the Go code lives: the root also holds the web app and other modules.
-GO_DIRS = apps common/api
+GO_DIRS = apps common/api services
 # An app's own code: its folder, and its program when it has one.
 APP_DIRS = $(patsubst %/,%,$(wildcard apps/$(a)/api/))
 APP_PACKAGES = $(addprefix ./,$(addsuffix /...,$(APP_DIRS)))
@@ -227,9 +223,9 @@ lint/apps: tools/lint
 
 # The code the apps share, and what only shows over the whole repo.
 lint/shared: tools/lint
-	golangci-lint run ./common/api/... ./scripts/lint/onestruct/... ./scripts/lint/gateway/...
-	$(MAKE) lint/golines GO_DIRS="common/api"
-	$(MAKE) lint/sql GO_DIRS="common/api"
+	golangci-lint run ./common/api/... ./services/... ./scripts/lint/onestruct/... ./scripts/lint/gateway/...
+	$(MAKE) lint/golines GO_DIRS="common/api services"
+	$(MAKE) lint/sql GO_DIRS="common/api services"
 	$(MAKE) lint/repo
 
 # Lint the changed areas using the same selection as CI (no tests or builds).

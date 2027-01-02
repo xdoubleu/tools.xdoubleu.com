@@ -3,14 +3,13 @@ import type { KnipConfig } from 'knip'
 const config: KnipConfig = {
   workspaces: {
     // The root holds only tool configs found from app folders.
-    '.': { entry: ['eslint.config.mjs', 'prettier.config.cjs'], project: ['*.{mjs,cjs,ts}'] },
+    '.': { entry: ['prettier.config.cjs'], project: ['*.{mjs,cjs,ts}'] },
     'common/web/ui': {
-      entry: ['components/**/*.{ts,tsx}', 'scripts/*.mjs'],
+      entry: ['components/**/*.{ts,tsx}'],
       project: [
         'components/**/*.{ts,tsx}',
         'lib/**/*.{ts,tsx}',
-        'hooks/**/*.{ts,tsx}',
-        'scripts/*.mjs'
+        'hooks/**/*.{ts,tsx}'
       ],
       ignoreDependencies: [
         // Used via CSS @import/@plugin directives in app/globals.css — knip cannot trace CSS imports

@@ -1,6 +1,6 @@
 import { data, redirect } from 'react-router'
 import { accepted, answered, apiClient, type Visit } from '@platform/lib/api.server'
-import { anchor } from '@platform/lib/forms'
+import { anchor } from '@/lib/forms'
 import type { components, paths } from './api'
 import { allBooks } from './library'
 

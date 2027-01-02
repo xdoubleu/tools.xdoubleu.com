@@ -19,7 +19,6 @@ import (
 	"tools.xdoubleu.com/common/api/kit/errortools"
 	"tools.xdoubleu.com/common/api/kit/logging"
 	"tools.xdoubleu.com/common/api/kit/sentrytools"
-	"tools.xdoubleu.com/common/api/kit/validate"
 )
 
 // newTracingSentryHub captures finished transactions. TracesSampleRate and
@@ -53,8 +52,8 @@ type testSubscribeMsg struct {
 }
 
 func (s testSubscribeMsg) Validate() (bool, map[string]string) {
-	v := validate.New()
-	validate.Check(v, "topicName", s.TopicName, validate.IsNotEmpty)
+	v := wstools.NewValidator()
+	wstools.Check(v, "topicName", s.TopicName, wstools.IsNotEmpty)
 	return v.Valid(), v.Errors()
 }
 

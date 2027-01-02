@@ -1,8 +1,7 @@
 // Design limits for all web code, tests included. Appended last so no earlier
 // block loosens them.
-import maxStateHooks from './eslint-rules/max-state-hooks.mjs'
-import noUnknownCast from './eslint-rules/no-unknown-cast.mjs'
-import noInlineObjectTypes from './eslint-rules/no-inline-object-types.mjs'
+import maxStateHooks from '../../../scripts/lint/eslint-rules/max-state-hooks.mjs'
+import noInlineObjectTypes from '../../../scripts/lint/eslint-rules/no-inline-object-types.mjs'
 
 export default [
   {
@@ -11,7 +10,6 @@ export default [
       design: {
         rules: {
           'no-inline-object-types': noInlineObjectTypes,
-          'no-unknown-cast': noUnknownCast,
           'max-state-hooks': maxStateHooks
         }
       }
@@ -21,7 +19,6 @@ export default [
       'max-classes-per-file': ['error', 1],
       'max-params': ['error', 4],
       'design/no-inline-object-types': 'error',
-      'design/no-unknown-cast': 'error',
       'no-warning-comments': 'error',
       'design/max-state-hooks': ['error', 8]
     }

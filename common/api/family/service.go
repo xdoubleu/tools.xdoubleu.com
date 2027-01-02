@@ -15,9 +15,9 @@ import (
 
 	iapp "tools.xdoubleu.com/common/api/app"
 	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/clients/mailer"
 	"tools.xdoubleu.com/common/api/domain"
 	essentialogger "tools.xdoubleu.com/common/api/kit/logging"
-	"tools.xdoubleu.com/common/api/mailer"
 	"tools.xdoubleu.com/common/api/notifications"
 )
 

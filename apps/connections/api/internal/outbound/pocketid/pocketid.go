@@ -16,7 +16,7 @@ import (
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
 	"tools.xdoubleu.com/common/api/access"
-	"tools.xdoubleu.com/common/api/identity/pocketidapi"
+	"tools.xdoubleu.com/common/api/clients/pocketidapi"
 )
 
 const maxAnswer = 1 << 20

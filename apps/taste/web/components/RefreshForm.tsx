@@ -1,4 +1,4 @@
-import { showDateTime } from '@platform/lib/times'
+import { showDateTime } from '@/lib/times'
 import { Button } from '@/components/ui/button'
 
 interface RefreshFormProps {

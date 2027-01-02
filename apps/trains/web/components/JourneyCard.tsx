@@ -1,4 +1,4 @@
-import { showTime } from '@platform/lib/times'
+import { showTime } from '@/lib/times'
 import { LinkCard } from '@/components/ui/link-card'
 import type { Schemas } from '../lib/api.server'
 import { changes, duration, journeyHref } from '../lib/journeys'

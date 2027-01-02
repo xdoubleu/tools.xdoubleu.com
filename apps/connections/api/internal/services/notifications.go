@@ -9,7 +9,7 @@ import (
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
 	"tools.xdoubleu.com/common/api/access"
-	"tools.xdoubleu.com/common/api/mailer"
+	"tools.xdoubleu.com/common/api/clients/mailer"
 )
 
 const (

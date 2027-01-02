@@ -13,13 +13,11 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 	"github.com/getsentry/sentry-go"
-
-	"tools.xdoubleu.com/common/api/kit/validate"
 )
 
 // SubscribeMessageDto is implemented by messages that subscribe to a topic.
 type SubscribeMessageDto interface {
-	validate.ValidatedType
+	ValidatedType
 	Topic() string
 }
 

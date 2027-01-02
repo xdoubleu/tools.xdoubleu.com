@@ -8,8 +8,8 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
-	booksclient "tools.xdoubleu.com/common/api/books"
-	feedsclient "tools.xdoubleu.com/common/api/feeds"
+	booksclient "tools.xdoubleu.com/common/api/clients/books"
+	feedsclient "tools.xdoubleu.com/common/api/clients/feeds"
 	"tools.xdoubleu.com/common/api/kit/database"
 )
 

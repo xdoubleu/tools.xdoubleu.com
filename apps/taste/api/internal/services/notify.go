@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/common/api/mailer"
+	"tools.xdoubleu.com/common/api/clients/mailer"
 	"tools.xdoubleu.com/common/api/notifications"
 	"tools.xdoubleu.com/common/api/push"
 )

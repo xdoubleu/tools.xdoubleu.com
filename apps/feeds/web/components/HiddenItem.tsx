@@ -1,5 +1,5 @@
 import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
-import { showDate } from '@platform/lib/times'
+import { showDate } from '@/lib/times'
 import { Button } from '@/components/ui/button'
 import type { Schemas } from '../lib/api.server'
 import { nameIn } from '../lib/names'

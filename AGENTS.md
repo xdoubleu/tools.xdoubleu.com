@@ -4,14 +4,15 @@ The map for any coding agent. Setup and operating steps are in [README.md](READM
 
 ## Map
 
-- The repo root is the Go module `tools.xdoubleu.com` (Go 1.27). Every app is its own service in its own container: `apps/<name>/{api,web}`, a program in `apps/<name>/api/cmd/`, a plain HTTP API and React Router pages rendered by `common/web/server`. An app never imports another app; shared Go code is `common/api` (helpers under `common/api/kit`), shared frontend code is `common/web/ui` and `common/web/server`.
+- The repo root is the Go module `tools.xdoubleu.com` (Go 1.27). Every app is its own service in its own container: `apps/<name>/{api,web}`, a program in `apps/<name>/api/cmd/`, a plain HTTP API and React Router pages rendered by `common/web/server`. An app never imports another app; shared Go code is `common/api` (generic helpers under `common/api/kit`, API clients under `common/api/clients`), shared frontend code is `common/web/ui` and `common/web/server`.
 - `apps/<name>/api/cmd/` — one program per app; its own migrations run in the app's database.
 - `common/web/server/` — React Router framework-mode page server; each app's `apps/<name>/web/routes.ts` declares its own pages. Each app image bundles its own copy, so no page server is shared at runtime.
 - `common/web/ui/` — shared React components, hooks and libraries used by `common/web/server` and `apps/*/web`.
 - `common/mk/app.mk` — shared Make targets for every app.
 - `infra/config/` — Kamal configs (`deploy.app.yml` for apps; `deploy.open-webui.yml`), `app-keys.json` and `app-networks.json`; `infra/runtime/` — the Compose stack for gateway, Pocket ID and pocket-id-proxy (`compose.yml` + their env files).
-- `infra/` — config only: host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), `infra/config/`, and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests). Custom service source lives with `common/api` or its build recipe.
-- `scripts/` — repo automation grouped by use case: `scripts/ci`, `scripts/dev`, `scripts/images`, `scripts/infra`, `scripts/kamal`, `scripts/lint`, `scripts/mutation`.
+- `infra/` — config only: host OpenTofu, Prometheus/Alertmanager, `infra/pocket-id/` (own state and apply), `infra/cloudflare/` (tunnel and VPN), `infra/config/`, and `infra/services/` (Pocket ID, Open WebUI, agentgateway, service tests). Custom service source lives under `services/` or `common/api` with its build recipe.
+- `services/pocket-id-proxy/` — the standalone Pocket ID admin-read sidecar used by the gateway.
+- `scripts/` — repo automation grouped by use case: `scripts/analytics`, `scripts/ci`, `scripts/dev`, `scripts/images`, `scripts/infra`, `scripts/kamal`, `scripts/lint`, `scripts/mutation`, `scripts/web`.
 - `apps/books/kobo-gateway/` — the native Swift macOS menu-bar helper for Kobo devices; it updates through Sparkle.
 - `.agents/repo.json` — board MCP tool names, labels, gates and ops settings; `.agents/wardcase.toml` narrows the session plugins.
 
@@ -19,7 +20,7 @@ Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit
 
 ## Red zones
 
-Changes here need extra care and the owner's eye: auth and identity (`common/api/auth`, `common/api/identity`), agent grants (`mcptools`), Pocket ID configuration (`infra/pocket-id/`), migrations, and deploy secrets.
+Changes here need extra care and the owner's eye: auth and identity (`common/api/auth`, `services/pocket-id-proxy`), agent grants (`mcptools`), Pocket ID configuration (`infra/pocket-id/`), migrations, and deploy secrets.
 
 - **Never push to `main`**: it deploys without re-testing. Never merge on red CI; only Renovate auto-merges.
 - Every fetch of a **user-supplied URL** goes through `common/api/kit/safedial`, never a bare `http.Client`.

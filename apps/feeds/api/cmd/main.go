@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	feeds "tools.xdoubleu.com/apps/feeds/api"
+	"tools.xdoubleu.com/common/api/clients/connections"
 	"tools.xdoubleu.com/common/api/config"
-	"tools.xdoubleu.com/common/api/connections"
 	"tools.xdoubleu.com/common/api/service"
 )
 

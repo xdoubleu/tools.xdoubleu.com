@@ -1,4 +1,4 @@
-import { fromInput } from '@platform/lib/times'
+import { fromInput } from '@/lib/times'
 import type { Schemas } from './api.server'
 
 export const MAX_OPTIONS = 40

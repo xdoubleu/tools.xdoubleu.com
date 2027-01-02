@@ -221,7 +221,7 @@ check app-web-test app_web npm . sh_ 'for app in $WEB_APPS; do make -C apps/$app
 # The shared code, and what only shows over the whole repo.
 check api-lint api golangci-lint . sh_ 'make lint/shared'
 check api-test shared_api go . sh_ './scripts/dev/sandbox_postgres.sh && make test/cov/shared'
-check web-lint web npm . sh_ 'npm run lint:shared -w web'
+check web-lint web npm . sh_ 'npm run lint:shared -w @tools/ui'
 check web-test shared_web npm . sh_ './scripts/dev/web_apps.sh test-shared'
 
 

@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	taste "tools.xdoubleu.com/apps/taste/api"
+	"tools.xdoubleu.com/common/api/clients/consumptionclient"
+	"tools.xdoubleu.com/common/api/clients/family"
 	"tools.xdoubleu.com/common/api/config"
-	"tools.xdoubleu.com/common/api/consumptionclient"
-	"tools.xdoubleu.com/common/api/family"
 	"tools.xdoubleu.com/common/api/service"
 )
 

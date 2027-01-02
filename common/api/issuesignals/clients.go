@@ -10,12 +10,12 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/clients/connections"
+	"tools.xdoubleu.com/common/api/clients/github"
+	"tools.xdoubleu.com/common/api/clients/sentryapi"
 	"tools.xdoubleu.com/common/api/domain"
-	"tools.xdoubleu.com/common/api/github"
 	"tools.xdoubleu.com/common/api/kit/database"
 	"tools.xdoubleu.com/common/api/oauthconn"
-	"tools.xdoubleu.com/common/api/sentryapi"
 )
 
 // Scope is the admin-picked monitoring scope an app owns. Credentials never

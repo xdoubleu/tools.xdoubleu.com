@@ -11,7 +11,7 @@ import (
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
 	"tools.xdoubleu.com/common/api/access"
-	"tools.xdoubleu.com/common/api/consumptionclient"
+	"tools.xdoubleu.com/common/api/clients/consumptionclient"
 	"tools.xdoubleu.com/common/api/domain"
 	"tools.xdoubleu.com/common/api/gate"
 	"tools.xdoubleu.com/common/api/kit/constants"

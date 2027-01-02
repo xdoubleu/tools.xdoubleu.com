@@ -19,7 +19,7 @@ import (
 	"github.com/mmcdole/gofeed/v2"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/clients/connections"
 	shareddomain "tools.xdoubleu.com/common/api/domain"
 	"tools.xdoubleu.com/common/api/kit/threading"
 	"tools.xdoubleu.com/common/api/kit/webfetch"

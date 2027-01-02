@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { CalendarClock, Circle, CircleCheck } from 'lucide-react'
-import { keepPlaceSubmit } from '@platform/lib/keepPlace'
+import { keepPlaceSubmit } from '@/lib/keepPlace'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { GroupedListItem } from '@/components/ui/grouped-list'

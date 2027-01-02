@@ -1,5 +1,5 @@
 import { accepted, type Visit } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { foodApi, refuse } from './api.server'
 
 /** Changes how items are bought. Returns why that was refused, if it was. */

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/common/api/access"
-	booksclient "tools.xdoubleu.com/common/api/books"
+	booksclient "tools.xdoubleu.com/common/api/clients/books"
 	"tools.xdoubleu.com/common/api/gate"
 	"tools.xdoubleu.com/common/api/kit/logging"
 	sharedmocks "tools.xdoubleu.com/common/api/mocks"

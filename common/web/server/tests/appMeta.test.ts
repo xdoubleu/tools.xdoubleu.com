@@ -52,13 +52,24 @@ describe('app metadata for home screen and manifest', () => {
     expect(manifest.start_url).toBe('/')
   })
 
-  it('serves every page app its own svg, not the old static copy', () => {
+  it('keeps every page app icon in its owning app folder', () => {
     const repo = path.resolve(import.meta.dirname, '../../../..')
-    for (const id of ['alerts', 'books', 'feeds', 'food', 'movies', 'todos']) {
-      const own = path.join(repo, 'apps', id, 'web', 'icon.svg')
-      const published = path.join(repo, 'common', 'web', 'ui', 'public', 'icons', `${id}.svg`)
-      expect(existsSync(published)).toBe(true)
-      expect(readFileSync(published, 'utf8')).toBe(readFileSync(own, 'utf8'))
+    for (const id of [
+      'alerts',
+      'books',
+      'connections',
+      'family',
+      'feeds',
+      'food',
+      'games',
+      'learningpaths',
+      'movies',
+      'polls',
+      'taste',
+      'todos',
+      'trains'
+    ]) {
+      expect(existsSync(path.join(repo, 'apps', id, 'web', 'icon.svg'))).toBe(true)
     }
   })
 

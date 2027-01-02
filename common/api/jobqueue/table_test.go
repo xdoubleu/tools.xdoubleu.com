@@ -11,7 +11,6 @@ import (
 
 	"tools.xdoubleu.com/common/api/domain"
 	"tools.xdoubleu.com/common/api/jobqueue"
-	"tools.xdoubleu.com/common/api/repositories"
 	"tools.xdoubleu.com/common/api/testhelper"
 )
 
@@ -35,7 +34,7 @@ func TestAnAppsOwnDatabaseRemembersItsJobs(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, jobqueue.CreateTable(t.Context(), tx))
-	runs := repositories.NewJobRunsRepository(tx)
+	runs := jobqueue.NewJobRunsRepository(tx)
 	at := time.Now().Truncate(time.Second)
 	require.NoError(t, runs.Insert(t.Context(), domain.JobRun{
 		JobID: "nightly", StartedAt: at, DurationMs: 5, Success: true, Error: "",

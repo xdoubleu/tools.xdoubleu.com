@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
-import { keepPlaceSubmit } from '../lib/keepPlace'
+import { keepPlaceSubmit } from '@/lib/keepPlace'
 
 interface KeepPlaceFormProps {
   /** The part of the page to come back to when the script can't restore the exact place. */

@@ -23,7 +23,6 @@ import (
 	"tools.xdoubleu.com/common/api/kit/logging"
 	"tools.xdoubleu.com/common/api/observability"
 	"tools.xdoubleu.com/common/api/push"
-	"tools.xdoubleu.com/common/api/repositories"
 	"tools.xdoubleu.com/common/api/testhelper"
 )
 
@@ -333,7 +332,7 @@ func TestAnAppsJobsRunInItsOwnProgram(t *testing.T) {
 	}
 	require.NoError(t, startJobs(t.Context(), app, db))
 	require.NoError(t, app.Shutdown(t.Context()))
-	last, err := repositories.NewJobRunsRepository(db).
+	last, err := jobqueue.NewJobRunsRepository(db).
 		LastSuccessAt(t.Context(), nightly{}.ID())
 	require.NoError(t, err)
 	assert.NotNil(t, last)

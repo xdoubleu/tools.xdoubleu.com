@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/clients/consumptionclient"
 	"tools.xdoubleu.com/common/api/consumption"
-	"tools.xdoubleu.com/common/api/consumptionclient"
 	"tools.xdoubleu.com/common/api/domain"
 	"tools.xdoubleu.com/common/api/gate"
 	"tools.xdoubleu.com/common/api/kit/constants"

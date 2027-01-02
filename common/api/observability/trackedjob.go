@@ -15,10 +15,10 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 
 	"tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/jobqueue"
 	"tools.xdoubleu.com/common/api/kit/database/postgres"
 	essentialogger "tools.xdoubleu.com/common/api/kit/logging"
 	"tools.xdoubleu.com/common/api/kit/threading"
-	platformrepositories "tools.xdoubleu.com/common/api/repositories"
 )
 
 // jobDuration backs Grafana's JobP95High alert.
@@ -63,7 +63,7 @@ var _ threading.Job = (*TrackedJob)(nil)
 func NewTrackedJob(inner threading.Job, db postgres.DB) threading.Job {
 	tj := &TrackedJob{
 		inner: inner,
-		repo:  platformrepositories.NewJobRunsRepository(db),
+		repo:  jobqueue.NewJobRunsRepository(db),
 	}
 	scheduled, ok := inner.(threading.Scheduled)
 	if !ok {

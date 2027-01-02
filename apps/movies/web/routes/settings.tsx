@@ -6,7 +6,7 @@ import {
 } from 'react-router'
 import { AppFrame } from '@platform/components/AppFrame'
 import { accepted, answered } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { SettingsSection } from '@/components/ui/settings-section'
@@ -17,7 +17,7 @@ import { moviesOn } from '../app'
 import TmdbAttribution from '../components/TmdbAttribution'
 import { isShared, moviesApi, type Schemas } from '../lib/api.server'
 import { logoUrl } from '../lib/format'
-import { keepPlaceSubmit } from '@platform/lib/keepPlace'
+import { keepPlaceSubmit } from '@/lib/keepPlace'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const answer = await moviesApi(visit).GET('/services')

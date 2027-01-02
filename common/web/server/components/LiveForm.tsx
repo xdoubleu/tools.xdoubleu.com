@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react'
 import { useSubmit } from 'react-router'
 import { Input } from '@/components/ui/input'
-import { rememberPlace } from '../lib/keepPlace'
+import { rememberPlace } from '@/lib/keepPlace'
 
 interface LiveFormProps {
   /** Where the form posts; the current page when left out. */

@@ -1,5 +1,5 @@
 import type { Visit } from '@platform/lib/api.server'
-import { text } from '@platform/lib/forms'
+import { text } from '@/lib/forms'
 import { booksApi, problemWith, refuse } from './api.server'
 
 const number = (form: FormData, key: string) => Number(text(form, key)) || 0

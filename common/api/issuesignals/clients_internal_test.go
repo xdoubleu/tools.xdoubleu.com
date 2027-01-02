@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/clients/connections"
 	"tools.xdoubleu.com/common/api/domain"
 	"tools.xdoubleu.com/common/api/kit/database"
 	"tools.xdoubleu.com/common/api/oauthconn"
