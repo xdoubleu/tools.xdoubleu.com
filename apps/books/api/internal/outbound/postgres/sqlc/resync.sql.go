@@ -33,7 +33,7 @@ func (q *Queries) DeleteResyncProposal(ctx context.Context, bookID uuid.UUID) er
 const getResyncProposal = `-- name: GetResyncProposal :one
 SELECT
     rp.proposals,
-    b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+    b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.resync_proposals AS rp
 INNER JOIN books.books AS b ON rp.book_id = b.id
 WHERE rp.book_id = $1
@@ -62,7 +62,6 @@ func (q *Queries) GetResyncProposal(ctx context.Context, bookID uuid.UUID) (GetR
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -151,7 +150,7 @@ func (q *Queries) InsertResyncProposal(ctx context.Context, arg InsertResyncProp
 const listResyncProposals = `-- name: ListResyncProposals :many
 SELECT
     rp.proposals,
-    b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+    b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.resync_proposals AS rp
 INNER JOIN books.books AS b ON rp.book_id = b.id
 ORDER BY b.title
@@ -186,7 +185,6 @@ func (q *Queries) ListResyncProposals(ctx context.Context) ([]ListResyncProposal
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,

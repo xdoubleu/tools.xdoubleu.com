@@ -357,7 +357,7 @@ func (q *Queries) ListStartedSeriesNames(ctx context.Context, userID string) ([]
 const listUserBooksInSeries = `-- name: ListUserBooksInSeries :many
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1 AND b.series_name = $2
@@ -416,7 +416,6 @@ func (q *Queries) ListUserBooksInSeries(ctx context.Context, arg ListUserBooksIn
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -441,7 +440,7 @@ func (q *Queries) ListUserBooksInSeries(ctx context.Context, arg ListUserBooksIn
 const listUserBooksInSeriesNames = `-- name: ListUserBooksInSeriesNames :many
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1
@@ -501,7 +500,6 @@ func (q *Queries) ListUserBooksInSeriesNames(ctx context.Context, arg ListUserBo
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,

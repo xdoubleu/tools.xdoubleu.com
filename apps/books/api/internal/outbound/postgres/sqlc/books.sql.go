@@ -114,7 +114,7 @@ func (q *Queries) EnsureShelf(ctx context.Context, arg EnsureShelfParams) error 
 }
 
 const findBookByTitleAndAuthor = `-- name: FindBookByTitleAndAuthor :one
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE b.title = $1
   AND $2::text = ANY(b.authors)
@@ -147,7 +147,6 @@ func (q *Queries) FindBookByTitleAndAuthor(ctx context.Context, arg FindBookByTi
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -165,7 +164,7 @@ func (q *Queries) FindBookByTitleAndAuthor(ctx context.Context, arg FindBookByTi
 const findUserBookByISBN13 = `-- name: FindUserBookByISBN13 :one
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1 AND b.isbn13 = $2
@@ -218,7 +217,6 @@ func (q *Queries) FindUserBookByISBN13(ctx context.Context, arg FindUserBookByIS
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -237,7 +235,7 @@ const findUserBookByTitleAndAuthor = `-- name: FindUserBookByTitleAndAuthor :one
 
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1
@@ -297,7 +295,6 @@ func (q *Queries) FindUserBookByTitleAndAuthor(ctx context.Context, arg FindUser
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -314,7 +311,7 @@ func (q *Queries) FindUserBookByTitleAndAuthor(ctx context.Context, arg FindUser
 
 const getBookByID = `-- name: GetBookByID :one
 
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE b.id = $1
 `
@@ -341,7 +338,6 @@ func (q *Queries) GetBookByID(ctx context.Context, bookID uuid.UUID) (GetBookByI
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -357,7 +353,7 @@ func (q *Queries) GetBookByID(ctx context.Context, bookID uuid.UUID) (GetBookByI
 }
 
 const getBookBySourceURL = `-- name: GetBookBySourceURL :one
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE b.source_url = $1
 `
@@ -383,7 +379,6 @@ func (q *Queries) GetBookBySourceURL(ctx context.Context, sourceUrl *string) (Ge
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -418,7 +413,7 @@ func (q *Queries) GetBookContentHTML(ctx context.Context, arg GetBookContentHTML
 }
 
 const getBooksByIDs = `-- name: GetBooksByIDs :many
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE b.id = ANY($1::text[]::uuid[])
 `
@@ -450,7 +445,6 @@ func (q *Queries) GetBooksByIDs(ctx context.Context, bookIds []string) ([]GetBoo
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -473,7 +467,7 @@ func (q *Queries) GetBooksByIDs(ctx context.Context, bookIds []string) ([]GetBoo
 }
 
 const getCatalogBookByISBN13 = `-- name: GetCatalogBookByISBN13 :one
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE b.isbn13 = $1
 `
@@ -499,7 +493,6 @@ func (q *Queries) GetCatalogBookByISBN13(ctx context.Context, isbn13 *string) (G
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -719,7 +712,7 @@ func (q *Queries) GetKoboSyncBook(ctx context.Context, arg GetKoboSyncBookParams
 const getLibrary = `-- name: GetLibrary :many
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1
@@ -773,7 +766,6 @@ func (q *Queries) GetLibrary(ctx context.Context, userID string) ([]GetLibraryRo
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -834,7 +826,7 @@ func (q *Queries) GetPhysicalCopy(ctx context.Context, arg GetPhysicalCopyParams
 const getUserBook = `-- name: GetUserBook :one
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1 AND ub.book_id = $2
@@ -886,7 +878,6 @@ func (q *Queries) GetUserBook(ctx context.Context, arg GetUserBookParams) (GetUs
 		&i.BooksBook.UpdatedAt,
 		&i.BooksBook.MetadataSource,
 		&i.BooksBook.HardcoverFound,
-		&i.BooksBook.Category,
 		&i.BooksBook.SourceUrl,
 		&i.BooksBook.ContentHtml,
 		&i.BooksBook.SeriesName,
@@ -904,7 +895,7 @@ func (q *Queries) GetUserBook(ctx context.Context, arg GetUserBookParams) (GetUs
 const getUserBooksByStatus = `-- name: GetUserBooksByStatus :many
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1 AND ub.status = $2
@@ -963,7 +954,6 @@ func (q *Queries) GetUserBooksByStatus(ctx context.Context, arg GetUserBooksBySt
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -986,7 +976,7 @@ func (q *Queries) GetUserBooksByStatus(ctx context.Context, arg GetUserBooksBySt
 }
 
 const listBooksInExactSources = `-- name: ListBooksInExactSources :many
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE (b.unicat_found IS TRUE) = $1::boolean
   AND (b.hardcover_found IS TRUE) = $2::boolean
@@ -1025,7 +1015,6 @@ func (q *Queries) ListBooksInExactSources(ctx context.Context, arg ListBooksInEx
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -1048,7 +1037,7 @@ func (q *Queries) ListBooksInExactSources(ctx context.Context, arg ListBooksInEx
 }
 
 const listBooksWithISBN13 = `-- name: ListBooksWithISBN13 :many
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE b.isbn13 IS NOT NULL
 `
@@ -1080,7 +1069,6 @@ func (q *Queries) ListBooksWithISBN13(ctx context.Context) ([]ListBooksWithISBN1
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -1103,7 +1091,7 @@ func (q *Queries) ListBooksWithISBN13(ctx context.Context) ([]ListBooksWithISBN1
 }
 
 const listCatalogBooks = `-- name: ListCatalogBooks :many
-SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
+SELECT b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at
 FROM books.books AS b
 WHERE b.source_url IS NULL
 ORDER BY (
@@ -1139,7 +1127,6 @@ func (q *Queries) ListCatalogBooks(ctx context.Context) ([]ListCatalogBooksRow, 
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -1425,7 +1412,7 @@ func (q *Queries) RenameTag(ctx context.Context, arg RenameTagParams) (int64, er
 const searchLibrary = `-- name: SearchLibrary :many
 SELECT
 ub.id, ub.user_id, ub.book_id, ub.status, ub.rating, ub.finished_at, ub.tags, ub.shelf_positions, ub.progress_mode, ub.current_page, ub.progress_percent, ub.kobo_sync_enabled_at, ub.added_at, ub.updated_at, ub.kobo_last_synced_converter_version, ub.kobo_last_synced_cover_image_id, ub.physical_page_count, ub.physical_text_start_page, ub.physical_anchors, -- noqa: AL03
-b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.category, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
+b.id, b.title, b.authors, b.isbn13, b.cover_url, b.description, b.page_count, b.unicat_found, b.last_resync_at, b.created_at, b.updated_at, b.metadata_source, b.hardcover_found, b.source_url, b.content_html, b.series_name, b.series_position, b.series_total, b.series_checked_at, b.series_position_end, b.wikidata_series_name, b.wikidata_series_position, b.wikidata_checked_at -- noqa: AL03
 FROM books.user_books AS ub
 INNER JOIN books.books AS b ON ub.book_id = b.id
 WHERE ub.user_id = $1
@@ -1502,7 +1489,6 @@ func (q *Queries) SearchLibrary(ctx context.Context, arg SearchLibraryParams) ([
 			&i.BooksBook.UpdatedAt,
 			&i.BooksBook.MetadataSource,
 			&i.BooksBook.HardcoverFound,
-			&i.BooksBook.Category,
 			&i.BooksBook.SourceUrl,
 			&i.BooksBook.ContentHtml,
 			&i.BooksBook.SeriesName,
@@ -1959,7 +1945,7 @@ DO UPDATE SET
         THEN excluded.series_total ELSE books.books.series_total END,
     series_name = COALESCE(books.books.series_name, excluded.series_name),
     updated_at = NOW()
-RETURNING id, title, authors, isbn13, cover_url, description, page_count, unicat_found, last_resync_at, created_at, updated_at, metadata_source, hardcover_found, category, source_url, content_html, series_name, series_position, series_total, series_checked_at, series_position_end, wikidata_series_name, wikidata_series_position, wikidata_checked_at
+RETURNING id, title, authors, isbn13, cover_url, description, page_count, unicat_found, last_resync_at, created_at, updated_at, metadata_source, hardcover_found, source_url, content_html, series_name, series_position, series_total, series_checked_at, series_position_end, wikidata_series_name, wikidata_series_position, wikidata_checked_at
 `
 
 type UpsertBookParams struct {
@@ -2007,7 +1993,6 @@ func (q *Queries) UpsertBook(ctx context.Context, arg UpsertBookParams) (BooksBo
 		&i.UpdatedAt,
 		&i.MetadataSource,
 		&i.HardcoverFound,
-		&i.Category,
 		&i.SourceUrl,
 		&i.ContentHtml,
 		&i.SeriesName,
@@ -2043,7 +2028,7 @@ DO UPDATE SET
     ),
     page_count = COALESCE(excluded.page_count, books.books.page_count),
     updated_at = NOW()
-RETURNING id, title, authors, isbn13, cover_url, description, page_count, unicat_found, last_resync_at, created_at, updated_at, metadata_source, hardcover_found, category, source_url, content_html, series_name, series_position, series_total, series_checked_at, series_position_end, wikidata_series_name, wikidata_series_position, wikidata_checked_at
+RETURNING id, title, authors, isbn13, cover_url, description, page_count, unicat_found, last_resync_at, created_at, updated_at, metadata_source, hardcover_found, source_url, content_html, series_name, series_position, series_total, series_checked_at, series_position_end, wikidata_series_name, wikidata_series_position, wikidata_checked_at
 `
 
 type UpsertBookBySourceURLParams struct {
@@ -2079,7 +2064,6 @@ func (q *Queries) UpsertBookBySourceURL(ctx context.Context, arg UpsertBookBySou
 		&i.UpdatedAt,
 		&i.MetadataSource,
 		&i.HardcoverFound,
-		&i.Category,
 		&i.SourceUrl,
 		&i.ContentHtml,
 		&i.SeriesName,

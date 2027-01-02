@@ -29,7 +29,7 @@ go_paths='^(apps/|common/api/|services/|common/mk/|go\.(mod|sum)$|Makefile$|\.sq
 # Each app's web sits beside its Go code and belongs to the web checks.
 app_web='^(apps/[a-z]+/web/|common/web/)'
 # Web tooling and custom ESLint rules live under scripts/ too.
-web_scripts='^scripts/(web/|dev/mobile_audit\.mjs$|images/generate_icons\.mjs$|lint/eslint-rules/)'
+web_scripts='^scripts/(web/|dev/(mobile_audit\.mjs|web_apps\.sh)$|images/generate_icons\.mjs$|lint/eslint-rules/)'
 api=0; any "$go_paths" "$md|$app_web|$web_scripts" || api=1
 web_paths="$app_web|$web_scripts|^redocly\.yaml$|^apps/[a-z]+/api/openapi\.yaml$|^(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs|knip\.config\.ts)$"
 # This list of components is generated from common/web/ui, and web-lint compares it.
@@ -57,7 +57,7 @@ done
 # Apps whose own checks run (ci-app.yml): changed themselves, using a changed
 # app, or built on changed shared code.
 api_shared='^(common/api/|services/|common/mk/|go\.(mod|sum)$|Makefile$|\.sqlfluff$|\.golangci\.yml$)'
-web_shared='^(common/web/|redocly\.yaml$|(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs)$)|^scripts/(web/|dev/mobile_audit\.mjs$|images/generate_icons\.mjs$|lint/eslint-rules/)'
+web_shared='^(common/web/|redocly\.yaml$|(package(-lock)?\.json|eslint\.config\.mjs|prettier\.config\.cjs)$)|^scripts/(web/|dev/(mobile_audit\.mjs|web_apps\.sh)$|images/generate_icons\.mjs$|lint/eslint-rules/)'
 api_apps=() web_apps=() all_api=() all_web=()
 uses() { grep -rqE "$1" "apps/$2" --include='*.go' --include='*.ts' --include='*.tsx' --exclude-dir=node_modules; }
 for dir in apps/*/; do
