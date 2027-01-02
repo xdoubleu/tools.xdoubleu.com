@@ -104,9 +104,11 @@ func (r *Repository) DeleteProject(
 
 func (r *Repository) ListLabels(
 	ctx context.Context,
-	userID string,
+	caller domain.Caller,
 ) ([]domain.Label, error) {
-	rows, err := sqlc.New(r.db).ListLabels(ctx, userID)
+	rows, err := sqlc.New(r.db).ListLabels(ctx, sqlc.ListLabelsParams{
+		Owner: caller.UserID, Admin: caller.Admin, Groups: caller.Groups,
+	})
 	if err != nil {
 		return nil, err
 	}

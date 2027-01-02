@@ -73,7 +73,7 @@ type Repository interface {
 	) (domain.Project, error)
 	DeleteProject(ctx context.Context, caller domain.Caller, id uuid.UUID) error
 
-	ListLabels(ctx context.Context, userID string) ([]domain.Label, error)
+	ListLabels(ctx context.Context, caller domain.Caller) ([]domain.Label, error)
 	CreateLabel(
 		ctx context.Context, userID string, id uuid.NullUUID, name, color string,
 	) (domain.Label, error)
@@ -472,7 +472,7 @@ func (s *TodosService) ListLabels(
 	ctx context.Context,
 	userID string,
 ) ([]domain.Label, error) {
-	return s.repo.ListLabels(ctx, userID)
+	return s.repo.ListLabels(ctx, caller(ctx, userID))
 }
 
 func (s *TodosService) CreateLabel(

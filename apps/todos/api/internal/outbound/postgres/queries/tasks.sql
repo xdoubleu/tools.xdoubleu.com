@@ -127,9 +127,23 @@ SELECT EXISTS(
 );
 
 -- name: CountOwnedLabels :one
-SELECT COUNT(*) FROM todos.labels
-WHERE id = ANY(sqlc.arg('label_ids')::uuid[])
-	AND owner_user_id = sqlc.arg('owner')::text;
+SELECT COUNT(*) FROM todos.labels AS l
+WHERE l.id = ANY(sqlc.arg('label_ids')::uuid[])
+	AND (
+		l.owner_user_id = sqlc.arg('owner')::text
+		OR EXISTS (
+			SELECT 1 FROM todos.projects AS p
+			WHERE p.owner_user_id = l.owner_user_id
+				AND (
+					sqlc.arg('admin')::boolean
+					OR EXISTS (
+						SELECT 1 FROM todos.project_shares AS ps
+						WHERE ps.project_id = p.id
+							AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+					)
+				)
+		)
+	);
 
 -- name: DeleteRemovedTaskLabels :exec
 DELETE FROM todos.task_labels

@@ -78,12 +78,24 @@ WHERE p.id = sqlc.arg('id')::uuid
 
 -- name: ListLabels :many
 SELECT
-id::text,
-name,
-color
-FROM todos.labels
-WHERE owner_user_id = sqlc.arg('owner')::text
-ORDER BY LOWER(name), created_at;
+l.id::text AS id,
+l.name,
+l.color
+FROM todos.labels AS l
+WHERE l.owner_user_id = sqlc.arg('owner')::text
+	OR EXISTS (
+		SELECT 1 FROM todos.projects AS p
+		WHERE p.owner_user_id = l.owner_user_id
+			AND (
+				sqlc.arg('admin')::boolean
+				OR EXISTS (
+					SELECT 1 FROM todos.project_shares AS ps
+					WHERE ps.project_id = p.id
+						AND ps.group_name = ANY(sqlc.arg('groups')::text[])
+				)
+			)
+	)
+ORDER BY LOWER(l.name), l.created_at;
 
 -- name: CreateLabel :one
 INSERT INTO todos.labels AS l (id, owner_user_id, name, color)

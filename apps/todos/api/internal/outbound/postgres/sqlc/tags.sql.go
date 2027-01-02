@@ -202,13 +202,31 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 
 const listLabels = `-- name: ListLabels :many
 SELECT
-id::text,
-name,
-color
-FROM todos.labels
-WHERE owner_user_id = $1::text
-ORDER BY LOWER(name), created_at
+l.id::text AS id,
+l.name,
+l.color
+FROM todos.labels AS l
+WHERE l.owner_user_id = $1::text
+	OR EXISTS (
+		SELECT 1 FROM todos.projects AS p
+		WHERE p.owner_user_id = l.owner_user_id
+			AND (
+				$2::boolean
+				OR EXISTS (
+					SELECT 1 FROM todos.project_shares AS ps
+					WHERE ps.project_id = p.id
+						AND ps.group_name = ANY($3::text[])
+				)
+			)
+	)
+ORDER BY LOWER(l.name), l.created_at
 `
+
+type ListLabelsParams struct {
+	Owner  string
+	Admin  bool
+	Groups []string
+}
 
 type ListLabelsRow struct {
 	ID    string
@@ -216,8 +234,8 @@ type ListLabelsRow struct {
 	Color string
 }
 
-func (q *Queries) ListLabels(ctx context.Context, owner string) ([]ListLabelsRow, error) {
-	rows, err := q.db.Query(ctx, listLabels, owner)
+func (q *Queries) ListLabels(ctx context.Context, arg ListLabelsParams) ([]ListLabelsRow, error) {
+	rows, err := q.db.Query(ctx, listLabels, arg.Owner, arg.Admin, arg.Groups)
 	if err != nil {
 		return nil, err
 	}
