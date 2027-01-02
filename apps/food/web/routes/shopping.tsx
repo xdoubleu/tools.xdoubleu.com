@@ -139,8 +139,6 @@ export default function ShoppingPage() {
           </section>
         )}
       </div>
-      <script src="/food-list.js" />
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

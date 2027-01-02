@@ -153,11 +153,11 @@ describe('a list of tasks', () => {
     expect(html).toMatch(/<link rel="icon" href="[^"]*todos\/web\/icon\.svg"/)
   })
 
-  it('has swipe markers and the list script, still with plain form buttons', async () => {
+  it('has swipe markers, still with plain form buttons', async () => {
     const html = await page('/today')
     expect(html).toContain('data-task-row')
     expect(html).toContain('data-swipe-content="both"')
-    expect(html).toContain('src="/todos-list.js"')
+    expect(html).not.toContain('src="/todos-list.js"')
     expect(html).toContain('Done')
     expect(html).toContain('Tomorrow')
   })

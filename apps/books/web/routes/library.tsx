@@ -160,7 +160,6 @@ export default function LibraryPage() {
       {loaded.kind === 'search' && <SearchPart found={loaded} />}
       {loaded.kind === 'series' && <SeriesCards sections={loaded.sections} />}
       {loaded.kind === 'shelf' && <ShelfPart shelf={loaded} />}
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

@@ -42,7 +42,6 @@ export default function DistributionPage() {
       ) : (
         <GameList id="game" games={range.games} from={hrefOf(mode)} />
       )}
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

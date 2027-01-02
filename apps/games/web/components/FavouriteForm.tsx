@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
+import { keepPlaceSubmit } from '@platform/lib/keepPlace'
 
 interface FavouriteFormProps {
   id: number
@@ -14,7 +15,7 @@ interface FavouriteFormProps {
 /** The heart of a game: one tap turns it on or off. */
 export function FavouriteForm({ id, name, favourite, anchor = '', className }: FavouriteFormProps) {
   return (
-    <form method="post" data-keep-place>
+    <form method="post" data-keep-place onSubmit={keepPlaceSubmit}>
       <Input type="hidden" name="id" value={id} readOnly />
       <Input type="hidden" name="anchor" value={anchor} readOnly />
       <Button

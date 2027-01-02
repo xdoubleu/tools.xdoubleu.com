@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { trains } from '../app'
 import { Disruption } from '../components/Disruption'
+import { LiveJourney } from '../components/LiveJourney'
 import { LiveLegCard } from '../components/LiveLegCard'
 import TrainsAttribution from '../components/TrainsAttribution'
 import { trainsApi } from '../lib/api.server'
@@ -48,24 +49,19 @@ export default function JourneyPage() {
         }
       />
       <div className="space-y-4">
-        <p id="journey-updated" className="text-sm text-muted">
-          {`Updated at ${showTime(updatedAt, timeZone)}.`}
-        </p>
-        {/* web/public/trains-journey.js replaces this for as long as it is marked live. */}
-        <div id="journey" data-live={live || undefined} className="space-y-3">
+        <LiveJourney live={live} updated={`Updated at ${showTime(updatedAt, timeZone)}.`}>
           {journey.alternative && (
             <Disruption alternative={journey.alternative} timeZone={timeZone} />
           )}
           {journey.legs.map((leg, i) => (
             <LiveLegCard key={i} leg={leg} timeZone={timeZone} />
           ))}
-        </div>
+        </LiveJourney>
         <div>
           <TimeZoneNote timeZone={timeZone} />
           <TrainsAttribution />
         </div>
       </div>
-      {live && <script src="/trains-journey.js" defer />}
     </AppFrame>
   )
 }

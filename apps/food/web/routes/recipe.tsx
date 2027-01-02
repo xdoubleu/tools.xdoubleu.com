@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { PageHeaderLink } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { food } from '../app'
+import { CookingModeButton } from '../components/CookingModeButton'
 import { IngredientList } from '../components/IngredientList'
 import { foodApi, type Schemas } from '../lib/api.server'
 import { getRecipe } from '../lib/recipe.server'
@@ -82,16 +83,7 @@ export default function RecipePage() {
         }
         actions={
           <>
-            <Button
-              type="button"
-              id="cooking-mode"
-              variant="secondary"
-              aria-pressed={false}
-              hidden
-              className="aria-pressed:border-accent aria-pressed:bg-accent/10"
-            >
-              Keep screen on
-            </Button>
+            <CookingModeButton />
             <PageHeaderLink href={`/recipes/${id}/edit`}>Edit</PageHeaderLink>
           </>
         }
@@ -127,7 +119,6 @@ export default function RecipePage() {
         )}
         {recipe.mine && <ConfirmDelete what="recipe" note="This can't be undone." />}
       </div>
-      <script src="/food-cooking.js" />
     </AppFrame>
   )
 }

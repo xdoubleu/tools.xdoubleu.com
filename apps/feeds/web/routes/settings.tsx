@@ -136,7 +136,6 @@ export default function SettingsPage() {
           />
         </SettingsSection>
       </SettingsSections>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

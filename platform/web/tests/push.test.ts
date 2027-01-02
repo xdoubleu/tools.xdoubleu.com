@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { vi } from 'vitest'
 import path from 'node:path'
 import { FakeApi } from './fakeApi'
@@ -70,7 +70,8 @@ describe('PWA manifest and push endpoints', () => {
     api.answers['GET /subscriptions'] = []
     const html = await (await get('/settings')).text()
     expect(html).toContain('data-push')
-    expect(html).toContain('/push.js')
+    expect(html).toContain('data-push-toggle')
+    expect(html).not.toContain('/push.js')
   })
 
   it('reads the push config from the API', async () => {
@@ -121,14 +122,5 @@ describe('PWA manifest and push endpoints', () => {
     expect(bad.status).toBe(400)
     expect((await post('/push/other', {})).status).toBe(404)
     expect(api.calls).toHaveLength(0)
-  })
-
-  it('keeps the push script testable: subscribe, test and unsubscribe', async () => {
-    const script = readFileSync(
-      path.resolve(import.meta.dirname, '../../../web/public/push.js'),
-      'utf8'
-    )
-    expect(script).toContain('/sw.js')
-    expect(script).toContain('applicationServerKey')
   })
 })

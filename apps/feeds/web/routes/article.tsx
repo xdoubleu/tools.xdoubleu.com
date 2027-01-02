@@ -104,7 +104,6 @@ export default function ArticlePage() {
         )}
         <TimeZoneNote timeZone={timeZone} />
       </div>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

@@ -77,7 +77,6 @@ export default function SettingsPage() {
       ) : (
         <EmptyState>Nothing here yet. Add a recipe or an item first.</EmptyState>
       )}
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

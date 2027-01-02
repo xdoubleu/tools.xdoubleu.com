@@ -105,7 +105,6 @@ export default function AddShowPage() {
           ))}
         </GroupedList>
       )}
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

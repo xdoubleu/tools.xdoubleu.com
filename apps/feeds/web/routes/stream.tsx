@@ -13,6 +13,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/states'
 import { feeds } from '../app'
 import { LoadMoreLink } from '../components/LoadMoreLink'
+import { OfflinePrefetcher } from '../components/OfflinePrefetcher'
 import { StreamItem } from '../components/StreamItem'
 import { SuggestionsNote } from '../components/SuggestionsNote'
 import { feedsApi, type Schemas } from '../lib/api.server'
@@ -94,13 +95,10 @@ export default function StreamPage() {
             page={page}
             undo={notice.undo}
             fields={{ id: notice.id, anchor: `item-${notice.id}` }}
-            enhance="stream-region"
           />
         )}
       </div>
-      <script src="/keep-place.js" />
-      <script src="/htmx.min.js" defer />
-      <script src="/feeds-offline.js" defer />
+      <OfflinePrefetcher ids={items.map((item) => item.id)} />
     </AppFrame>
   )
 }

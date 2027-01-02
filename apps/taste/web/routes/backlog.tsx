@@ -52,7 +52,6 @@ export default function BacklogPage() {
         />
         <BacklogSection id="games" title="Games" verdicts={of('games')} />
       </div>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

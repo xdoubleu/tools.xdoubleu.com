@@ -4,7 +4,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { books } from '../app'
-import callbackScript from '../browser/koboGatewayCallback.tsx?worker&url'
+import KoboGatewayCallback from '../components/KoboGatewayCallback'
 import { allowing } from '../lib/contentSecurity'
 import { KOBO_HELPER } from '../lib/kobo'
 import { KOBO_GATEWAY_CALLBACK_ID } from '../lib/koboGateway'
@@ -44,7 +44,7 @@ export default function KoboGatewayCallbackPage() {
       ) : (
         <div id={KOBO_GATEWAY_CALLBACK_ID} data-token={token} className="space-y-2 text-sm">
           <noscript>Setting up Kobo Gateway updates needs JavaScript.</noscript>
-          <script type="module" src={callbackScript} />
+          <KoboGatewayCallback token={token} />
         </div>
       )}
     </AppFrame>

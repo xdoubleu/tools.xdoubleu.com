@@ -102,7 +102,6 @@ export default function SeriesPage() {
       ) : (
         <Volumes volumes={volumes} shelves={shelves} />
       )}
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

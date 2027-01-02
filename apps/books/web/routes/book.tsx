@@ -181,7 +181,6 @@ export default function BookPage() {
           fields={{ book: book.id }}
         />
       </div>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

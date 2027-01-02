@@ -1,6 +1,6 @@
 import { FakeApi } from './fakeApi'
 import { pagesOf } from './pages'
-
+import { withoutScripts } from './pageHtml'
 const api = new FakeApi()
 let handle: (request: Request) => Promise<Response>
 
@@ -107,7 +107,6 @@ describe('the stream', () => {
     expect(html).toContain('How it starts')
     expect(html).toContain('New from Blog')
     expect(html).toContain('Expires in 5h')
-    expect(html).toContain('<script src="/feeds-offline.js" defer="">')
     expect(html.match(/Expires/g)).toHaveLength(1)
     // Without a script, dismissing the first lands on the second.
     expect(html).toContain('value="item-i2"')
@@ -534,7 +533,7 @@ describe('the settings', () => {
     const html = await res.text()
     expect(html).toContain('That rule already exists.')
     expect(html).toContain('value="Ads"')
-    expect(html).not.toContain('Saved.')
+    expect(withoutScripts(html)).not.toContain('Saved.')
     api.failures[ADD_RULE] = 422
     expect(await (await post('/settings', again)).text()).toContain('Fill in what to match')
   })

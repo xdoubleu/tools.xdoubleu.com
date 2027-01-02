@@ -49,7 +49,7 @@ async function votedCookie() {
 }
 
 describe('shared poll page', () => {
-  it('sends the whole page as HTML, with no script but the theme and the time zone', async () => {
+  it('sends the whole page as HTML, with only the shared scripts and hydration', async () => {
     const res = await get(page)
     const html = await res.text()
     expect(res.status).toBe(200)
@@ -57,11 +57,12 @@ describe('shared poll page', () => {
     expect(html).toContain('05/01/2030, 18:00')
     expect(html).toContain('in the UTC time zone')
     expect(html).toContain('<noscript> Turn on JavaScript')
-    expect(html.match(/<script[^>]*>/gi)).toEqual([
+    expect(html.match(/<script[^>]*src="[^"]*"[^>]*>/gi)).toEqual([
       '<script src="/theme-init.js">',
       '<script src="/time-zone.js">',
       '<script src="/offline.js" defer="">'
     ])
+    expect(html).toMatch(/<script nonce="[^"]+" type="module" async="">/)
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'")
   })
 

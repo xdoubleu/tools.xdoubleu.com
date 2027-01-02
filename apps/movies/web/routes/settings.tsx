@@ -17,6 +17,7 @@ import { moviesOn } from '../app'
 import TmdbAttribution from '../components/TmdbAttribution'
 import { isShared, moviesApi, type Schemas } from '../lib/api.server'
 import { logoUrl } from '../lib/format'
+import { keepPlaceSubmit } from '@platform/lib/keepPlace'
 
 export async function loader(visit: LoaderFunctionArgs) {
   const answer = await moviesApi(visit).GET('/services')
@@ -42,7 +43,7 @@ type ServicePillProps = { service: Schemas['Service'] }
 
 function ServicePill({ service: { id, name, logoPath, mine } }: ServicePillProps) {
   return (
-    <form method="post" data-keep-place>
+    <form method="post" data-keep-place onSubmit={keepPlaceSubmit}>
       <Input type="hidden" name="id" value={id} readOnly />
       <Input type="hidden" name="anchor" value="" readOnly />
       <TogglePill
@@ -94,7 +95,6 @@ export default function SettingsPage() {
         )}
       </SettingsSection>
       <TmdbAttribution />
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

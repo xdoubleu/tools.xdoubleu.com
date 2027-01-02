@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from 'react'
 import { Square, SquareCheck } from 'lucide-react'
 import { KeepPlaceForm } from '@platform/components/KeepPlaceForm'
 import { Button } from '@/components/ui/button'
@@ -18,17 +19,35 @@ interface ShoppingRowProps {
 export function ShoppingRow({ item, ticked }: ShoppingRowProps) {
   const { id, name, amount, unit } = item
   const [line] = linesOf([item])
+  const [pressed, setPressed] = useState(ticked)
   const anchor = `item-${tickKey(id)}`
+  const key = tickKey(id)
+  function tick(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const current = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-tick] button[aria-pressed="true"]'),
+      (button) => button.value
+    ).filter((value) => value !== key)
+    const next = pressed ? current : [...current, key]
+    document.cookie = `food_ticks=${next.join('.')}; path=/; max-age=31536000; samesite=lax`
+    setPressed(!pressed)
+  }
   return (
     <GroupedListItem id={anchor} className="scroll-mt-4 gap-0 py-0 pl-2">
-      <form method="post" action={`#${anchor}`} data-tick className="min-w-0 flex-1 basis-32">
+      <form
+        method="post"
+        action={`#${anchor}`}
+        data-tick
+        onSubmit={tick}
+        className="min-w-0 flex-1 basis-32"
+      >
         <Input type="hidden" name="intent" value="tick" readOnly />
         <Button
           type="submit"
           name="key"
-          value={tickKey(id)}
+          value={key}
           variant="ghost"
-          aria-pressed={ticked}
+          aria-pressed={pressed}
           className="group h-auto min-h-11 w-full justify-start gap-3 whitespace-normal px-2 text-left text-base aria-pressed:text-muted aria-pressed:line-through"
         >
           <Square aria-hidden className="size-5 shrink-0 group-aria-pressed:hidden" />

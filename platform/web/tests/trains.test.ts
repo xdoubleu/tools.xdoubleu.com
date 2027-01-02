@@ -99,8 +99,9 @@ describe('planning', () => {
     expect(page).toMatch(/type="datetime-local"[^>]* value="\d{4}-\d\d-\d\dT\d\d:\d\d"/)
     expect(page).toContain('in the Europe/Brussels time zone')
     expect(page).toMatch(/<link rel="icon" href="[^"]*trains\/web\/icon\.svg"/)
-    // Nothing here needs a script of its own.
-    expect(page.match(/<script[^>]*>/gi)).toHaveLength(3)
+    // Nothing here needs a script of its own beyond the shared ones and hydration.
+    expect(page.match(/<script[^>]*src="[^"]*"[^>]*>/gi)).toHaveLength(3)
+    expect(page).toMatch(/<script nonce="[^"]+" type="module" async="">/)
   })
 
   it('finds trains, with their times on the visitor’s clock', async () => {
@@ -217,7 +218,7 @@ describe('commutes', () => {
 })
 
 describe('a journey', () => {
-  it('shows its live state, and a script keeps it so', async () => {
+  it('shows its live state, and keeps it so', async () => {
     const page = await html('/abc')
     expect(page).toContain(`${north.name} → ${liege.name}</h1>`)
     expect(page).toContain('05/01/2030, 19:00 → 20:05')
@@ -225,7 +226,7 @@ describe('a journey', () => {
     expect(page).toContain('On time')
     expect(page).toContain('Delayed 4m')
     expect(page).toContain('data-live="true"')
-    expect(page).toContain('<script src="/trains-journey.js" defer="">')
+    expect(page).not.toContain('trains-journey.js')
     expect(page).toMatch(/<a href="\/abc"[^>]*>Refresh</)
   })
 

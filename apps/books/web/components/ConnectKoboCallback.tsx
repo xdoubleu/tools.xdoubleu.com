@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { configureGateway, probeGateway } from '../lib/gatewayClient'
 
-type Props = { syncUrl: string; serial: string; leave?: (href: string) => void }
+type Props = { syncUrl: string; serial?: string; leave?: (href: string) => void }
 
 /** Uses the helper on the Mac to make the plugged-in Kobo sync with us. */
 export default function ConnectKoboCallback({

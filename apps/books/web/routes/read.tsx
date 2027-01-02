@@ -3,7 +3,7 @@ import { answered } from '@platform/lib/api.server'
 import { Button } from '@/components/ui/button'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
-import script from '../browser/reader.tsx?worker&url'
+import { BookReader } from '../components/BookReader'
 import { booksApi, loadBook, refuse } from '../lib/api.server'
 import { allowing, FILE_STORE } from '../lib/contentSecurity'
 import { READER_ID, type ReaderBook } from '../lib/readerPlace'
@@ -65,6 +65,7 @@ export default function ReadPage() {
     <>
       <title>{title}</title>
       <div id={READER_ID} data-book={JSON.stringify(book)}>
+        <BookReader book={book} />
         <noscript>
           <PageContainer size="centered">
             <PageHeader title={title} description="Reading here needs JavaScript." />
@@ -79,7 +80,6 @@ export default function ReadPage() {
           </PageContainer>
         </noscript>
       </div>
-      <script type="module" src={script} />
     </>
   )
 }

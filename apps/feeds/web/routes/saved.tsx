@@ -59,7 +59,6 @@ export default function SavedPage() {
       <div className="mt-6">
         <TimeZoneNote timeZone={timeZone} />
       </div>
-      <script src="/keep-place.js" />
     </AppFrame>
   )
 }

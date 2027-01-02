@@ -90,7 +90,8 @@ describe('recording how a page is used', () => {
   it('never happens on the page for voters, not even signed in', async () => {
     const html = await open('/vote/tok', signedIn)
     expect(html).toContain('Dinner')
-    expect(html).not.toMatch(/analytics\.js|phc_test|array\.full/)
+    expect(html).not.toMatch(/<script[^>]*(?:analytics\.js|array\.full)/)
+    expect(html).not.toContain('data-key="phc_test"')
   })
 
   it('leaves out who voted, and the link that lets anyone vote', async () => {
@@ -99,6 +100,39 @@ describe('recording how a page is used', () => {
     for (const [tag] of html.matchAll(/<[^>]*\/vote\/tok[^>]*>/g)) {
       expect(tag).toContain('ph-no-capture')
     }
+  })
+})
+
+describe('hydration', () => {
+  it('gives the inline hydration scripts the nonce the page allows', async () => {
+    const res = await get('/p1')
+    const html = await res.text()
+    const policy = res.headers.get('Content-Security-Policy') ?? ''
+    const allowed = /script-src 'self' 'nonce-([^']+)'/.exec(policy)?.[1]
+    expect(allowed).toBeTruthy()
+    const inline = [...html.matchAll(/<script[^>]*\bnonce="([^"]+)"/gi)].map((match) => match[1])
+    expect(inline.length).toBeGreaterThan(0)
+    for (const nonce of inline) expect(nonce).toBe(allowed)
+    expect(html).toMatch(/<script nonce="[^"]+" type="module" async="">/)
+  })
+
+  it('answers a HEAD request without a body', async () => {
+    const res = await handle(new Request(site + '/p1', { method: 'HEAD', headers: session }))
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('')
+  })
+
+  it('waits for all content for a bot, and follows the shell for a browser', async () => {
+    const bot = await handle(
+      new Request(site + '/p1', {
+        headers: { ...session, 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' }
+      })
+    )
+    expect(await bot.text()).toContain('Dinner')
+    const browser = await handle(
+      new Request(site + '/p1', { headers: { ...session, 'User-Agent': 'Mozilla/5.0' } })
+    )
+    expect(await browser.text()).toContain('Dinner')
   })
 })
 
@@ -146,11 +180,12 @@ describe('the owner', () => {
     expect(html).toContain(`value="${site}/vote/tok"`)
     expect(html).toContain('Sam')
     expect(html).toContain('value="2030-01-01T12:00"')
-    expect(html.match(/<script[^>]*>/gi)).toEqual([
+    expect(html.match(/<script[^>]*src="[^"]*"[^>]*>/gi)).toEqual([
       '<script src="/theme-init.js">',
       '<script src="/time-zone.js">',
       '<script src="/offline.js" defer="">'
     ])
+    expect(html).toMatch(/<script nonce="[^"]+" type="module" async="">/)
   })
 
   it('sees a poll without votes, and a closed one without its form', async () => {

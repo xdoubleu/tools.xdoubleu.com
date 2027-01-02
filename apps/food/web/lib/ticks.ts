@@ -1,5 +1,4 @@
-// What is ticked off the shopping list, on this phone only. web/public/food-list.js
-// writes the same cookie.
+// What is ticked off the shopping list, on this phone only. ShoppingRow writes the same cookie.
 const COOKIE = 'food_ticks'
 const YEAR = 365 * 24 * 60 * 60
 

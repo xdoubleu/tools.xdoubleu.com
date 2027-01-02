@@ -4,14 +4,19 @@ import {
   Links,
   Meta,
   Outlet,
+  Scripts,
+  ScrollRestoration,
   useRouteError,
   useRouteLoaderData,
-  type LoaderFunctionArgs
+  type LoaderFunctionArgs,
+  type MiddlewareFunction
 } from 'react-router'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
+import { KeepPlaceRestore } from '../components/KeepPlaceRestore'
 import { analyticsFor } from '../lib/analytics.server'
 import { appMetaFor } from '../lib/appMeta'
+import { normalizeDataRequest } from '../lib/requestUrl.server'
 import { keepSession } from '../lib/session.server'
 import './app.css'
 
@@ -29,7 +34,12 @@ const contentSecurityPolicy = [
   "object-src 'none'"
 ].join('; ')
 
-export const middleware = [keepSession]
+const normalizeRequest: MiddlewareFunction<Response> = async ({ request }, next) => {
+  normalizeDataRequest({ request })
+  return next()
+}
+
+export const middleware = [normalizeRequest, keepSession]
 
 export function loader(visit: LoaderFunctionArgs) {
   return { analytics: analyticsFor(visit), app: appMetaFor(visit.request) }
@@ -47,7 +57,7 @@ export function headers() {
 
 type LayoutProps = { children: ReactNode }
 
-/** The document. It loads no React in the browser: links and forms are the native ones. */
+/** The document. Hydration adds to it; links and forms still work without JavaScript. */
 export function Layout({ children }: LayoutProps) {
   const data = useRouteLoaderData<typeof loader>('root')
   const app = data?.app
@@ -74,19 +84,27 @@ export function Layout({ children }: LayoutProps) {
         <p
           data-offline-banner
           hidden
+          suppressHydrationWarning
           role="status"
           className="fixed inset-x-0 top-0 z-[100] bg-fg px-3 py-1 text-center text-xs text-bg"
         >
           Offline — showing saved pages.
         </p>
         {children}
+        <ScrollRestoration />
+        <Scripts />
       </body>
     </html>
   )
 }
 
 export default function Root() {
-  return <Outlet />
+  return (
+    <>
+      <Outlet />
+      <KeepPlaceRestore />
+    </>
+  )
 }
 
 type Message = { title: string; description: string }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/states'
@@ -6,8 +6,12 @@ import { readKept, removeKept, type KeptBook } from '../lib/offlineBooks'
 
 /** The books kept on this device, with a way to read or remove them. */
 export default function OfflineBooks() {
-  const [books, setBooks] = useState<KeptBook[]>(() => readKept())
+  const [books, setBooks] = useState<KeptBook[] | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
+
+  useEffect(() => {
+    setBooks(readKept())
+  }, [])
 
   const remove = async (bookId: string) => {
     setRemoving(bookId)
@@ -19,6 +23,7 @@ export default function OfflineBooks() {
     }
   }
 
+  if (books === null) return null
   if (books.length === 0) {
     return (
       <EmptyState placement="inline">
