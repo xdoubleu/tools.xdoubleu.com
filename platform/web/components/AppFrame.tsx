@@ -113,14 +113,19 @@ const nameClass = 'flex items-center gap-2'
 interface AppFrameProps extends BarProps {
   /** For someone who came by a link and may have no account: only the name, no menu. */
   guest?: boolean
+  /** Use the whole screen width instead of the centred column, for boards. */
+  wide?: boolean
   children: ReactNode
 }
+
+/** The width shared by the bar and the page below it. */
+const widthClass = (wide: boolean) => (wide ? 'max-w-none' : 'max-w-3xl')
 
 /**
  * The frame every app's pages sit in: a bar in the app's own colour with its icon, name
  * and menu, and the page in the middle below it.
  */
-export function AppFrame({ app, current, guest = false, children }: AppFrameProps) {
+export function AppFrame({ app, current, guest = false, wide = false, children }: AppFrameProps) {
   const name = (
     <>
       <img src={app.icon} alt="" className="size-11" />
@@ -131,7 +136,12 @@ export function AppFrame({ app, current, guest = false, children }: AppFrameProp
     <div data-app={app.id}>
       <link rel="icon" href={app.icon} type="image/svg+xml" />
       <header className="bg-brand pt-[var(--inset-top)] text-brand-ink">
-        <div className="mx-auto flex max-w-3xl items-center gap-4 py-2 pl-[var(--inset-left)] pr-[var(--inset-right)]">
+        <div
+          className={cn(
+            'mx-auto flex items-center gap-4 py-2 pl-[var(--inset-left)] pr-[var(--inset-right)]',
+            widthClass(wide)
+          )}
+        >
           {guest ? (
             <div className={nameClass}>{name}</div>
           ) : (
@@ -146,7 +156,12 @@ export function AppFrame({ app, current, guest = false, children }: AppFrameProp
         </div>
       </header>
       {app.push && !guest && <PushControl />}
-      <main className="mx-auto max-w-3xl py-8 pl-[var(--inset-left)] pr-[var(--inset-right)]">
+      <main
+        className={cn(
+          'mx-auto py-8 pl-[var(--inset-left)] pr-[var(--inset-right)]',
+          widthClass(wide)
+        )}
+      >
         {children}
       </main>
     </div>

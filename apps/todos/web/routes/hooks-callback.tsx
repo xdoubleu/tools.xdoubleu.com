@@ -55,7 +55,7 @@ export default function HooksCallbackPage() {
             your webhook keys, remove the Todos hooks app in Pocket ID.
           </p>
           <Button asChild variant="secondary">
-            <a href={`/project/${projectId}`}>Back to the project</a>
+            <a href={`/project/${projectId}/settings`}>Back to project settings</a>
           </Button>
         </div>
       )}

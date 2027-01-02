@@ -253,14 +253,20 @@ describe('moving a task to tomorrow', () => {
 })
 
 describe('a project board', () => {
-  it('switches between list and board with links', async () => {
+  it('switches between list and board with links, and the board uses the full width', async () => {
     const listHtml = await page('/project/p1')
     expect(listHtml).toContain('href="/project/p1?view=board"')
+    expect(listHtml).toContain('href="/project/p1/settings"')
+    expect(listHtml).toContain('max-w-3xl')
     const boardHtml = await page('/project/p1?view=board')
     expect(boardHtml).toMatch(/<a href="\/project\/p1" class="[^"]*">List<\/a>/)
     expect(boardHtml).toMatch(
       /<a href="\/project\/p1\?view=board" aria-current="page"[^>]*>Board<\/a>/
     )
+    expect(boardHtml).toContain('max-w-none')
+    expect(boardHtml).not.toContain('max-w-3xl')
+    expect(boardHtml).toContain('sm:flex-1')
+    expect(boardHtml).not.toContain('data-quick-add')
   })
 
   it('groups tasks by section, keeping empty sections and the no-section column', async () => {
@@ -275,9 +281,13 @@ describe('a project board', () => {
       return html.slice(start, next === -1 ? undefined : next)
     }
     expect(column('Shopping')).toContain('Nothing here.')
+    expect(column('Shopping')).toContain('aria-label="0 tasks"')
     expect(column('Later')).toContain('Buy milk')
+    expect(column('Later')).toContain('aria-label="1 task"')
     expect(column('Later')).not.toContain('Call mum')
     expect(column('No section')).toContain('Call mum')
+    expect(html).toContain('aria-label="Add section"')
+    expect(html).toContain('Add section')
     expect(html).toContain('href="/task/t1?from=%2Fproject%2Fp1"')
     expect(html).toContain('aria-label="Complete Buy milk"')
     expect(html).toContain('value="section"')
@@ -327,11 +337,25 @@ describe('a project board', () => {
 })
 
 describe('a project’s sections', () => {
-  it('are shown above the list with add, rename and delete forms', async () => {
+  it('are shown as grouped sections in the list with add, rename and delete forms', async () => {
+    api.answers[list('projectId=p1')] = [
+      { ...milk, sectionId: 's2' },
+      { ...call, sectionId: undefined }
+    ]
     const html = await page('/project/p1')
     expect(html).toContain('aria-label="Edit Shopping"')
     expect(html).toContain('Delete section…')
     expect(html).toContain('name="projectId" value="p1"')
+    expect(html).toContain('Add section')
+    const group = (title: string) => {
+      const start = html.indexOf(`aria-label="${title}"`)
+      const next = html.indexOf('<section ', start + 1)
+      return html.slice(start, next === -1 ? undefined : next)
+    }
+    expect(group('Shopping')).not.toContain('Buy milk')
+    expect(group('Later')).toContain('Buy milk')
+    expect(group('No section')).toContain('Call mum')
+    expect(html).toContain('id="sections"')
   })
 
   it('are added, renamed and deleted, going back to the same page', async () => {
@@ -393,9 +417,15 @@ describe('a project’s sections', () => {
 describe('a project’s webhooks', () => {
   const hook = { id: 'h1', name: 'Chat', projectId: 'p1', createdAt: '2030-01-02T10:00:00Z' }
 
-  it('are shown above the list with their name and a form to add one through Pocket ID', async () => {
+  it('are shown in project settings, not on the overview, through Pocket ID', async () => {
     api.answers[WEBHOOKS] = [hook]
-    const html = await page('/project/p1')
+    const overview = await page('/project/p1')
+    expect(overview).not.toContain('Chat')
+    expect(overview).not.toContain('URL shown when created')
+    expect(api.calls.some((call) => call.what === WEBHOOKS)).toBe(false)
+    api.calls = []
+    const html = await page('/project/p1/settings')
+    expect(html).toContain('Project settings')
     expect(html).toContain('Chat')
     expect(html).toContain('URL shown when created')
     expect(html).toContain('action="/hooks/connect"')
@@ -405,12 +435,15 @@ describe('a project’s webhooks', () => {
     expect(html).toContain('Delete webhook…')
   })
 
-  it('are fetched for a project, not a label', async () => {
-    await page('/project/p1')
+  it('are fetched only for the settings of a project', async () => {
+    await page('/project/p1/settings')
     expect(api.calls.some((call) => call.what === WEBHOOKS)).toBe(true)
     api.calls = []
+    await page('/project/p1')
+    expect(api.calls.some((call) => call.what.startsWith('GET /webhooks'))).toBe(false)
     await page('/label/l1')
     expect(api.calls.some((call) => call.what.startsWith('GET /webhooks'))).toBe(false)
+    expect((await get('/project/other/settings')).status).toBe(404)
   })
 
   it('send the visitor to Pocket ID to make a hook key', async () => {
@@ -437,7 +470,7 @@ describe('a project’s webhooks', () => {
     expect(html).toContain('data-copy-target="webhook-url"')
     expect(html).toContain('ph-no-capture')
     expect(html).toContain('held by Pocket ID')
-    expect(html).toContain('href="/project/p1"')
+    expect(html).toContain('href="/project/p1/settings"')
     expect(sent('POST /webhooks/finish')).toEqual([{ state: 's1', code: 'c1' }])
   })
 
@@ -474,30 +507,31 @@ describe('a project’s webhooks', () => {
     expect(call?.body).toEqual({ title: 'Disk full' })
   })
 
-  it('are renamed and deleted, going back to the same page', async () => {
+  it('are renamed and deleted, going back to the same settings page', async () => {
     api.answers['PUT /webhooks/h1'] = hook
-    const renamed = await post('/project/p1', {
+    const renamed = await post('/project/p1/settings', {
       kind: 'webhook',
       intent: 'rename',
       id: 'h1',
       name: 'Team chat',
       anchor: 'webhook-h1'
     })
-    expect(leadsTo(renamed)).toBe('/project/p1#webhook-h1')
+    expect(leadsTo(renamed)).toBe('/project/p1/settings#webhook-h1')
     expect(sent('PUT /webhooks/h1')).toEqual([{ name: 'Team chat' }])
 
-    const deleted = await post('/project/p1?view=board', {
+    const deleted = await post('/project/p1/settings', {
       kind: 'webhook',
       intent: 'delete',
       id: 'h1',
       anchor: 'webhook-h1'
     })
-    expect(leadsTo(deleted)).toBe('/project/p1?view=board#webhook-h1')
+    expect(leadsTo(deleted)).toBe('/project/p1/settings#webhook-h1')
     expect(sent('DELETE /webhooks/h1')).toHaveLength(1)
+    expect((await post('/project/p1/settings', { kind: 'section' })).status).toBe(400)
   })
 
   it('say what is wrong with a webhook name', async () => {
-    const renamed = await post('/project/p1', {
+    const renamed = await post('/project/p1/settings', {
       kind: 'webhook',
       intent: 'rename',
       id: 'h1',
@@ -508,7 +542,7 @@ describe('a project’s webhooks', () => {
     expect(sent('PUT /webhooks/h1')).toEqual([])
 
     api.failures['PUT /webhooks/h1'] = 422
-    const long = await post('/project/p1', {
+    const long = await post('/project/p1/settings', {
       kind: 'webhook',
       intent: 'rename',
       id: 'h1',
@@ -589,6 +623,59 @@ describe('adding a task', () => {
     expect(html).toContain('value="#home"')
     api.failures[ADD] = 500
     expect((await post('/new', { line: 'x' })).status).toBe(500)
+  })
+})
+
+describe('quick add over a list', () => {
+  it('is a plain form over every task list', async () => {
+    for (const path of ['/', '/today', '/upcoming', '/project/p1', '/label/l1']) {
+      const html = await page(path)
+      expect(html).toContain('data-quick-add')
+      expect(html).toContain('id="quick-add"')
+      expect(html).toContain('name="intent" value="quick-add"')
+      expect(html).toContain('name="line"')
+    }
+  })
+
+  it('adds a task and goes back to the list', async () => {
+    const res = await post('/today', { intent: 'quick-add', line: ' Pay rent #home ' })
+    expect(sent(ADD)).toEqual([{ text: 'Pay rent #home', today }])
+    expect(leadsTo(res)).toBe('/today')
+    const board = await post('/project/p1?view=board', { intent: 'quick-add', line: 'x' })
+    expect(leadsTo(board)).toBe('/project/p1?view=board')
+  })
+
+  it('keeps what was typed and says what is wrong', async () => {
+    const empty = await post('/today', { intent: 'quick-add', line: '  ' })
+    expect(empty.status).toBe(400)
+    const emptyHtml = await empty.text()
+    expect(emptyHtml).toContain('Write what needs doing.')
+    expect(emptyHtml).toContain('data-quick-add')
+    api.failures[ADD] = 422
+    const res = await post('/today', { intent: 'quick-add', line: 'p4' })
+    expect(res.status).toBe(400)
+    expect(await res.text()).toContain('Could not add the task.')
+    expect(sent(ADD)).toEqual([{ text: 'p4', today }])
+  })
+
+  it('previews a line as it is typed, on the server', async () => {
+    api.answers[PREVIEW] = {
+      title: 'Pay rent',
+      project: 'home',
+      labels: ['bills'],
+      priority: 4,
+      dueDate: '2030-01-05'
+    }
+    const res = await get('/quick-add/preview?line=Pay%20rent%20%23home')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('application/json')
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    expect(await res.json()).toMatchObject({ title: 'Pay rent', project: 'home' })
+    expect(sent(PREVIEW)).toEqual([{ text: 'Pay rent #home', today }])
+
+    const blank = await get('/quick-add/preview')
+    expect(blank.status).toBe(200)
+    expect(sent(PREVIEW).at(-1)).toEqual({ text: '', today })
   })
 })
 
@@ -847,7 +934,7 @@ describe('the Factory board as a normal project', () => {
 })
 
 describe('someone else', () => {
-  it.each(['/', '/lists', '/new', '/task/t1', '/project/p1'])(
+  it.each(['/', '/lists', '/new', '/task/t1', '/project/p1', '/project/p1/settings'])(
     'without access is told so on %s',
     async (path) => {
       for (const what of Object.keys(api.answers)) api.failures[what] = 403
