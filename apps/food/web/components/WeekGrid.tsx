@@ -51,22 +51,22 @@ function MealChip({ meal, place, drafts, dragging, onDragStart, onDragEnd }: Mea
         dragging && 'opacity-50'
       )}
     >
-      <div className="min-w-0 flex-1 break-words">
+      <div className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
         {meal.recipeId ? (
           <Button
             asChild
             variant="link"
-            className="max-w-full flex-wrap justify-start gap-x-1 whitespace-normal text-left text-sm sm:min-h-0"
+            className="w-full max-w-full flex-wrap justify-start gap-x-1 whitespace-normal text-left text-sm sm:min-h-0"
           >
             <a href={`/recipes/${meal.recipeId}?servings=${meal.servings}`}>
-              <span className="min-w-0 break-words">{name}</span>{' '}
-              <span className="text-xs font-normal text-muted">
+              <span className="min-w-0 break-words [overflow-wrap:anywhere]">{name}</span>{' '}
+              <span className="shrink-0 text-xs font-normal text-muted">
                 {pluralize(meal.servings, 'serving')}
               </span>
             </a>
           </Button>
         ) : (
-          <p className="break-words text-sm">{name}</p>
+          <p className="break-words text-sm [overflow-wrap:anywhere]">{name}</p>
         )}
         <div className="flex flex-wrap gap-1">
           {meal.recipeId && drafts.includes(meal.recipeId) && <Badge variant="warn">Draft</Badge>}
@@ -141,7 +141,7 @@ export function WeekGrid({ plan, from, today, days, meals, drafts }: WeekGridPro
       </form>
       <div
         className="grid gap-1.5 text-sm"
-        style={{ gridTemplateColumns: 'minmax(5rem, auto) repeat(7, 1fr)' }}
+        style={{ gridTemplateColumns: 'minmax(4.5rem, auto) repeat(7, minmax(7.5rem, 1fr))' }}
       >
         <div />
         {days.map((day) => {
@@ -186,7 +186,7 @@ export function WeekGrid({ plan, from, today, days, meals, drafts }: WeekGridPro
                       over === key && 'border-accent bg-accent/10'
                     )}
                   >
-                    <ul className="space-y-1">
+                    <ul className="min-w-0 space-y-1">
                       {meals
                         .filter((meal) => meal.day === day && meal.slot === slot)
                         .map((meal) => (
