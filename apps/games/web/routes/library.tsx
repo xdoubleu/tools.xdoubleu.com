@@ -6,8 +6,10 @@ import { TimeZoneNote } from '@platform/components/TimeZoneNote'
 import { answered } from '@platform/lib/api.server'
 import { visitorTimeZone } from '@platform/lib/timeZone.server'
 import { PageHeader } from '@/components/ui/page-header'
+import { SectionHeading } from '@/components/ui/section-heading'
 import { formatPercent, pluralize } from '@/lib/format'
 import { games } from '../app'
+import { GameList } from '../components/GameList'
 import { RefreshForm } from '../components/RefreshForm'
 import { SearchForm } from '../components/SearchForm'
 import { Shelves } from '../components/Shelves'
@@ -42,6 +44,7 @@ export default function LibraryPage() {
   const { view, library, wishlist, series, freshness, timeZone } = useLoaderData<typeof loader>()
   const { notStarted, inProgress, completed, currentRate, realRate } = library
   const owned = [...inProgress, ...notStarted, ...completed]
+  const playing = view.shelf === 'all' && !view.search && inProgress.length > 0
   // They ignore the search, so they tell what there is.
   const counts: Record<ShelfId, number> = {
     all: owned.length,
@@ -65,6 +68,12 @@ export default function LibraryPage() {
         ].join(' · ')}
       />
       <RefreshForm freshness={freshness} timeZone={timeZone} />
+      {playing && (
+        <section className="mb-6 space-y-3">
+          <SectionHeading>{`Playing now (${inProgress.length})`}</SectionHeading>
+          <GameList id="playing-now" games={inProgress} from={viewHref(view)} />
+        </section>
+      )}
       <div className="mb-6 space-y-3">
         <SearchForm view={view} />
         <LinkTabs
@@ -82,7 +91,13 @@ export default function LibraryPage() {
           }))}
         />
       </div>
-      <Shelves view={view} library={library} wishlist={wishlist} series={series} />
+      <Shelves
+        view={view}
+        library={library}
+        wishlist={wishlist}
+        series={series}
+        omitInProgress={playing}
+      />
       <TimeZoneNote timeZone={timeZone} />
     </AppFrame>
   )
