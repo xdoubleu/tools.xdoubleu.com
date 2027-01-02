@@ -11,10 +11,10 @@
     "brace-expansion": "5.1.6",
     "@babel/core": "8.1.9",
     "@react-router/dev": {
-      "@babel/core": "7.29.21"
+      "@babel/core": "8.1.9"
     },
     "babel-dead-code-elimination": {
-      "@babel/core": "7.29.21"
+      "@babel/core": "8.1.9"
     },
     "@stryker-mutator/instrumenter": {
       "@babel/core": "8.1.9"
