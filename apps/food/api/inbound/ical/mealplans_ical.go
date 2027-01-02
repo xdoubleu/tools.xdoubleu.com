@@ -12,9 +12,9 @@ import (
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
 )
 
 const hoursPerDay = 24

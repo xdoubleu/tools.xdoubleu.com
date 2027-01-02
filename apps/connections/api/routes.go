@@ -3,10 +3,10 @@ package connections
 import (
 	"net/http"
 
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/rest"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/rest"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 // Routes adds what visitors can do: whoever has an app that needs a connection

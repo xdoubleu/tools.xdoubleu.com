@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // SharedApp is the only app the family-wide taste reads.

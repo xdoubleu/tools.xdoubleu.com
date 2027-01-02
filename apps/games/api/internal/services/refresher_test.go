@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 // later keeps the work until the test runs it.

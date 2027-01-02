@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 func strPtr(s string) *string { return &s }

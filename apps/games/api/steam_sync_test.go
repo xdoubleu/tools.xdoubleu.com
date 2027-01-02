@@ -15,9 +15,9 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
 	"tools.xdoubleu.com/apps/games/api/internal/outbound/steam/steamtest"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/connections"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/kit/database"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 // syncFakeClient is a Steam client for SyncUser tests that can fail

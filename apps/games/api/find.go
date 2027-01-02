@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"strconv"
 
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // FindGame looks a recommended game up in the Steam store, for the taste

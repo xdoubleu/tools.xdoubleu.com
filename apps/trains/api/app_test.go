@@ -10,11 +10,11 @@ import (
 
 	trains "tools.xdoubleu.com/apps/trains/api"
 	"tools.xdoubleu.com/apps/trains/api/internal/trainstest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 //nolint:gochecknoglobals //shared across tests

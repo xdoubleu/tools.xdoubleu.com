@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/taste/api/inbound/jobs"
-	"tools.xdoubleu.com/kit/api/logging"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 type fakeRefresher struct {

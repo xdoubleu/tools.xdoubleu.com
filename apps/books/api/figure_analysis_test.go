@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 // figureAnalysisLimit drains every pending file other tests left behind.

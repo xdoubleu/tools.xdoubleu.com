@@ -8,10 +8,10 @@ import (
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
 	"tools.xdoubleu.com/apps/alerts/api/internal/services/ingestkeys"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	platformdomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/rest"
+	platformdomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // IngestKey is where the visitor goes to Pocket ID to make an ingest key.

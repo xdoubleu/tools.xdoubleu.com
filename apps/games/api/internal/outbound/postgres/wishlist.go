@@ -7,7 +7,7 @@ import (
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 // GetWishlist returns userID's wishlist, highest Steam priority first

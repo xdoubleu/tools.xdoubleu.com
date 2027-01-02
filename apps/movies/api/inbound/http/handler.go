@@ -12,11 +12,11 @@ import (
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	"tools.xdoubleu.com/platform/api/app"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/app"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // Handler serves someone's own list of movies and series, and their family's.

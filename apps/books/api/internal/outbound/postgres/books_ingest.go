@@ -7,7 +7,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 // UpsertBookBySourceURL inserts a catalog row keyed on the canonical source

@@ -13,13 +13,13 @@ import (
 	"tools.xdoubleu.com/apps/games/api/internal/outbound/steam"
 	"tools.xdoubleu.com/apps/games/api/internal/outbound/wikidata"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/connections"
-	"tools.xdoubleu.com/platform/api/jobqueue"
-	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/connections"
+	"tools.xdoubleu.com/common/api/jobqueue"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/observability"
 )
 
 //go:embed migrations/*.sql

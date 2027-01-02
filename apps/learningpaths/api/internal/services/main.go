@@ -3,7 +3,7 @@ package services
 import (
 	"log/slog"
 
-	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/common/api/auth"
 )
 
 type Services struct {

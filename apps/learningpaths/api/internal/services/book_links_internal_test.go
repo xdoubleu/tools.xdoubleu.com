@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	iapp "tools.xdoubleu.com/common/api/app"
 )
 
 func externalBookPath() domain.LearningPath {

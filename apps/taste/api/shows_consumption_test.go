@@ -8,7 +8,7 @@ import (
 
 	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 func TestShowsFeedPodcastsConsumption(t *testing.T) {

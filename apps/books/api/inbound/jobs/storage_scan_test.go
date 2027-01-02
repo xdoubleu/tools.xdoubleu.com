@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 type fakeKeyLister struct {

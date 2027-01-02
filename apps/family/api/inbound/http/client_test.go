@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	families "tools.xdoubleu.com/platform/api/family"
+	families "tools.xdoubleu.com/common/api/family"
 )
 
 // What other apps ask with has to understand what Family answers.

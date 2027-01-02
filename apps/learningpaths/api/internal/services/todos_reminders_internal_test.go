@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/logging"
-	todoclient "tools.xdoubleu.com/platform/api/todos"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	todoclient "tools.xdoubleu.com/common/api/todos"
 )
 
 type fakeTodoClient struct {

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/crypto"
+	"tools.xdoubleu.com/common/api/kit/crypto"
 )
 
 // timeout is for one question to another service. The server itself answers

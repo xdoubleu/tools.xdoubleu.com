@@ -12,7 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // uploadFileForOwner provides a (bookFile, bookID) pair for tests that need a

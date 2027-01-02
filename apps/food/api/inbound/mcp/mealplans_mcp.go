@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	"tools.xdoubleu.com/platform/api/connecttools"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/connecttools"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 type mcpGetPlanArgs struct {

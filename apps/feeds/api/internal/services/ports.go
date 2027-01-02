@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/push"
+	"tools.xdoubleu.com/common/api/push"
 )
 
 // feedsStore is the feed storage surface FeedService needs.

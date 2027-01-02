@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // tokenHash hashes a raw token like the service (sha256 hex).

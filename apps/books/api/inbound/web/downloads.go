@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/common/api/gate"
 )
 
 // downloadRoutes mounts the authenticated Kobo Gateway asset stream under

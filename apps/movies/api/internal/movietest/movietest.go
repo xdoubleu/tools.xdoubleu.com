@@ -12,11 +12,11 @@ import (
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	moviesdb "tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/family"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/family"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // UserID is the usual signed-in user in tests.

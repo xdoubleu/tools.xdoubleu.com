@@ -15,13 +15,13 @@ import (
 	taste "tools.xdoubleu.com/apps/taste/api"
 	tastemcp "tools.xdoubleu.com/apps/taste/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/consumption"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/consumption"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/mcptools"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 type staticSource []consumption.Event

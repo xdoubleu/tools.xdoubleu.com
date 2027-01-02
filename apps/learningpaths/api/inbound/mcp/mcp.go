@@ -10,11 +10,11 @@ import (
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	"tools.xdoubleu.com/platform/api/connecttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/connecttools"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 // Unlike other apps, learningpaths exposes mutating MCP tools. They go

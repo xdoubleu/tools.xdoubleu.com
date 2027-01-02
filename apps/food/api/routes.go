@@ -10,11 +10,11 @@ import (
 	foodhttp "tools.xdoubleu.com/apps/food/api/inbound/http"
 	mealplansical "tools.xdoubleu.com/apps/food/api/inbound/ical"
 	foodmcp "tools.xdoubleu.com/apps/food/api/inbound/mcp"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/family"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/family"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/mcptools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // Routes mounts every subject for the users of food.

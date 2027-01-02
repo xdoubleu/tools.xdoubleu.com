@@ -16,10 +16,10 @@ import (
 	todos "tools.xdoubleu.com/apps/todos/api"
 	todoshttp "tools.xdoubleu.com/apps/todos/api/inbound/http"
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 func (c client) startWebhook(name, projectID string) todoshttp.StartedWebhook {

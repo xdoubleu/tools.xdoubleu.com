@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 //nolint:exhaustruct // zero values are the point of these tests

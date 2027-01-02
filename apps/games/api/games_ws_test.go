@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // Other jobs aren't user-triggerable.

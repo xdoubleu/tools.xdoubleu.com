@@ -14,9 +14,9 @@ import (
 
 	taste "tools.xdoubleu.com/apps/taste/api"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	"tools.xdoubleu.com/platform/api/consumption"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 const (

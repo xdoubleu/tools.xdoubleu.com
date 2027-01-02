@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/feedstest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	feedsclient "tools.xdoubleu.com/platform/api/feeds"
-	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/common/api/access"
+	feedsclient "tools.xdoubleu.com/common/api/feeds"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 func appRoutes(t *testing.T) http.Handler {

@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	bookmodels "tools.xdoubleu.com/apps/books/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 func newBooksMCPSession(t *testing.T, role domain.Role) *mcp.ClientSession {

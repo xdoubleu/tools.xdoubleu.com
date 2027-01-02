@@ -26,7 +26,7 @@ coverage.out*
 package-graph.mmd
 apps/books/api/internal/services/testdata/pdf.local/
 
-# The page server's build (platform/web).
-platform/web/build/
-web/public/htmx.min.js
-platform/web/.react-router/
+# The page server's build (common/web/server).
+common/web/server/build/
+common/web/ui/public/htmx.min.js
+common/web/server/.react-router/

@@ -53,7 +53,7 @@ jobs:
       - env:
           CI_ONLY: app-api-lint
           CI_APPS: ${{ join(fromJSON(inputs.api_apps), ',') }}
-        run: ./scripts/ci.sh
+        run: ./scripts/ci/ci.sh
 
   api-test:
     if: inputs.api_apps != '[]'
@@ -92,7 +92,7 @@ jobs:
       - env:
           CI_ONLY: app-api-test
           CI_APPS: ${{ join(fromJSON(inputs.api_apps), ',') }}
-        run: ./scripts/ci.sh
+        run: ./scripts/ci/ci.sh
 
   web-lint:
     if: inputs.lint && inputs.web_apps != '[]'
@@ -112,7 +112,7 @@ jobs:
       - env:
           CI_ONLY: app-web-lint
           CI_APPS: ${{ join(fromJSON(inputs.web_apps), ',') }}
-        run: ./scripts/ci.sh
+        run: ./scripts/ci/ci.sh
 
   web-test:
     if: inputs.web_apps != '[]'
@@ -133,7 +133,7 @@ jobs:
       - env:
           CI_ONLY: app-web-test
           CI_APPS: ${{ join(fromJSON(inputs.web_apps), ',') }}
-        run: ./scripts/ci.sh
+        run: ./scripts/ci/ci.sh
 
   kobo-gateway-build:
     if: contains(inputs.apps, '"books"')
@@ -162,17 +162,18 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -t apps < <(jq -r '.[]' <<<"$APPS")
-          scripts/build_app_images.sh "${apps[@]}"
+          scripts/images/build_app_images.sh "${apps[@]}"
       - name: Build service images
         if: inputs.services
         run: |
           set -euo pipefail
           for svc in pocket-id open-webui gateway pocket-id-proxy; do
             ctx="infra/services/$svc"
-            [ "$svc" = pocket-id-proxy ] && ctx=.
+            file="infra/services/$svc/Dockerfile"
+            if [ "$svc" = pocket-id-proxy ]; then ctx=.; file=common/api/identity/pocketidapi/cmd/Dockerfile; fi
             echo "==> image $svc"
             docker buildx build \
-              --file "infra/services/$svc/Dockerfile" \
+              --file "$file" \
               --load --tag "ci-local-$svc" \
               --label "service=$svc" \
               --cache-from type=gha,scope="$svc" \

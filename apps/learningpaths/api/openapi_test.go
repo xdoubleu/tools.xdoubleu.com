@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	learningpaths "tools.xdoubleu.com/apps/learningpaths/api"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/config"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 const description = "openapi.yaml"

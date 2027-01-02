@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
-	iapp "tools.xdoubleu.com/platform/api/app"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // ErrAppUnavailable is what a lookup returns when its app can't be reached.

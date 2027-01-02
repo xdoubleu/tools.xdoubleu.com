@@ -19,11 +19,11 @@ import (
 	"github.com/mmcdole/gofeed/v2"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/threading"
-	"tools.xdoubleu.com/kit/api/webfetch"
-	"tools.xdoubleu.com/platform/api/connections"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/push"
+	"tools.xdoubleu.com/common/api/connections"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/threading"
+	"tools.xdoubleu.com/common/api/kit/webfetch"
+	"tools.xdoubleu.com/common/api/push"
 )
 
 // ErrInvalidFeed is returned when a subscribed URL does not parse as RSS/Atom.

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
 )
 
 type fakeResync struct {

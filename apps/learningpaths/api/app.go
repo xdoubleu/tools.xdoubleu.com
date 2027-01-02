@@ -12,11 +12,11 @@ import (
 
 	lpdb "tools.xdoubleu.com/apps/learningpaths/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/learningpaths/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
-	todoclient "tools.xdoubleu.com/platform/api/todos"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	todoclient "tools.xdoubleu.com/common/api/todos"
 )
 
 const name = "learningpaths"

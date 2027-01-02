@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // Digest limits keep the prompt small whatever the history's size.

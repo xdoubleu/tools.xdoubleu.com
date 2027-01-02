@@ -4,7 +4,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
 	"tools.xdoubleu.com/apps/books/api/internal/services/storage"
-	"tools.xdoubleu.com/kit/api/webfetch"
+	"tools.xdoubleu.com/common/api/kit/webfetch"
 )
 
 type Clients struct {

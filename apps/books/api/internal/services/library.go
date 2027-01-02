@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/services/conversion"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
 	"tools.xdoubleu.com/apps/books/api/internal/services/positions"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // ErrSeriesNameRequired is returned for a blank series name.

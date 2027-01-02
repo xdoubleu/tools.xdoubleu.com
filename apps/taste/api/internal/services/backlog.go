@@ -8,9 +8,9 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"tools.xdoubleu.com/kit/api/pagination"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/kit/pagination"
 )
 
 // BacklogSource is an app exporting the items waiting in its backlog. An app

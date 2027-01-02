@@ -1,2 +1,2 @@
 APP := taste
-include ../../mk/app.mk
+include ../../common/mk/app.mk

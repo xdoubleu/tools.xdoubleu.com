@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
-	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/common/api/gate"
 )
 
 // resendSignatureMaxAge is the Svix replay window for svix-timestamp, either

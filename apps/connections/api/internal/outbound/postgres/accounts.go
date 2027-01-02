@@ -11,9 +11,9 @@ import (
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
 	"tools.xdoubleu.com/apps/connections/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/crypto"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/oauthconn"
+	"tools.xdoubleu.com/common/api/kit/crypto"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/oauthconn"
 )
 
 // Accounts are the rows of connections.accounts.

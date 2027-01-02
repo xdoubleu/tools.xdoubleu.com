@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/books/api/inbound/jobs"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/observability"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/observability"
 )
 
 type fakeFigureAnalyser struct {

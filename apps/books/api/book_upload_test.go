@@ -18,8 +18,8 @@ import (
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover/hardcovertest"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
 	bsvc "tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/kit/database"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 func buildEPUBBytes(title, author, isbn13 string) []byte {

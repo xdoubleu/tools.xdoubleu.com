@@ -11,9 +11,9 @@ import (
 	"sync"
 
 	alerts "tools.xdoubleu.com/apps/alerts/api"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 // UserID is the signed-in visitor used by tests.

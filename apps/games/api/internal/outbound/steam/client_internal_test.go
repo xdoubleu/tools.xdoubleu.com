@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/kit/api/httpclient"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/httpclient"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 // newTestClient is the production client with its waits and timeout shortened.

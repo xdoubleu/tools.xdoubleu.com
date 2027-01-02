@@ -12,8 +12,8 @@ import (
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
 	"tools.xdoubleu.com/apps/food/api/internal/outbound/postgres/sqlc"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/pagination"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/pagination"
 )
 
 // planMealsRecipeFK is the meal-plan foreign key to recipes. Matching its name

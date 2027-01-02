@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/common/api/gate"
 )
 
 // coverCtxTimeout bounds the whole cover read path well below the server's write

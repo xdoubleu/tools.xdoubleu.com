@@ -15,7 +15,7 @@ import (
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
 	tododb "tools.xdoubleu.com/apps/todos/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/todos/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 func webhookTitle(s string) *string { return &s }

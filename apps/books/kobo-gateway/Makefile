@@ -24,5 +24,5 @@ dist: build
 
 # List targets with the comment above each.
 help:
-	@../../../scripts/make_help.sh
+	@../../../scripts/dev/make_help.sh
 .PHONY: help

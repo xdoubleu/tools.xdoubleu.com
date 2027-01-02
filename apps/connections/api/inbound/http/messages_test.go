@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/common/api/mailer"
 )
 
 const conflict = http.StatusConflict

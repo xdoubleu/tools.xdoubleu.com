@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // FindSource confirms a recommended site exists by fetching it, for the taste

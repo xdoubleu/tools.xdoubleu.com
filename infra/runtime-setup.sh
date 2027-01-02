@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Host-side setup for the gateway / Pocket ID / pocket-id-proxy Compose stack.
 # Run by infra/main.tf as deploy. Secrets and images are written by
-# scripts/deploy_runtime.sh on deploy; this only installs the timer that keeps
+# scripts/kamal/deploy_runtime.sh on deploy; this only installs the timer that keeps
 # the stack up on boot and after a crash.
 set -euo pipefail
 

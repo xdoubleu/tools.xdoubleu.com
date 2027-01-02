@@ -14,7 +14,7 @@ import (
 
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/services/kobodevices"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
 )
 
 // registerDeviceReturningID returns a new device's token and ID.

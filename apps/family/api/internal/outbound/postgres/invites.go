@@ -8,8 +8,8 @@ import (
 
 	"tools.xdoubleu.com/apps/family/api/internal/domain"
 	"tools.xdoubleu.com/apps/family/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/kit/api/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/database"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 // Sent returns the open invites to the family of a person.

@@ -9,8 +9,8 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/domain"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	iapp "tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/consumption"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // librarySearchLimit bounds the library lookup that marks a match known.

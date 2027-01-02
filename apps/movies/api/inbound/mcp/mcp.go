@@ -8,11 +8,11 @@ import (
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	"tools.xdoubleu.com/platform/api/connecttools"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/connecttools"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 //nolint:lll // struct tags can't wrap

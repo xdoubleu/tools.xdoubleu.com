@@ -1,4 +1,4 @@
-# promtool test rules: one firing case per rule in alerts.yml (checked by scripts/lint_prometheus_rules.sh).
+# promtool test rules: one firing case per rule in alerts.yml (checked by scripts/infra/lint_prometheus_rules.sh).
 rule_files:
 - alerts.yml
 evaluation_interval: 1m
@@ -82,7 +82,7 @@ tests:
       exp_annotations:
         summary: No scrape target exists for alerts
         description: Prometheus has discovered no target at all for job alerts. No container answers to its name (dns_sd_configs
-          in infra/prometheus.yml), so the alerts app is not running or lost its `network-alias` (config/deploy.app.yml).
+          in infra/prometheus.yml), so the alerts app is not running or lost its `network-alias` (infra/config/deploy.app.yml).
 - interval: 1m
   input_series:
   - series: pg_up{instance="postgres-exporter:9187"}

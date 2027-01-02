@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/kit/api/openrouter"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/kit/openrouter"
 )
 
 // scriptLLM answers each schema with its scripted content or error.

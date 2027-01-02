@@ -13,14 +13,14 @@ import (
 	feedsdb "tools.xdoubleu.com/apps/feeds/api/internal/outbound/postgres"
 	"tools.xdoubleu.com/apps/feeds/api/internal/outbound/resend"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/kit/api/webfetch"
-	"tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/auth"
-	"tools.xdoubleu.com/platform/api/config"
-	"tools.xdoubleu.com/platform/api/jobqueue"
-	"tools.xdoubleu.com/platform/api/observability"
-	"tools.xdoubleu.com/platform/api/push"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/auth"
+	"tools.xdoubleu.com/common/api/config"
+	"tools.xdoubleu.com/common/api/jobqueue"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/kit/webfetch"
+	"tools.xdoubleu.com/common/api/observability"
+	"tools.xdoubleu.com/common/api/push"
 )
 
 //go:embed migrations/*.sql

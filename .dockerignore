@@ -1,6 +1,8 @@
 .env
 .git
 **/node_modules
-web/dist
-web/coverage
-web/.stryker-tmp
+common/web/ui/dist
+common/web/ui/coverage
+common/web/ui/.stryker-tmp
+common/web/server/build
+common/web/server/.react-router

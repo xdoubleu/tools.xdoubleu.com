@@ -14,10 +14,10 @@ import (
 
 	gamesmcp "tools.xdoubleu.com/apps/games/api/inbound/mcp"
 	"tools.xdoubleu.com/apps/games/api/internal/gamestest"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/platform/api/access"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/access"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 //nolint:gochecknoglobals //needed for tests

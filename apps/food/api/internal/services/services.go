@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"tools.xdoubleu.com/platform/api/auth"
+	"tools.xdoubleu.com/common/api/auth"
 )
 
 type familyStore interface {

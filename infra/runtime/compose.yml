@@ -1,5 +1,5 @@
 # Host runtime stack: the public entry, sign-in and its Pocket ID read proxy.
-# Deployed with Docker Compose by scripts/deploy_runtime.sh, not Kamal; apps and
+# Deployed with Docker Compose by scripts/kamal/deploy_runtime.sh, not Kamal; apps and
 # Open WebUI stay on Kamal behind kamal-proxy. The systemd timer installed by
 # infra/runtime-setup.sh keeps this stack up across reboots.
 name: tools-runtime

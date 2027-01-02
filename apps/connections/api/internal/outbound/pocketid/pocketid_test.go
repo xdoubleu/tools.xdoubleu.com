@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/platform/api/identity/pocketidapi"
+	"tools.xdoubleu.com/common/api/identity/pocketidapi"
 )
 
 const (

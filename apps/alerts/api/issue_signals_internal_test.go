@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"tools.xdoubleu.com/platform/api/github"
-	"tools.xdoubleu.com/platform/api/sentryapi"
+	"tools.xdoubleu.com/common/api/github"
+	"tools.xdoubleu.com/common/api/sentryapi"
 )
 
 func TestNewIssueSignalCollectorUsesConnectionsTokens(t *testing.T) {

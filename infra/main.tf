@@ -151,7 +151,7 @@ resource "null_resource" "open_webui_network" {
 }
 
 locals {
-  app_networks = jsondecode(file("${path.module}/../config/app-networks.json"))
+  app_networks = jsondecode(file("${path.module}/config/app-networks.json"))
   app_network_names = concat(
     [for app in local.app_networks.apps : "app-${app}"],
     [for pair in local.app_networks.pairs : "pair-${pair[0]}-${pair[1]}"],
@@ -275,7 +275,7 @@ resource "null_resource" "postgres" {
 }
 
 # Runtime stack files and the timer that keeps gateway, Pocket ID and its read
-# proxy up across reboots. scripts/deploy_runtime.sh writes the secrets/images.
+# proxy up across reboots. scripts/kamal/deploy_runtime.sh writes the secrets/images.
 resource "null_resource" "runtime" {
   depends_on = [
     null_resource.harden,

@@ -7,8 +7,8 @@ import (
 
 	polls "tools.xdoubleu.com/apps/polls/api"
 	"tools.xdoubleu.com/apps/polls/api/internal/pollstest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 //nolint:gochecknoglobals //needed for tests

@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
-	iapp "tools.xdoubleu.com/platform/api/app"
-	"tools.xdoubleu.com/platform/api/consumption"
+	iapp "tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 const posterBaseURL = "https://image.tmdb.org/t/p/w185"

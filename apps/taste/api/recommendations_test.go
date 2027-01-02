@@ -13,12 +13,12 @@ import (
 	taste "tools.xdoubleu.com/apps/taste/api"
 	tastehttp "tools.xdoubleu.com/apps/taste/api/inbound/http"
 	"tools.xdoubleu.com/apps/taste/api/internal/tastetest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/kit/api/openrouter"
-	"tools.xdoubleu.com/platform/api/consumption"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
-	"tools.xdoubleu.com/platform/api/notifications"
-	"tools.xdoubleu.com/platform/api/testhelper"
+	"tools.xdoubleu.com/common/api/consumption"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	"tools.xdoubleu.com/common/api/kit/openrouter"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
+	"tools.xdoubleu.com/common/api/notifications"
+	"tools.xdoubleu.com/common/api/testhelper"
 )
 
 func listRecs(

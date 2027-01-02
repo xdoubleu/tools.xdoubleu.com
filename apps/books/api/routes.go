@@ -6,9 +6,9 @@ import (
 	bookshttp "tools.xdoubleu.com/apps/books/api/inbound/http"
 	booksmcp "tools.xdoubleu.com/apps/books/api/inbound/mcp"
 	booksserver "tools.xdoubleu.com/apps/books/api/inbound/web"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/mcptools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 func (a *Books) booksRoutes(prefix string, r *gate.Router) {

@@ -3,7 +3,7 @@
 # does, auto-merged once every job passes). Go is nixpkgs' patch, so go.mod keeps
 # major.minor. `prometheus` brings promtool for `make lint/prometheus-rules`.
 # PostgreSQL (production's major) is for the api tests of jobs without docker; CI uses a service container. Playwright's browsers are nixpkgs'
-# `playwright-driver`, whose version must match web/package.json's @playwright/test.
+# `playwright-driver`, whose version must match common/web/ui/package.json's @playwright/test.
 # `nix develop`, or `make flake/build`.
 {
   description = "The repo's toolchain: one pin source for CI, the job image and local dev";

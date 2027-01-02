@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/food/api/internal/domain"
-	"tools.xdoubleu.com/kit/api/database"
-	"tools.xdoubleu.com/platform/api/app"
+	"tools.xdoubleu.com/common/api/app"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // fakePlansStore implements plansStore in memory for family-scoping tests.

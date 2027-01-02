@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
-	"tools.xdoubleu.com/kit/api/logging"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/gate"
-	todoclient "tools.xdoubleu.com/platform/api/todos"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/kit/logging"
+	todoclient "tools.xdoubleu.com/common/api/todos"
 )
 
 func appRoutes() http.Handler {

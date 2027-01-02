@@ -56,7 +56,7 @@ groups:
       summary: No scrape target exists for {{ $labels.job }}
       description: Prometheus has discovered no target at all for job {{ $labels.job }}. No container answers to
         its name (dns_sd_configs in infra/prometheus.yml), so the alerts app is not running or lost its
-        `network-alias` (config/deploy.app.yml).
+        `network-alias` (infra/config/deploy.app.yml).
   - alert: PostgresDown
     expr: pg_up == 0
     for: 2m

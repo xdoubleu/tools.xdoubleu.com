@@ -8,7 +8,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"tools.xdoubleu.com/apps/todos/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/factoryboard"
+	"tools.xdoubleu.com/common/api/factoryboard"
 )
 
 // minBoardHookKeyLength is the shortest BOARD_HOOK_KEY accepted.

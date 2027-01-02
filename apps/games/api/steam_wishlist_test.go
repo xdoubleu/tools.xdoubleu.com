@@ -12,7 +12,7 @@ import (
 
 	"tools.xdoubleu.com/apps/games/api/internal/domain"
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // wishlistFakeClient is a syncFakeClient with a controllable wishlist.

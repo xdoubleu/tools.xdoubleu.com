@@ -7,12 +7,12 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/taste/api/internal/services"
-	"tools.xdoubleu.com/kit/api/constants"
-	"tools.xdoubleu.com/kit/api/contexttools"
-	"tools.xdoubleu.com/platform/api/connecttools"
-	"tools.xdoubleu.com/platform/api/consumption"
-	shareddomain "tools.xdoubleu.com/platform/api/domain"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/connecttools"
+	"tools.xdoubleu.com/common/api/consumption"
+	shareddomain "tools.xdoubleu.com/common/api/domain"
+	"tools.xdoubleu.com/common/api/kit/constants"
+	"tools.xdoubleu.com/common/api/kit/contexttools"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 //nolint:lll // struct tags can't wrap

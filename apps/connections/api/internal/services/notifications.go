@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/connections/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/mailer"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/mailer"
 )
 
 const (

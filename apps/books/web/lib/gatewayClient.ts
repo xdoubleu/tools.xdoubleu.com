@@ -7,7 +7,7 @@
 import { getKoboGatewayRelease } from '@/lib/env'
 
 const GATEWAY_PORT = 41132
-// platform/web/app/root.tsx allows this in the CSP connect-src.
+// common/web/server/app/root.tsx allows this in the CSP connect-src.
 const GATEWAY_URL = `https://127.0.0.1:${GATEWAY_PORT}`
 
 /**

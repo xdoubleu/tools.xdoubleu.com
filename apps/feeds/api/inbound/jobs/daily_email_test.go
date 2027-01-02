@@ -13,7 +13,7 @@ import (
 	"tools.xdoubleu.com/apps/feeds/api/inbound/jobs"
 	"tools.xdoubleu.com/apps/feeds/api/internal/domain"
 	"tools.xdoubleu.com/apps/feeds/api/internal/services"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 type fakePrefs struct {

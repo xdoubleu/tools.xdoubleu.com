@@ -13,8 +13,8 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/unicat"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/kit/api/httpclient"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/httpclient"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 // Real UniCat MARCXML response for ISBN 9789463107389 (condensed to essential fields).

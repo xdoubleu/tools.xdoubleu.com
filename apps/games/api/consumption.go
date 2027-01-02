@@ -3,7 +3,7 @@ package games
 import (
 	"context"
 
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 // ListConsumption returns userID's played and wishlisted Steam games as

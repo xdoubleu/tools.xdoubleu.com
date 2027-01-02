@@ -3,7 +3,7 @@ package http
 import (
 	"context"
 
-	"tools.xdoubleu.com/platform/api/consumption"
+	"tools.xdoubleu.com/common/api/consumption"
 )
 
 func (h *Handler) stats(ctx context.Context, in *ListQuery) (*answer[Stats], error) {

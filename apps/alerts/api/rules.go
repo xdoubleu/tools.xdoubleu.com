@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"tools.xdoubleu.com/apps/alerts/api/internal/domain"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // Rule is a mapping from incoming alerts to destinations.

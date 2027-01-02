@@ -36,7 +36,7 @@ Pocket ID OAuth and per-app rights. The old combined server at
 ```bash
 docker-compose up -d                 # local Postgres (tests create their schemas)
 make -C apps/polls test              # one app
-npm run dev -w platform/web          # page server dev on :3100 (set API_URL)
+npm run dev -w common/web/server          # page server dev on :3100 (set API_URL)
 make test                            # all Go tests
 cd web && npm test                   # web tests
 make -C apps/<app> test              # one app's Go and web tests
@@ -50,7 +50,7 @@ committing web or Go changes.
 ## Deploy Overview
 
 Every push to `main` runs CI and then deploys what changed with Kamal; deploy
-configs live under `config/`. OpenTofu provisions the host and monitoring,
+configs live under `infra/config/`. OpenTofu provisions the host and monitoring,
 Pocket ID's groups and clients come from `infra/pocket-id/`, and Cloudflare's
 tunnel and VPN settings are set by hand as written in
 `infra/cloudflare/README.md`. Architecture lives in [docs/](docs/README.md),

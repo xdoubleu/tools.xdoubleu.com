@@ -16,8 +16,8 @@ import (
 	food "tools.xdoubleu.com/apps/food/api"
 	foodhttp "tools.xdoubleu.com/apps/food/api/inbound/http"
 	"tools.xdoubleu.com/apps/food/api/internal/foodtest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
 )
 
 const (

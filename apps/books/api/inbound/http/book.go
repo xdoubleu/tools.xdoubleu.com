@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/platform/api/communication/httptools"
+	"tools.xdoubleu.com/common/api/communication/httptools"
 )
 
 func (h *Handler) remove(ctx context.Context, in *Path) (*struct{}, error) {

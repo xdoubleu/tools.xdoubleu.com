@@ -15,8 +15,8 @@ import (
 	movies "tools.xdoubleu.com/apps/movies/api"
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/services"
-	"tools.xdoubleu.com/platform/api/consumption"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/consumption"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 func TestFindTitle(t *testing.T) {

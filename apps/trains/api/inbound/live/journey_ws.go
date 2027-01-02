@@ -10,7 +10,7 @@ import (
 
 	"tools.xdoubleu.com/apps/trains/api/internal/domain"
 	"tools.xdoubleu.com/apps/trains/api/internal/services"
-	"tools.xdoubleu.com/platform/api/communication/wstools"
+	"tools.xdoubleu.com/common/api/communication/wstools"
 )
 
 // journeyDetailFetcher is the slice of JourneyDetailService JourneyWS needs.

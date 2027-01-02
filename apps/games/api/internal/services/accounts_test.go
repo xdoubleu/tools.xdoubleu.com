@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"tools.xdoubleu.com/apps/games/api/internal/services"
-	"tools.xdoubleu.com/platform/api/connections"
+	"tools.xdoubleu.com/common/api/connections"
 )
 
 type fakeSteamAccounts struct {

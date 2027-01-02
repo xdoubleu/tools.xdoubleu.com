@@ -13,7 +13,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 // routeByQuery answers each request with the body whose key occurs in the

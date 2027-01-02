@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/inbound/kobo"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/platform/api/gate"
+	"tools.xdoubleu.com/common/api/gate"
 )
 
 // Handlers serves the books app's non-Connect HTTP routes.

@@ -5,10 +5,10 @@ import (
 
 	trainshttp "tools.xdoubleu.com/apps/trains/api/inbound/http"
 	trainsmcp "tools.xdoubleu.com/apps/trains/api/inbound/mcp"
-	"tools.xdoubleu.com/platform/api/access"
-	"tools.xdoubleu.com/platform/api/gate"
-	"tools.xdoubleu.com/platform/api/mcptools"
-	"tools.xdoubleu.com/platform/api/rest"
+	"tools.xdoubleu.com/common/api/access"
+	"tools.xdoubleu.com/common/api/gate"
+	"tools.xdoubleu.com/common/api/mcptools"
+	"tools.xdoubleu.com/common/api/rest"
 )
 
 // Routes registers the live-journey websocket at /api/journeys/live for the

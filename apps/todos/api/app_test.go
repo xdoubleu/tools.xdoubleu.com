@@ -8,8 +8,8 @@ import (
 
 	todos "tools.xdoubleu.com/apps/todos/api"
 	"tools.xdoubleu.com/apps/todos/api/internal/todostest"
-	"tools.xdoubleu.com/kit/api/database/postgres"
-	"tools.xdoubleu.com/platform/api/service"
+	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/common/api/service"
 )
 
 //nolint:gochecknoglobals //needed for tests

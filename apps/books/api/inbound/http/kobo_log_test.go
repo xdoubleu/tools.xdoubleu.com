@@ -15,8 +15,8 @@ import (
 
 	books "tools.xdoubleu.com/apps/books/api"
 	bookshttp "tools.xdoubleu.com/apps/books/api/inbound/http"
-	"tools.xdoubleu.com/platform/api/gate/gatetest"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/gate/gatetest"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 // kobo connects a Kobo of this user with a token of its own.

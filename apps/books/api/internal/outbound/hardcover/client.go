@@ -13,7 +13,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/kit/api/httpclient"
+	"tools.xdoubleu.com/common/api/kit/httpclient"
 )
 
 //nolint:gochecknoglobals // overridable in tests

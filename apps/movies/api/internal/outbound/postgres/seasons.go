@@ -8,7 +8,7 @@ import (
 
 	"tools.xdoubleu.com/apps/movies/api/internal/domain"
 	"tools.xdoubleu.com/apps/movies/api/internal/outbound/postgres/sqlc"
-	"tools.xdoubleu.com/kit/api/database"
+	"tools.xdoubleu.com/common/api/kit/database"
 )
 
 // UpsertSeasons makes a series' catalog seasons match seasons, deleting the

@@ -10,8 +10,8 @@ import (
 
 	bookshttp "tools.xdoubleu.com/apps/books/api/inbound/http"
 	"tools.xdoubleu.com/apps/books/api/internal/epubtest"
-	"tools.xdoubleu.com/platform/api/auth"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	"tools.xdoubleu.com/common/api/auth"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 func userAuth(id string) auth.Service { return sharedmocks.NewMockedAuthService(id) }

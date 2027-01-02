@@ -14,8 +14,8 @@ import (
 
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/hardcover"
 	"tools.xdoubleu.com/apps/books/api/internal/services"
-	"tools.xdoubleu.com/kit/api/httpclient"
-	"tools.xdoubleu.com/kit/api/logging"
+	"tools.xdoubleu.com/common/api/kit/httpclient"
+	"tools.xdoubleu.com/common/api/kit/logging"
 )
 
 const realBaseURL = "https://api.hardcover.app/v1/graphql"

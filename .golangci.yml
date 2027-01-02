@@ -82,23 +82,23 @@ linters:
       rules:
         kit-tier:
           files:
-            - "**/kit/api/**"
+            - "**/common/api/kit/**"
           list-mode: lax
           deny:
             - pkg: tools.xdoubleu.com/internal
               desc: kit is the domain-free toolkit and imports no other tier
-            - pkg: tools.xdoubleu.com/platform
+            - pkg: tools.xdoubleu.com/common/api
               desc: kit is the domain-free toolkit and imports no other tier
             - pkg: tools.xdoubleu.com/apps
               desc: kit is the domain-free toolkit and imports no other tier
           allow:
-            - tools.xdoubleu.com/kit/api
+            - tools.xdoubleu.com/common/api/kit
         # The domain layer is plain Go: the other layers map to and from it.
         domain:
           files:
             - "**/internal/domain/**"
-            - "**/platform/api/domain/**"
-            - "**/platform/api/consumption/**"
+            - "**/common/api/domain/**"
+            - "**/common/api/consumption/**"
             - "!**/*_test.go"
           list-mode: lax
           deny:
@@ -106,7 +106,7 @@ linters:
               desc: the domain does not know the API contract
             - pkg: tools.xdoubleu.com/internal/platform
               desc: the domain imports no platform package
-            - pkg: tools.xdoubleu.com/platform
+            - pkg: tools.xdoubleu.com/common/api
               desc: the domain imports no platform package
             - pkg: tools.xdoubleu.com/apps
               desc: the domain imports no other layer or app
@@ -120,14 +120,14 @@ linters:
               desc: the domain knows no storage
           allow:
             # Domain code may import shared domain code.
-            - tools.xdoubleu.com/platform/api/domain
-            - tools.xdoubleu.com/platform/api/consumption
+            - tools.xdoubleu.com/common/api/domain
+            - tools.xdoubleu.com/common/api/consumption
         platform-tier:
           files:
-            - "**/platform/api/**"
+            - "**/common/api/**"
           deny:
             - pkg: tools.xdoubleu.com/apps
-              desc: platform may import only kit, never apps
+              desc: shared code may import only kit, never apps
         # Apps never import each other: one rule per app, a new app adds its own.
         app-books:
           files:
@@ -192,6 +192,7 @@ linters:
         app-learningpaths:
           files:
             - "**/apps/learningpaths/**"
+            - "!**/apps/learningpaths/api/wiring/**"
             - "!**/*_test.go"
           list-mode: lax
           deny:
@@ -270,9 +271,9 @@ linters:
           deny:
             - pkg: golang.org/x/oauth2
               desc: connections to other services belong to the platform
-            - pkg: tools.xdoubleu.com/platform/api/oauthconn
+            - pkg: tools.xdoubleu.com/common/api/oauthconn
               desc: connections to other services belong to the platform
-            - pkg: tools.xdoubleu.com/platform/api/connectflow
+            - pkg: tools.xdoubleu.com/common/api/connectflow
               desc: connections to other services belong to the platform
         # Hexagonal apps: adapters reach
         # persistence only through services; services stay transport-free.
@@ -289,7 +290,7 @@ linters:
           deny:
             - pkg: github.com/jackc/pgx
               desc: adapters do not touch the database
-            - pkg: tools.xdoubleu.com/kit/api/database/postgres
+            - pkg: tools.xdoubleu.com/common/api/kit/database/postgres
               desc: adapters do not touch the database
         hexagonal-services:
           files:
@@ -380,9 +381,9 @@ linters:
               desc: services return domain errors; handlers map them with connecttools.MapError
         repositories-domain-errors:
           files:
-            - "**/platform/api/repositories/**"
-            - "**/platform/api/family/repository.go"
-            - "**/platform/api/oauthconn/repository.go"
+            - "**/common/api/repositories/**"
+            - "**/common/api/family/repository.go"
+            - "**/common/api/oauthconn/repository.go"
           deny:
             - pkg: net/http
               desc: repositories return domain errors, not HTTP errors
@@ -392,7 +393,7 @@ linters:
       analyze-types: true
       forbid:
         - pattern: .
-          pkg: ^tools\.xdoubleu\.com/(apps|platform)/(.+/)?(connect|inbound/rpc)$
+          pkg: ^tools\.xdoubleu\.com/(apps|common/api)/(.+/)?(connect|inbound/rpc)$
           msg: MCP tools call services, never a Connect package
         - pattern: .
           pkg: ^tools\.xdoubleu\.com/apps/[^/]+/api/internal/([a-z]+/)?outbound(/|$)
@@ -432,7 +433,7 @@ linters:
         - ^github.com/testcontainers/testcontainers-go.FromDockerfile$
         - ^golang.org/x/tools/go/analysis.Analyzer$
         - ^gopkg.in/yaml.v3.Node$
-        - ^tools\.xdoubleu\.com/kit/api/httpclient\.Config$
+        - ^tools\.xdoubleu\.com/common/api/kit/httpclient\.Config$
         - ^crypto/tls.Config$
         - ^crypto/x509.Certificate$
         - ^crypto/x509/pkix.Name$
@@ -504,7 +505,7 @@ linters:
     rules:
       - linters:
           - forbidigo
-        path: (platform/api/app/mount|_test)\.go
+        path: (common/api/app/mount|_test)\.go
         text: connect\.NewServer
       - linters:
           - forbidigo

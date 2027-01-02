@@ -9,7 +9,7 @@ import (
 
 	fmtamount "tools.xdoubleu.com/apps/food/api/inbound/amount"
 	"tools.xdoubleu.com/apps/food/api/internal/services"
-	"tools.xdoubleu.com/platform/api/mcptools"
+	"tools.xdoubleu.com/common/api/mcptools"
 )
 
 type planIDArgs struct {

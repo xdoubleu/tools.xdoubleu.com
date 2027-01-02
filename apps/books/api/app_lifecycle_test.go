@@ -8,7 +8,7 @@ import (
 
 	books "tools.xdoubleu.com/apps/books/api"
 	"tools.xdoubleu.com/apps/books/api/internal/outbound/objectstore"
-	sharedmocks "tools.xdoubleu.com/platform/api/mocks"
+	sharedmocks "tools.xdoubleu.com/common/api/mocks"
 )
 
 // TestNew_ReturnsApp covers the production New constructor that wires real
