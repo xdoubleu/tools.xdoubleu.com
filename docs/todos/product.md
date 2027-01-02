@@ -10,6 +10,7 @@ The owner's own task list, replacing Todoist.
 - Learning paths writes its reminders here directly.
 - Projects created automatically for the owner — the Factory board, projects created by another app, and QuickAdd projects — are locked and cannot be removed.
 - Projects can have generic JSON webhooks that add tasks and comments from other apps.
+- Cards can carry image/file attachments (screenshots for specs) stored privately in object storage and shown on the card.
 
 ## Not
 
