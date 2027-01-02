@@ -27,7 +27,7 @@
     "dompurify": "3.5.2",
     "lucide-react": "1.96.0",
     "openapi-typescript": "7.13.0",
-    "posthog-js": "1.467.17",
+    "posthog-js": "1.467.18",
     "serwist": "9.6.0",
     "vite": "8.4.6",
     "vitest": "5.1.2"
