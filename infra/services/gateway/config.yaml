@@ -14,6 +14,9 @@ binds:
 # Step 1: is this visitor signed in? Public TLS ends here; everything behind it is internal.
 - port: 443
   listeners:
+  # One TLS listener for every hostname: Cloudflare Tunnel reuses an origin
+  # connection across hostnames, so SNI-based listeners reject reused requests
+  # with 421. Routes pick the host instead.
   - name: apps
     protocol: HTTPS
     tls:
@@ -28,6 +31,98 @@ binds:
     - name: health
       matches: [{path: {exact: /healthz}}]
       policies: {directResponse: {status: 200, body: ok}}
+    # Programs, such as Claude, act for the person who allowed them. No session: the
+    # program sends its token with every request, and Pocket ID is asked every 5
+    # seconds whether it still counts and in which groups the person is. Only a right
+    # taken from the program itself, in Pocket ID's settings, waits for a new token.
+    - name: mcp
+      hostnames: ["${MCP_HOST}"]
+      matches:
+      - {path: {exact: /}}
+      - {path: {exact: /.well-known/oauth-protected-resource}}
+      # The gateway itself sends programs to this one.
+      - {path: {exact: /.well-known/oauth-protected-resource/}}
+      policies:
+        mcpAuthentication:
+          issuer: "${POCKET_ID_URL}"
+          # Keys come from Pocket ID internally; issuer stays public for token validation.
+          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
+          audiences: ["${MCP_URL}"]
+          resourceMetadata:
+            resource: "${MCP_URL}"
+            scopesSupported: [openid, groups, "${MCP_SCOPES}"]
+        extAuthz:
+          host: "${POCKET_ID_ADDRESS}"
+          protocol:
+            http:
+              path: '"/api/oidc/userinfo"'
+              addRequestHeaders: {':method': '"GET"', authorization: '"Bearer " + jwt.rawToken.unredacted()'}
+              metadata:
+                user: json(response.body).sub
+                groups: json(response.body).groups
+          cache: {key: ['jwt.rawToken.unredacted()'], ttl: 5s}
+        # Only a token for a person who shared their groups.
+        authorization: {rules: ['extauthz.user == jwt.sub && size(extauthz.groups) > 0']}
+        transformations:
+          request:
+            remove: [x-gateway-key]
+            set:
+              x-user-id: jwt.sub
+              x-user-groups: 'extauthz.groups.join(",")'
+              x-user-scopes: jwt.scope
+      backends:
+      - mcp:
+          statefulMode: stateless
+          # Tool names already carry their app's name and are unique.
+          prefixMode: never
+          # One app being down must not take the others' tools away.
+          failureMode: failOpen
+          targets:
+          - name: books
+            mcp: {host: "http://${BOOKS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${BOOKS_GATEWAY_KEY}"}
+          - name: feeds
+            mcp: {host: "http://${FEEDS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${FEEDS_GATEWAY_KEY}"}
+          - name: food
+            mcp: {host: "http://${FOOD_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${FOOD_GATEWAY_KEY}"}
+          - name: games
+            mcp: {host: "http://${GAMES_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${GAMES_GATEWAY_KEY}"}
+          - name: learningpaths
+            mcp: {host: "http://${LEARNINGPATHS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${LEARNINGPATHS_GATEWAY_KEY}"}
+          - name: movies
+            mcp: {host: "http://${MOVIES_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${MOVIES_GATEWAY_KEY}"}
+          - name: taste
+            mcp: {host: "http://${TASTE_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${TASTE_GATEWAY_KEY}"}
+          - name: todos
+            mcp: {host: "http://${TODOS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${TODOS_GATEWAY_KEY}"}
+          - name: trains
+            mcp: {host: "http://${TRAINS_ADDRESS}/mcp"}
+            policies:
+              requestHeaderModifier:
+                set: {x-gateway-key: "${TRAINS_GATEWAY_KEY}"}
     # Projects that still own their sign-in or pages while they are live: their
     # hostnames enter here too, then go to the internal proxy that picks a healthy
     # container. No gateway session is created for them.
@@ -711,111 +806,6 @@ binds:
               x-user-session: jwt.sid
               x-gateway-key: '"${TASTE_GATEWAY_KEY}"'
       backends: [{host: "127.0.0.1:3001"}]
-  # Programs, such as Claude, act for the person who allowed them. No session: the
-  # program sends its token with every request, and Pocket ID is asked every 5
-  # seconds whether it still counts and in which groups the person is. Only a right
-  # taken from the program itself, in Pocket ID's settings, waits for a new token.
-  - name: mcp
-    protocol: HTTPS
-    hostname: "${MCP_HOST}"
-    tls:
-      cert: /tmp/agentgateway/cert.pem
-      key: /tmp/agentgateway/key.pem
-    policies:
-      transformations:
-        request:
-          # The first check takes the token off the request; the second needs it.
-          set:
-            x-token: 'request.headers["authorization"]'
-            x-forwarded-proto: '"https"'
-    routes:
-    - name: mcp
-      matches:
-      - {path: {exact: /}}
-      - {path: {exact: /.well-known/oauth-protected-resource}}
-      # The gateway itself sends programs to this one.
-      - {path: {exact: /.well-known/oauth-protected-resource/}}
-      policies:
-        mcpAuthentication:
-          issuer: "${POCKET_ID_URL}"
-          # Keys come from Pocket ID internally; issuer stays public for token validation.
-          jwks: {url: "http://${POCKET_ID_ADDRESS}/.well-known/jwks.json"}
-          audiences: ["${MCP_URL}"]
-          resourceMetadata:
-            resource: "${MCP_URL}"
-            scopesSupported: [openid, groups, "${MCP_SCOPES}"]
-        extAuthz:
-          host: "${POCKET_ID_ADDRESS}"
-          protocol:
-            http:
-              path: '"/api/oidc/userinfo"'
-              addRequestHeaders: {':method': '"GET"', authorization: 'request.headers["x-token"]'}
-              metadata:
-                user: json(response.body).sub
-                groups: json(response.body).groups
-          cache: {key: ['request.headers["x-token"]'], ttl: 5s}
-        # Only a token for a person who shared their groups.
-        authorization: {rules: ['extauthz.user == jwt.sub && size(extauthz.groups) > 0']}
-        transformations:
-          request:
-            remove: [x-token, x-gateway-key]
-            set:
-              x-user-id: jwt.sub
-              x-user-groups: 'extauthz.groups.join(",")'
-              x-user-scopes: jwt.scope
-      backends:
-      - mcp:
-          statefulMode: stateless
-          # Tool names already carry their app's name and are unique.
-          prefixMode: never
-          # One app being down must not take the others' tools away.
-          failureMode: failOpen
-          targets:
-          - name: books
-            mcp: {host: "http://${BOOKS_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${BOOKS_GATEWAY_KEY}"}
-          - name: feeds
-            mcp: {host: "http://${FEEDS_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${FEEDS_GATEWAY_KEY}"}
-          - name: food
-            mcp: {host: "http://${FOOD_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${FOOD_GATEWAY_KEY}"}
-          - name: games
-            mcp: {host: "http://${GAMES_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${GAMES_GATEWAY_KEY}"}
-          - name: learningpaths
-            mcp: {host: "http://${LEARNINGPATHS_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${LEARNINGPATHS_GATEWAY_KEY}"}
-          - name: movies
-            mcp: {host: "http://${MOVIES_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${MOVIES_GATEWAY_KEY}"}
-          - name: taste
-            mcp: {host: "http://${TASTE_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${TASTE_GATEWAY_KEY}"}
-          - name: todos
-            mcp: {host: "http://${TODOS_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${TODOS_GATEWAY_KEY}"}
-          - name: trains
-            mcp: {host: "http://${TRAINS_ADDRESS}/mcp"}
-            policies:
-              requestHeaderModifier:
-                set: {x-gateway-key: "${TRAINS_GATEWAY_KEY}"}
 # Step 2, only for step 1: is that session still there in Pocket ID, and may this
 # person use the app? Asked again every 5 seconds, so signing out or leaving a
 # group counts right away.

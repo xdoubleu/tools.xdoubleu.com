@@ -105,6 +105,7 @@ func TestGateway(t *testing.T) {
 		assert.Equal(t, http.StatusOK, health.status)
 	})
 	t.Run("Pocket ID signs in without the gateway", s.testPocketIDPassThrough)
+	t.Run("hostname routes ignore connection SNI", s.testHostnameRoutingIgnoresSNI)
 	t.Run("Open WebUI passes uploads and streams", s.testOpenWebUIPassThrough)
 	t.Run("the limit on votes is per visitor", func(t *testing.T) {
 		busy := s.visitor(t, http.Header{"X-Forwarded-For": {"203.0.113.1"}})
