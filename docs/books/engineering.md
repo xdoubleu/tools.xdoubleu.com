@@ -1,6 +1,6 @@
 # Books: engineering
 
-How Books is built, and the technical decisions behind it.
+How Books is built, and the technical decisions behind it. Functional behavior is in [product](product.md).
 
 ## Intent
 

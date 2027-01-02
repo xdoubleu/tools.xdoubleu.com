@@ -1,6 +1,6 @@
 # Platform: engineering
 
-How Platform is built, and the technical decisions behind it.
+How Platform is built, and the technical decisions behind it. Product behavior is in [product](product.md) and each unit's product doc; this file holds the shared architecture, access and data constraints.
 
 ## Constraints
 
