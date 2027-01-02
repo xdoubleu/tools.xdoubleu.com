@@ -547,7 +547,9 @@ func TestFetchAchievements(t *testing.T) {
 		failGame: gameWith(failGame, false),
 	}
 
-	got := service.fetchAchievements(context.Background(), client, "steam-id", gamesMap)
+	got := service.fetchAchievements(
+		context.Background(), client, "steam-id", gamesMap, nil,
+	)
 
 	assert.Len(t, got, 1, "the failing game must be omitted, not zero-valued")
 	assert.Contains(t, got, okGame)
@@ -602,7 +604,7 @@ func TestNoDataIsExpected(t *testing.T) {
 	assert.Empty(t, service.fetchGlobalPercents(context.Background(), client, 1))
 
 	got := service.fetchAchievements(
-		context.Background(), client, "id", map[int]*domain.Game{1: gameWith(1, false)},
+		context.Background(), client, "id", map[int]*domain.Game{1: gameWith(1, false)}, nil,
 	)
 	assert.Empty(t, got)
 }

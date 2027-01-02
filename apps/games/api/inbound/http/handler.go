@@ -28,7 +28,7 @@ func New(
 ) *Handler {
 	return &Handler{
 		services:  s,
-		refresher: services.NewRefresher(logger, starter, s.Steam.SyncUser),
+		refresher: services.NewRefresher(logger, starter, s.Steam.SyncUserProgress),
 		errors: rest.NewErrors(logger,
 			// A range is an address, so an unknown one is not found.
 			rest.Status{Err: services.ErrInvalidBucket, Status: http.StatusNotFound},

@@ -106,7 +106,9 @@ func (h *Handler) refreshState(
 	state := h.refresher.State(owner(ctx))
 	return one(ctx, h, func(last *time.Time) RefreshState {
 		return RefreshState{
-			Running: state.Running, Failed: state.Failed, LastSyncedAt: last,
+			Running: state.Running, Failed: state.Failed,
+			Processed: state.Processed, Total: state.Total,
+			LastSyncedAt: last,
 		}
 	})(h.services.Steam.GetLastSyncedAt(ctx, owner(ctx)))
 }

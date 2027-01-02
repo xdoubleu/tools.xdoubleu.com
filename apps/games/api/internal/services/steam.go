@@ -22,10 +22,20 @@ type SteamService struct {
 	accounts      *AccountsService
 }
 
-// SyncUser refreshes a user's Steam data: fetch and compute in memory, then
-// persist in one transaction, so any error keeps the prior data. A per-game
-// fetch failure only skips that game.
+// SyncUser refreshes a user's Steam data without reporting progress.
 func (service *SteamService) SyncUser(ctx context.Context, userID string) error {
+	return service.SyncUserProgress(ctx, userID, nil)
+}
+
+// SyncUserProgress refreshes a user's Steam data: fetch and compute in memory,
+// then persist in one transaction, so any error keeps the prior data. A
+// per-game fetch failure only skips that game. progress, when set, reports how
+// many games are done.
+func (service *SteamService) SyncUserProgress(
+	ctx context.Context,
+	userID string,
+	progress RefreshProgress,
+) error {
 	steamID, err := service.accounts.SteamID(ctx, userID)
 	if err != nil {
 		return err
@@ -46,8 +56,9 @@ func (service *SteamService) SyncUser(ctx context.Context, userID string) error 
 	if err != nil {
 		return err
 	}
+	reportProgress(progress, 0, len(gamesMap))
 
-	fetched := service.fetchAchievements(ctx, client, steamID, gamesMap)
+	fetched := service.fetchAchievements(ctx, client, steamID, gamesMap, progress)
 
 	// Include stored achievements of games whose fetch failed, so the progress
 	// graph covers the whole library.
@@ -194,6 +205,12 @@ func rtimeLastPlayedToTime(rtimeLastPlayed int64) *time.Time {
 	return &t
 }
 
+func reportProgress(progress RefreshProgress, processed, total int) {
+	if progress != nil {
+		progress(processed, total)
+	}
+}
+
 // fetchAchievements concurrently fetches achievement rows per game; a failed
 // game is logged and omitted so its stored data is untouched.
 func (service *SteamService) fetchAchievements(
@@ -201,16 +218,26 @@ func (service *SteamService) fetchAchievements(
 	client SteamClient,
 	steamUserID string,
 	gamesMap map[int]*domain.Game,
+	progress RefreshProgress,
 ) map[int][]domain.Achievement {
 	const gamesPerWorker = 10
 	eg, egCtx := errgroup.WithContext(ctx)
 	eg.SetLimit(gamesPerWorker)
 
+	total := len(gamesMap)
 	mu := sync.Mutex{}
+	processed := 0
 	result := map[int][]domain.Achievement{}
 
 	for id := range gamesMap {
 		eg.Go(func() error {
+			defer func() {
+				mu.Lock()
+				processed++
+				current := processed
+				mu.Unlock()
+				reportProgress(progress, current, total)
+			}()
 			rows, err := service.fetchAchievementsForGame(
 				egCtx,
 				client,
