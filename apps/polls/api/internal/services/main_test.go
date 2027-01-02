@@ -1,17 +1,25 @@
 package services_test
 
 import (
-	"os"
 	"testing"
+	"time"
 
-	"tools.xdoubleu.com/apps/polls/api/internal/pollstest"
-	"tools.xdoubleu.com/common/api/kit/database/postgres"
+	"tools.xdoubleu.com/apps/polls/api/internal/services"
 )
 
-//nolint:gochecknoglobals //needed for tests
-var testDB postgres.DB
+const ownerID = "user-1"
 
-func TestMain(m *testing.M) {
-	_, testDB = pollstest.New()
-	os.Exit(m.Run())
+func twoTimes() []time.Time {
+	return []time.Time{time.Now().Add(time.Hour), time.Now().Add(2 * time.Hour)}
+}
+
+type pollFixture struct {
+	svc  *services.PollsService
+	repo *fakeRepo
+}
+
+func newPollFixture(t *testing.T) *pollFixture {
+	t.Helper()
+	repo := newFakeRepo()
+	return &pollFixture{svc: services.NewPollsService(repo), repo: repo}
 }
