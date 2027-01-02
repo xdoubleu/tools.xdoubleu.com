@@ -18,8 +18,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { Select } from '@/components/ui/select'
 import { food } from '../app'
-import { MealFields } from '../components/MealFields'
-import { MoreLines } from '../components/MoreLines'
+import { MealForm } from '../components/MealForm'
 import { foodApi, refuse } from '../lib/api.server'
 import { dayLabel, readDay } from '../lib/days'
 import {
@@ -143,19 +142,15 @@ export default function MealPage() {
         breadcrumb={[{ label: 'Meal plan', href: planHref(place) }, { label: title }]}
       />
       <div className="space-y-8">
-        <form method="post" className="space-y-4">
+        <div className="space-y-4">
           <LinkTabs
             aria-label="Kind of meal"
             tabs={KINDS.map(({ value, label }) => ({ href: kindHref(value), label }))}
             current={kindHref(kind)}
           />
           {attempt?.error && <Alert tone="danger">{attempt.error}</Alert>}
-          <MealFields kind={kind} draft={attempt?.draft ?? draft} recipes={recipes} names={names} />
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit">Save</Button>
-            {kind === 'items' && <MoreLines />}
-          </div>
-        </form>
+          <MealForm kind={kind} draft={attempt?.draft ?? draft} recipes={recipes} names={names} />
+        </div>
         <MomentForm meal={meal} />
         <ConfirmDelete what="meal" note="It goes from the plan. A recipe itself stays." />
       </div>

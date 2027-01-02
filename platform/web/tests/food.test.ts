@@ -179,6 +179,71 @@ describe('the plan', () => {
     expect(api.calls.every(({ headers }) => headers['x-user-id'] === 'u1')).toBe(true)
   })
 
+  it('shows the week as a grid on a computer, and a card per day on a phone', async () => {
+    const { document } = new JSDOM(await page('/')).window
+    const cards = document.querySelector('[data-week-cards]')
+    expect(cards?.classList.contains('grid')).toBe(true)
+    expect(cards?.classList.contains('sm:hidden')).toBe(true)
+    expect(cards?.querySelector(`#day-${today}`)).not.toBeNull()
+    const grid = document.querySelector('[data-week-grid]')
+    expect(grid?.classList.contains('hidden')).toBe(true)
+    expect(grid?.classList.contains('sm:block')).toBe(true)
+    expect(grid?.querySelectorAll('[data-day]')).toHaveLength(21)
+    const cell = grid?.querySelector(`[data-day="${today}"][data-slot="noon"]`)
+    expect(cell?.textContent).toContain('Pasta')
+    expect(
+      grid?.querySelector(`a[aria-label="Add to Fri 28/12/2029, noon"]`)?.getAttribute('href')
+    ).toBe(`/plan/add?plan=p1&from=${today}&day=${today}&slot=noon`)
+  })
+
+  it('moves a dragged meal to another moment', async () => {
+    const res = await post('/', {
+      plan: 'p1',
+      from: today,
+      intent: 'move',
+      meal: 'm1',
+      day: '2029-12-29',
+      slot: 'evening'
+    })
+    expect(leadsTo(res)).toBe(`/?plan=p1&from=${today}`)
+    expect(changes()).toEqual([
+      ['PUT /plans/p1/meals/m1/moment', { day: '2029-12-29', slot: 'evening' }]
+    ])
+    expect(
+      (await post('/', { plan: 'p1', intent: 'move', meal: 'm1', day: 'soon', slot: 'noon' }))
+        .status
+    ).toBe(400)
+    expect(
+      (await post('/', { plan: 'p1', intent: 'move', meal: 'm1', day: '2029-12-29', slot: 'x' }))
+        .status
+    ).toBe(404)
+    expect(
+      (await post('/', { plan: 'p1', intent: 'move', day: '2029-12-29', slot: 'noon' })).status
+    ).toBe(400)
+    expect(
+      leadsTo(
+        await post('/?from=2030-01-01', {
+          plan: 'p1',
+          intent: 'move',
+          meal: 'm1',
+          day: '2029-12-29',
+          slot: 'noon'
+        })
+      )
+    ).toBe('/?plan=p1&from=2030-01-01')
+    expect(
+      leadsTo(
+        await post('/', {
+          plan: 'p1',
+          intent: 'move',
+          meal: 'm1',
+          day: '2029-12-29',
+          slot: 'noon'
+        })
+      )
+    ).toBe('/?plan=p1&from=2029-12-29')
+  })
+
   it('shows another week, with a way back', async () => {
     api.answers['GET /plans/p1/meals?from=2030-01-04&to=2030-01-10'] = []
     const html = await page('/?plan=p1&from=2030-01-04')
@@ -474,6 +539,15 @@ describe('a meal', () => {
     expect(changes()).toHaveLength(2)
   })
 
+  it('warns while planning a draft recipe', async () => {
+    api.answers[DAY] = [meal, bread, draftMeal]
+    const html = await page(at('m4'))
+    expect(words(html)).toContain(
+      'Soup is a draft. Double-check its ingredients and steps before planning it.'
+    )
+    expect(html).toContain('href="/recipes/r2"')
+  })
+
   it('can go', async () => {
     expect(leadsTo(await post(at('m1'), { intent: 'delete' }))).toBe(plan)
     expect(changes()).toEqual([['DELETE /plans/p1/meals/m1', undefined]])
@@ -498,6 +572,11 @@ describe('the recipes', () => {
     const html = await page(`/recipes${query}`)
     expect(html).toContain(`href="/recipes/${shown}"`)
     expect(html).not.toContain(`href="/recipes/${hidden}"`)
+  })
+
+  it('says how many recipes were found', async () => {
+    expect(words(await page('/recipes'))).toContain('2 recipes')
+    expect(words(await page('/recipes?q=PAS'))).toContain('1 recipe')
   })
 
   it('keeps the other filters', async () => {
