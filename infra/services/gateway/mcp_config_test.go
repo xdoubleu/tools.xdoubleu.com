@@ -26,8 +26,9 @@ type mcpTarget struct {
 }
 
 type mcpRoute struct {
-	Name     string `yaml:"name"`
-	Policies struct {
+	Name      string   `yaml:"name"`
+	Hostnames []string `yaml:"hostnames"`
+	Policies  struct {
 		Transformations struct {
 			Request struct {
 				Remove []string          `yaml:"remove"`
@@ -60,9 +61,6 @@ func TestMCPHasOneTargetPerAppWithItsOwnKey(t *testing.T) {
 	require.NoError(t, yaml.Unmarshal(raw, &config))
 	var found *mcpRoute
 	for _, listener := range config.Binds[0].Listeners {
-		if listener.Name != "mcp" {
-			continue
-		}
 		for i := range listener.Routes {
 			if listener.Routes[i].Name == "mcp" {
 				found = &listener.Routes[i]
@@ -71,8 +69,9 @@ func TestMCPHasOneTargetPerAppWithItsOwnKey(t *testing.T) {
 	}
 	require.NotNil(t, found)
 
+	assert.Equal(t, []string{"${MCP_HOST}"}, found.Hostnames)
 	assert.Contains(t, found.Policies.Transformations.Request.Remove, "x-gateway-key")
-	assert.Contains(t, found.Policies.Transformations.Request.Remove, "x-token")
+	assert.NotContains(t, string(raw), "x-token")
 	assert.Equal(t, "jwt.sub", found.Policies.Transformations.Request.Set["x-user-id"])
 	assert.NotContains(t, found.Policies.Transformations.Request.Set, "x-gateway-key")
 	require.Len(t, found.Backends, 1)

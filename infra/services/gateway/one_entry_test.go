@@ -112,6 +112,7 @@ func TestGatewayTerminatesPublicTLS(t *testing.T) {
 	}
 	require.NotNil(t, public, "public bind on 443")
 	require.NotNil(t, internal, "internal second step on 3001")
+	require.Len(t, public.Listeners, 1, "one TLS listener for every hostname")
 	for _, listener := range public.Listeners {
 		assert.Equal(t, "HTTPS", listener.Protocol, listener.Name)
 		assert.Equal(t, "/tmp/agentgateway/cert.pem", listener.TLS.Cert, listener.Name)
@@ -122,9 +123,7 @@ func TestGatewayTerminatesPublicTLS(t *testing.T) {
 	}
 
 	hosts := map[string]bool{}
-	listeners := map[string]gwListener{}
 	for _, listener := range public.Listeners {
-		listeners[listener.Name] = listener
 		if listener.Hostname != "" {
 			hosts[listener.Hostname] = true
 		}
@@ -161,10 +160,10 @@ func TestGatewayTerminatesPublicTLS(t *testing.T) {
 		assert.Contains(t, second.Policies, "authorization", app)
 		assert.Contains(t, second.Policies, "extAuthz", app)
 	}
-	mcp := listeners["mcp"]
-	require.NotEmpty(t, mcp.Routes)
-	assert.Contains(t, mcp.Routes[0].Policies, "mcpAuthentication")
-	assert.Contains(t, mcp.Routes[0].Policies, "extAuthz")
+	mcp := routeByName(t, cfg, 443, "mcp")
+	assert.Equal(t, []string{env["MCP_HOST"]}, mcp.Hostnames)
+	assert.Contains(t, mcp.Policies, "mcpAuthentication")
+	assert.Contains(t, mcp.Policies, "extAuthz")
 }
 
 // Public pass-throughs do not create gateway sessions and reach the apps through
@@ -293,6 +292,13 @@ func TestOIDCAndMCPSkipPublicIssuerAtStartup(t *testing.T) {
 		}
 		for _, listener := range bind.Listeners {
 			for _, route := range listener.Routes {
+				if auth, ok := route.Policies["mcpAuthentication"].(map[string]any); ok {
+					assert.Equal(t, env["POCKET_ID_URL"], auth["issuer"], route.Name)
+					jwks, ok := auth["jwks"].(map[string]any)
+					require.True(t, ok, route.Name)
+					assert.Equal(t, internal+"/.well-known/jwks.json",
+						jwks["url"], route.Name)
+				}
 				oidc, ok := route.Policies["oidc"].(map[string]any)
 				if !ok {
 					continue
@@ -307,17 +313,6 @@ func TestOIDCAndMCPSkipPublicIssuerAtStartup(t *testing.T) {
 				require.True(t, ok, route.Name)
 				assert.Equal(t, internal+"/.well-known/jwks.json", jwks["url"], route.Name)
 				assert.NotContains(t, oidc, "discovery", route.Name)
-			}
-			if listener.Name == "mcp" {
-				for _, route := range listener.Routes {
-					auth, ok := route.Policies["mcpAuthentication"].(map[string]any)
-					require.True(t, ok, route.Name)
-					assert.Equal(t, env["POCKET_ID_URL"], auth["issuer"], route.Name)
-					jwks, ok := auth["jwks"].(map[string]any)
-					require.True(t, ok, route.Name)
-					assert.Equal(t, internal+"/.well-known/jwks.json",
-						jwks["url"], route.Name)
-				}
 			}
 		}
 	}

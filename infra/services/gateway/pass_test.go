@@ -45,6 +45,33 @@ func (s *stack) testPocketIDPassThrough(t *testing.T) {
 	require.Equal(t, idURL+"/healthz", got.url)
 }
 
+// Cloudflare Tunnel reuses one origin TLS connection across hostnames, so the
+// TLS ServerName and Host can disagree. Routing follows the Host.
+func (s *stack) testHostnameRoutingIgnoresSNI(t *testing.T) {
+	t.Helper()
+	client := func(serverName string) *http.Client {
+		c := s.httpsClient(t)
+		transport := c.Transport.(*http.Transport)
+		transport.TLSClientConfig = &tls.Config{
+			RootCAs: s.certPool, ServerName: serverName,
+		}
+		return c
+	}
+	idOnMCP := client(mcpHost)
+	res, err := idOnMCP.Get(idURL + "/healthz")
+	require.NoError(t, err)
+	require.NoError(t, res.Body.Close())
+	assert.Equal(t, http.StatusNoContent, res.StatusCode)
+
+	mcpOnID := client("id.xdoubleu.com")
+	res, err = mcpOnID.Get(mcpURL + "/.well-known/oauth-protected-resource")
+	require.NoError(t, err)
+	body, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+	require.NoError(t, res.Body.Close())
+	assert.Equal(t, http.StatusOK, res.StatusCode, string(body))
+}
+
 // Open WebUI keeps its own sign-in, large uploads and streamed answers.
 func (s *stack) testOpenWebUIPassThrough(t *testing.T) {
 	t.Helper()
