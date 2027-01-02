@@ -10,7 +10,7 @@ A small app that keeps tokens and sends mail, and knows nothing of what apps do 
 - An app gets the token as it is now, or "not connected". It never gets what renews a token, and stores neither.
 - For a person's account it checks that this person still has the app. No clear answer means no token.
 - Tokens are sealed with a key that only this app has.
-- For mail, an app names a person, never an address; the address is looked up in Pocket ID. Shared mail secrets (`RESEND_API_KEY`, `EMAIL_FROM`) are unprefixed.
+- For mail, an app names a person, never an address; the address is looked up in Pocket ID. A Family invite is the exception: it goes to the invited address before that person has an account. Shared mail secrets (`RESEND_API_KEY`, `EMAIL_FROM`) are unprefixed.
 - Web push is not stored here: `platform/api/push` keeps each person's device subscriptions and sends with VAPID through a service worker at `/sw.js`; apps call that shared service, documented in `platform/api/push/README.md`. Alerts sends a critical alert to every subscribed device through it.
 - External accounts connect by signing in at the service and return to `https://connections.xdoubleu.com/callback/<site>`. GitHub, Sentry and Steam are supported; Todoist is not.
 

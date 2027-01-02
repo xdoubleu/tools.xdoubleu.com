@@ -1,21 +1,21 @@
 # web/ — Frontend
 
-React 19 / TypeScript strict / Vite 8 / Vitest. `web/` holds the shared UI primitives, hooks and helpers; `platform/web/` is the React Router framework-mode page server that renders each app's `apps/<name>/web/routes` on the server. Run `npm` commands from the repo root (workspaces `web`, `apps/*/web`, `platform/web`) or from `web/`; shared commands are in the root `AGENTS.md`.
+React 19 / TypeScript strict / Vite 8 / Vitest. `web/` holds the shared UI primitives, hooks and helpers; `platform/web/` is the React Router framework-mode page server that renders each app's `apps/<name>/web/routes` on the server and hydrates them in the browser. Run `npm` commands from the repo root (workspaces `web`, `apps/*/web`, `platform/web`) or from `web/`; shared commands are in the root `AGENTS.md`.
 
 ## Layout
 
 - `app/globals.css` — Tailwind theme and base styles shared with the page server.
 - `components/`, `hooks/`, `lib/` — shared UI primitives, hooks and helpers used by the page server and apps. `lib/env.ts`, `lib/cn.ts`, `lib/dates.ts`, `lib/format.ts`.
-- `public/` — static files shared with `platform/web` (`theme-init.js`, `time-zone.js`, `push.js`, icons). `scripts/generate-icons.mjs` renders the PNG icons from each app's `web/icon.svg`, copies the SVGs to `public/icons/`, and writes `platform/web/lib/iconVersions.json`; both `web` and `platform/web` dev/build run it. The page server appends that content version to icon URLs so iOS doesn't keep a cached icon.
-- `platform/web/` — the page server:
-  - `app/routes.ts` builds the routes from `config/pages.json` and the app's `web/routes/`; `app/root.tsx` is the document, CSP and error pages; `app/manifest.ts`, `app/push.ts` and `app/sw.ts` serve the PWA manifest, push endpoints and service worker.
-  - `lib/api.server.ts` calls the app API as the visitor; `lib/session.server.ts` forwards and renews cookies without keeping a session of its own; `lib/analytics.server.ts`, `lib/times.ts` and `lib/timeZone.server.ts` hold shared server helpers.
-  - `components/` — the shared `AppFrame`, push control and page pieces for server-rendered apps.
+- `public/` — static files shared with `platform/web` (`theme-init.js`, `time-zone.js`, `offline.js`, `analytics.js`, `offline.html`, `icon.svg`, icons). `scripts/generate-icons.mjs` renders the PNG icons from each app's `web/icon.svg`, copies the SVGs to `public/icons/`, and writes `platform/web/lib/iconVersions.json`; both `web` and `platform/web` dev/build run it. The page server appends that content version to icon URLs so iOS doesn't keep a cached icon.
+- `platform/web/` — the page server and hydrated shell:
+  - `app/routes.ts` builds the routes from `config/pages.json` and the app's `web/routes/`; `app/root.tsx` is the document, CSP and error pages; `app/entry.client.tsx` hydrates with `HydratedRouter`; `app/manifest.ts`, `app/push.ts` and `app/sw.ts` serve the PWA manifest, push endpoints and service worker.
+  - `lib/api.server.ts` calls the app API as the visitor; `lib/session.server.ts` forwards and renews cookies without keeping a session of its own; `lib/requestUrl.server.ts` normalizes client single-fetch requests; `lib/analytics.server.ts`, `lib/times.ts` and `lib/timeZone.server.ts` hold shared server helpers.
+  - `components/` — the shared `AppFrame`, `PushControl`, `LiveForm`, `KeepPlaceForm`, `UndoNotice`, `CopyButton` and other page pieces used by the hydrated routes.
 - An app's `web/` has `routes/` (page modules in the SSR page server), `components/`, and `lib/` with its generated `api.d.ts` and API client.
 
 ## Data flow
 
-- **Server-rendered app pages** use React Router loaders for reads and form POSTs to actions for writes; state belongs in the URL and native HTML controls come first. A page works without JavaScript. `answered()` maps 401 to sign-in and 403/404 to refusal pages; `apiJson`/`passOn`/`fileOf` cover routes outside the generated OpenAPI client.
+- **Server-rendered app pages** use React Router loaders for reads and form POSTs to actions for writes; state belongs in the URL and native HTML controls come first. A page works without JavaScript, and client hydration adds in-place React interactions (`LiveForm`, `useSubmit`, `useFetcher`) where they help. `answered()` maps 401 to sign-in and 403/404 to refusal pages; `apiJson`/`passOn`/`fileOf` cover routes outside the generated OpenAPI client.
 - Shared links use `@/components/ui/link` (`Link` takes `href`). Route params come from `useParams()`; a page never receives props.
 
 ## Service worker and offline

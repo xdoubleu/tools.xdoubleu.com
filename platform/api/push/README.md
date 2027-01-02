@@ -32,8 +32,10 @@ that tap.
   `clear-offline` at sign-out.
 - `platform/web/app/manifest.ts` and `platform/web/lib/appMeta.ts` serve the
   per-app manifest and home-screen tags.
-- `web/public/push.js` runs the permission flow and posts the subscription
-  through `platform/web/app/push.ts` to this package's API.
+- `platform/web/components/PushControl.tsx` is the hydrated opt-in: it registers
+  `/sw.js`, asks for permission, subscribes and posts through
+  `platform/web/app/push.ts` to this package's API. Without JavaScript it stays
+  hidden.
 - `platform/api/push` stores subscriptions per user and sends with VAPID.
   Feeds' daily email and problem-feed notifications and Taste's new-picks
   notification call `Service.Notify` through `push.FromContext`; Alerts sends

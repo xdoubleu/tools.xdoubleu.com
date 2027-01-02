@@ -4,11 +4,11 @@ A reader the owner wants to come back to, so more of what is worth reading actua
 
 ## Intent
 
-- One short feed of articles and papers that is pleasant, even a little addictive, to check daily.
+- One short stream of RSS articles and newsletters, arriving through per-feed addresses, that is pleasant, even a little addictive, to check daily.
 - It learns what is interesting and applicable to the owner, and measures that, so the feed improves and noise drops out.
 - Long reads can move to books to read on the Kobo.
 - It shows its own feeds' health and holds its own notification settings. The daily email is switched on and off only there.
-- Stream articles are kept on the device so reading continues on a bad connection; marking read, dismissing or saving still needs a connection.
+- Stream articles are kept on the device so reading continues on a bad connection; changes made offline sync when back online.
 
 ## Not
 

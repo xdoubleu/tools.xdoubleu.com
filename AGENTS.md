@@ -17,7 +17,7 @@ Read a module's own `AGENTS.md` before working in it, and its unit's `docs/<unit
 
 ## Red zones
 
-Changes here need extra care and the owner's eye: auth and the OAuth server (`platform/api/auth`, `identity`), agent grants (`mcptools`), Pocket ID configuration (`infra/pocket-id/`), migrations, and deploy secrets.
+Changes here need extra care and the owner's eye: auth and identity (`platform/api/auth`, `platform/api/identity`), agent grants (`mcptools`), Pocket ID configuration (`infra/pocket-id/`), migrations, and deploy secrets.
 
 - **Never push to `main`**: it deploys without re-testing. Never merge on red CI; only Renovate auto-merges.
 - Every fetch of a **user-supplied URL** goes through `kit/api/safedial`, never a bare `http.Client`.
@@ -50,7 +50,8 @@ make arch/diagram
 
 # frontend (root workspaces: web, platform/web, apps/*/web)
 npm ci
-cd web && npm run dev | test | lint | lint:fix | build
+npm run dev -w platform/web                # page server dev on :3100 (set API_URL)
+cd web && npm run test | lint | lint:fix
 cd web && npm run test:cov:diff           # coverage on changed lines
 cd web && npm run test:mutation:diff
 
