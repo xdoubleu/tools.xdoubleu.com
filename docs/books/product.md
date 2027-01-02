@@ -26,6 +26,7 @@ The owner's Goodreads, without the social side: one place for everything read, o
 
 - Share a finished book or a rating with friends over ActivityPub.
 - Wikidata as the base for book metadata.
+- Offline writes start with a reading position and one simple toggle, queued on the device and synced when back online.
 
 ## Tried and rejected
 

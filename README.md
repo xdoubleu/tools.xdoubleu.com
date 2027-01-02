@@ -38,7 +38,7 @@ docker-compose up -d                 # local Postgres (tests create their schema
 make -C apps/polls test              # one app
 npm run dev -w common/web/server          # page server dev on :3100 (set API_URL)
 make test                            # all Go tests
-cd web && npm test                   # web tests
+cd common/web/ui && npm test         # web tests
 make -C apps/<app> test              # one app's Go and web tests
 make -C apps/<app> lint              # one app's linters
 make lint/docs                       # doc budgets and paths
@@ -51,13 +51,18 @@ changes.
 
 ## Deploy Overview
 
-Every push to `main` runs CI and then deploys what changed with Kamal; deploy
-configs live under `infra/config/`. OpenTofu provisions the host and monitoring,
-Pocket ID's groups and clients come from `infra/pocket-id/`, and Cloudflare's
-tunnel and VPN settings are set by hand as written in
-`infra/cloudflare/README.md`. Architecture lives in [docs/](docs/README.md),
-commands and conventions in [AGENTS.md](AGENTS.md), and host operations in
-[infra/README.md](infra/README.md).
+The public repo holds app/shared code, product docs, public CI and public app
+images; a private deploy repo holds infrastructure, deploy workflows,
+operational docs and private service images, with production secrets managed
+in Infisical.
+Provider-native public and private registries hold the images, deployed by
+digest; no registry service runs on the host. Kamal keeps deploying until the
+host deploy controller replaces it. OpenTofu provisions the host, networks,
+Postgres and monitoring; Pocket ID's groups and clients come from
+`infra/pocket-id/`, and Cloudflare's tunnel and VPN settings are set by hand as
+written in `infra/cloudflare/README.md`. Architecture lives in
+[docs/](docs/README.md), commands and conventions in [AGENTS.md](AGENTS.md),
+and host operations in `infra/README.md`.
 
 - **Mail:** Resend sends app mail and Pocket ID's sign-in mail using the shared
   `RESEND_API_KEY`/`EMAIL_FROM`. Per-feed newsletter addresses use Resend
@@ -76,7 +81,10 @@ commands and conventions in [AGENTS.md](AGENTS.md), and host operations in
 
 ## Agent Infrastructure
 
-Agents run through [wardcase](https://github.com/xdoubleu/wardcase), which
-supplies the harness, plugins and MCP servers from the device config. The repo
-keeps only `.agents/`: `repo.json` (gates, board, ops) and an optional
-`wardcase.toml`; tasks follow [task lifecycle](AGENTS.md#task-lifecycle).
+Coding and agent sessions run in a NixOS Linux VM on the owner's Mac, deployed
+locally and configured from the `nix-config` repo, with Claude Code, OpenCode,
+Open Terminal, Tether and per-session containers inside; Open WebUI stays on
+the server and VS Code attaches over SSH. Each project keeps its own `flake.nix`
+as the toolchain source. The repo keeps `.agents/`: `repo.json` (gates, board,
+ops) and session config; tasks follow [task lifecycle](AGENTS.md#task-lifecycle).
+Wardcase is retired once the VM replaces its remaining job sandbox role.

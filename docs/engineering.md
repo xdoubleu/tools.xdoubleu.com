@@ -21,12 +21,15 @@ How the platform is built, and the technical decisions behind it.
 - Server-only services have no pages: they expose metrics, logs and a status command, with one internal Grafana as the shared view and Prometheus as the metrics store.
 - Everything server-side runs on one shared VPS. Memory is the limit, so every container has a cap.
 - Something becomes an app once it needs several people, background jobs or an outside system; otherwise it is a small tool in Open WebUI.
-- Coding sessions run on another machine than production and never hold production credentials. Each has its own git worktree, ports and test database; the owner's sessions may share one container.
+- Coding sessions run on another machine than production and never hold production credentials. They run in a NixOS Linux VM on the owner's Mac, provisioned by `nix-config` (host setup deploys the VM; a VM-specific Nix config sets up its services), with Claude Code, OpenCode, Open Terminal, Tether and per-session containers inside the VM. Open WebUI stays on the server; VS Code runs on the Mac and attaches over SSH. Each project keeps its own `flake.nix` as its toolchain source. Each session has its own git worktree, ports and test database, and coding agents use a scoped GitHub App limited to one repo and a coding branch prefix; main stays protected. Wardcase is retired once the VM replaces its remaining job sandbox role.
 - Private access goes over Cloudflare's VPN under two separate accounts, and switching between them is accepted for the separation. Internal apps and admin tools accept only Pocket ID, behind the gateway; SSH accepts only the owner's Cloudflare account, which also works when Pocket ID is down, and never Pocket ID: that runs on the same server, so whoever takes it over must not get to the shell with it. What is behind the VPN has no public address. Internal apps share one private hostname route through the tunnel and one Zero Trust policy, and SSH has a private hostname of its own; both resolve only on the VPN. Being on the VPN opens nothing by itself: each thing behind it has a rule for who reaches it. A deploy has a key of its own that reaches only that shell. The hosting provider's console is the way back in when the server is broken.
 - Everyday apps are public, behind the sign-in: Pocket ID, links for people without an account, devices and other services need a public address anyway, and a VPN on every device would be one more thing that locks everyone out.
 - Cloudflare's settings are set once, by hand, and written down in `infra/cloudflare/README.md`. They hardly ever change, and a key that could change them from GitHub could also let anyone onto the VPN.
+- Public app/product code lives in a fresh public repo (`xdoubleu/platform`) with clean history; infrastructure, deploy workflows and operational docs live in a private repo, and production secrets live in Infisical, not in the public repo. Public app images are in the provider's public registry and private service images in its private registry, deployed by digest; no registry runs on the host.
 - Every app, own or off the shelf, is deployed the same way, by the host deploy controller. Files an app keeps go to private object storage, never to the server's disk. Each R2 bucket has a fixed name in its deploy config, the shared account endpoint and its own key; private files are never served through the CDN.
-- Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it.
+- Each CI check is defined once: one script lists the checks and when they apply, and it runs the same way locally and on CI runners. Workflows and agent configuration call it rather than repeat it. A pre-commit hook runs the changed-area lint before commit; hosted CI runs the full checks with shared setup, caches and bounded timeouts.
+- Logic is tested in unit tests; integration tests cover only end-to-end flows, keeping paths that can only be tested end to end. Deterministic scripts report the test pyramid and duplicate unit/integration coverage so cleanup is measurable.
+- Every credential has an owner, expiry/rotation path and, when irreversible, an offline copy. Alertmanager sends to Alerts with its own static ingest key, and an independent dead-man heartbeat outside the server and Pocket ID emails the owner when alerts stop.
 - Code rules live in existing tools (linters, with custom rules where needed), not in scripts of our own.
 - Tooling and skills fetched by CI are pinned or vendored in the repo, never cloned from GitHub at run time.
 - Local static analysis covers the security classes CodeQL finds before GitHub: Semgrep `p/golang` and `p/security-audit`, plus the selected ESLint security and unsanitized-sink rules on app code. CodeQL stays in CI as the deeper backstop until GitHub is left.
@@ -40,12 +43,14 @@ Each app is one folder holding its backend and frontend, and builds into its own
 
 ```
 apps/<app>/{api,web}
-platform/{api,web}                  what every app builds on
-kit/{api,web}                       helpers that know no app
+common/api/{kit,clients,...}        shared Go: helpers plus platform and API clients
+common/web/{ui,server}              shared React UI and React Router page server
+common/mk/app.mk                    shared app Make targets
+services/<service>                  standalone custom services
 ```
 
 - Every app follows this layout, however small; an app with one subject only leaves out the subject folder. Reading one teaches reading all of them.
-- An app never imports another app, on either side. An app may use the platform and kit; the platform may use kit.
+- An app never imports another app, on either side. An app may use `common/api` and `common/web`; `common/api` platform code may use `common/api/kit`.
 
 Within `api/`, code is grouped by subject first, layer second. The layout shows which way each adapter faces (ports and adapters).
 
@@ -94,6 +99,7 @@ apps/<app>/api/
 - An app reads and writes only its own data. What it needs from another app it declares as a port, and gets through that app's API. If the other app is down, the rest keeps working.
 - Apps that need each other's tables are one app.
 - SQL lives in `.sql` query files and generated sqlc code; there is no SQL in Go outside generated sqlc.
+- The VPS provider's daily backups cover whole-host loss; a small R2 backup bucket keeps weekly compressed logical Postgres dumps with short retention. Irreversible keys have offline copies and restores are tested.
 
 ## Web
 
@@ -115,7 +121,7 @@ apps/<app>/api/
 
 ## Direction
 
-- Nothing moves out to its own repo for now: the platform and the factory stay here; wardcase lives at https://github.com/xdoubleu/wardcase.
-- GitHub stays the source, CI and issue host for now, kept replaceable: a mirror is only set up when a move is planned, to a self-hosted Forgejo or GitLab, with the git host outside the host the controller deploys.
+- The public repo moves to a fresh `xdoubleu/platform` with clean history; infrastructure, deploy workflows and operational docs live in a private repo. The split is cut over before the deploy controller work.
+- GitHub stays the source, CI and issue host, kept replaceable: a mirror is only set up when a move is planned, to a self-hosted Forgejo or GitLab, with the git host outside the host the controller deploys.
 - CI may skip a check a local run already passed. How such a result is verified is open; until then CI reruns everything.
 - Server push moves from WebSockets to server-sent events; clients only need the server-to-client half.
